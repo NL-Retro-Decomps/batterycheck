@@ -11,7 +11,9 @@ to make K=16 copies, compiles them in a file with everything that stands before 
 touches what the other writes, brackets come from the parser (cparse.py).
 
 State is in .work/permute/ADDR/: best.c (the function's text), log.txt, and MATCH once a
-spelling gives the game's bytes. ADDR+N searches with N declarations added at the top of the
+spelling gives the game's bytes. A quarter of the batches is compiled with 64, 128 or 192 more
+symbols before the function; a better score there is kept in bandN.c and in the log (0 rows: the
+spelling is right, move the function). tools/vc5/permute_test.py checks that the rewrites keep the meaning. ADDR+N searches with N declarations added at the top of the
 file (see MATCHING.md on symbol numbers), in .work/permute/ADDR+N/. Nothing in src/ is written: apply with --apply ADDR...,
 then read the diff and run src/check.sh.
 """
@@ -847,8 +849,373 @@ def r_ptr(root, inf, rng):
     return True
 
 
+# ---- levers from the hand matches of 2026-12-26 (MATCHING.md section 5)
+def hidden(root):
+    """a macro call may use locals the tree does not show"""
+    mine = {d[1] for s in allst(root) if s[0] == 'decl' for d in s[2]}
+    return any(h[j][0] == 'raw' and mine & set(re.findall(r'\w+', h[j][1])) or
+               h[j][0] == 'call' and h[j][1][0] == 'id' and h[j][1][1].isupper() for h, j in every(root)) or \
+        any(s[0] == 'label' for s in allst(root))
+
+
+def sets(l, k):
+    """(name, op, value) when statement k of l sets a plain variable"""
+    s = l[k]
+    if s[0] == 'decl' and len(s[2]) == 1 and s[2][0][2] is not None and s[2][0][2][0] != 'raw' and '[' not in s[2][0][0] and \
+            'static' not in s[1] and 'extern' not in s[1]:
+        return s[2][0][1], '=', s[2][0][2]
+    if s[0] == 'expr' and s[1][0] == 'asg' and s[1][2][0] == 'id':
+        return s[1][2][1], s[1][1], s[1][3]
+    return None
+
+
+def undeclare(root, v):
+    for k in lists(root):
+        for s in k:
+            if s[0] == 'decl':
+                s[2] = [d for d in s[2] if d[1] != v]
+        k[:] = [s for s in k if s[0] != 'decl' or s[2]]
+
+
+def rename(sts, v, w):
+    for q in sts:
+        for x in allst(q):
+            for h, j in holders(x):
+                for a, b in list(exprs(h[j], h, j)):
+                    if a[b] == ['id', v]:
+                        a[b] = ['id', w]
+
+
+def path(root, l):
+    """the statements round list l, outermost first: (list, index of the statement that holds l)"""
+    def go(node, acc):
+        if node[0] == 'block' and node[1] is l:
+            return acc
+        for h, j in subs(node):
+            r = go(h[j], acc + [(h, j)])
+            if r is not None:
+                return r
+        return None
+    return go(root, [])
+
+
+def in_loop(root, l):
+    return any(h[0] in ('for', 'while', 'do') for h, j in path(root, l) or [] if isinstance(h[0], str))
+
+
+def later(root, l, k):
+    """statements that can run after statement k of l, when no loop is round l"""
+    r = list(l[k + 1:])
+    for h, j in path(root, l) or []:
+        if not isinstance(h[0], str):  # an index into a statement list
+            r += h[j + 1:]
+    return r
+
+
+def loads(e, inf):
+    """does e read memory (not: take an address, name an array)?"""
+    k = e[0]
+    if k == 'id':
+        return not str(inf.loc.get(e[1]) or inf.T.glob.get(e[1], '')).endswith(']') and (e[1] not in inf.loc or e[1] in inf.taken)
+    if k == 'un' and e[1] == '&':
+        x = e[2]
+        while x[0] == 'mem' and x[1] == '.':
+            x = x[2]
+        return loads(x[1], inf) or loads(x[2], inf) if x[0] == 'idx' else loads(x[2], inf) if x[0] == 'mem' else False
+    if k in ('mem', 'idx') or k == 'un' and e[1] == '*':
+        return True
+    return any(loads(e[j], inf) for j in {'bin': (2, 3), 'un': (2,), 'cast': (2,), 'tern': (1, 2, 3)}.get(k, ()))
+
+
+def quiet(s):
+    """no store and no call anywhere in s"""
+    return not any(effects(h[j]) for x in allst(s) for h, j in holders(x))
+
+
+def signed(e, v, a, b, inf):
+    """e in the place of v at a[b]: with a cast when the sign differs, unless the other operand gives the same result without"""
+    t = inf.loc[v]
+    if not inf.T.wide(t) or inf.T.wide(inf.T.of(e, inf.loc)) == inf.T.wide(t):
+        return e
+    if inf.T.wide(t) == 'unsigned int' and a[0] == 'bin' and a[1] in ('+', '-', '*', '&', '|', '^', '==', '!=') and \
+            inf.T.wide(inf.T.of(a[5 - b], inf.loc)) == 'unsigned int':
+        return e
+    return ['cast', 'unsigned int' if inf.T.wide(t) == 'unsigned int' else 'int', e]
+
+
+def r_byte(root, inf, rng):
+    """((unsigned char *)&c)[2]  <->  (c >> 16) & 0xff, for a 32-bit c"""
+    def ok(e):
+        if e[0] == 'idx' and num(e[2]) in (0, 1, 2, 3) and e[1][0] == 'cast' and e[1][1].replace(' ', '') == 'unsignedchar*' and e[1][2][0] == 'un' and e[1][2][1] == '&':
+            return inf.T.of(e[1][2][2], inf.loc) in ('int', 'long', 'unsigned int', 'DWORD')
+        if e[0] == 'bin' and e[1] == '&' and num(e[3]) == 0xff:
+            x = e[2][2] if e[2][0] == 'bin' and e[2][1] == '>>' and num(e[2][3]) in (8, 16, 24) else e[2]
+            return x[0] in ('id', 'mem', 'idx') and not effects(x) and inf.T.of(x, inf.loc) in ('int', 'long', 'unsigned int', 'DWORD') and \
+                (x[0] != 'id' or x[1] not in inf.params)
+        return False
+    p = pick(root, rng, ok)
+    if not p or p[0][0] == 'un' and p[0][1] == '&' or p[0][0] in ('asg', 'post') and p[1] == 2:
+        return False
+    h, j = p
+    e = h[j]
+    if e[0] == 'idx':
+        k = num(e[2]) * 8
+        x = e[1][2][2]
+        h[j] = ['bin', '&', ['bin', '>>', x, ['num', str(k)]] if k else x, ['num', '0xff']]
+    else:
+        k = num(e[2][3]) if e[2][0] == 'bin' and e[2][1] == '>>' else 0
+        x = e[2][2] if k else e[2]
+        h[j] = ['idx', ['cast', 'unsigned char *', ['un', '&', x]], ['num', str(k // 8)]]
+    return True
+
+
+def r_inline(root, inf, rng):
+    """v = e; f(v, v)  ->  f(e, e), for all uses or only some (what a listing seems to cache is often the compiler's work)"""
+    if hidden(root):
+        return False
+    c = []
+    for l in lists(root):
+        for k in range(len(l)):
+            z = sets(l, k)
+            if not z or z[1] != '=' or z[0] not in inf.loc or z[0] in inf.taken or z[0] in inf.params or effects(z[2]) or set_once(root, z[0]) != 1:
+                continue
+            v, _, e = z
+            t = inf.T.of(e, inf.loc)
+            if t is None or t != inf.loc[v] and not (inf.T.wide(t) and inf.loc[v] in ('int', 'long', 'unsigned int')) and \
+                    not (t.endswith('[]') and inf.loc[v].endswith('*')):
+                continue
+            use = [q for q in range(k + 1, len(l)) if count(l[q], v)]
+            if not use or sum(count(l[q], v) for q in use) != count(root, v) - (l[k][0] == 'expr') or writes(l[k + 1:use[-1] + 1], ids(e) - {v}):
+                continue
+            if loads(e, inf):  # nothing may store or call in between; the last statement may store after its reads
+                last = l[use[-1]]
+                ok = all(quiet(q) for q in l[k + 1:use[-1]])
+                ends = last[0] == 'expr' and last[1][0] == 'asg' and not effects(last[1][2]) and not effects(last[1][3])
+                if not ok or not (quiet(last) or ends):
+                    continue
+            c.append((l, k, v, e, use))
+    if not c:
+        return False
+    l, k, v, e, use = rng.choice(c)
+    pr = rng.choice((1, 1, .5, .25))
+    n = left = 0
+    for q in use:
+        for x in allst(l[q]):
+            for h, j in holders(x):
+                for a, b in list(exprs(h[j], h, j)):
+                    if a[b] == ['id', v]:
+                        if rng.random() < pr:
+                            a[b] = signed(copy.deepcopy(e), v, a, b, inf)
+                            n += 1
+                        else:
+                            left += 1
+    if n and not left:
+        l.pop(k)
+        undeclare(root, v)
+    return n > 0
+
+
+def r_reuse(root, inf, rng):
+    """v = u - e; ... v ...  ->  u -= e; ... u ...  when u is not used after that (two values in one stack slot)"""
+    if hidden(root):
+        return False
+    c = []
+    for v in inf.loc:
+        if v in inf.params or v in inf.taken or inf.loc[v] not in ('int', 'unsigned int', 'long') and not inf.loc[v].endswith('*'):
+            continue
+        at = [(l, k) for l in lists(root) for k in range(len(l)) if (sets(l, k) or ('',))[0] == v and sets(l, k)[1] == '=']
+        if not at:
+            continue
+        for u in {x for l, k in at for x in ids(sets(l, k)[2])}:
+            if u == v or u not in inf.loc or inf.loc[u] != inf.loc[v] or u in inf.taken:
+                continue
+            own = 0
+            for l, k in at:
+                if in_loop(root, l) or effects(sets(l, k)[2]) or any(count(q, u) for q in later(root, l, k)):
+                    break
+                own += sum(count(q, v) for q in l[k:])
+            else:
+                if own == count(root, v):
+                    c.append((u, v, at))
+    if not c:
+        return False
+    u, v, at = rng.choice(c)
+    for l, k in at:
+        e = sets(l, k)[2]
+        l[k] = ['expr', ['asg', '=', ['id', u], e]]
+        rename(l[k:], v, u)
+        a = l[k][1]
+        if a[3][0] == 'bin' and a[3][2] == ['id', u] and a[3][1] in ('+', '-', '*', '/', '<<', '>>', '&', '|', '^'):
+            a[1], a[3] = a[3][1] + '=', a[3][3]
+    undeclare(root, v)
+    return True
+
+
+def r_split(root, inf, rng):
+    """u = f(u); ... u ...  ->  v = f(u); ... v ...  a value with a register of its own is a variable of its own"""
+    if hidden(root):
+        return False
+    c = []
+    l = root[1]
+    for k in range(len(l)):
+        z = sets(l, k)
+        if z and l[k][0] == 'expr' and z[0] in inf.loc and z[0] not in inf.taken and not effects(z[2]) and inf.loc[z[0]] != '?' and \
+                '[' not in inf.loc[z[0]] and any(count(q, z[0]) for q in l[k + 1:]) and (z[0] in inf.params or any(count(q, z[0]) for q in l[:k]) or z[0] in ids(z[2])):
+            c.append(k)
+    if not c:
+        return False
+    k = rng.choice(c)
+    u, op, e = sets(l, k)
+    v = fresh(root, inf, u)
+    rename(l[k + 1:], u, v)
+    l[k] = ['expr', ['asg', '=', ['id', v], e if op == '=' else ['bin', op[:-1], ['id', u], e]]]
+    base, stars = re.match(r'(.*?)\s*(\**)$', inf.loc[u]).groups()
+    top_decl(root, ['decl', base, [[stars + v, v, None]]])
+    return True
+
+
+def r_oneblock(root, inf, rng):
+    """a name declared alike in several inner blocks  ->  one variable of the function"""
+    if hidden(root):
+        return False
+    d = {}
+    for l in lists(root):
+        for k, s in enumerate(l):
+            if s[0] == 'decl' and 'static' not in s[1] and 'extern' not in s[1]:
+                for x in s[2]:
+                    d.setdefault(x[1], []).append((l, s, x))
+    c = [v for v, q in d.items() if v not in inf.params and v not in inf.taken and all(l is not root[1] for l, _, _ in q) and
+         len({(s[1], x[0]) for _, s, x in q}) == 1 and '[' not in q[0][2][0] and '(' not in q[0][2][0] and all(len(s[2]) == 1 or x[2] is None for _, s, x in q)]
+    if not c:
+        return False
+    v = rng.choice(c)
+    q = d[v]
+    base, form = q[0][1][1], q[0][2][0]
+    for l, s, x in q:
+        k = next(i for i, y in enumerate(l) if y is s)
+        if x[2] is not None:
+            l[k] = ['expr', ['asg', '=', ['id', v], x[2]]]
+        else:
+            s[2] = [y for y in s[2] if y is not x]
+            if not s[2]:
+                l.pop(k)
+    top_decl(root, ['decl', base, [[form, v, None]]])
+    return True
+
+
+def r_tofor(root, inf, rng):
+    """steps at the end of a loop's body into the for header and back out; while -> for; the statement before it as its start"""
+    c = []
+    for l in lists(root):
+        for i, s in enumerate(l):
+            if s[0] not in ('for', 'while'):
+                continue
+            b = s[4] if s[0] == 'for' else s[2]
+            if any(x == ['jump', 'continue'] for x in allst(b)):
+                continue
+            if b[0] == 'block' and len(b[1]) > 1 and simple(b[1][-1], inf.loc) and b[1][-1][0] == 'expr' and \
+                    not ids(b[1][-1][1]) & {d[1] for x in b[1] if x[0] == 'decl' for d in x[2]}:
+                c.append(('in', l, i))
+            if s[0] == 'while':
+                c.append(('for', l, i))
+            elif s[3] and b[0] == 'block' and not ids(s[3]) & {d[1] for x in b[1] if x[0] == 'decl' for d in x[2]}:
+                c.append(('out', l, i))
+            if s[0] == 'for' and s[1] is None and i and l[i - 1][0] == 'expr' and simple(l[i - 1], inf.loc):
+                c.append(('start', l, i))
+    if not c:
+        return False
+    w, l, i = rng.choice(c)
+    s = l[i]
+    if w == 'start':
+        s[1] = l.pop(i - 1)[1]
+        return True
+    if s[0] == 'while':
+        s = l[i] = ['for', None, s[1], None, s[2]]
+    b = s[4]
+    if w == 'in':
+        e = b[1].pop()[1]
+        s[3] = ['bin', ',', e, s[3]] if s[3] else e
+    elif w == 'out':
+        e = s[3]
+        if e[0] == 'bin' and e[1] == ',':
+            s[3] = e[3]
+            b[1].append(['expr', e[2]])
+        else:
+            s[3] = None
+            b[1].append(['expr', e])
+    return True
+
+
+def r_countdown(root, inf, rng):
+    """for (; n > 0; n--)  <->  while (n-- > 0), when n is used nowhere else after it"""
+    if hidden(root):
+        return False
+    c = []
+    for l in lists(root):
+        for i, s in enumerate(l):
+            if s[0] == 'for' and s[2] and s[3] and s[2][0] == 'bin' and s[2][1] in ('>', '!=') and num(s[2][3]) == 0 and s[2][2][0] == 'id':
+                n = s[2][2][1]
+                if s[2][1] == '>' and s[3] in (['post', '--', ['id', n]], ['un', '--', ['id', n]]):
+                    c.append((l, i, n, 'while'))
+            if s[0] == 'while' and s[1][0] == 'bin' and s[1][1] == '>' and num(s[1][3]) == 0 and s[1][2][0] == 'post' and s[1][2][1] == '--' and s[1][2][2][0] == 'id':
+                c.append((l, i, s[1][2][2][1], 'for'))
+    c = [(l, i, n, w) for l, i, n, w in c if n in inf.loc and n not in inf.taken and inf.loc[n] in ('int', 'long') and not in_loop(root, l) and
+         not count(l[i][4] if l[i][0] == 'for' else l[i][2], n) and not any(count(q, n) for q in later(root, l, i))]
+    if not c:
+        return False
+    l, i, n, w = rng.choice(c)
+    s = l[i]
+    if w == 'while':
+        l[i:i + 1] = ([['expr', s[1]]] if s[1] else []) + [['while', ['bin', '>', ['post', '--', ['id', n]], ['num', '0']], s[4]]]
+    else:
+        l[i] = ['for', None, ['bin', '>', ['id', n], ['num', '0']], ['post', '--', ['id', n]], s[2]]
+    return True
+
+
+def r_unstep(root, inf, rng):
+    """p = a; for (i = 0; ...; i++) { ... *p ...; p += n; }  ->  *(a + i * n): the compiler makes the stepped pointer itself"""
+    if hidden(root):
+        return False
+    c = []
+    for l in lists(root):
+        for i, s in enumerate(l):
+            if s[0] != 'for' or not s[1] or not s[3] or s[1][0] != 'asg' or s[1][1] != '=' or num(s[1][3]) != 0 or s[1][2][0] != 'id' or s[4][0] != 'block':
+                continue
+            n = s[1][2][1]
+            if s[3] not in (['post', '++', ['id', n]], ['un', '++', ['id', n]]) or n not in inf.loc or n in inf.taken or writes([s[4]], {n}) or \
+                    any(x[0] == 'jump' or x[0] == 'ret' for x in allst(s[4])):
+                continue
+            x = s[4][1][-1] if s[4][1] else None
+            if not x or x[0] != 'expr':
+                continue
+            x = x[1]
+            p, by = (x[2], ['num', '1']) if x[0] in ('post', 'un') and x[1] == '++' else (x[2], x[3]) if x[0] == 'asg' and x[1] == '+=' else (None, None)
+            if not p or p[0] != 'id' or p[1] not in inf.loc or p[1] in inf.taken or effects(by) or loads(by, inf) or writes([s[4]], ids(by)):
+                continue
+            for k in range(i):
+                z = sets(l, k)
+                if z and z[0] == p[1] and z[1] == '=' and not effects(z[2]) and not loads(z[2], inf) and not writes(l[k + 1:i + 1], ids(z[2])) and set_once(root, p[1]) == 2 and \
+                        not any(count(q, p[1]) for q in l[k + 1:i]) and count(root, p[1]) == count(s, p[1]) + (l[k][0] == 'expr'):
+                    c.append((l, i, k, p[1], n, z[2], by))
+    if not c:
+        return False
+    l, i, k, p, n, e, by = rng.choice(c)
+    b = l[i][4][1]
+    b.pop()
+    at = ['bin', '+', e, ['id', n] if by == ['num', '1'] else ['bin', '*', ['id', n], by]]
+    for x in allst(l[i]):
+        for h, j in holders(x):
+            for a, q in list(exprs(h[j], h, j)):
+                if a[q] == ['id', p]:
+                    a[q] = copy.deepcopy(at)
+    l.pop(k)
+    undeclare(root, p)
+    return True
+
+
 RULES = [(r_commute, 10), (r_assoc, 7), (r_const, 4), (r_asgop, 5), (r_index, 4), (r_zero, 2), (r_if, 5), (r_ternif, 2),
-         (r_return, 1), (r_swapst, 12), (r_decls, 6), (r_shuffle, 5), (r_hoist, 4), (r_declinit, 4), (r_long, 3), (r_temp, 9), (r_untemp, 5), (r_loopvar, 2), (r_for, 2), (r_ptr, 7)]
+         (r_return, 1), (r_swapst, 12), (r_decls, 6), (r_shuffle, 5), (r_hoist, 4), (r_declinit, 4), (r_long, 3), (r_temp, 9), (r_untemp, 5), (r_loopvar, 2), (r_for, 2), (r_ptr, 7),
+         (r_inline, 9), (r_reuse, 4), (r_split, 4), (r_oneblock, 2), (r_tofor, 4), (r_countdown, 2), (r_unstep, 3), (r_byte, 2)]
 
 
 class Info:
@@ -948,6 +1315,9 @@ def shift(pre, n):
 
 
 # ---- the search
+BANDS = (64, 128, 192)  # extra symbols that a quarter of the batches are tried with
+
+
 class Search:
     def __init__(self, a, src):
         self.a, _, n = a.partition('+')
@@ -983,7 +1353,7 @@ class Search:
         """the score with the function's own name at its own place"""
         return self.build([body], True)[0]
 
-    def build(self, bodies, real=False):
+    def build(self, bodies, real=False, band=0):
         """scores of the bodies; None for one that does not compile"""
         call = lambda k: self.name if real else f'{self.name}_v{k}'
         res = [None] * len(bodies)
@@ -992,7 +1362,8 @@ class Search:
         for _ in range(8):
             if not live:
                 return res
-            t, line, where = [self.pre], self.pre.count('\n') + 1, []
+            pre = shift(self.pre, band) if band else self.pre
+            t, line, where = [pre], pre.count('\n') + 1, []
             for k in live:
                 x = re.sub(rf'\b{self.name}\b', call(k), hd) + bodies[k] + '}\n\n'
                 where.append((line, k))
@@ -1044,6 +1415,7 @@ class Search:
         log = open(self.d / 'log.txt', 'a')
         print(time.strftime('%H:%M:%S'), 'start', s0, file=log, flush=True)
         n = stale = 0
+        far = {b: s0[1] for b in BANDS}
         while time.time() < until and best[0][0]:
             c = []
             for _ in range(K * 6):
@@ -1060,11 +1432,24 @@ class Search:
                 if stale > 400:
                     break
                 continue
-            res = [(s, m, d) for s, (m, d, _) in zip(self.build([b for *_, b in c]), c) if s is not None]
+            band = rng.choice(BANDS) if rng.random() < .25 else 0
+            res = [(s, m, d) for s, (m, d, _) in zip(self.build([b for *_, b in c], band=band), c) if s is not None]
             n += len(res)  # scored, not generated: a run that cannot score must show it
             stale += 1
             if not res:
                 continue
+            if band:  # the right spelling may match only with more symbols before it (fn_407cc0): keep it, go on from its score here
+                s, m, d = min(res, key=lambda x: x[0][1])
+                if s[1] < far[band] and s[1] < best[0][1]:
+                    s = self.build([self.show(m)], True, band)[0] or s
+                    if s[1] < far[band] and s[1] < best[0][1]:
+                        far[band] = s[1]
+                        (self.d / f'band{band}.c').write_text(self.head + self.show(m) + '}\n')
+                        print(time.strftime('%H:%M:%S'), n, s, d, f'with {band} more symbols (band{band}.c)', file=log, flush=True)
+                here = self.place(self.show(m))
+                if here is None:
+                    continue
+                res = [(here, m, d)]
             s, m, d = min(res, key=lambda x: (x[0][1], len(self.show(x[1])) if x[0][1] == best[0][1] else 0))
             if s[0] == 0:  # a copy further down the file: does it also match where the function stands?
                 hits = [x for x in res if x[0][0] == 0]
