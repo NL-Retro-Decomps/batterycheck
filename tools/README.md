@@ -19,7 +19,8 @@ Every tool prints its usage with no arguments.
 | `winrun.py start --exe PATH` | run another build (the hybrid) as `Hybrid.exe` in the game folder |
 | `vc5/variants.py FUNC 0xADDR FILE.py` | compile many spellings of one function (copies of battery.c that FILE.py puts in `V`) and print each one's differing-row count |
 | `vc5/symshift.py [N...]` | rows of each near miss against the number of symbols before it: which ones depend on it, and the best number for `permute.py 0xADDR+N` |
-| `vc5/aliasclimb.py SECONDS 0xADDR[+N] 'A=>B'...` | hill climb over which references use the local pointer (`o->`) and which are written out (`objects[n].`) |
+| `vc5/aliasclimb.py SECONDS 0xADDR[+N] 'A=>B'... [START.c]` | climb over which references use the local pointer (`o->`) and which are written out (`objects[n].`), 15 copies to a build |
+| `vc5/helpersweep.py HELPER SPEC.py [N]` | scores spellings of an inline helper on every function that calls it |
 | `vc5/permute.py [--minutes M] [--slice S] 0xADDR[+N]...` | random rewrites of near misses that keep the meaning, keeping what lowers the row count (`JOBS`, `K` in the environment); state in `.work/permute/0xADDR/` |
 | `vc5/permute_test.py [ROUNDS]` | checks that the rewrites of `permute.py` keep the meaning: random copies of small functions, compiled with gcc and compared. Run it after adding a rule |
 | `vc5/permmin.py 0xADDR[+N] [--apply]` | takes out of a permuter result what its score does not need |
