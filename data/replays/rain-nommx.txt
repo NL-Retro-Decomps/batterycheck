@@ -1,0 +1,11 @@
+# the second level: things that Binnen does not have; drawn without MMX
+nommx
+20 -
+type hhvolgende
+60 -
+visit 58 0 -40 40 Right
+visit 40 0 -50 40 Right
+visit 47 20 -40 30 Left
+visit 38 10 -40 30 Ctrl
+visit 53 -30 -8 40 -
+random 3 40

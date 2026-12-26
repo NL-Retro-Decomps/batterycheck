@@ -1,0 +1,356 @@
+#!/usr/bin/env python3
+"""Play the same input tick by tick in the original and in the hybrid, and compare what every tick does.
+
+  .work/venv/bin/python tools/replay.py check SCRIPT [--exe PATH]   the original (kept from an earlier run when SCRIPT did not change) against
+                                                                    PATH (default .work/hybrid/Battery.exe, from tools/vc5/hybrid.py)
+  .work/venv/bin/python tools/replay.py self SCRIPT                 the original twice: must be the same, or the comparison means nothing
+  .work/venv/bin/python tools/replay.py run SCRIPT OUT.rec [--exe PATH] [--break TICK]     one recording; --break changes one byte at TICK
+  .work/venv/bin/python tools/replay.py compare A.rec B.rec
+
+How it works: the running copy gets three small hooks (tick 0x4015b0, end of a frame 0x40efe0, start of a level 0x423bb0) that make the game wait
+until this program has read its state and set the keys. QueryPerformanceCounter is answered from here while a level runs: every frame is exactly
+one tick later, so nothing depends on how fast the computer is. No file is changed. The game runs with -nosound.
+
+A tick is the same when these are: the players, all objects (their behaviour as the original's address), the charges, triggers, tables of ids,
+particles, random numbers, level state and every pixel of the frame. Every 350 ticks the whole .data section is kept too.
+
+SCRIPT, one step a line, # for comments:
+  60 Right+Ctrl        hold these keys for 60 ticks (Left Right Up Down Space Ctrl Enter Shift; - for none)
+  put 118 40           move the player to this event tile
+  visit 33 -40 -8 60 Space      to every live object of event 33: stand at this offset in pixels, hold the keys for 60 ticks
+  set energy 7000      a player field (energy lives full supers empty)
+  nommx                draw with the routine for processors without MMX from here on
+  type hhvolgende      a word, one letter a tick
+  random 7 200         200 random steps from seed 7: keys, and now and then a jump to an object
+"""
+import hashlib
+import pickle
+import random
+import struct
+import sys
+import time
+import zlib
+from pathlib import Path
+
+import winmem
+import winrun
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / ".work" / "replay"
+CODE, VARS = 0x445D00, 0x4DC800         # unused ends of the pages of .text and .data
+ENABLED, MODE, SEQ, ACK, KIND, CLOCK, REAL = (VARS + 4 * i for i in (0, 1, 2, 3, 4, 6, 8))
+COUNT = VARS + 0x28
+IAT_QPC = 0x446108
+SOFT = 0x4115A0                         # the renderer without MMX: its calls are counted
+DATA, DATA_END = 0x448000, 0x4DC73C
+SEED, TICK, FRAME = 1, 2, 3
+HOOKS = ((SEED, 0x423BB0, 5), (TICK, 0x4015B0, 5), (FRAME, 0x40EFE0, 8))    # kind, function, bytes of its first whole instructions
+KEYS = dict(Left=0x125, Up=0x126, Right=0x127, Down=0x128, Space=0x20, Ctrl=0x11, Enter=0x0D, Shift=0x10)
+FIELD = dict(energy=0x60, lives=0x118, full=0x140, supers=0x144, empty=0x148)
+START_MS = 100000                       # what the game's clock says at the start of a level
+P = "players"
+
+
+def p32(v):
+    return struct.pack("<I", v & 0xFFFFFFFF)
+
+
+def hook_code(at, kind, first, back):
+    """push the registers, tell the kind, wait for the answer, then do the instructions that the jump replaced"""
+    test = ENABLED if kind == SEED else MODE
+    wait = (b"\x60\x9c" + b"\xc7\x05" + p32(KIND) + p32(kind) + b"\xff\x05" + p32(SEQ)      # pushad pushfd; [KIND] = kind; [SEQ]++
+            + b"\xa1" + p32(SEQ) + b"\xf3\x90" + b"\x39\x05" + p32(ACK) + b"\x75\xf6"        # eax = [SEQ]; do pause; while ([ACK] != eax)
+            + b"\x9d\x61")
+    c = b"\x83\x3d" + p32(test) + b"\x00" + b"\x74" + bytes([len(wait)]) + wait + first     # if ([test]) wait
+    return c + b"\xe9" + struct.pack("<i", back - (at + len(c) + 5))
+
+
+def clock_code():
+    real = b"\xff\x25" + p32(REAL)
+    ours = (b"\x8b\x44\x24\x04\x52" + b"\x8b\x15" + p32(CLOCK) + b"\x89\x10" + b"\x8b\x15" + p32(CLOCK + 4) + b"\x89\x50\x04\x5a"
+            + b"\xb8\x01\x00\x00\x00\xc2\x04\x00")
+    return b"\x83\x3d" + p32(MODE) + b"\x00" + b"\x75" + bytes([len(real)]) + real + ours
+
+
+class Replay(winmem.Game):
+    def write(self, a, b):
+        self.mem.seek(a)
+        self.mem.write(b)
+
+    def install(self):
+        self.back = {}
+        for a in self.names.values():       # where our copy of each function is
+            if 0x401000 <= a < 0x445C2C:
+                b = self.read(a, 0, 5)
+                to = a + 5 + struct.unpack("<i", b[1:])[0]
+                if b[0] == 0xE9 and to >= 0x4E4000:
+                    self.back[to] = a
+        ours = {v: k for k, v in self.back.items()}
+        if any(self.read(CODE, 0, 0x200)) or any(self.read(VARS, 0, 0x40)):
+            raise SystemExit("the place for the hooks is in use")
+        at = CODE
+        self.write(REAL, self.read(IAT_QPC, 0, 4))
+        c = clock_code()
+        self.write(at, c)
+        self.write(IAT_QPC, p32(at))
+        at += (len(c) + 15) & ~15
+        for kind, f, n in HOOKS:
+            f = ours.get(f, f)
+            c = hook_code(at, kind, self.read(f, 0, n), f + n)
+            self.write(at, c)
+            self.write(f, b"\xe9" + struct.pack("<i", at - (f + 5)))
+            at += (len(c) + 15) & ~15
+        f = ours.get(SOFT, SOFT)
+        c = b"\xff\x05" + p32(COUNT) + self.read(f, 0, 5)       # [COUNT]++
+        self.write(at, c + b"\xe9" + struct.pack("<i", f + 5 - (at + len(c) + 5)))
+        self.write(f, b"\xe9" + struct.pack("<i", at - (f + 5)))
+        self.poke32(ENABLED, 1)
+        self.seq = 0
+
+    def wait(self, secs=30):
+        """the next stop of the game: its kind"""
+        end, n = time.time() + secs, 0
+        while self.u32(SEQ) == self.seq:
+            n += 1
+            if n > 2000:
+                time.sleep(0.0005)
+                if time.time() > end:
+                    raise RuntimeError(f"the game did not reach the next stop in {secs} s")
+        self.seq += 1
+        return self.u32(KIND)
+
+    def go(self):
+        self.poke32(ACK, self.seq)
+
+    def clock_start(self):
+        ms, tick = self.u32("timer_freq_452e74"), self.u32("timer_qpc_div")
+        self.step = tick
+        self.now = tick * 1000000
+        self.bases = self.u32("timer_base_4539d0"), self.u32("timer_base")
+        self.poke32("timer_base_4539d0", self.now // ms - START_MS)
+        self.poke32("timer_base", 1000000 - START_MS * 70 // 1000)
+        self.clock_set()
+        self.poke32(MODE, 1)
+
+    def clock_set(self):
+        self.write(CLOCK, struct.pack("<Q", self.now))
+
+    def clock_stop(self):
+        self.poke32("timer_base_4539d0", self.bases[0])
+        self.poke32("timer_base", self.bases[1])
+        self.poke32(MODE, 0)
+
+    def state(self):
+        n = self.u32("object_count")
+        objs = bytearray(self.read(self.u32("objects"), 0, n * 0x80))
+        for i in range(n):
+            f = struct.unpack_from("<I", objs, i * 0x80)[0]
+            struct.pack_into("<I", objs, i * 0x80, self.back.get(f, f))
+        return {"players": self.read(P, 0, 0x1E0), "objects": bytes(objs), "flags": self.read("flags_4b11e0", 0, 256),
+                "triggers": self.read("triggers_4d7dc0", 0, 256), "id_objects": self.read("id_objects", 0, 0x400),
+                "water_ids": self.read("water_ids", 0, 0x80), "slots": self.read("slots", 0, 0x4000),
+                "random": self.read("rnd_table", 0, 0x104) + self.read("rnd_index", 0, 4),
+                "level": self.read("level_4d82e0", 0, 0xA0), "ticks": self.read("game_ticks", 0, 4)}
+
+    def pixels(self):
+        w, h, pitch = self.u32("screen_width"), self.u32("screen_height"), self.u32("dword_4db260")
+        b = self.read(self.u32("dword_4db264"), 0, pitch * h)
+        return b if pitch == w else b"".join(b[y * pitch:y * pitch + w] for y in range(h))
+
+
+class Script:
+    """generator of steps: each next() is one tick of (keys, letter)"""
+    def __init__(self, g, text):
+        self.g, self.lines = g, text
+
+    def objects(self, event):
+        g = self.g
+        base = g.u32("objects")
+        return [base + i * 0x80 for i in range(1, g.u32("object_count"))
+                if g.u32(base + i * 0x80) and g.u8(base + i * 0x80, 0x44) == event]
+
+    def put(self, x, y):
+        for off, v in ((0x14, 0), (0x18, 0), (0x0C, x), (0x10, y)):
+            self.g.poke32(P, v, off)
+
+    def hold(self, keys, n):
+        for _ in range(n):
+            yield keys, ""
+
+    def ticks(self):
+        g = self.g
+        for line in self.lines.splitlines():
+            w = line.split("#")[0].split()
+            if not w:
+                continue
+            if w[0].isdigit():
+                yield from self.hold([] if w[1] == "-" else w[1].split("+"), int(w[0]))
+            elif w[0] == "put":
+                self.put((int(w[1]) << 21) + 0xF0000, (int(w[2]) << 21) + 0xF0000)
+            elif w[0] == "set":
+                g.poke32(P, int(w[2]), FIELD[w[1]])
+            elif w[0] == "nommx":
+                g.poke8("flag_44ae8c", 0)
+            elif w[0] == "type":
+                for c in w[1]:
+                    yield [], c
+            elif w[0] == "visit":
+                for o in self.objects(int(w[1])):
+                    g.poke32(P, 7000, FIELD["energy"])
+                    g.poke32(P, 9, FIELD["full"])
+                    self.put(g.i32(o, 0x0C) + (int(w[2]) << 16), g.i32(o, 0x10) + (int(w[3]) << 16))
+                    yield from self.hold([], 12)
+                    yield from self.hold([] if w[5] == "-" else w[5].split("+"), int(w[4]))
+            elif w[0] == "random":
+                r = random.Random(int(w[1]))
+                for _ in range(int(w[2])):
+                    if r.random() < .12:
+                        seen = self.objects(r.choice((33, 38, 40, 42, 43, 44, 46, 47, 48, 51, 52, 53, 58, 60, 61, 62, 63)))
+                        if seen:
+                            o = r.choice(seen)
+                            self.put(g.i32(o, 0x0C) + (r.randint(-60, 60) << 16), g.i32(o, 0x10) - (r.randint(0, 50) << 16))
+                            if r.random() < .8:
+                                g.poke32(P, r.randint(500, 7000), FIELD["energy"])
+                                g.poke32(P, 5, FIELD["lives"])
+                                g.poke32(P, 9, FIELD["full"])
+                    keys = [r.choice(("Left", "Right"))] if r.random() < .75 else []
+                    keys += [k for k, p in (("Ctrl", .4), ("Space", .3), ("Up", .08), ("Down", .08)) if r.random() < p]
+                    yield from self.hold(keys, r.randint(3, 45))
+            else:
+                raise SystemExit(f"script: {line!r}")
+
+
+def record(script, out, exe=None, broken=None):
+    g = Replay()
+    if winrun.load():
+        raise SystemExit("a game is already running (tools/winrun.py status)")
+    text = Path(script).read_text()
+    rec, t0 = [], time.time()
+    try:
+        g.start((["--exe", str(exe)] if exe else []) + ["-nosound"])
+        g.install()
+        time.sleep(4)
+        winrun.key("Return", 0.3)
+        steps, item, typed = None, None, False
+        while True:
+            kind = g.wait(60)
+            if kind == SEED:
+                g.clock_start()
+                if steps is None:
+                    steps = Script(g, text).ticks()
+            elif kind == TICK:
+                s = g.state()
+                item = {"state": s}
+                if len(rec) % 350 == 0:
+                    item["data"] = g.read(DATA, 0, DATA_END - DATA)
+                if broken == len(rec):
+                    g.poke8(P, g.u8(P, 0x0E) ^ 1, 0x0E)
+                try:
+                    keys, letter = next(steps)
+                except StopIteration:
+                    break
+                for k, vk in KEYS.items():
+                    g.write(g.addr("keys_4db2c0", vk), bytes([k in keys]))
+                if letter:
+                    for q, n, v in (("key_queue", 1, ord(letter)), ("key2_queue", 2, ord(letter.upper()))):
+                        i = g.u32(q + "_count")
+                        g.write(g.addr(q, (i & 0xFF) * n), v.to_bytes(n, "little"))
+                        g.poke32(q + "_count", i + 1)
+            else:
+                b = g.pixels()
+                item["frame"] = hashlib.sha1(b).hexdigest()
+                rec.append(pack(item))
+                g.now += g.step
+                g.clock_set()
+                if g.u32("dword_4daba8"):
+                    g.clock_stop()
+            g.go()
+        soft = g.u32(COUNT)
+    finally:
+        if g.mem:
+            g.mem.close()
+        winrun.stop()
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
+    Path(out).write_bytes(pickle.dumps({"script": text, "ticks": rec}))
+    print(f"{out}: {len(rec)} ticks in {time.time() - t0:.0f} s, {soft} frames drawn without MMX")
+
+
+def pack(item):
+    return zlib.compress(pickle.dumps(item), 1)
+
+
+def unpack(b):
+    return pickle.loads(zlib.decompress(b))
+
+
+def where(names, a):
+    n, base = max(((v, k) for k, v in names.items() if v <= a), default=(0, "?"))
+    return f"{base}+{a - n:#x}" if a != n else base
+
+
+def compare(a, b, limit=12):
+    """prints the first differences; True when all is the same"""
+    A, B = (pickle.loads(Path(x).read_bytes()) for x in (a, b))
+    if A["script"] != B["script"]:
+        raise SystemExit("not the same script")
+    A, B = A["ticks"], B["ticks"]
+    names = winmem.names()
+    shown, noise = 0, {}
+    for t, (x, y) in enumerate(zip(A, B)):
+        x, y = unpack(x), unpack(y)
+        for part, s in x["state"].items():
+            o = y["state"][part]
+            if s != o:
+                at = next((i for i in range(min(len(s), len(o))) if s[i] != o[i]), min(len(s), len(o)))
+                i = at & ~3
+                what = f"object {at // 0x80} +{at % 0x80 & ~3:#x}" if part == "objects" else f"{part}+{i:#x}"
+                print(f"tick {t}: {what}: {s[i:i + 4].hex()} / {o[i:i + 4].hex()}")
+                shown += 1
+        if x["frame"] != y["frame"]:
+            print(f"tick {t}: the frame differs")
+            shown += 1
+        if "data" in x:
+            for i in range(0, len(x["data"]), 4):
+                if x["data"][i:i + 4] != y["data"][i:i + 4]:
+                    noise.setdefault(where(names, DATA + i), []).append(t)
+        if shown >= limit:
+            print("...")
+            break
+    if len(A) != len(B):
+        print(f"{len(A)} ticks and {len(B)}")
+        shown += 1
+    clock = [int.from_bytes(unpack(x)["state"]["ticks"], "little") for x in A]
+    levels = sum(i == 0 or v < clock[i - 1] for i, v in enumerate(clock))
+    print(f"{min(len(A), len(B))} ticks, {levels} level(s): " + ("all the same: state and picture" if not shown else "DIFFERENT"))
+    if noise:
+        print(f"elsewhere in .data, {len(noise)} places differ at some of the full dumps: " + ", ".join(list(noise)[:14]))
+    return not shown
+
+
+def main(a):
+    if len(a) < 2 or a[0] not in ("check", "self", "run", "compare"):
+        print(__doc__.strip())
+        return 2
+    opt = {}
+    for o in ("--exe", "--break"):
+        if o in a:
+            i = a.index(o)
+            opt[o] = a[i + 1]
+            del a[i:i + 2]
+    cmd, script = a[0], a[1]
+    if cmd == "run":
+        record(script, a[2], opt.get("--exe"), int(opt["--break"]) if "--break" in opt else None)
+        return 0
+    if cmd == "compare":
+        return 0 if compare(a[1], a[2]) else 1
+    stem = Path(script).stem
+    first = OUT / f"{stem}-original.rec"
+    if not first.exists() or pickle.loads(first.read_bytes())["script"] != Path(script).read_text():
+        record(script, first)
+    other = OUT / f"{stem}-{'again' if cmd == 'self' else 'ours'}.rec"
+    record(script, other, None if cmd == "self" else opt.get("--exe", ROOT / ".work/hybrid/Battery.exe"))
+    return 0 if compare(first, other) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

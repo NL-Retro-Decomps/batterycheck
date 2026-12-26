@@ -32,6 +32,13 @@ means it keeps settings somewhere (the Wine registry, most likely): delete
 `/proc/<pid>/mem` (the game's addresses are plain Linux addresses in the Wine process). It has to start the game itself: Linux allows this for a
 program's own children only. `tools/experiments/rules.py` is an example. Count in `game_ticks`, not in seconds.
 
+## The same game twice
+
+`tools/replay.py` plays a script from `data/replays/` at one tick per frame and compares two runs; its header explains the hooks and the script
+language. Build the hybrid first (`tools/vc5/hybrid.py`, after `tools/check.sh`). A script takes 10 to 20 seconds per version. It compares the
+part of memory that the header lists. In the rest of `.data` thousands of places differ between the original and the hybrid; in the dump at tick
+0 these were addresses, because Windows puts the same blocks elsewhere when the program is bigger.
+
 ## Not here yet
 
 - **A debugger.** `winedbg --gdb` gives a gdb remote stub for a Wine process;

@@ -1,0 +1,7 @@
+# the first steps of Binnen
+30 -
+60 Left
+20 Left+Ctrl
+60 Right
+30 Ctrl
+40 -
