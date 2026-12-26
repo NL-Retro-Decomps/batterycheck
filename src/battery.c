@@ -13718,7 +13718,9 @@ void fn_425fa0(void)
 /* 0x417cc0: draw a textured quad (128 by 128 picture, colour 0 see-through)
  *
  * differs: 8 rows: with v >= 0 the game works out the row of the picture before the column. In ours the column comes first, whatever the order
- * of the sum, the declarations or the types (about 120 forms, 2026-12-26); naming the row gives the right order but other registers */
+ * of the sum, the declarations or the types (about 120 forms, 2026-12-26); naming the row gives the right order but other registers.
+ * The game has (picture + row) + column with the row in eax. A pointer to the row, a two-dimensional array, helpers for the row, the column
+ * or the pixel, and meeting the row's expression earlier give the same bytes as now or worse (75 more forms, 2026-12-26) */
 void fn_417cc0(Quad *q)
 {
     int i, first, y, y0, y1, ly, ry, left, right, k, n, x, w;
