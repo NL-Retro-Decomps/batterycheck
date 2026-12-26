@@ -11514,7 +11514,6 @@ extern unsigned char flag_453bbc;       /* 0x453bbc */
 extern int spy_on_44b868;               /* 0x44b868 */
 extern HWND spy_window_45ae98;          /* 0x45ae98 */
 
-extern int saved_field_4db2a4;          /* 0x4db2a4 */
 
 /* 0x40fc80: load animation set n of the library into memory pool idx (with skip: only its samples) */
 int fn_40fc80(int n, int idx, unsigned char skip)
@@ -11909,7 +11908,7 @@ void fn_419100(void)
 
 /* 0x4115a0: draw all layers into s in software, last one first, and after each the sprites that lie on it
  *
- * differs: 64 rows: registers in the first strip, a few spills */
+ * differs: 47 rows: the game keeps word in ebx, ours in edx, and stores y after the visibility test */
 void fn_4115a0(SurfaceWrap *s)
 {
     char *d, *dst;
@@ -11918,18 +11917,18 @@ void fn_4115a0(SurfaceWrap *s)
 
     for (i = 7; i >= 0;) {
         mask = layer_masks_4710a0[i][0];
-        y = layer_offy_46edc0[i];
         word = layer_grid_46ef40[i][0];
         x = layer_offx_46ede0[i];
-        dst = x + vp_rect_471090.left + (char *)s->pixels + pitch_4526f8 * (y + vp_rect_471090.top);
+        y = layer_offy_46edc0[i];
+        dst = (char *)s->pixels + (layer_offy_46edc0[i] + vp_rect_471090.top) * pitch_4526f8 + layer_offx_46ede0[i] + vp_rect_471090.left;
         if (layer_vis_46eda8[i]) {
             if (layer_tex_flag_46ef28[i] && flag_44ae94) {
                 fn_40c9a0(7, vp_cur_4526f4);
             } else {
                 if (y < 0) {
                     int yo = -y;
-                    mask = layer_masks_4710a0[i][0];
                     word = layer_grid_46ef40[i][0];
+                    mask = layer_masks_4710a0[i][0];
                     if (y > -32) {
                         d = dst + yo * pitch_4526f8;
                         if (x < 0) {
@@ -11939,23 +11938,22 @@ void fn_4115a0(SurfaceWrap *s)
                             mask += 4;
                             d += 128;
                         }
-                        for (; x <= vp_w_m128_46ee80; x += 128, word++, mask += 4, d += 128) {
+                        for (; x <= vp_w_m128_46ee80; x += 128, word++, mask += 4, d += 128)
                             fn_411960(word, mask, d, -1, yo, 0, 0, 0);
-                        }
                         if (x < vp_w_471080)
                             fn_411960(word, mask, d, -1, yo, 1, vp_w_471080 - x, x);
                     }
                     dst += pitch32_4526f0;
                     word = layer_grid_46ef40[i][1];
-                    y += 32;
                     mask = layer_masks_4710a0[i][1];
+                    y += 32;
                 }
                 while (y <= vp_h_m32_46ee00) {
-                    int *w = word;
                     int *m = mask;
-
-                    x = layer_offx_46ede0[i];
+                    int *w = word;
+                    
                     d = dst;
+                    x = layer_offx_46ede0[i];
                     if (x < 0) {
                         fn_411960(w, m, d, 0, 0, -1, -x, x);
                         x += 128;
@@ -11979,26 +11977,27 @@ void fn_4115a0(SurfaceWrap *s)
                 }
                 if (y < vp_h_470f70) {
                     int *w = word;
+                    int yo = vp_h_470f70 - y;
                     int *m = mask;
-
-                    x = layer_offx_46ede0[i];
+                    
                     d = dst;
+                    x = layer_offx_46ede0[i];
                     if (x < 0) {
-                        fn_411960(w, m, d, 1, (vp_h_470f70 - y), -1, -x, x);
+                        fn_411960(w, m, d, 1, yo, -1, -x, x);
                         x += 128;
                         w++;
                         m += 4;
                         d += 128;
                     }
                     while (x <= vp_w_m128_46ee80) {
-                        fn_411960(w, m, d, 1, (vp_h_470f70 - y), 0, 0, 0);
+                        fn_411960(w, m, d, 1, yo, 0, 0, 0);
                         m += 4;
                         d += 128;
                         w++;
                         x += 128;
                     }
                     if (x < vp_w_471080)
-                        fn_411960(w, m, d, 1, (vp_h_470f70 - y), 1, vp_w_471080 - x, x);
+                        fn_411960(w, m, d, 1, yo, 1, vp_w_471080 - x, x);
                 }
             }
         }
@@ -13405,6 +13404,8 @@ void fn_416850(int n, int kind)
         }
     } while (--left > 0);
 }
+
+extern int saved_field_4db2a4;          /* 0x4db2a4 */
 
 extern int snd_icon_on_44b9d0;          /* 0x44b9d0: which icon the dialog shows, -1 before the first */
 

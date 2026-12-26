@@ -227,6 +227,11 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
 - **A low score can be a dead end.** The permuter had fn_407870 at 2 rows, by a road that does not lead
   to the match; the match is one step from the 15-row source. Go back to the source now and then
   (`permute.py` does for a third of its restarts), and try each single step from there.
+- **Big near misses: search, read the diff, clean up, search again.** fn_4187f0 went 63, 25, 20, 9, 2
+  rows in one afternoon: the permuter found that `ic`, `is` and `ey` change in place, the listing then
+  showed the plain order of the products, and a second search the separate sum for the lower corners.
+- A value the game computes once and keeps in a slot is a local, even next to a twin that has one
+  already: `yo = vp_h - y` in the last strip of fn_4115a0 (64 rows to 54, with statement orders 47).
 - `permute.py 0xADDR@NAME` rewrites an inline helper and scores the function that calls it.
 - **Test every spelling in several symbol bands** (0, 64, 128, 192 dummy declarations), not only at 0.
   A form thrown out at 0 can be the right one: fn_407cc0 stood at 25 rows with the right source, and
