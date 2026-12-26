@@ -1,8 +1,10 @@
 # Objects
 
-Status: OPEN (field meanings; which object is which; the 28 behaviours)
+Status: OPEN (field meanings; the 28 behaviours)
 
 ## Summary
+
+Which event is which thing in the game, and the rules, are in [gameplay.md](gameplay.md); this file has how each one works.
 
 The game's actors live in one array of 0x80-byte records, `objects`
 (pointer at 0x4b11dc). Record 0 is not used by the loops; `object_count`
@@ -69,7 +71,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   from 0 and down after 0xdf (22050 at full).
 - STRONGLY SUPPORTED (code 0x403fd0, matched): event 42 is a recharge
   station: with the player close (field_10c and field_154 clear) and energy
-  (field_060, player.md) below 6650 it stops the player, sounds 0x1e when
+  (`energy`, player.md) below 6650 it stops the player, sounds 0x1e when
   players[0].station changes to it and calls 0x409880(p, 7, 0) every frame
   (animation 7: +70 energy a tick); energy 6650 and above is set to 7000.
 - LIKELY (code 0x4059f0): event 50 calls 0x4166b0(x, y) every
@@ -123,9 +125,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   resting (state 0x1c). Sprite: anim set 0xc, frame 1 drawn in 15 of
   every 32 ticks (a blinking light?), frame 2 on layer 9;
   0x40b800(n, x - 20 px, y, 0x28, 0x10, 2).
-- LIKELY (code 0x4056e0, matched): event 53 is a collection point (in a
-  battery-recycling game, presumably the recycling bin; SPECULATIVE until
-  seen). Idle (0x1c): animates anim set 0xa. When player field 0x148 is
+- LIKELY (code 0x4056e0, matched): event 53 is a collection point (Freddy the dragon, gameplay.md). Idle (0x1c): animates anim set 0xa. When player field 0x148 is
   above 0 and `object_nearest_player(n, 0x1000)` returns player 0 (within
   64 pixels), state 0x10: every 32 ticks it takes one from 0x148 and
   spawns event 67 at the player with itself as creator (obj_4055d0 flies
@@ -154,7 +154,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   tile parameters, trigger byte, turns at event 0x27 / 0x407990, sound
   0x38) but has no 0x40b800 call (nothing to stand on), bobs 8 * sine
   instead of 4, and draws a 4-frame loop of anim set 0xf on layer 9: a
-  moving decoration or hazard. Gap: what it looks like.
+  flying umbrella (gameplay.md).
 - LIKELY (code 0x403310, matched): event 68 is something thrown at the
   player. It plays sound 2 and anim set 0 + 15 once (a frame every 4
   ticks), then aims at player 0's position at that moment and flies 1/64
@@ -170,8 +170,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   same layer 3, the first frame of anim set 1 + 2 offset by 1/32 of the
   distance to player 0, clamped to 3 px horizontally and 2 px vertically.
   It never changes state after the first tick and does not free itself.
-  SPECULATIVE: an eye or a lamp whose pupil follows the player. Gap: what
-  the sprites look like.
+  It is a television with the boss's face; his eyes follow the player.
 - LIKELY (code 0x406f10, near miss; touch handler 0x40bd00 read in Ghidra
   only): events 60, 62, 63 and 69 are pickups. Object byte 0x44 holds the
   event id. At rest (state 0x1c) one bobs 8 * sine around y0 and animates a
@@ -221,8 +220,8 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   the phase is below 400, player byte 0x3c is raised to phase / 100 (up to
   3). Drawn: anim set 26 frame 2 (or the field_64 frame) at (x, y), frame
   7 at (x0, y0 - 10 px) on layer 9; platform (fn_40b800) 50 x 100 px at
-  (x - 25, y - 37). Gap: what it looks like; what player 0x150 and 0x3c
-  are (SPECULATIVE: a launcher or catapult and the throw strength).
+  (x - 25, y - 37). It is a stamper; player 0x150 is the stamper that crushes him and 0x3c
+  the frame of that animation.
 - STRONGLY SUPPORTED (code 0x405db0, near miss of one register): event 43
   is event 44's platform (0x4029f0, same parameters and run logic) on a
   longer path: 15000/65536 px per phase step, up to 120 px above y0. It
@@ -245,8 +244,8 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   which a sprite (anim set 13 + 4, then + 3, then + 2 animated by
   frame_count) flies from the lamp towards player 0 (1/54 of the distance
   per tick, times the tick) on a sine arc, with sound 0x20 at tick 4; after
-  54 ticks it is back at rest. SPECULATIVE: the player charges here and the
-  energy flies to them. Gap: who sets state 0x10 and the level's effect.
+  54 ticks it is back at rest. It is a battery holder, and what flies is the empty
+  battery. The player's kick (0x409f00) sets state 0x10 (gameplay.md; WRONG, corrected 2026-12-26: it was taken for a charging point).
 - LIKELY (code 0x403580, near miss of registers): event 56 is the boss.
   Every tick it counts the trigger bytes 0-3 of triggers_4d7dc0 that are
   set (field_70). On creation (state 0) it moves 32 px up and 15 px right,
@@ -275,7 +274,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   8 px down, anim anim_next + 1), clear means awake (anim anim_next + 6,
   `fn_4083b0(n)`, state 5, direction 1).
   Dormant (0x24, 0x402011): one anim frame per 8 ticks (`counter > 7`) drawn by `object_draw`;
-  when `players[0].field_0a0 > 0` and `object_nearest_player(n, 0x10000) == 0`
+  when `players[0].energy > 0` and `object_nearest_player(n, 0x10000) == 0`
   it wakes (state 0x13, anim anim_next + 2). State 0x13 (0x4020aa) waits while
   field_50 is 0 (one frame per 5 ticks; on wrap anim = anim_next and
   field_50 = 1), then falls: vy += 0x4000 up to 0x60000, y += vy; when
@@ -288,7 +287,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   `fn_407990` probes disagree: 48 px ahead of the front foot, and 2 px ahead
   at the y given by `frames_481f80[frame].field_0a - field_06` (a per-frame
   foot offset, CONFIRMED as offsets, LIKELY as "foot").
-  When `players[0].field_0a0 > 0`, player 0 is within 64 px in y, both
+  When `players[0].energy > 0`, player 0 is within 64 px in y, both
   `field_10c` and `field_154` are 0 and player 0 is 0-160 px ahead in the
   facing direction it lunges (state 6): vy = -4 px/tick and vx = the distance
   to player 0 divided by 4 * the animation's frame count, clamped to +-6 px.
@@ -297,7 +296,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   < 0 or `field_154`/`field_10c` set, and if so goes to state 0x14 (0x4026e2,
   a fall towards the player with the same probes as 0x13).
   When the animation ends without that, it grabs: state 0x1d, `players[0].
-  field_0a0 -= 700`, `players[0].field_154 = n`, player 0's speeds and fields
+  energy -= 700`, `players[0].field_154 = n`, player 0's speeds and fields
   0x1c, 0x10c cleared, `fn_409880(&players[0], 0x17, 0)` and its frame to 0.
   Holding (0x1d, 0x40251a) ends when `field_154` is cleared by someone else;
   carrying (0x20, 0x40255f) then falls like 0x13 and drops into state 0x1c
@@ -305,9 +304,8 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   (frame 0xa) and after 0x23 more field_50 rounds returns to walking (5).
   In water (3, 0x402814) its y follows `objects[field_6c].y` every tick, one
   frame per 5 ticks with sound 0x16 at frame 8, and when the animation ends
-  `fn_416850(n, 2)` then `object_free(n)` remove it. STRONGLY SUPPORTED: it is
-  Freddy, the creature the CD's readme says carries Batteryman away (gap: the
-  readme's wording against this code, `docs/research/gameplay.md` not started).
+  `fn_416850(n, 2)` then `object_free(n)` remove it. It is an energy-sucker. WRONG,
+  corrected 2026-12-26: this note took it for Freddy, who is event 53 (gameplay.md).
 - CONFIRMED (code 0x40fd09, 0x401f50, 0x404250): the anim ids a behaviour
   plays are `anim_sets[set] + k`. The Anims.j2a loader, given a set number
   (ebx, which also indexes the file header's set offsets at
@@ -331,11 +329,11 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   it picks 0x1b when player 0 is 0-400 px ahead, else 5, then lunges under
   event 51's 160 px rule (anim +3). The lunge (6) probes 48 px ahead (event
   51: 16), plays sample 9, and the grab takes 1400 off
-  `players[0].field_0a0` (event 51: 700) and calls `fn_409880(&players[0],
+  `players[0].energy` (event 51: 700) and calls `fn_409880(&players[0],
   0x18, 0)` (event 51: 0x17). State 0x1c plays samples 0xa and 0xb (event 51:
-  0x40, 0x41). Gap: which creature it is on screen (not run).
+  0x40, 0x41). It is the red energy-sucker (gameplay.md).
 - CONFIRMED (code 0x401f50): player 0 has fields at 0x1c and 0xa0 (port:
-  `Player.field_01c`, `field_0a0`); 0xa0 is read as "> 0" twice and lowered by
+  `Player.field_01c`, `energy`); 0xa0 is read as "> 0" twice and lowered by
   700 when event 51 grabs, and `Frame` (0x481f80, 0x18 bytes) has shorts at
   0x06 and 0x0a whose difference is a pixel offset in y (the y of a foot).
 

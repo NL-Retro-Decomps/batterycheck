@@ -44,8 +44,8 @@ typedef struct Player {                 /* 0x1e0 bytes */
     char pad_054[4];
     int field_058;                      /* 0x058: animation asked for (fn_409880) */
     int field_05c;                      /* 0x05c */
-    int field_060;                      /* 0x060: 7000 at reset; obj_403fd0 refills it */
-    int field_064;                      /* 0x064: field_060 at the last tick (player_input_anim) */
+    int energy;                         /* 0x060: 7000 is full; obj_403fd0 refills it */
+    int energy_prev;                    /* 0x064: energy at the last tick (player_input_anim) */
     char pad_068[0x70 - 0x68];
     int field_070;                      /* 0x070 */
     char pad_074[0x7c - 0x74];
@@ -76,9 +76,9 @@ typedef struct Player {                 /* 0x1e0 bytes */
     int field_108;                      /* 0x108 */
     int field_10c;                      /* 0x10c */
     char pad_110[0x118 - 0x110];
-    int field_118;                      /* 0x118: 5 at reset */
+    int lives;                          /* 0x118: 5 at reset; below 0 the game is over (0x409e30) */
     int field_11c;                      /* 0x11c */
-    int field_120;                      /* 0x120 */
+    int field_120;                      /* 0x120: 21000 after cheat hhjezus; nothing reads it */
     int field_124;                      /* 0x124 */
     int pad_128;
     unsigned int field_12c;             /* 0x12c: fade_tick at the last HUD drawing (0x40beb0) */
@@ -86,9 +86,9 @@ typedef struct Player {                 /* 0x1e0 bytes */
     int pad_134;
     int in_water;                       /* 0x138: the water object the player is in */
     int near_water;                     /* 0x13c: the water object the player is at */
-    int field_140;                      /* 0x140: 15 at reset */
-    int field_144;                      /* 0x144 */
-    int batteries;                      /* 0x148: handed in at obj_4056e0 (name SPECULATIVE) */
+    int full_batteries;                 /* 0x140: 15 at reset */
+    int super_batteries;                /* 0x144 */
+    int empty_batteries;                /* 0x148: handed in at obj_4056e0, Freddy */
     int field_14c;                      /* 0x14c: the platform the player hit from below */
     int field_150;                      /* 0x150: an object index (compared with n by obj_4029f0) */
     int field_154;                      /* 0x154 */
@@ -571,11 +571,11 @@ void player_reset(int n)
 
     p = &players[n];
     memset(p, 0, sizeof(Player));
-    p->field_060 = 7000;
-    p->field_118 = 5;
+    p->energy = 7000;
+    p->lives = 5;
     p->field_03e = 5;
-    p->field_140 = 15;
-    p->field_144 = 0;
+    p->full_batteries = 15;
+    p->super_batteries = 0;
     p->field_045 = 1;
     p->field_1a0 = 1;
 }
@@ -1284,7 +1284,7 @@ extern int anim_next_4a7798;            /* 0x4a7798 */
 
 /* 0x401f50 (event 51): walks (state 5) while its tile bit (event_param 0,1)
  * is clear, else waits (0x24) until player 0 is near with energy
- * (players[0].field_060 > 0), wakes (0x13), then walks, lunges (state 6) and
+ * (players[0].energy > 0), wakes (0x13), then walks, lunges (state 6) and
  * grabs the player (0x1d -> 0x20 -> 0x1c), or falls (0x14) / drowns in water
  * (state 3). */
 void obj_401f50(int n)
@@ -1321,7 +1321,7 @@ void obj_401f50(int n)
         }
         o->frame = anims[o->anim].frames[o->anim_frame];
         object_draw(n);
-        if (players[0].field_060 <= 0)
+        if (players[0].energy <= 0)
             return;
         if (object_nearest_player(n, 0x10000) != 0)
             return;
@@ -1389,7 +1389,7 @@ void obj_401f50(int n)
                                     - frames_481f80[o->frame].field_06) << 16));
         if (below == 0 || ahead != 0)
             o->direction = (char)-o->direction;
-        if (players[0].field_060 <= 0)
+        if (players[0].energy <= 0)
             o->state = 5;
         else if (players[0].y > o->y - 64*65536 && players[0].y < o->y + 64*65536) {
             o->state = 5;
@@ -1450,7 +1450,7 @@ void obj_401f50(int n)
         players[0].field_01c = 0;
         players[0].yspeed = 0;
         players[0].field_10c = 0;
-        players[0].field_060 -= 700;
+        players[0].energy -= 700;
         fn_409880(&players[0], 0x17, 0);
         o->frame = 0;
         return;
@@ -1767,9 +1767,9 @@ void obj_403090(int n)
 }
 
 /* 0x403fd0 (event 42): drawn in layers with random flicker; player 0 close
- * by, with field_10c and field_154 clear: field_060 below 6650 stops the
+ * by, with field_10c and field_154 clear: energy below 6650 stops the
  * player, plays sound 0x1e when players[0].station is not n, sets the
- * station and calls 0x409880(p, 7, 0) every frame; field_060 6650 and
+ * station and calls 0x409880(p, 7, 0) every frame; energy 6650 and
  * above is set to 7000. */
 void obj_403fd0(int n)
 {
@@ -1795,7 +1795,7 @@ void obj_403fd0(int n)
     sprite_draw(o->x, o->y, 3, o->direction, 9, 0, anims[a].frames[(rnd() & 3) + 8]);
     if (object_nearest_player(n, 0x1000) == 0 && players[0].field_10c == 0
         && players[0].field_154 == 0) {
-        if (players[0].field_060 < 0x19fa) {
+        if (players[0].energy < 0x19fa) {
             players[0].xspeed = 0;
             players[0].yspeed = 0;
             if (players[0].station != n)
@@ -1803,7 +1803,7 @@ void obj_403fd0(int n)
             players[0].station = n;
             fn_409880(&players[0], 7, 0);
         } else
-            players[0].field_060 = 7000;
+            players[0].energy = 7000;
     }
 }
 
@@ -2336,7 +2336,7 @@ void obj_406530(int n)
 }
 
 /* 0x4056e0 (event 53): a collection point. Idle (0x1c): animates; when
- * player 0 is within 64 pixels and holds any 0x148 (batteries?), state 0x10:
+ * player 0 is within 64 pixels and holds any empty empty_batteries, state 0x10:
  * every 32 ticks takes one, spawns event 0x43 at the player, and every third
  * one event 0x3e; back to idle when none are left. */
 void obj_4056e0(int n)
@@ -2353,19 +2353,19 @@ void obj_4056e0(int n)
             o->anim_frame = 0;
         o->frame = anims[o->anim].frames[o->anim_frame];
         sprite_draw(o->x, o->y, 3, 0, 0, 0, o->frame);
-        if (players[0].batteries > 0 && object_nearest_player(n, 0x1000) == 0) {
+        if (players[0].empty_batteries > 0 && object_nearest_player(n, 0x1000) == 0) {
             o->state = 0x10;
             o->field_50 = 0;
         }
         break;
     case 0x10:
         if ((o->counter & 0x1f) == 0) {
-            if (players[0].batteries > 0) {
-                players[0].batteries--;
+            if (players[0].empty_batteries > 0) {
+                players[0].empty_batteries--;
                 o->field_50++;
             }
-            if (players[0].batteries <= 0) {
-                players[0].batteries = 0;
+            if (players[0].empty_batteries <= 0) {
+                players[0].empty_batteries = 0;
                 o->state = 0x1c;
             }
             object_create(players[0].x, players[0].y, 0x43, n);
@@ -2849,7 +2849,7 @@ static __inline int anim_frame_in(int a, int f)
     return r;
 }
 
-/* 0x406890: event 33, a charger. Parameters: id (6 bits, + the
+/* 0x406890: event 33, a battery holder. Parameters: id (6 bits, + the
  * difficulty), direction (1 bit). It registers in id_objects[id]. Its
  * level is flags_4b11e0[id], which drops by one every 4 ticks. In its rest
  * state it draws its base (anim set 3), a lamp (anim set 13 + 4 when
@@ -2980,8 +2980,8 @@ void obj_403580(int n)
         o->state = 0x1c;
         o->y -= 32*65536;
         o->x += 15*65536;
-        players[0].field_140 = 0;
-        players[0].batteries = 0;
+        players[0].full_batteries = 0;
+        players[0].empty_batteries = 0;
         object_4c1408 = n;
         break;
     case 0x1c:
@@ -3191,7 +3191,7 @@ void obj_403580(int n)
  * every 7 ticks); with the player within 64 pixels in y and 400 ahead it goes
  * to state 0x1b, a slower walk (vx 0xe0000, a step every 4 ticks) with
  * looping sound 9. No water test while walking. The lunge (state 6, anim +3)
- * takes 1400 off players[0].field_060 (event 51: 700) and calls
+ * takes 1400 off players[0].energy (event 51: 700) and calls
  * fn_409880(players, 0x18, 0) (event 51: 0x17); its sounds are 9 and
  * 0xa/0xb (event 51: 0x3f, 0x40/0x41). Same case order as event 51 (jump
  * table 0x404c08, byte index 0x404c38). */
@@ -3229,7 +3229,7 @@ void obj_404250(int n)
         }
         o->frame = anims[o->anim].frames[o->anim_frame];
         object_draw(n);
-        if (players[0].field_060 <= 0)
+        if (players[0].energy <= 0)
             return;
         if (object_nearest_player(n, 0x10000) != 0)
             return;
@@ -3297,7 +3297,7 @@ void obj_404250(int n)
                                     - frames_481f80[o->frame].field_06) << 16));
         if (every == 0 || ahead != 0)
             o->direction = (char)-o->direction;
-        if (players[0].field_060 <= 0)
+        if (players[0].energy <= 0)
             o->state = 5;
         else if (players[0].y > o->y - 64*65536 && players[0].y < o->y + 64*65536) {
             if ((o->direction > 0 && players[0].x > o->x
@@ -3364,7 +3364,7 @@ void obj_404250(int n)
         players[0].field_01c = 0;
         players[0].yspeed = 0;
         players[0].field_10c = 0;
-        players[0].field_060 -= 1400;
+        players[0].energy -= 1400;
         fn_409880(&players[0], 0x18, 0);
         o->frame = 0;
         return;
@@ -4641,7 +4641,7 @@ void fn_409510(int n)
     Player *p = &players[n];
 
     p->field_03e = 5;
-    p->field_060 = 7000;
+    p->energy = 7000;
     p->field_1cc = 0;
     p->field_1c8 = 0;
     p->field_11c = 0;
@@ -5037,8 +5037,8 @@ void fn_409e30(int flag)
     players[0].yspeed = 0;
     players[0].field_01c = 0;
     players[0].field_020 = 0;
-    if (players[0].field_060 < 0 && (players[0].field_104 || !flag) && players[0].jump) {
-        if (players[0].field_118 < 0) {
+    if (players[0].energy < 0 && (players[0].field_104 || !flag) && players[0].jump) {
+        if (players[0].lives < 0) {
             dword_4daba8 = 5;
             return;
         }
@@ -5053,7 +5053,7 @@ void fn_409e30(int flag)
         players[0].x = players[0].start_x;
         players[0].y = players[0].start_y;
         players[0].field_150 = 0;
-        players[0].field_060 = 7000;
+        players[0].energy = 7000;
         players[0].in_water = 0;
         fn_409880(&players[0], 0x3e, 0);
     }
@@ -8236,14 +8236,15 @@ void __fastcall fn_427ed0(HWND hwnd)
     }
 }
 
+/* CONFIRMED (docs/research/input.md): only these four are used; nothing reads the bits of Enter (bindings 10, 11) and Shift (14, 15) */
 typedef struct PlayerInput2 {
     signed char xdir : 4;
     signed char ydir : 4;
     unsigned char pad0 : 1;
     unsigned char fire : 1;
+    unsigned char enter : 1;
     unsigned char jump : 1;
-    unsigned char run : 1;
-    unsigned char special : 1;
+    unsigned char shift : 1;
     unsigned char pad5 : 1;
     unsigned char pad6 : 2;
 } PlayerInput2;
@@ -8258,9 +8259,9 @@ void fn_40f2a0(int p_idx)
 
     *(unsigned char *)in = 0;
     in->fire = 0;
+    in->enter = 0;
     in->jump = 0;
-    in->run = 0;
-    in->special = 0;
+    in->shift = 0;
     in->pad5 = 0;
     if (joystick_found) {
         int dt = game_ticks - joy_ok_4dabc0[0][1];
@@ -8286,9 +8287,9 @@ void fn_40f2a0(int p_idx)
         if (fn_40f100(p_idx, 0))
             in->ydir = -1;
         in->fire = fn_40f100(p_idx, 8);
-        in->run = fn_40f100(p_idx, 12);
-        in->jump = fn_40f100(p_idx, 10);
-        in->special = fn_40f100(p_idx, 14);
+        in->jump = fn_40f100(p_idx, 12);
+        in->enter = fn_40f100(p_idx, 10);
+        in->shift = fn_40f100(p_idx, 14);
         if ((joy_ok_4dabc0[0][7] & 0x100) == 0x100) {
             if (!(joy_ok_4dabc0[0][0] & 0x100))
                 dword_4d58e4 = !dword_4d58e4;
@@ -8309,11 +8310,11 @@ void fn_40f2a0(int p_idx)
         if (fn_40f210(p_idx, 8))
             in->fire = 1;
         if (fn_40f210(p_idx, 10))
-            in->jump = 1;
+            in->enter = 1;
         if (fn_40f210(p_idx, 12))
-            in->run = 1;
+            in->jump = 1;
         if (fn_40f210(p_idx, 14))
-            in->special = 1;
+            in->shift = 1;
     }
     if (in->fire) {
         if (dword_4d58e4) {
@@ -8528,13 +8529,13 @@ void fn_408eb0(int n, int attacker, int bullet)
         if ((o->kind & 0xf) == 8) {
             switch (o->event) {
             case 60:
-                p->field_118++;
+                p->lives++;
                 break;
             case 62:
-                p->field_140++;
+                p->full_batteries++;
                 break;
             case 63:
-                p->field_144++;
+                p->super_batteries++;
                 break;
             }
         }
@@ -8569,7 +8570,7 @@ void fn_409c00(Player *p)
             fn_409880(p, 0x19, 1);
             return;
         }
-        if (!in->run) {
+        if (!in->jump) {
             if (p->xspeed == 0)
                 fn_409880(p, 0x42, 1);
             else
@@ -8585,20 +8586,20 @@ void fn_409c00(Player *p)
         int f7c = *(int *)((char *)p + 0x7c);
         if (f7c != 0) {
             if (f7c < 0) {
-                if (!in->run && in->xdir == 0 && in->ydir <= 0)
+                if (!in->jump && in->xdir == 0 && in->ydir <= 0)
                     return;
                 fn_409880(p, 0x45, 0);
                 return;
             }
             if (f7c > 0) {
-                if (!in->run && in->xdir == 0 && in->ydir >= 0)
+                if (!in->jump && in->xdir == 0 && in->ydir >= 0)
                     return;
                 fn_409880(p, 0x12, 0);
                 return;
             }
             return;
         }
-        if (in->run) {
+        if (in->jump) {
             if (in->xdir != 0)
                 fn_409880(p, 0x28, 0);
             else
@@ -9127,7 +9128,7 @@ int fn_40bd00(int n, int a, int b)
         ((void (*)(int, int))nothing_401560)(a, n);
         ret = 7;
     } else if (k == 2) {
-        players[0].field_060 -= 1400;
+        players[0].energy -= 1400;
         players[0].field_11c = 35;
         ret = 8;
         sound_play(0, 0, 3, 0, 0);
@@ -9141,18 +9142,18 @@ int fn_40bd00(int n, int a, int b)
             break;
         case 0x3c:
             sound = 0x2e;
-            p->field_118++;
+            p->lives++;
             o->state = 0x1f;
             o->kind = 6;
             break;
         case 0x3e:
-            p->field_140++;
+            p->full_batteries++;
             sound = 0x2c;
             o->state = 0x1f;
             o->kind = 6;
             break;
         case 0x3f:
-            p->field_144++;
+            p->super_batteries++;
             o->state = 0x1f;
             o->kind = 6;
             sound = 0x2d;
@@ -11677,20 +11678,20 @@ void fn_409880(Player *p, int a, int b)
     }
     if (b & 4) {
         if (p->field_05c) {
-            if (p->field_060 <= 0x41a)
+            if (p->energy <= 0x41a)
                 p->field_058 = 0x26;
             else
-                p->field_058 = p->field_060 <= 0xdac ? 0x25 : 0x27;
+                p->field_058 = p->energy <= 0xdac ? 0x25 : 0x27;
             p->field_05c = 0;
             p->field_03c = 0;
             p->field_0fc = 0;
             p->field_100 = 0;
         } else {
             p->field_05c = 0;
-            if (p->field_060 <= 0x41a)
+            if (p->energy <= 0x41a)
                 p->field_058 = 0x3c;
             else
-                p->field_058 = p->field_060 <= 0xdac ? 0x38 : 0x40;
+                p->field_058 = p->energy <= 0xdac ? 0x38 : 0x40;
             if (p->field_058 != p->field_041) {
                 p->field_03c = 0;
                 p->field_0fc = 0;
@@ -11729,7 +11730,7 @@ void fn_409880(Player *p, int a, int b)
             if (p->field_0bc) {
                 p->field_0d8 = 0;
                 p->field_100 = 1;
-            } else if (p->field_060 > 0x41a) {
+            } else if (p->energy > 0x41a) {
                 p->field_0d8 = 0x22;
             }
             p->field_05c = 1;
@@ -11739,7 +11740,7 @@ void fn_409880(Player *p, int a, int b)
         } else {
             p->field_100 = 1;
             p->field_0d4++;
-            if (p->field_060 <= 0x41a) {
+            if (p->energy <= 0x41a) {
                 p->field_0d8 = 0x21;
             } else if (p->field_104) {
                 r = rnd() & 0x3f;
@@ -12313,36 +12314,36 @@ void fn_40beb0(int n)
     p->field_12c = fade_tick_4c57c0;
     font = anim_sets[9] + 1;
     fn_40e800(20, screen_height - 30, 1, 0, anims[anim_sets[16] + 1].frames[((unsigned int)game_ticks >> 3) % anims[anim_sets[16] + 1].count]);
-    if (p->field_118 <= 0)
+    if (p->lives <= 0)
         strcpy(text, "X 0");
     else
-        sprintf(text, "X %i", p->field_118);
+        sprintf(text, "X %i", p->lives);
     fn_41aa50(40, screen_height - 30, text, font);
     t = (unsigned int)game_ticks >> 2;
     f = anims[anim_sets[16] + 2].frames[t % anims[anim_sets[16] + 2].count];
     fn_40e800(frames_481f80[f].pad_08 + screen_width - 100, screen_height - 50, 1, 0, f);
-    if (p->field_144 <= 0)
+    if (p->super_batteries <= 0)
         strcpy(text, "X 0");
     else
-        sprintf(text, "X %i", p->field_144);
+        sprintf(text, "X %i", p->super_batteries);
     fn_41aa50(screen_width - 60, screen_height - 30, text, font);
     if (!dword_4c1408) {
         fn_40e800(50, 30, 1, 0, anims[anim_sets[5] + 5].frames[0]);
-        fn_40e800(50, 30, 1, 0, anims[anim_sets[5] + 6].frames[p->field_140 / 10]);
-        fn_40e800(50, 30, 1, 0, anims[anim_sets[5] + 7].frames[p->field_140 % 10]);
+        fn_40e800(50, 30, 1, 0, anims[anim_sets[5] + 6].frames[p->full_batteries / 10]);
+        fn_40e800(50, 30, 1, 0, anims[anim_sets[5] + 7].frames[p->full_batteries % 10]);
         fn_40e800(screen_width - 50, 30, 1, 0, num_in(anims[num_in(anim_sets[5])].frames[0]));
-        fn_40e800(screen_width - 50, 30, 1, 0, anims[anim_sets[5] + 1].frames[p->batteries / 10]);
-        fn_40e800(screen_width - 50, 30, 1, 0, anims[anim_sets[5] + 2].frames[p->batteries % 10]);
+        fn_40e800(screen_width - 50, 30, 1, 0, anims[anim_sets[5] + 1].frames[p->empty_batteries / 10]);
+        fn_40e800(screen_width - 50, 30, 1, 0, anims[anim_sets[5] + 2].frames[p->empty_batteries % 10]);
     }
     fn_40e800(screen_width / 2, 30, 1, 0, anims[anim_sets[5] + 3].frames[0]);
-    if (p->field_060 > 0) {
+    if (p->energy > 0) {
         int save;
         int x;
 
         f = anims[anim_sets[5] + 4].frames[0];
         save = screen_width;
         x = frames_481f80[f].pad_08 + screen_width / 2;
-        screen_width = frames_481f80[f].width * p->field_060 / 7000 + x;
+        screen_width = frames_481f80[f].width * p->energy / 7000 + x;
         ((void (*)(void *, int, int))fnptr_46ed90)(frames_481f80[f].data, x, frames_481f80[f].field_0a + 30);
         screen_width = save;
     }
@@ -12719,9 +12720,7 @@ void __fastcall fn_427f60(unsigned char resize)
 
 extern const char *cheat_words_44a9b8[12]; /* 0x44a9b8 */
 
-/* 0x40f570: the keys of a running level (pause, escape, F1, tab, F12) and the typed cheat words
- *
- * differs: 41 rows: the typed letter is in eax and spilled in the game, in edx here */
+/* 0x40f570: the keys of a running level (pause, escape, F1, tab, F12) and the typed cheat words (docs/research/input.md) */
 void fn_40f570(int n)
 {
     int key, c, i, k;
@@ -12786,20 +12785,20 @@ void fn_40f570(int n)
         if (i == 0) {
             players[0].field_070 = !players[0].field_070;
         } else if (i == 1) {
-            players[0].field_060 = -1;
+            players[0].energy = -1;
         } else if (i == 2) {
             players[0].field_120 = players[0].field_120 > 0 ? 0 : 21000;
         } else if (i == 3) {
             dword_4daba8 = 6;
             strcpy(level_4d82e0.name, next_level_49f4b3);
         } else if (i == 4) {
-            players[0].field_144 = 4;
+            players[0].super_batteries = 4;
         } else if (i == 5) {
-            players[0].field_060 = 7000;
-            if (players[0].field_118 < 0)
-                players[0].field_118 = 0;
+            players[0].energy = 7000;
+            if (players[0].lives < 0)
+                players[0].lives = 0;
         } else if (i == 6) {
-            players[0].field_140 = 15;
+            players[0].full_batteries = 15;
         } else if (i == 7) {
             for (k = 1; k < object_count; k++) {
                 if (objects[k].behavior == obj_4056e0) {
@@ -12828,7 +12827,7 @@ void fn_40f570(int n)
         } else if (i == 10) {
             players[0].field_1dc = !players[0].field_1dc;
         } else if (i == 11) {
-            players[0].field_118++;
+            players[0].lives++;
         }
         cheat_len_4af540 = 0;
         memset(cheat_buf_4af520, 0, 32);
@@ -13173,7 +13172,7 @@ int fn_416ce0(Slot *s)
     it.frame = anims[s->field_19 ? anim_sets[8] + 1 : anim_sets[8]].frames[s->field_17];
     it.direction = 1;
     if (fn_407cc0((Player *)&pl, &it)) {
-        players[0].field_060 -= rain_rate;
+        players[0].energy -= rain_rate;
         sound_play(s->x, s->y, 0x1f, 0x20, 0);
         fn_4162a0(s->x, s->y, 0);
         fn_4162a0(s->x, s->y, 0);
@@ -14793,7 +14792,7 @@ void fn_40af90(int n)
     if (p->in_water) {
         max = 0x20000;
     } else {
-        max = p->field_060 > 3500 ? 0x60000 : p->field_060 > 1050 ? 0x40000 : p->field_060 > 0 ? 0x20000 : 0;
+        max = p->energy > 3500 ? 0x60000 : p->energy > 1050 ? 0x40000 : p->energy > 0 ? 0x20000 : 0;
         if (p->field_108 > 0)
             max += (p->field_108 + 16) << 12;
         if (p->field_15c > 0) {
@@ -14852,7 +14851,7 @@ void fn_40af90(int n)
     if (p->in_water > 0) {
         Object *o = &objects[p->in_water];
 
-        if (p->field_060 < 0 && p->field_03c >= anims[p->anim].count - 4) {
+        if (p->energy < 0 && p->field_03c >= anims[p->anim].count - 4) {
             int lim = o->field_64 + sine[(game_ticks * 4) & 0x3ff] * 4 - 68 * 65536;
 
             if (ny < lim)
@@ -14862,7 +14861,7 @@ void fn_40af90(int n)
         } else if (p->yspeed > -0x10000) {
             ny = o->y;
         }
-        if (p->field_060 > -350)
+        if (p->energy > -350)
             fn_4161b0(((rnd() & 0x7fff) - 0x3fff) * 96 + p->x, ny);
     }
     if (p->field_1a8 < 0x100000)
@@ -15042,7 +15041,7 @@ void player_input_anim(int n)
                 fn_409880(p, 0x23, 0x10);
             }
         } else if (p->field_150) {
-            p->field_060 -= 350;
+            p->energy -= 350;
             if (p->standing_on)
                 fn_409880(p, 10, 0);
             else if (objects[p->field_150].behavior == obj_4029f0)
@@ -15051,7 +15050,7 @@ void player_input_anim(int n)
                 fn_409880(p, 11, 0);
             fn_409e30(1);
         } else if (!p->field_154 && !p->station) {
-            if (p->field_060 <= 0 && !p->field_0b0) {
+            if (p->energy <= 0 && !p->field_0b0) {
                 if (p->in_water > 0) {
                     if (p->field_041 != 0xe && p->field_041 != 0xf)
                         fn_409880(p, 0xe, 0);
@@ -15085,7 +15084,7 @@ void player_input_anim(int n)
                 } else {
                     p->field_01c = 0;
                 }
-                if (p->jump && !p->field_0b0 && p->field_0ac && p->field_060 > 0) {
+                if (p->jump && !p->field_0b0 && p->field_0ac && p->energy > 0) {
                     p->yspeed = -8*65536;
                     if (p->standing_on && objects[p->standing_on].behavior == obj_405aa0 && p->field_174)
                         p->yspeed = -10*65536;
@@ -15100,10 +15099,10 @@ void player_input_anim(int n)
                         p->xspeed = 0;
                         p->yspeed += 2*65536;
                     }
-                    p->field_060 -= 17;
+                    p->energy -= 17;
                 }
-                if (p->fire && !p->field_0b0 && p->field_060 > 0
-                    && ((dword_4c1408 && p->field_144 > 0) || (!dword_4c1408 && p->field_140 > 0))) {
+                if (p->fire && !p->field_0b0 && p->energy > 0
+                    && ((dword_4c1408 && p->super_batteries > 0) || (!dword_4c1408 && p->full_batteries > 0))) {
                     k = fn_408c60(p->x, p->y, 8100, 0x21, 0x1c);
                     if (k > 0) {
                         int off = k * sizeof(Object);
@@ -15115,13 +15114,13 @@ void player_input_anim(int n)
                             object_at(off)->counter = -40;
                             if (dword_4c1408) {
                                 fn_409880(p, 5, 0);
-                                p->field_144--;
+                                p->super_batteries--;
                             } else {
                                 fn_409880(p, 1, 0);
-                                p->field_140--;
+                                p->full_batteries--;
                             }
-                            p->field_060 -= 140;
-                            p->batteries++;
+                            p->energy -= 140;
+                            p->empty_batteries++;
                         }
                     }
                 }
@@ -15158,7 +15157,7 @@ void player_input_anim(int n)
             p->x = p->start_x;
             p->y = p->start_y;
             p->field_150 = 0;
-            p->field_060 = 7000;
+            p->energy = 7000;
             p->in_water = 0;
             fn_409880(p, 0x3e, 0);
         }
@@ -15173,9 +15172,9 @@ void player_input_anim(int n)
     case 0x3b:
         break;
     case 7:
-        if (p->field_060 < 7000)
-            p->field_060 += 70;
-        k = p->field_060;
+        if (p->energy < 7000)
+            p->energy += 70;
+        k = p->energy;
         p->field_03c = k / 700 + (((unsigned)game_ticks >> 2) & 1);
         if (p->field_03c < 0)
             p->field_03c = 0;
@@ -15184,7 +15183,7 @@ void player_input_anim(int n)
         p->frame = anims[p->anim].frames[p->field_03c];
         if (k < 7000)
             return;
-        p->field_060 = 7000;
+        p->energy = 7000;
         p->station = 0;
         fn_409880(p, 0x23, 0x10);
         break;
@@ -15489,16 +15488,16 @@ void player_input_anim(int n)
     if (drain >= 0) {
         if (drain == 0) {
             if (game_ticks & 1)
-                p->field_060--;
+                p->energy--;
         } else {
-            p->field_060 -= drain;
+            p->energy -= drain;
         }
     }
-    if (p->field_064 > 0 && p->field_060 <= 0) {
-        p->field_060 = -1;
-        p->field_118--;
+    if (p->energy_prev > 0 && p->energy <= 0) {
+        p->energy = -1;
+        p->lives--;
     }
-    p->field_064 = p->field_060;
+    p->energy_prev = p->energy;
     p->field_0fc++;
     if (p->field_0fc > p->field_0f8) {
         p->field_0fc = 0;

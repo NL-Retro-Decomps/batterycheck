@@ -26,16 +26,19 @@ DirectSound driver for GALAXY. `WIN: First time startup, using defaults`
 means it keeps settings somewhere (the Wine registry, most likely): delete
 `.work/wine` (`install.sh --fresh`) for a first-run state.
 
+## Reading the game's variables
+
+`tools/winmem.py EXPERIMENT.py` starts the game and lets a small Python file read and write its variables while it plays, through
+`/proc/<pid>/mem` (the game's addresses are plain Linux addresses in the Wine process). It has to start the game itself: Linux allows this for a
+program's own children only. `tools/experiments/rules.py` is an example. Count in `game_ticks`, not in seconds.
+
 ## Not here yet
 
 - **A debugger.** `winedbg --gdb` gives a gdb remote stub for a Wine process;
   the game has no relocations, so its addresses are the ones in the notes.
   Not tried yet.
-- **Memory reads without a debugger.** `/proc/<pid>/mem` of the Wine
-  process (the game's VAs are plain Linux addresses in it): not tried yet.
 - **Sound capture.** Wine's audio goes nowhere under Xvfb.
-- **Mouse.** Clicks on the menu buttons did nothing; the keyboard works.
-  Whether the original uses the mouse at all is open (docs/research/open-questions.md).
+- **Mouse.** The game does not use it ([input.md](../research/input.md)).
 
 [`TRAPS.md`](TRAPS.md) is DREA's list (DOS harness, process and tool traps); grep it for
 the process ones. `tools/install-game.sh` and `tools/winrun.py` are this project's.
