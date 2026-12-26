@@ -21,16 +21,16 @@ session diary here.
   Named by byte match: 107 CRT functions, 17 zlib functions.
 - Decompilation: `src/*.c`, each file one translation unit, types in
   `src/battery.h`, options per file in a `/* cflags: */` line. The counts are in
-  [progress/PROGRESS.md](progress/PROGRESS.md). Every function that looks like C
-  is written. What `tools/vc5/todo.py` still lists is hand-written assembler,
-  tails and jump tables (LIKELY, from their listings).
+  [progress/PROGRESS.md](progress/PROGRESS.md). Two functions are not
+  written: `fn_40d2b0` (a file compiled without optimization) and `fn_412f70`. WRONG, corrected 2026-12-26: this said that what was left were
+  tails and jump tables. They were 36 whole functions: C with `__asm` in it, pixel loops in `__asm`, and nine from an assembler file.
 - File boundaries: `compare_byte_0d` 0x411090 matches only first in its file
   (`src/f411090.c`), so a source file of the game starts there (STRONGLY
   SUPPORTED).
 - Hybrid build: `tools/vc5/hybrid.py` puts every written function into a
   `.hybrid` section of the original exe and jumps there from the original's
-  starts. 2026-12-26, with all 361 written functions in (359 matched, 2 near
-  misses): Binnen loads and plays. Screenshot of the run with 321 matched:
+  starts. 2026-12-26, with all 395 written functions in (393 matched, 2 near
+  misses): `tools/replay.py` finds no difference in `rain` and `rain-nommx`. Screenshot of the run with 321 matched:
   `data/captures/hybrid/hybrid-361-walk.png`. Not exercised: the dialogs, full
   screen, the tile cache. `--skip` and `--only` also send
   pointers to a skipped function (the behaviour table) to the original.
