@@ -13713,7 +13713,8 @@ void fn_425fa0(void)
 
 /* 0x417cc0: draw a textured quad (128 by 128 picture, colour 0 see-through)
  *
- * differs: 8 rows: with v >= 0 the game works out the row of the picture before the column */
+ * differs: 8 rows: with v >= 0 the game works out the row of the picture before the column. In ours the column comes first, whatever the order
+ * of the sum, the declarations or the types (about 120 forms, 2026-12-26); naming the row gives the right order but other registers */
 void fn_417cc0(Quad *q)
 {
     int i, first, y, y0, y1, ly, ry, left, right, k, n, x, w;
@@ -16584,7 +16585,9 @@ void fn_411180(void)
 }
 /* 0x41c1d0: dialog for a failed allocation: shows the memory of the machine and tries again on demand
  *
- * differs: 5 rows: the size asked for goes to ecx, not edx, in the last sum */
+ * differs: 5 rows: the size asked for goes to ecx, not edx, in the last sum. The game takes need, page file and memory in turn into edx,
+ * eax and ecx, so none of the three is a local; but without the local k the compiler regroups the sum to (page file + memory) - need.
+ * Not moved by: casts, pointer differences, volatile, a helper with 2 or 3 arguments in any order (2026-12-26) */
 BOOL CALLBACK dlg_memory_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     RECT rc;
