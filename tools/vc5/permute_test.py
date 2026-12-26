@@ -34,6 +34,26 @@ extern int size;
 CASES = r"""
 int f(int a, int b, int n)
 {
+    int i, s = a;
+
+    for (i = 0; i < n; i++) {
+        int v = tab[i] + b;
+
+        s = (s + v) / 2;
+        if (v < 0)
+            v = 0;
+        else if (v > 63)
+            v = 63;
+        tab[i] = v;
+    }
+    if (s > b)
+        s = b;
+    a = s < 0 ? -s : s;
+    s = a > 9 ? a : s;
+    return s + a;
+}
+int f(int a, int b, int n)
+{
     Rec *r = &recs[n];
     int *y;
 

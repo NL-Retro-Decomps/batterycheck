@@ -1612,10 +1612,64 @@ def r_guard(root, inf, rng):
     return True
 
 
+def r_select(root, inf, rng):
+    """if (v < a) v = a; else if (v > b) v = b;  <->  v = v < a ? a : v > b ? b : v;  and into the next statement when that
+    only stores v (persp_shade_build)"""
+    def value(s, v):
+        """the value v has after s, or None"""
+        s = s and (s[1][0] if s[0] == 'block' and len(s[1]) == 1 else s)
+        if s is None:
+            return ['id', v]
+        if isasg(s) and s[1][2][1] == v and not effects(s[1][3]):
+            return copy.deepcopy(s[1][3])
+        if s[0] == 'if' and not effects(s[1]):
+            a, b = value(s[2], v), value(s[3], v)
+            return a and b and ['tern', copy.deepcopy(s[1]), a, b]
+        return None
+
+    def first(s):
+        s = s[1][0] if s[0] == 'block' and len(s[1]) == 1 else s
+        return s[1][2][1] if isasg(s) else first(s[2]) if s[0] == 'if' else None
+    c = []
+    for l in lists(root):
+        for k, s in enumerate(l):
+            if s[0] == 'if':
+                v = first(s)
+                x = v in inf.loc and value(s, v)
+                if x:
+                    c.append(('to', l, k, x, v))
+            elif isasg(s) and s[1][3][0] == 'tern' and s[1][2][1] in inf.loc and not effects(s[1][3]):
+                c.append(('back', l, k, s[1][3], s[1][2][1]))
+    if not c:
+        return False
+    w, l, k, x, v = rng.choice(c)
+    if w == 'to':
+        l[k] = ['expr', ['asg', '=', ['id', v], x]]
+        n = l[k + 1] if k + 1 < len(l) else None
+        if n and n[0] == 'expr' and n[1] and n[1][:2] == ['asg', '='] and n[1][3] == ['id', v] and v not in ids(n[1][2]) and not effects(n[1][2]) and \
+                not in_loop(root, l) and not any(v in ids_st(z) for z in later(root, l, k + 1)) and rng.random() < .5:
+            n[1][3] = x
+            l.pop(k)
+        elif n and n[0] == 'expr' and n[1] and n[1][:2] == ['asg', '='] and n[1][3] == ['id', v] and v not in ids(n[1][2]) and not effects(n[1][2]) and \
+                any(z[0] == 'decl' and any(d[1] == v for d in z[2]) for z in l) and not any(v in ids_st(z) for z in l[k + 2:]) and rng.random() < .5:
+            n[1][3] = x  # v lives in this block only, and ends here
+            l.pop(k)
+        return True
+
+    def back(x):
+        if x == ['id', v]:
+            return None
+        if x[0] == 'tern':
+            return ['if', x[1], back(x[2]) or ['block', []], back(x[3])]
+        return ['expr', ['asg', '=', ['id', v], x]]
+    l[k] = back(x)
+    return True
+
+
 RULES = [(r_commute, 10), (r_assoc, 7), (r_const, 4), (r_asgop, 5), (r_index, 4), (r_zero, 2), (r_if, 5), (r_ternif, 2),
          (r_return, 1), (r_swapst, 12), (r_decls, 6), (r_shuffle, 5), (r_hoist, 4), (r_declinit, 4), (r_long, 3), (r_temp, 9), (r_untemp, 5), (r_loopvar, 2), (r_for, 2), (r_ptr, 7),
          (r_inline, 9), (r_reuse, 4), (r_split, 4), (r_oneblock, 2), (r_tofor, 4), (r_countdown, 2), (r_unstep, 3), (r_byte, 2),
-         (r_cache, 5), (r_alias, 4), (r_chain, 2), (r_callvar, 5), (r_ghost, 4), (r_same, 6), (r_again, 5), (r_direct, 4), (r_guard, 3)]
+         (r_cache, 5), (r_alias, 4), (r_chain, 2), (r_callvar, 5), (r_ghost, 4), (r_same, 6), (r_again, 5), (r_direct, 4), (r_guard, 3), (r_select, 6)]
 
 
 class Info:
