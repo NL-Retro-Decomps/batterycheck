@@ -13517,7 +13517,6 @@ extern int old_sound_vol_45300c;        /* 0x45300c */
 extern int old_music_vol_4539cc;        /* 0x4539cc */
 extern char log_name_452d70[];          /* 0x452d70 */
 
-extern int mem_need_452e7c;             /* 0x452e7c: the size asked for */
 extern char num_buf_453420[];           /* 0x453420 */
 extern char cpu_detect_44b864;          /* 0x44b864: 0 when the check is switched off */
 extern char has_fpu_453b5c;             /* 0x453b5c */
@@ -16521,7 +16520,6 @@ void settings_load(void)
     RegCloseKey(key);
 }
 
-extern MEMORYSTATUS mem_last_453768;    /* 0x453768 */
 
 static __inline char *num_kb_in(int bytes)
 {
@@ -16610,18 +16608,13 @@ void fn_411180(void)
 }
 /* 0x41c1d0: dialog for a failed allocation: shows the memory of the machine and tries again on demand
  *
- * differs: 3 rows: the game uses the flags of the last addition for the sign of the sum, ours tests it again. SPECULATIVE: num_in() round the
- * difference and the free memory. They leave no code; without them the compiler regroups the sum to (page file + memory) - need, or uses other
- * registers (all 80 combinations of num_in() on the parts tried, and about 120 forms without, 2026-12-26). The test/jge is 4 bytes, the game's
- * jns 2: the extra bytes put a mov edi, edi before the switch table (the table itself is the same). Not moved by: 10 further spellings of the
- * sum (num_in on one part only or the whole, locals for the difference or the sum, brackets, the operands swapped), nor by the permuter on the
- * function or on num_in and num_kb_in (2026-12-26)
- * CONFIRMED by experiment: only the sum itself is open, the rows after it follow from it. The compiler hands out eax, ecx and edx in turn, so one
- * temporary more or less in a sum turns the registers of all that follows (58 rows). With a local for mem_need_452e7c all rows outside the sum are
- * right, and in the sum only the load of dwAvailPhys comes too late; with a volatile read of dwAvailPhys the sum is the game's, jns
- * included, but the sum of field 0x41a above it is not. So judge a form by the rows of this sum, not by the count (2026-12-26) */
+ * STRONGLY SUPPORTED: the size asked for and the last memory status were static variables of this function (nothing else uses them). With
+ * mem_need_452e7c declared here the plain sum of field 0x41c matches; declared at file level about 300 forms of that sum did not. They are
+ * externs because the addresses are the game's */
 BOOL CALLBACK dlg_memory_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
+    extern int mem_need_452e7c;
+    extern MEMORYSTATUS mem_last_453768;
     RECT rc;
 
     switch (msg) {
@@ -16666,7 +16659,7 @@ BOOL CALLBACK dlg_memory_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
                 SendDlgItemMessageA(hwnd, 0x415, WM_SETTEXT, 0, (LPARAM)num_kb_in(ms.dwTotalPageFile));
                 SendDlgItemMessageA(hwnd, 0x418, WM_SETTEXT, 0, (LPARAM)num_kb_in(ms.dwAvailPageFile));
                 SendDlgItemMessageA(hwnd, 0x41a, WM_SETTEXT, 0, (LPARAM)num_kb_in(ms.dwAvailPhys + ms.dwAvailPageFile));
-                SendDlgItemMessageA(hwnd, 0x41c, WM_SETTEXT, 0, (LPARAM)num_kb_in(num_in(ms.dwAvailPageFile - mem_need_452e7c) + num_in(ms.dwAvailPhys)));
+                SendDlgItemMessageA(hwnd, 0x41c, WM_SETTEXT, 0, (LPARAM)num_kb_in(ms.dwAvailPageFile - mem_need_452e7c + ms.dwAvailPhys));
                 sprintf(text, "%u%%", ms.dwMemoryLoad);
                 SendDlgItemMessageA(hwnd, 0x416, WM_SETTEXT, 0, (LPARAM)text);
                 return 0;
