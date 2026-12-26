@@ -21,9 +21,9 @@ session diary here.
   Named by byte match: 107 CRT functions, 17 zlib functions.
 - Decompilation: `src/*.c`, each file one translation unit, types in
   `src/battery.h`, options per file in a `/* cflags: */` line. The counts are in
-  [progress/PROGRESS.md](progress/PROGRESS.md). Two functions are not
-  written: `fn_40d2b0` (a file compiled without optimization) and `fn_412f70`. WRONG, corrected 2026-12-26: this said that what was left were
-  tails and jump tables. They were 36 whole functions: C with `__asm` in it, pixel loops in `__asm`, and nine from an assembler file.
+  [progress/PROGRESS.md](progress/PROGRESS.md). Every function is
+  written. WRONG, corrected 2026-12-26: this said that the last 36 were tails and jump tables. They were whole functions: C with `__asm` in it,
+  pixel loops in `__asm`, and nine from an assembler file.
 - File boundaries: `compare_byte_0d` 0x411090 matches only first in its file
   (`src/f411090.c`), so a source file of the game starts there (STRONGLY
   SUPPORTED).

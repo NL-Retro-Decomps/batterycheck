@@ -801,7 +801,7 @@
 0x4526f8 pitch_4526f8                 # LIKELY: software surface pitch for tile blitters (0x411450)
 0x4526f0 pitch32_4526f0               # LIKELY: pitch_4526f8 * 32 (0x411450)
 0x412df0 fn_412df0                    # LIKELY: viewport tile/section setup called by fn_411450
-0x412f70 fn_412f70                    # LIKELY: viewport visibility/clip setup called by fn_411450
+0x412f70 fn_412f70                    # STRONGLY SUPPORTED: the masks of what each layer has to draw, front to back (src/layermask.c)
 0x415230 fn_415230                    # CONFIRMED: draws the 8 layers from the hardware tile cache, objects after each; matched in src/battery.c
 0x412160 fn_412160                    # LIKELY: MMX software layer renderer called by fn_411450
 0x4115a0 fn_4115a0                    # LIKELY: non-MMX software layer renderer called by fn_411450
