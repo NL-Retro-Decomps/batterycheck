@@ -1,0 +1,5 @@
+# random keys and places in Rain
+20 -
+type hhvolgende
+60 -
+random 2 160

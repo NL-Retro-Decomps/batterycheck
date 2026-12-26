@@ -1,0 +1,9 @@
+# every kind of thing in Binnen; drawn without MMX
+nommx
+30 -
+40 Right
+visit 33 -40 -8 40 Right+Space
+visit 53 -30 -8 50 -
+visit 42 0 -8 30 Right
+visit 51 0 -20 50 Left
+visit 52 0 -20 50 Left

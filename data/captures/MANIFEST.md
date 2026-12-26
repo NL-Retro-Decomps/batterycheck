@@ -17,6 +17,7 @@ Record for each: what it is, how and when it was made, and what reads it.
 | `hybrid/hybrid-52-walk.png`, `hybrid/hybrid-52-binnen.log` | the hybrid with all 116 written functions (obj_404250 new, obj_401f50 fixed): Enter, Right 2 s, jump, Right 2 s, wait 5 s; Binnen plays, battery.log as the original's, no access violation (the build before the obj_401f50 fix crashed here at 0x40e0a8) | 2026-11-22, `winrun.py start --exe .work/hybrid/Battery.exe` | `docs/PLAN.md` |
 | `hybrid/hybrid-361-walk.png`, `hybrid/hybrid-361-binnen.log` | the hybrid with all 361 written functions (321 matched, 40 near misses, WinMain and the CPU detection among them): Enter, Right 2 s, jump, Right 2 s; Binnen plays | 2026-12-26, `winrun.py start --exe .work/hybrid/Battery.exe` | `docs/PLAN.md` |
 | `rules.txt` | what the keys, cheats, battery swap, items, Freddy, charging gate, death and boss do to the player's variables | 2026-12-26, `winmem.py tools/experiments/rules.py PART` | `docs/research/gameplay.md`, `docs/research/input.md` |
+| `replay.txt` | the result of every script in `data/replays/`: original against hybrid, original against itself, and a run with one changed bit | 2026-12-26, `replay.py compare` on the recordings of `check`, `self` and `run --break 100` | `docs/PLAN.md` |
 | `first-boot.log` | the game's `battery.log` of a first start (defaults) and a new game in Binnen | 2026-11-17, Wine 9.0, `winrun.py start`, Enter | `docs/research/formats.md`, `docs/reference/running-the-original.md` |
 
 ## Dumps

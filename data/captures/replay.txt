@@ -1,0 +1,18 @@
+tools/replay.py check, the original against the hybrid of 2026-12-26 (359 matched, 2 near misses), Wine 9.0, -nosound:
+
+walk          240 ticks, 1 level(s): all the same: state and picture
+binnen        4418 ticks, 1 level(s): all the same: state and picture
+rain          2661 ticks, 2 level(s): all the same: state and picture
+random        3963 ticks, 1 level(s): all the same: state and picture
+random-rain   3763 ticks, 2 level(s): all the same: state and picture
+boss          1149 ticks, 3 level(s): all the same: state and picture
+binnen-nommx  4418 ticks, 1 level(s): all the same: state and picture
+rain-nommx    2661 ticks, 2 level(s): all the same: state and picture
+
+The original against itself (self):
+walk          240 ticks, 1 level(s): all the same: state and picture
+
+One bit of the player changed at tick 100 (run --break 100), first lines:
+tick 100: the frame differs
+tick 101: players+0xc: 00407919 / 00407819
+tick 101: the frame differs

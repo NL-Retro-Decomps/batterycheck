@@ -217,7 +217,7 @@
 0x453b8c value_453b8c                 # SPECULATIVE: set by 0x41c1c0
 0x453b90 reg_key                      # LIKELY: HKEY passed to RegFlushKey by 0x4249d0
 0x4548f8 list_4548f8                  # SPECULATIVE: head of a list linked at +0x3c/+0x40 (0x427b40)
-0x44ae8c flag_44ae8c                  # SPECULATIVE
+0x44ae8c flag_44ae8c                  # CONFIRMED: 0 = draw with fn_4115a0, else (and with 0x453b58) with the MMX renderer fn_412160 (0x411450; run with tools/replay.py)
 0x453b58 flag_453b58                  # SPECULATIVE
 0x401560 nothing_401560               # code by byte match (src/check.sh): empty
 0x40e970 zero_40e970                  # code by byte match (src/check.sh)

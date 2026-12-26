@@ -32,7 +32,7 @@ session diary here.
   starts. 2026-12-26, with all 361 written functions in (359 matched, 2 near
   misses): Binnen loads and plays. Screenshot of the run with 321 matched:
   `data/captures/hybrid/hybrid-361-walk.png`. Not exercised: the dialogs, full
-  screen, the later levels, the tile cache. `--skip` and `--only` also send
+  screen, the tile cache. `--skip` and `--only` also send
   pointers to a skipped function (the behaviour table) to the original.
 
 ## Checks
@@ -43,8 +43,10 @@ session diary here.
 | `tools/vc5/nearrefs.py` | a near miss uses no address or string that the game's function does not |
 | the hybrid | the written functions work together in the running game, as far as you play it |
 
-The hybrid is not a behaviour test yet: two runs of the original already differ,
-because key holds are wall-clock. Comparing needs input replayed per frame.
+`tools/replay.py` makes the hybrid a behaviour test: the same keys at the same tick, a clock that does not depend on the computer, and the state
+and every pixel compared at each tick. 2026-12-26: 8 scripts, 23,273 ticks in the three levels, no difference (`data/captures/replay.txt`). 7,079
+of those frames were drawn by the near miss `fn_4115a0`. Not covered: sound, the menu, saving, the joystick, full screen, and anything the
+scripts do not play; which functions they reach was not measured.
 
 ## What is left
 
