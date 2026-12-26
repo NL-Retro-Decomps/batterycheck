@@ -223,7 +223,8 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
   its 12 rows (about 270 builds, 2026-12-26). Do not repeat that sweep. A local copy of one term did
   (`border`, 12 rows to 6), and with it the rows depend on the symbol count.
 - **Name the result of a call before testing it**: `int hit = f(x); if (hit)` against `if (f(x))` moves
-  register priority. fn_407870 went from 15 rows to a match.
+  register priority. fn_407870 went from 15 rows to a match. So did obj_402db0 (7 rows, two registers
+  swapped): `e = event_get(..); if (e == 0x27 || ..)`.
 - **A low score can be a dead end.** The permuter had fn_407870 at 2 rows, by a road that does not lead
   to the match; the match is one step from the 15-row source. Go back to the source now and then
   (`permute.py` does for a third of its restarts), and try each single step from there.
@@ -237,8 +238,27 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
   back.** `rnd()` read `rnd_index` through a local; 15 of its 22 callers matched all the same. With both
   table positions computed first obj_403fd0 went from 24 rows to 2, player_input_anim from 13 to 5, and
   no match was lost. Score a helper on all its callers at once: `tools/vc5/helpersweep.py`.
-- **After such a fix, try the old ideas again.** In fn_416fa0 `field_17` without a local was worse with
-  the old `rnd()` and took 47 rows to 32 with the new one; `aliasclimb.py` did the rest (96 to 26).
+- **A load the game never uses is a computation the original did not use.** obj_405310 loads
+  `players[0].y` and stores it in a slot nobody reads. The source clamps it to the column and then
+  passes `o->y` after all. VC5 folds the branches, keeps the load, and later registers change with it
+  (20 rows to a match). Rule `ghost` of `permute.py` looks for it.
+- **One wrong statement can show as three spots.** obj_403580 had 21 rows in three places: a draw takes
+  its frame from a local, and `o->field_6c--` stands before `o->anim_frame = 0`. What helps one spot
+  can look useless while another is wrong: test single changes, then combine the ones that help.
+- **An odd first value may be no value.** fn_4110b0 seemed to start with `c = g`: VC5 loads an unset
+  local from its home, and that slot was g's. With `int c;` g weighs less and r, g and b fall in place.
+  The rest was the order of the first sum, which no spelling changed: VC5 sorts such terms by symbol
+  number, so there the order of the `extern` lines (b, g, r) and the place of the function count.
+- **The same symptom in several near misses is one missing helper.** obj_406890, obj_403580 and
+  fn_4178a0 all loaded a frame into another register and pushed it earlier. The helper is
+  `r = anims[a].frames[f]; if (r == 0) return 0; return r;` (`anim_frame_in`): the test leaves no code
+  but splits the block, and VC5 does not move loads across that. Which test it was, the bytes do not
+  say. Rule `ghost` of `permute.py` makes such a split with an unused variable; look for the helper then.
+- **After such a fix, try the old ideas again,** and start again from the clean source. fn_416fa0 went
+  from 96 rows to 20 with 19 references written out as `slots[i].`, and stuck there. The same climb from a
+  source with only `s->` and `y += vy` once after each if/else went from 41 rows to 3; the last was
+  a local for the gravity. A mix of spellings that only a search explains is a sign of a dead end.
+  `unalias.py` takes out what is not needed: three references are left.
 - **Test every spelling in several symbol bands** (0, 64, 128, 192 dummy declarations), not only at 0.
   A form thrown out at 0 can be the right one: fn_407cc0 stood at 25 rows with the right source, and
   its 16 other spellings of two sums all gave the same code; 128 more symbols gave the match. In a

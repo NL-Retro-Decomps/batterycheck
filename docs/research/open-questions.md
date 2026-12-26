@@ -74,7 +74,8 @@ pointer to the finding, and leave it here so the number stays valid.
    the two real zero stores that crossed VC5's threshold for `xor ebx, ebx`.
    With that `else` block and `tx`/`ty` reused for `water_bubble`'s x/y,
    obj_water is now a 100% MATCH (60 -> 0 rows). obj_404250 and obj_401f50
-   are also 100% MATCH. Only obj_405310 (ebp vs ebx) remains.
+   are also 100% MATCH. obj_405310 followed on 2026-12-26: a value that is computed and not used
+   was missing (docs/MATCHING.md, section 5), and with it the 0 goes to ebp.
 
 8. **ANSWERED 2026-12-26: where are obj_4029f0's 2-row form and obj_405db0's 5-row form?** They
    depend on the number of symbols declared before them, which commit c37b596 changed. Both match
