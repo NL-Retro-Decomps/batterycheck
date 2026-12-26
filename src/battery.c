@@ -9011,9 +9011,7 @@ void music_4252b0(int flags)
     }
 }
 
-/* 0x407870: collide bullet n with every object: damage it, freeze it (field_3a) or push a loose item
- *
- * differs: 15 rows, registers only: b and n * 128 have ebx and edi swapped */
+/* 0x407870: collide bullet n with every object: damage it, freeze it (field_3a) or push a loose item */
 void fn_407870(int n)
 {
     int i = 1;
@@ -9024,7 +9022,8 @@ void fn_407870(int n)
         if (o->behavior) {
             unsigned char k = o->kind & 0xf;
             if (k == 0 || k == 8) {
-                if (fn_407cc0((Player *)&objects[n], o)) {
+                int hit = fn_407cc0((Player *)&objects[n], o);
+                if (hit) {
                     if (b->field_3a && (objects[i].field_3d & 8) != 8) {
                         if (o->field_3a != -1)
                             o->field_3a = b->field_3a;
@@ -11507,7 +11506,6 @@ extern int saved_zoomed_4db290;         /* 0x4db290 */
 extern unsigned char flag_453bbc;       /* 0x453bbc */
 extern int spy_on_44b868;               /* 0x44b868 */
 extern HWND spy_window_45ae98;          /* 0x45ae98 */
-extern HANDLE handle_453bac;            /* 0x453bac */
 
 /* 0x40fc80: load animation set n of the library into memory pool idx (with skip: only its samples) */
 int fn_40fc80(int n, int idx, unsigned char skip)
@@ -12635,7 +12633,7 @@ void __fastcall fn_427f60(unsigned char resize)
                 }
             }
             s = surface_454900;
-            w = ((unsigned int)s->width * s->bpp) >> 3;
+            w = ((unsigned int)surface_454900->width * s->bpp) >> 3;
             pitch = (&surface_454900)[i]->pitch;
             for (y = 0; y < (unsigned int)surface_454900->height; y++)
                 memset((char *)(&surface_454900)[i]->pixels + y * pitch, 0, w);
@@ -13398,6 +13396,8 @@ void fn_416850(int n, int kind)
         }
     } while (--left > 0);
 }
+
+extern HANDLE handle_453bac;            /* 0x453bac */
 
 void fn_401000(int n);
 
