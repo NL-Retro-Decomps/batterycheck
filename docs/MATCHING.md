@@ -207,6 +207,11 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
   fn_4150c0 where a local `c` and a byte pointer left 5 rows; `surfaces_454910[i]` written out in
   every line matched fn_429c40; `m >>= 1` and `1 << bits` again matched event_param after a month.
   `tools/vc5/aliasclimb.py` flips single references between `o->` and `objects[n].`.
+- `tools/vc5/permute.py` knows these moves since 2026-12-26 (`inline`, `reuse`, `split`, `oneblock`,
+  `tofor`, `countdown`, `unstep`, `byte`, and other symbol bands). On the sources from before the hand
+  matches it found fn_429c40, fn_4150c0 and tile_draw_quarter again in about 10 seconds each, and
+  took event_param from 9 rows to 1. When a hand match uses a move it lacks: add the rule, run
+  `permute_test.py`, then try it on the old source.
 - **Test every spelling in several symbol bands** (0, 64, 128, 192 dummy declarations), not only at 0.
   A form thrown out at 0 can be the right one: fn_407cc0 stood at 25 rows with the right source, and
   its 16 other spellings of two sums all gave the same code; 128 more symbols gave the match. In a
