@@ -1959,8 +1959,8 @@ def score(obj, name, va, exe):
         g = exe.read(va, len(code) + 32)
         tg = t and objmatch.table_start_game(g[:len(code)], va)
         n = tg or size_of(va, len(code) + 32)
-        _game[key] = objmatch.norm(objmatch.disasm(g[:n], va, [False] * n))
-    theirs = _game[key]
+        _game[key] = objmatch.norm(objmatch.disasm(g[:n], va, [False] * n)), g[:n]
+    theirs, game = _game[key]
     sm = difflib.SequenceMatcher(None, ours, theirs, autojunk=False)
     rows, cost = 0, 0.0
     for tag, i1, i2, j1, j2 in sm.get_opcodes():
@@ -1974,6 +1974,10 @@ def score(obj, name, va, exe):
             cost += .6 if REG.sub('r', a) == REG.sub('r', b) else .8 if a.split(' ')[0] == b.split(' ')[0] else 1.0
     if rows == 0:  # a jump goes elsewhere
         return 1, .5
+    if not _known:
+        _known.update(objmatch.names())
+    bad = len(objmatch.ref_rows(code[:t or len(code)], rels, game, va, sm.get_opcodes(), _known))  # equal rows with another global (window_proc)
+    rows, cost = rows + bad, cost + .6 * bad
     return rows, cost
 
 

@@ -2203,6 +2203,7 @@ void obj_405db0(int n)
 extern unsigned short **layer_rows;      /* 0x46ee6c: per row, words of 4 tiles */
 extern unsigned short *layer_words;      /* 0x46ef20: 4 tile numbers per word */
 extern int screen_width;                 /* 0x4db25c */
+extern int screen_height;               /* 0x4db258 */
 extern int rain_rate;                    /* 0x449830 */
 
 /* n again; SPECULATIVE: what the test was for is unknown. object_pre_update needs a test on n that leaves no code */
@@ -8763,7 +8764,18 @@ int __fastcall fn_427b80(void *p, unsigned char use_dd)
 }
 
 extern int screen_width;                /* 0x4db25c */
-extern int screen_height;               /* 0x4db258 */
+extern unsigned char cpu_family_44f2da; /* 0x44f2da */
+extern unsigned char cpu_fpu_44f2db;    /* 0x44f2db: 0 none, 2 287, 3 387 */
+extern char cpu_has_id_44f2dc;          /* 0x44f2dc */
+extern unsigned char cpu_step_44f2dd;   /* 0x44f2dd */
+extern char exe_path_453548[];          /* 0x453548 */
+extern char is_nt_453b78;               /* 0x453b78 */
+extern int saved_field_4db294;          /* 0x4db294 */
+extern int saved_field_4db298;          /* 0x4db298 */
+extern int saved_field_4db29c;          /* 0x4db29c */
+extern int saved_field_4db2a0;          /* 0x4db2a0 */
+extern int saved_field_4db2a4;          /* 0x4db2a4 */
+extern int snd_icon_on_44b9d0;          /* 0x44b9d0: which icon the dialog shows, -1 before the first */
 extern const char *ver_str_449ac8;      /* 0x449ac8 */
 extern char lvl_name_49f453[32];        /* 0x49f453 */
 extern unsigned int event_map_size_470f60; /* 0x470f60 */
@@ -11502,16 +11514,10 @@ extern int val_4af4a4;                  /* 0x4af4a4 */
 extern int d3d_ok_44c908;               /* 0x44c908 */
 extern void *d3d_454940;                /* 0x454940 */
 extern unsigned char exiting_453bf0;    /* 0x453bf0 */
-extern unsigned char flag_453b74;       /* 0x453b74 */
 extern HANDLE main_thread_4db274;       /* 0x4db274 */
-extern int saved_zoomed_4db290;         /* 0x4db290 */
-extern unsigned char flag_453bbc;       /* 0x453bbc */
-extern int spy_on_44b868;               /* 0x44b868 */
 extern HWND spy_window_45ae98;          /* 0x45ae98 */
 
 
-extern int flag_4d7ec0;                 /* 0x4d7ec0 */
-extern char next_level_49f4b3[];        /* 0x49f4b3 */
 /* 0x40fc80: load animation set n of the library into memory pool idx (with skip: only its samples) */
 int fn_40fc80(int n, int idx, unsigned char skip)
 {
@@ -11568,6 +11574,12 @@ int fn_40fc80(int n, int idx, unsigned char skip)
     }
     return 0;
 }
+extern unsigned char flag_453b74;       /* 0x453b74 */
+extern int saved_zoomed_4db290;         /* 0x4db290 */
+extern unsigned char flag_453bbc;       /* 0x453bbc */
+extern int spy_on_44b868;               /* 0x44b868 */
+extern int flag_4d7ec0;                 /* 0x4d7ec0 */
+extern char next_level_49f4b3[];        /* 0x49f4b3 */
 
 
 /* the palette colour nearest to (r, g, b): from the RGB555 table, or searched for when that has none yet */
@@ -13400,23 +13412,11 @@ void fn_416850(int n, int kind)
     } while (--left > 0);
 }
 
-extern unsigned char cpu_family_44f2da; /* 0x44f2da */
-extern unsigned char cpu_fpu_44f2db;    /* 0x44f2db: 0 none, 2 287, 3 387 */
-extern char cpu_has_id_44f2dc;          /* 0x44f2dc */
-extern unsigned char cpu_step_44f2dd;   /* 0x44f2dd */
-extern char exe_path_453548[];          /* 0x453548 */
 
-extern char is_nt_453b78;               /* 0x453b78 */
 
-extern int saved_field_4db294;          /* 0x4db294 */
 
-extern int saved_field_4db298;          /* 0x4db298 */
-extern int saved_field_4db29c;          /* 0x4db29c */
-extern int saved_field_4db2a0;          /* 0x4db2a0 */
 
-extern int saved_field_4db2a4;          /* 0x4db2a4 */
 
-extern int snd_icon_on_44b9d0;          /* 0x44b9d0: which icon the dialog shows, -1 before the first */
 
 extern HANDLE handle_453bac;            /* 0x453bac */
 
@@ -15756,10 +15756,11 @@ static __inline int dialog_in(int id, DLGPROC proc, LPARAM arg)
 
 /* 0x41e610: the window procedure: title bar, cursor, keys and mouse into their queues, menu commands, sizing in whole multiples
  *
- * differs: 4 rows: in sx the game subtracts win_border_w before r->left, and one lea is scheduled earlier in the loop below it. No spelling of
- * the sum changes it (about 60). num_in(r->right - win_border_w) - r->left gives the game's sx, but other registers in the loops: 16 rows.
- * Also tried (2026-12-26): explicit brackets, a local for the difference, a local for the whole numerator, r->right - (border + left),
- * declsweep k=0..12, and the permuter (~2000 rewrites): all stay at 4 rows or worse */
+ * differs: 4 rows: in sx the game loads win_border_w before r->left, and one lea stands earlier in the loop below it. Every global and jump is the
+ * game's since 2026-12-26: screen_height was declared inside the functions only, so it counted as later than the borders and the compiler loaded
+ * the two in the other order in three sums, which the masked listing did not show. No spelling of the sx sum changes its order (about 90).
+ * num_in(r->right - win_border_w) - r->left gives the game's sx, but other registers in the loops. A local for scale_count_453bd8 - 1 puts the
+ * lea in its place, but then the two loads through it have another offset (docs/GOTCHAS.md) */
 LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     int border;
@@ -15879,8 +15880,12 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         if (screen_width <= 0 || screen_height <= 0)
             return 1;
         if (dword_44c910 != 4) {
-            ((MINMAXINFO *)lParam)->ptMinTrackSize.x = win_border_w + screen_width;
-            ((MINMAXINFO *)lParam)->ptMinTrackSize.y = win_border_h + screen_height;
+            {
+                MINMAXINFO *m = (MINMAXINFO *)lParam;
+
+                m->ptMinTrackSize.x = win_border_w + screen_width;
+                m->ptMinTrackSize.y = win_border_h + screen_height;
+            }
         }
         return 0;
     case WM_NCPAINT:
@@ -16610,7 +16615,11 @@ void fn_411180(void)
  * registers (all 80 combinations of num_in() on the parts tried, and about 120 forms without, 2026-12-26). The test/jge is 4 bytes, the game's
  * jns 2: the extra bytes put a mov edi, edi before the switch table (the table itself is the same). Not moved by: 10 further spellings of the
  * sum (num_in on one part only or the whole, locals for the difference or the sum, brackets, the operands swapped), nor by the permuter on the
- * function or on num_in and num_kb_in (2026-12-26) */
+ * function or on num_in and num_kb_in (2026-12-26)
+ * CONFIRMED by experiment: only the sum itself is open, the rows after it follow from it. The compiler hands out eax, ecx and edx in turn, so one
+ * temporary more or less in a sum turns the registers of all that follows (58 rows). With a local for mem_need_452e7c all rows outside the sum are
+ * right, and in the sum only the load of dwAvailPhys comes too late; with a volatile read of dwAvailPhys the sum is the game's, jns
+ * included, but the sum of field 0x41a above it is not. So judge a form by the rows of this sum, not by the count (2026-12-26) */
 BOOL CALLBACK dlg_memory_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     RECT rc;

@@ -337,6 +337,67 @@ def near(exe, obj, todo):
               f"{diff_rows(ours, theirs)} differing rows")
 
 
+def jump_rows(code, game, va, ops):
+    """rows that are equal but jump to another place: the operand is masked, so the diff does not show it. Per row the row numbers of our
+    target and the game's, both counted from 1 in their own column"""
+    from capstone import Cs, CS_ARCH_X86, CS_MODE_32
+    cs = Cs(CS_ARCH_X86, CS_MODE_32)
+    cs.skipdata = True
+    a, b = ([(i.address, i.mnemonic, i.op_str) for i in cs.disasm(bytes(x), va)] for x in (code, game))
+    at, bt = ({x[0]: n for n, x in enumerate(q)} for q in (a, b))
+    pair = {i1 + k: j1 + k for tag, i1, i2, j1, j2 in ops if tag == "equal" for k in range(i2 - i1)}
+    back = {j: i for i, j in pair.items()}
+
+    def lands(j):
+        # a target row that is a differing one: go down to the next row that both have
+        while j < len(b) and j not in back:
+            j += 1
+        return back.get(j)
+
+    def down(i):
+        while i < len(a) and i not in pair:
+            i += 1
+        return i
+    out = []
+    for i, j in pair.items():
+        if i >= len(a) or j >= len(b) or not a[i][1].startswith("j") or not a[i][2].startswith("0x") or not b[j][2].startswith("0x"):
+            continue
+        x, y = at.get(int(a[i][2], 16)), bt.get(int(b[j][2], 16))
+        if x is None or y is None:
+            if (x is None) != (y is None):
+                out.append((i + 1, j + 1, x and x + 1, y and y + 1))
+        elif down(x) != lands(y):
+            out.append((i + 1, j + 1, x + 1, y + 1))
+    return out
+
+
+def ref_rows(code, rels, game, va, ops, known):
+    """rows that are equal but name another global or function: that operand is masked too. (row in the game, our symbol, the address the game
+    has there)"""
+    from capstone import Cs, CS_ARCH_X86, CS_MODE_32
+    cs = Cs(CS_ARCH_X86, CS_MODE_32)
+    cs.skipdata = True
+    a, b = (list(cs.disasm(bytes(x), va)) for x in (code, game))
+    at = {off: (sym, typ) for off, sym, typ in rels}
+    out = []
+    for i, j in ((i1 + k, j1 + k) for tag, i1, i2, j1, _ in ops if tag == "equal" for k in range(i2 - i1)):
+        if i >= len(a) or j >= len(b) or a[i].size != b[j].size:
+            continue
+        for h in range(a[i].size - 3):
+            sym, typ = at.get(a[i].address - va + h, (None, None))
+            want = sym and known.get(sym.lstrip("_"))
+            if not want:
+                continue
+            val = int.from_bytes(b[j].bytes[h:h + 4], "little")
+            if typ == IMAGE_REL_I386_REL32:
+                val = (b[j].address + b[j].size + val) & 0xFFFFFFFF
+            else:
+                want = (want + int.from_bytes(a[i].bytes[h:h + 4], "little")) & 0xFFFFFFFF
+            if val != want:
+                out.append((j + 1, sym.lstrip("_"), val))
+    return out
+
+
 def main(a):
     exe_path = ROOT / "original" / "game" / "Battery.exe"
     quiet = "--quiet" in a
@@ -383,6 +444,12 @@ def main(a):
                 rows += mark == "*"
                 print(f"{mark} {l:<44} | {r}")
         print(f"# {rows} differing rows (ours left, game right)")
+        raw, raw_rels = obj.body(f)[0], rels  # without the placeholder
+        for j, sym, val in ref_rows(raw[:t_ours or len(code)], raw_rels, game[:t_game or len(code)], va, sm.get_opcodes(), names()):
+            print(f"# REF: game row {j} uses {val:#x}, ours {sym}")
+        for i, j, x, y in jump_rows(code[:t_ours or len(code)], game[:t_game or len(code)], va, sm.get_opcodes()):
+            print(f"# JUMP: the {ours[i - 1].split()[0]} at our row {i} (game row {j}) goes to our row {x or 'outside'} "
+                  f"({ours[x - 1] if x else ''}), the game's to its row {y or 'outside'} ({theirs[y - 1] if y else ''})")
         return 0
     if a[0] == "--near":
         obj = Obj(a[1])

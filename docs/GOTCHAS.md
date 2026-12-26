@@ -185,8 +185,16 @@ it can be copied back into DREA.
   moves: the `if` guards fewer statements than it looks.** obj_403fd0: the game's `je`
   landed on the push group, so the station store and the call ran on both paths and only
   `sound_play` was guarded; moving the two out of the `if` gave the game's order,
-  2 -> 0 rows. The diff masks jump targets: check where the branch lands in the game's
-  disassembly (2026-12-26)
+  2 -> 0 rows. The diff masks jump targets; since 2026-12-26 `objmatch.py --diff` prints a
+  `# JUMP:` line for a jump that goes to another row than the game's. Read those first. A
+  line can also be a side effect: a load that the game does before the test and jumps past
+  (fn_4115a0)
+- **The rows can be equal and the globals wrong.** The listing masks addresses, so `a + b` and
+  `b + a` look the same. window_proc stood at 4 rows with `win_border_h` and `screen_height`
+  swapped in three sums (6 loads). `--diff` prints these as `# REF:` since 2026-12-26 and the
+  permuter counts them. Cause: VC5 orders the terms of a sum by when their symbols were first
+  declared, and an `extern` inside a function makes a new symbol there each time. Declare a
+  global once, at file level, before the first function that uses it
 
 ## This project's traps
 
