@@ -1473,10 +1473,37 @@ def r_same(root, inf, rng):
     return True
 
 
+def r_again(root, inf, rng):
+    """v = x;  set a second time further down, to the same value: VC5 then keeps v in a register and no longer
+    folds x into each use (fn_427f60)"""
+    if hidden(root) or any(s[0] in ('case', 'label') for s in allst(root)):
+        return False
+
+    def table(x):  # &objects[n]: AGAIN_TABLES=1 takes it that no call moves the table
+        return os.environ.get('AGAIN_TABLES') and x[:2] == ['un', '&'] and x[2][0] == 'idx' and x[2][1][0] == 'id' and not writes(root[1], {x[2][1][1]}) and not loads(x[2][2], inf)
+    c = []
+    for l in lists(root):
+        for k, s in enumerate(l):
+            d = [(z[1], z[2]) for z in s[2] if z[2] is not None] if s[0] == 'decl' and 'static' not in s[1] else \
+                [(s[1][2][1], s[1][3])] if s[0] == 'expr' and s[1] and s[1][:2] == ['asg', '='] and s[1][2][0] == 'id' else []
+            for v, x in d:
+                if v not in inf.loc or inf.loc[v].endswith('[]') or x[0] in ('num', 'raw') or effects(x) or loads(x, inf) and not table(x) or v in ids(x) or set_once(root, v) != 1:
+                    continue
+                if writes(l[k + 1:], ids(x)) or in_loop(root, l) and any(writes(root[1], {i}) for i in ids(x)):
+                    continue
+                at = [(q, i) for q in lists(['block', l[k + 1:]])[1:] for i in range(len(q) + 1) if not any(z[0] == 'decl' for z in q[i:])]
+                c += [(q, i, v, x) for q, i in at] + [(l, i, v, x) for i in range(k + 2, len(l) + 1) if not any(z[0] == 'decl' for z in l[i:])]
+    if not c:
+        return False
+    q, i, v, x = rng.choice(c)
+    q.insert(i, ['expr', ['asg', '=', ['id', v], copy.deepcopy(x)]])
+    return True
+
+
 RULES = [(r_commute, 10), (r_assoc, 7), (r_const, 4), (r_asgop, 5), (r_index, 4), (r_zero, 2), (r_if, 5), (r_ternif, 2),
          (r_return, 1), (r_swapst, 12), (r_decls, 6), (r_shuffle, 5), (r_hoist, 4), (r_declinit, 4), (r_long, 3), (r_temp, 9), (r_untemp, 5), (r_loopvar, 2), (r_for, 2), (r_ptr, 7),
          (r_inline, 9), (r_reuse, 4), (r_split, 4), (r_oneblock, 2), (r_tofor, 4), (r_countdown, 2), (r_unstep, 3), (r_byte, 2),
-         (r_cache, 5), (r_alias, 4), (r_chain, 2), (r_callvar, 5), (r_ghost, 4), (r_same, 6)]
+         (r_cache, 5), (r_alias, 4), (r_chain, 2), (r_callvar, 5), (r_ghost, 4), (r_same, 6), (r_again, 5)]
 
 
 class Info:
