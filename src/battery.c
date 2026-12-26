@@ -14974,7 +14974,15 @@ static __inline int any_key(InputBits *in)
     return in->xdir || in->ydir || in->fire || in->jump;
 }
 
-/* 0x409f00: player n's input and animation: what the keys start, then a state per animation, its energy use and frame */
+/* the object at a byte offset in the list */
+static __inline Object *object_at(int off)
+{
+    return (Object *)((char *)objects + off);
+}
+
+/* 0x409f00: player n's input and animation: what the keys start, then a state per animation, its energy use and frame
+ * LIKELY: the shot at a target keeps the byte offset of the object in a variable. With objects[k] the five addresses there have base and
+ * index the other way round, in every other form tried (about 180). The helper only makes it readable */
 void player_input_anim(int n)
 {
     Player *p = &players[n];
@@ -15090,20 +15098,24 @@ void player_input_anim(int n)
                 if (p->fire && !p->field_0b0 && p->field_060 > 0
                     && ((dword_4c1408 && p->field_144 > 0) || (!dword_4c1408 && p->field_140 > 0))) {
                     k = fn_408c60(p->x, p->y, 8100, 0x21, 0x1c);
-                    if (k > 0 && p->field_045 == objects[k].direction
-                        && ((objects[k].direction > 0 && p->x < objects[k].x - 8*65536)
-                            || (objects[k].direction < 0 && p->x > objects[k].x + 8*65536))) {
-                        objects[k].state = 0x10;
-                        objects[k].counter = -40;
-                        if (dword_4c1408) {
-                            fn_409880(p, 5, 0);
-                            p->field_144--;
-                        } else {
-                            fn_409880(p, 1, 0);
-                            p->field_140--;
+                    if (k > 0) {
+                        int off = k * sizeof(Object);
+
+                        if (p->field_045 == object_at(off)->direction
+                            && ((object_at(off)->direction > 0 && p->x < object_at(off)->x - 8*65536)
+                                || (object_at(off)->direction < 0 && p->x > object_at(off)->x + 8*65536))) {
+                            object_at(off)->state = 0x10;
+                            object_at(off)->counter = -40;
+                            if (dword_4c1408) {
+                                fn_409880(p, 5, 0);
+                                p->field_144--;
+                            } else {
+                                fn_409880(p, 1, 0);
+                                p->field_140--;
+                            }
+                            p->field_060 -= 140;
+                            p->batteries++;
                         }
-                        p->field_060 -= 140;
-                        p->batteries++;
                     }
                 }
             }

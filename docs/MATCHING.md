@@ -291,6 +291,11 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
   measured in the cut file, so they may deserve another try.
 - **The compiler sorts the terms of an address itself,** and no spelling changes that: 195 forms of `data[column + row]` gave the same bytes.
   A term behind a test that leaves no code (`num_in`) is not sorted along. Rule `wrap` of `permute.py` puts `num_in()` round any number.
+- **`[index + base]` or `[base + index]` tells whether the index was a variable.** In `a[k].x` the index comes first when it is used once. When
+  the compiler keeps `k * size` for several uses, it comes last. The game has it first *and* uses it five times in `player_input_anim`
+  (0x409f00): there the source had the byte offset in a variable, `off = k * sizeof(Object)`. About 180 other forms gave the same wrong order.
+  To see such a thing, list all places in the game with either order and look at how the matching ones are written. Rule `offset` of
+  `permute.py` does it in one step.
 - **After such a fix, try the old ideas again,** and start again from the clean source. fn_416fa0 went
   from 96 rows to 20 with 19 references written out as `slots[i].`, and stuck there. The same climb from a
   source with only `s->` and `y += vy` once after each if/else went from 41 rows to 3; the last was
