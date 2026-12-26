@@ -1650,12 +1650,12 @@ void objects_update(void)
 static __inline int rnd(void)
 {
     int r;
-    int i;
     int j;
+    int k;
 
-    i = rnd_index;
-    j = (unsigned char)(i + 4);
-    r = *(int *)&rnd_table[(unsigned char)(i - 0x2c)];
+    k = (unsigned char)(rnd_index - 0x2c);
+    j = (unsigned char)(rnd_index + 4);
+    r = *(int *)&rnd_table[k];
     rnd_index = j;
     *(int *)&rnd_table[j] ^= r;
     return r;
