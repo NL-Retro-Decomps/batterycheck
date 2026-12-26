@@ -1772,7 +1772,8 @@ void obj_403090(int n)
  * otherwise field_060 is set to 7000.
  * differs: 2 rows: the game stores players[0].station after pushing the arguments of fn_409880, ours right
  * after the sound_play call. Not moved by: a Player pointer, a block, loop, label or inline helper around
- * the two lines, the order of the statements, 0 to 192 more symbols (2026-12-26) */
+ * the two lines, the order of the statements, 0 to 192 more symbols,
+ * the store inside an argument of the call or in a helper that makes the call (2026-12-26) */
 void obj_403fd0(int n)
 {
     Object *o;
@@ -11915,7 +11916,9 @@ void fn_419100(void)
  *
  * differs: 47 rows: the game keeps word in ebx, ours in edx, and stores y after the visibility test. Not moved by
  * (2026-12-26): one inline helper for the strips or for the whole drawing branch, 24 orders of the strip's first lines, word/mask used
- * directly. A test without effect before x in the last strip gives 38 */
+ * directly. A test without effect before x in the last strip gives 38. In the main strip the game has word and its copy w in
+ * one register, ours copies. One helper for all three strips: 196 rows or more; the main strip's first lines in 24 orders, with w and m in
+ * the block or in the function: 47 at best (x has to come last or after m and w) */
 void fn_4115a0(SurfaceWrap *s)
 {
     char *d, *dst;
@@ -12847,9 +12850,7 @@ typedef struct LevelFileHdr {           /* 0x52 bytes at the start of a .j2l fil
 extern void fn_410cf0(void);            /* 0x410cf0 */
 extern int memcmp(const void *, const void *, size_t);
 
-/* 0x4106a0: load a level of len bytes: header, events, tile words, layer maps, animated tiles and its tileset; 0 or an error
- *
- * differs: 6 rows: the ping-pong copy starts from edi + 9 in the game, from the spilled offset here */
+/* 0x4106a0: load a level of len bytes: header, events, tile words, layer maps, animated tiles and its tileset; 0 or an error */
 int fn_4106a0(File *f, char *path, int len)
 {
     LevelFileHdr hdr;
@@ -12857,7 +12858,7 @@ int fn_4106a0(File *f, char *path, int len)
     unsigned short *map, *buf;
     int i, j, wait, total, count, err;
     unsigned int k, n;
-    AnimDef *a;
+    unsigned short *fr;
 
     level_4d82e0.snd_far = level_4d82e0.snd_far_y = 0x7fffffff;
     memset(flags_4b11e0, 0, 256);
@@ -12934,13 +12935,14 @@ int fn_4106a0(File *f, char *path, int len)
                 wait = 0;
             else
                 wait = j + level_info_49f440.anim[i].wait;
+            fr = level_info_49f440.anim[i].frames;
             for (j = 0; j < count; j++, total++)
-                buf[total] = level_info_49f440.anim[i].frames[j];
+                buf[total] = fr[j];
             if (level_info_49f440.anim[i].ping_pong) {
                 for (j = 0; j < level_info_49f440.anim[i].turn_wait; j++, total++)
                     buf[total] = buf[total - 1];
                 for (j = count - 1; j >= 0; j--, total++)
-                    buf[total] = level_info_49f440.anim[i].frames[j];
+                    buf[total] = fr[j];
             }
             for (j = 0; j < wait; j++) {
                 buf[total] = buf[total - 1];
@@ -16589,7 +16591,8 @@ void fn_411180(void)
  *
  * differs: 5 rows: the size asked for goes to ecx, not edx, in the last sum. The game takes need, page file and memory in turn into edx,
  * eax and ecx, so none of the three is a local; but without the local k the compiler regroups the sum to (page file + memory) - need.
- * Not moved by: casts, pointer differences, volatile, a helper with 2 or 3 arguments in any order (2026-12-26) */
+ * Not moved by: casts, pointer differences, volatile, a helper with 2 or 3 arguments in any order, a test without effect
+ * on any part of the sum (2026-12-26) */
 BOOL CALLBACK dlg_memory_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     RECT rc;
@@ -17912,9 +17915,7 @@ static __inline int light_curve_in(int r)
     return v;
 }
 
-/* 0x40da00: the light per screen row for layer_draw_persp: dark at the horizon, smoothed, the lower half a mirror of the upper
- *
- * differs: 2 rows: the game tests i before it makes the two pointers of the mirror loop */
+/* 0x40da00: the light per screen row for layer_draw_persp: dark at the horizon, smoothed, the lower half a mirror of the upper */
 void persp_shade_build(void)
 {
     int y = vp_h_470f70 / -2;
@@ -17931,18 +17932,9 @@ void persp_shade_build(void)
 
         avg = (avg + persp_shade_4af560[i]) / 2;
         v = avg / 8;
-        if (v < 0)
-            v = 0;
-        else if (v > 63)
-            v = 63;
-        persp_shade_4af560[i] = v;
+        persp_shade_4af560[i] = v < 0 ? 0 : v > 63 ? 63 : v;
     }
     j = i - 1;
-    {
-        int *p = &persp_shade_4af560[i];
-        int *q = &persp_shade_4af560[j];
-
-        for (; i < vp_h_470f70; i++)
-            *p++ = *q--;
-    }
+    for (; i < vp_h_470f70; i++, j--)
+        persp_shade_4af560[i] = persp_shade_4af560[j];
 }

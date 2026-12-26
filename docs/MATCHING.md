@@ -266,6 +266,16 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
   the listing for which access goes through the pointer and which does not: here only the last one does. Rule `again` of `permute.py`.
 - **If the rows that differ come from an inlined helper, search the helper.** `permute.py --helpers 0xADDR` adds a search for each helper
   the function calls. A matching helper is compiled with all its callers; if one is lost, give the function a helper of its own.
+- **Judge a form by its instructions, not by its rows.** `persp_shade_build` stood at 2 rows with two hand-made pointers in its last loop.
+  Plain `t[i] = t[j]` scored 43, but its loop had the game's instructions one for one; only the registers were swapped through the
+  whole function. From there one step was enough: the clamp is a `?:` value, `v < 0 ? 0 : v > 63 ? 63 : v`, not an `if` chain. When a
+  near miss is stuck, write the plainest source, ignore register names, and look for the first row that differs in more than those.
+  Rule `select` of `permute.py` turns `if (c) v = x;` and chains of it into `?:` and back.
+- **`lea r,[p + 9]` and then `lea r,[r + j*2]` is a pointer to the member array.** `fn_4106a0` writes `fr = level.anim[i].frames;` once and
+  both copy loops read `fr[j]`. With `level.anim[i].frames[j]` the compiler folds the two into one address from another register. A pointer
+  local in one loop only gave 31 to 166 rows: it has to be the same local in both. An unused local in our source was the hint.
+  Rule `member` of `permute.py` does this step, and finds the match from the old source at once. It needed field types per struct: `frames`
+  exists in several structs, and the permuter knew types by field name only.
 - **After such a fix, try the old ideas again,** and start again from the clean source. fn_416fa0 went
   from 96 rows to 20 with 19 references written out as `slots[i].`, and stuck there. The same climb from a
   source with only `s->` and `y += vy` once after each if/else went from 41 rows to 3; the last was

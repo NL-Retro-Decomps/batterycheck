@@ -23,6 +23,7 @@ GLOBALS = """typedef struct Rec {
     int x;
     int y;
     unsigned char kind;
+    int list[4];
 } Rec;
 
 extern int tab[256];
@@ -32,6 +33,40 @@ extern int size;
 """
 # each: int f(int a, int b, int n), n in 0..15; results are the return value and the globals
 CASES = r"""
+int f(int a, int b, int n)
+{
+    int i, s = a;
+
+    for (i = 0; i < n; i++) {
+        int v = tab[i] + b;
+
+        s = (s + v) / 2;
+        if (v < 0)
+            v = 0;
+        else if (v > 63)
+            v = 63;
+        tab[i] = v;
+    }
+    if (s > b)
+        s = b;
+    a = s < 0 ? -s : s;
+    s = a > 9 ? a : s;
+    return s + a;
+}
+int f(int a, int b, int n)
+{
+    Rec *r = &recs[n];
+    int j, s = 0;
+
+    for (j = 0; j < 4; j++)
+        recs[n].list[j] = a * j + b;
+    if (a > b)
+        r->list[a & 3] += b;
+    for (j = 3; j >= 0; j--)
+        s = s * 3 + recs[n].list[j];
+    r->x = r->list[1] - r->list[b & 3];
+    return s;
+}
 int f(int a, int b, int n)
 {
     Rec *r = &recs[n];
@@ -301,7 +336,7 @@ static unsigned run(int (*f)(int, int, int), int k)
     size = r() % 100; a = r() % 400 - 200; b = r() % 400 - 200;
     h = f(a, b, k & 15);
     for (i = 0; i < 256; i++) h = h * 31 + tab[i] * 3 + buf[i];
-    for (i = 0; i < 16; i++) h = h * 31 + recs[i].x * 7 + recs[i].y;
+    for (i = 0; i < 16; i++) h = h * 31 + recs[i].x * 7 + recs[i].y + recs[i].list[i & 3] * 5 + recs[i].kind;
     return h * 31 + size;
 }
 """
