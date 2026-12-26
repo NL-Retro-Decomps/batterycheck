@@ -8449,9 +8449,6 @@ void fn_412df0(void)
 
 extern int mus_icon_on_44b9d4;          /* 0x44b9d4 */
 extern char old_sound_453a18;           /* 0x453a18: the settings for Cancel */
-extern char old_music_452e78;           /* 0x452e78 */
-extern int old_sound_vol_45300c;        /* 0x45300c */
-extern int old_music_vol_4539cc;        /* 0x4539cc */
 
 /* 0x408eb0: apply bullet/hazard damage to object n, with deflection, score, and death */
 void fn_408eb0(int n, int attacker, int bullet)
@@ -9546,7 +9543,6 @@ void *mem_alloc(int tag, unsigned int size)
     return 0;
 }
 
-extern char log_name_452d70[];          /* 0x452d70 */
 
 extern int flip_pos_454358;             /* 0x454358 */
 
@@ -9740,18 +9736,25 @@ void fn_402940(int n)
     }
 }
 
-/* 0x4095a0: before an object's behaviour: bullets (class 1) hit things, others touch the player and ride belts (event 0xa)
- *
- * differs: 6 rows: the game adds objects to n * 128 before it reads kind */
+/* n again; SPECULATIVE: what the test was for is unknown. object_pre_update needs a test on n that leaves no code */
+static __inline int num_in(int n)
+{
+    if (n == 0)
+        return 0;
+    return n;
+}
+
+/* 0x4095a0: before an object's behaviour: bullets (class 1) hit things, others touch the player and ride belts (event 0xa) */
 void object_pre_update(int n)
 {
-    Object *o = &objects[n];
+    int k = num_in(n);
+    Object *o = &objects[k];
 
     if ((o->kind & 0xf) == 1) {
-        if (objects[n].state != 0 && objects[n].state != 0xa)
-            fn_407870(n);
+        if (o->state != 0 && o->state != 0xa)
+            fn_407870(k);
     } else {
-        fn_40be70(n);
+        fn_40be70(k);
         if (event_get(o->x / 0x200000, o->y / 0x200000 + 1) == 0xa)
             o->x += event_param(o->x / 0x200000, o->y / 0x200000, 0, -8) << 16;
     }
@@ -13503,6 +13506,11 @@ int fn_407cc0(Player *p, Object *o)
 done:
     return hits;
 }
+
+extern char old_music_452e78;           /* 0x452e78 */
+extern int old_sound_vol_45300c;        /* 0x45300c */
+extern int old_music_vol_4539cc;        /* 0x4539cc */
+extern char log_name_452d70[];          /* 0x452d70 */
 
 extern int mem_need_452e7c;             /* 0x452e7c: the size asked for */
 extern char num_buf_453420[];           /* 0x453420 */
