@@ -15,9 +15,7 @@ pointer to the finding, and leave it here so the number stays valid.
 2. What are the two MASM objects (Rich `Cvtomf510` x2)? Blitters, the
    GALAXY mixer, or CRT assembler? Settle: find code with no VC prologue
    shape and non-VC register use; compare with the CRT's own .asm modules.
-3. Does the menu take the mouse? Clicks on the buttons under Wine did
-   nothing, the keyboard works. Settle: the window procedure's
-   `WM_LBUTTONDOWN` handling.
+3. **ANSWERED 2026-12-26: does the menu take the mouse?** No. The window queues the clicks and nothing reads that queue ([input.md](input.md)).
 4. How much of retail JJ2's code is in here, and how close? Settle: compare
    function lists with a JJ2 1.20 `Jazz2.exe` (if one is available) by
    strings and shapes. Matters for how much existing JJ2 knowledge applies.

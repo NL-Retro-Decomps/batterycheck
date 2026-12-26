@@ -1,6 +1,6 @@
 # Player: movement, platforms, animation
 
-Status: OPEN (nothing here was measured at run time; `players[1..]` never seen in use)
+Status: OPEN (the energy and the keys were measured, the movement was not; `players[1..]` never seen in use)
 
 ## Summary
 
@@ -17,11 +17,11 @@ animation. `players` is at 0x4c55e0, 0x1e0 bytes each. Speeds are 16.16 pixels p
 
 - CONFIRMED (code 0x40af90, matched): `field_01c` is the acceleration. When it is 0 the x speed
   goes to 0 by 0x4000 per tick, else it is added. The keys set it to +-0x4000 (0x409f00).
-- CONFIRMED (same): the x speed limit follows `field_060`: 6 px above 3500, 4 px above 1050, 2 px
+- CONFIRMED (same): the x speed limit follows `energy`: 6 px above 3500, 4 px above 1050, 2 px
   above 0, none at 0 or less; `field_108` > 0 adds (it + 16) / 16 px, `field_15c` > 0 adds 3 px
   and counts down only in the air. In water it is always 2 px.
 - STRONGLY SUPPORTED (0x409f00: filled by 70 a tick up to 7000 in state 7, reset to 7000 at the
-  checkpoint, spent by jumping (17), throwing (140) and being crushed (350)): `field_060` is the
+  checkpoint, spent by jumping (17), swapping a battery (140) and being crushed (350)): `energy` is the
   energy, 7000 when full. A tired robot is slower because of the limits above.
 - CONFIRMED (0x40af90): gravity adds 0x4000 a tick while `field_0b0` (nothing below) is set and
   `field_108` is 0; y speed stays within -10 and +8 px. Falling faster than 4 px for more than 16
@@ -53,16 +53,16 @@ animation. `players` is at 0x4c55e0, 0x1e0 bytes each. Speeds are 16.16 pixels p
 - CONFIRMED (code: `p->anim = anim_sets[13] + p->field_041`): `field_041` is the state and also the
   number of the animation in set 13. `fn_409880(p, state, how)` asks for a new state in `field_058`,
   which is taken over at the next pass.
-- STRONGLY SUPPORTED (code, the names are ours): 0 walking, 1 and 5 throwing, 7 charging at a
+- STRONGLY SUPPORTED (code, the names are ours): 0 walking, 1 and 5 kicking a battery holder, 7 charging at a
   station, 9 to 11 crushed, 0xc and 0xd out of energy on land, 0xe and 0xf in water, 0x28 to 0x2c a
   jump with a direction key (start, rise, turn, fall, land), 0x46 to 0x4a the same straight up,
   0x39 to 0x3b being shot out of an object (`field_10c`).
 - STRONGLY SUPPORTED: a jump needs energy, ground below and room above. It starts at -8 px a tick
   (-10 from a moving `obj_405aa0`), 1 px less when straight up, and 2 px less in water.
-- STRONGLY SUPPORTED: throwing needs a battery (`field_140`, or `field_144` when 0x4c1408 is set) and an
-  enemy found by `fn_408c60` on the side the robot faces; it raises `batteries` by 1.
+- STRONGLY SUPPORTED: a swap needs a battery (`full_batteries`, or `super_batteries` when 0x4c1408, the boss, is set) and a
+  battery holder found by `fn_408c60` on the side the robot faces; it raises `empty_batteries` by 1.
 
 ## Open
 
-- What `field_10c` objects are (tubes or cannons), and what 0x4c1408 selects.
-- Test: read `field_060` with a debugger while walking and jumping, against the energy bar.
+- Nothing on the states; the energy and the batteries were measured, see [gameplay.md](gameplay.md). `field_10c` is the suction tube he is in
+  (event 48).

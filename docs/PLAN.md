@@ -10,7 +10,8 @@ session diary here.
   (`docs/research/executables.md`). Data in early JJ2 formats, all
   read and checked against the files (`docs/research/formats.md`, `tools/j2*.py`).
 - Harness: works. Wine 9.0 on Xvfb, `tools/winrun.py`; menu, new game,
-  walking and jumping checked by screenshot. No debugger yet.
+  walking and jumping checked by screenshot. `tools/winmem.py` reads and writes
+  the running game's variables. No debugger yet.
 - Ghidra: whole-program dump in about a minute, 581 functions on the first
   pass; `data/battery_names.txt` now holds 1092 named addresses.
 - Matching: the game's toolchain is pinned: VC5 + VS97 SP3 (linker 5.10.7303,
@@ -49,7 +50,7 @@ because key holds are wall-clock. Comparing needs input replayed per frame.
 
 1. The open near misses in `src/nearmiss.txt`.
 2. The subsystems that [research/INDEX.md](research/INDEX.md) lists as open or
-   not started: input, sound, the memory map and the game rules among them.
+   not started: sound and the memory map among them.
 3. The questions in [research/open-questions.md](research/open-questions.md).
 4. A link of `src/`, zlib and LIBC that reproduces `Battery.exe`'s layout
    ([MATCHING.md](MATCHING.md), section 8).

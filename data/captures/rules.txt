@@ -1,0 +1,73 @@
+Output of tools/winmem.py tools/experiments/rules.py PART on the original Battery.exe, 2026-12-26, Wine 9.0. Paths and the start and stop lines are left out.
+
+=== keys
+idle: -70 energy in 140 ticks
+  Left: input 0x000f
+  Right: input 0x0001
+  Up: input 0x00f0
+  Down: input 0x0010
+  Control_L: input 0x0800
+  Control_R: input 0x0800
+  Return: input 0x0400
+  Shift_L: input 0x1000
+  space: input 0x0200
+  a: input 0x0000
+  d: input 0x0000
+paused: ticks in 1 s 0
+after space: paused 0
+=== swap
+holder 4 event tile 11 83
+  space: {'energy': 6965, 'full': 15, 'supers': 0, 'empty': 0} -> {'energy': 6822, 'full': 14, 'supers': 0, 'empty': 1}
+  trigger 59 steps after 75 ticks, charge 255
+  charge fell 50 in 200 ticks
+=== cheats
+hhstroom ({'energy': 100, 'lives': 5, 'supers': 0, 'fly': 0, 'smoke': 0}, -210, 0) -> {'energy': 6993, 'lives': 5, 'supers': 0, 'fly': 0, 'smoke': 0} -210 1
+hhpluseen ({'energy': 6993, 'lives': 5, 'supers': 0, 'fly': 0, 'smoke': 0}, -210, 1) -> {'energy': 6945, 'lives': 6, 'supers': 0, 'fly': 0, 'smoke': 0} -210 2
+hhsupbat ({'energy': 6945, 'lives': 6, 'supers': 0, 'fly': 0, 'smoke': 0}, -210, 2) -> {'energy': 6902, 'lives': 6, 'supers': 4, 'fly': 0, 'smoke': 0} -210 3
+hhjezus ({'energy': 6902, 'lives': 6, 'supers': 4, 'fly': 0, 'smoke': 0}, -210, 3) -> {'energy': 6865, 'lives': 6, 'supers': 4, 'fly': 0, 'smoke': 0} 21000 4
+hhsmokin ({'energy': 6865, 'lives': 6, 'supers': 4, 'fly': 0, 'smoke': 0}, 21000, 4) -> {'energy': 6822, 'lives': 6, 'supers': 4, 'fly': 0, 'smoke': 1} 21000 5
+hhklm ({'energy': 6822, 'lives': 6, 'supers': 4, 'fly': 0, 'smoke': 1}, 21000, 5) -> {'energy': 6795, 'lives': 6, 'supers': 4, 'fly': 1, 'smoke': 1} 21000 6
+freddies, suckers: 3 12
+after the two cheats: 0 0
+=== items
+head {'lives': 5, 'full': 15, 'supers': 0} -> {'lives': 6, 'full': 15, 'supers': 0}
+battery {'lives': 6, 'full': 15, 'supers': 0} -> {'lives': 6, 'full': 16, 'supers': 0}
+super battery {'lives': 6, 'full': 16, 'supers': 0} -> {'lives': 6, 'full': 20, 'supers': 1}
+  freddy: empties 6 at tick 2
+  freddy: empties 5 at tick 34
+  freddy: empties 4 at tick 66
+  freddy: empties 3 at tick 98
+  freddy: empties 2 at tick 130
+  freddy: empties 1 at tick 162
+  freddy: empties 0 at tick 194
+full batteries 2 -> 4
+gate: 1000 to full in 82 ticks
+=== death
+out of energy: lives 0 state 0x21
+  400 ticks later: energy -201 state 0xc
+  after ctrl: energy 6913 lives 0 level state 0
+out of energy: lives -1 state 0x21
+  400 ticks later: energy -201 state 0xc
+  after ctrl: energy -201 lives -1 level state 0
+=== boss
+level 'rain' objects 210
+level 'Baas Level' objects 7
+  the player has {'full': 0, 'supers': 0, 'empty': 0}
+  holder 1 trigger 1 supers 2 full 0
+  holder 2 trigger 1 supers 1 full 0
+  holder 3 trigger 1 supers 0 full 0
+  hit by the boss about 0 times; button state 0x1f
+  boss after the button: state 14 batteries counted 3
+  boss in state 3, field_3e 255
+(The picture taken 330 ticks later shows the boss on the ground and the text LAAT LEGE BATTERIJEN NIET LIGGEN.)
+=== water
+water 23 in_water 23 state 0x42 energy -2500 in 100 ticks
+=== sucker
+sucker 7 takes {700: 1}
+sucker_red 164 takes {1400: 1}
+=== stamper
+stamper 116 crushes 0 state 0x49 losses {} energy 6985
+stamper 128 crushes 128 state 0x9 losses {350: 28, 351: 15, 342: 1} energy -8763
+=== rain
+rain_rate 160 at the start {}
+  open to the sky at tile 94 74 {160: 7}
