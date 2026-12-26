@@ -9367,38 +9367,13 @@ typedef struct PalCand {                /* 0x10 bytes */
 } PalCand;
 
 extern unsigned char lut_b_452300[256]; /* 0x452300 */
-extern unsigned char lut_r_452400[256]; /* 0x452400 */
 extern unsigned char lut_g_452500[256]; /* 0x452500 */
+extern unsigned char lut_r_452400[256]; /* 0x452400 */
 extern unsigned char lum_first_4522c0[64]; /* 0x4522c0 */
 extern unsigned char lum_count_452600[64]; /* 0x452600 */
 extern PalCand pal_cand_4810a0[];       /* 0x4810a0 */
 extern int square_44b3f4[];             /* 0x44b3f4: squares, index -255..255 */
 extern unsigned char rgb555_lut_4790a0[]; /* 0x4790a0 */
-
-/* 0x4110b0: find the palette colour nearest to (r, g, b) among those of like luminance, store it in the RGB555 table and return it
- *
- * differs: 26 rows: b is in ebp and g on the stack in the game */
-int fn_4110b0(int r, int g, int b)
-{
-    int best = 0x70000000;
-    int lum = (lut_b_452300[b] + lut_g_452500[g] + lut_r_452400[r]) >> 2;
-    PalCand *p = &pal_cand_4810a0[lum_first_4522c0[lum]];
-    int n = lum_count_452600[lum];
-    int c = g;
-
-    do {
-        int d = square_44b3f4[b - p->b] + square_44b3f4[g - p->g] + square_44b3f4[r - p->r];
-        if (d < best) {
-            best = d;
-            c = p->index;
-            if (d < 0x6c)
-                break;
-        }
-        p++;
-    } while (--n);
-    rgb555_lut_4790a0[((((r & 0xf8) << 5) | (g & 0xf8)) << 2) | ((b >> 3) & 0x1f)] = c;
-    return c;
-}
 
 /* 0x41fcd0: milliseconds since the game's timer base, by the performance counter or timeGetTime */
 unsigned int fn_41fcd0(void)
@@ -10993,6 +10968,30 @@ static __inline unsigned int timer_now_in(void)
         now = timeGetTime();
     }
     return now - timer_base_4539d0;
+}
+
+/* 0x4110b0: find the palette colour nearest to (r, g, b) among those of like luminance, store it in the RGB555 table and return it
+ * With no candidate at all c would be returned unset, as in the game. */
+int fn_4110b0(int r, int g, int b)
+{
+    int best = 0x70000000;
+    int lum = (lut_b_452300[b] + lut_g_452500[g] + lut_r_452400[r]) >> 2;
+    PalCand *p = &pal_cand_4810a0[lum_first_4522c0[lum]];
+    int n = lum_count_452600[lum];
+    int c;
+
+    do {
+        int d = square_44b3f4[b - p->b] + square_44b3f4[g - p->g] + square_44b3f4[r - p->r];
+        if (d < best) {
+            best = d;
+            c = p->index;
+            if (d < 0x6c)
+                break;
+        }
+        p++;
+    } while (--n);
+    rgb555_lut_4790a0[((((r & 0xf8) << 5) | (g & 0xf8)) << 2) | ((b >> 3) & 0x1f)] = c;
+    return c;
 }
 
 /* 0x420420: idle work: sound, the periodic callback, window messages, lost surfaces */

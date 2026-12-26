@@ -31,6 +31,7 @@
 0    0x40f100 fn_40f100              MATCH
 0    0x40f570 fn_40f570              MATCH
 0    0x40fc80 fn_40fc80              MATCH
+0    0x4110b0 fn_4110b0              MATCH
 0    0x411180 fn_411180              MATCH
 0    0x414e50 fn_414e50              MATCH
 0    0x4150c0 fn_4150c0              MATCH
@@ -68,7 +69,6 @@
 11   0x425fa0 fn_425fa0
 12   0x4178a0 fn_4178a0
 16   0x414f80 fn_414f80
-20   0x4110b0 fn_4110b0
 26   0x416fa0 fn_416fa0
 28   0x406890 obj_406890             SKIP: registers in two draws (lamp x evaluation order, last frame load); 7 spellings, locals, the declaration count, 30 positions tried
 54   0x4115a0 fn_4115a0
