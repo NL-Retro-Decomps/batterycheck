@@ -8447,15 +8447,11 @@ void fn_412df0(void)
     }
 }
 
-static __inline int rnd_next_in(void)
-{
-    int i = rnd_index;
-    int j = (unsigned char)(i + 4);
-    int r = *(int *)&rnd_table[(unsigned char)(i - 0x2c)];
-    rnd_index = j;
-    *(int *)&rnd_table[j] ^= r;
-    return r;
-}
+extern int mus_icon_on_44b9d4;          /* 0x44b9d4 */
+extern char old_sound_453a18;           /* 0x453a18: the settings for Cancel */
+extern char old_music_452e78;           /* 0x452e78 */
+extern int old_sound_vol_45300c;        /* 0x45300c */
+extern int old_music_vol_4539cc;        /* 0x4539cc */
 
 /* 0x408eb0: apply bullet/hazard damage to object n, with deflection, score, and death */
 void fn_408eb0(int n, int attacker, int bullet)
@@ -8499,13 +8495,13 @@ void fn_408eb0(int n, int attacker, int bullet)
                 b->vx = -vx;
                 b->accel = -b->accel;
                 b->direction = -b->direction;
-                vy = (((rnd_next_in() & 0x7fff) - 0x3fff) << 4) - b->vy;
+                vy = (((rnd() & 0x7fff) - 0x3fff) << 4) - b->vy;
                 b->vy = vy;
                 if (vy < -0x80000)
                     b->vy = -0x80000;
                 else if (b->vy > 0x80000)
                     b->vy = 0x80000;
-                for (i = 0; i < ((rnd_next_in() & 7) + 8); i++)
+                for (i = 0; i < ((rnd() & 7) + 8); i++)
                     fn_4162a0(b->x, b->y, -b->direction);
                 b->yspeed = 0;
                 b->xspeed++;
@@ -17180,14 +17176,9 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmd_line, int show)
     return 0;
 }
 
-extern int mus_icon_on_44b9d4;          /* 0x44b9d4 */
 extern HICON snd_icons_453c00[2];       /* 0x453c00: sound off, on */
 extern HICON mus_icons_453c08[2];       /* 0x453c08: music off, on */
 extern HWND snd_dialog_453bf8;          /* 0x453bf8 */
-extern char old_sound_453a18;           /* 0x453a18: the settings for Cancel */
-extern char old_music_452e78;           /* 0x452e78 */
-extern int old_sound_vol_45300c;        /* 0x45300c */
-extern int old_music_vol_4539cc;        /* 0x4539cc */
 extern int old_rate_453a50;             /* 0x453a50 */
 
 static __inline void snd_icon_in(HWND hwnd)
