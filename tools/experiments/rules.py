@@ -2,13 +2,13 @@
 
   .work/venv/bin/python tools/winmem.py tools/experiments/rules.py PART
 
-Parts: keys, cheats, swap, items, death, boss. They move the player by writing its position, so they show what a rule does, not that a player can
+Parts: keys, cheats, swap, items, death, boss, water, sucker, stamper, rain. They move the player by writing its position, so they show what a rule does, not that a player can
 get there."""
 P = "players"
 F = dict(x=0x0c, y=0x10, yspeed=0x18, state=0x58, energy=0x60, fly=0x70, lives=0x118, full=0x140, supers=0x144, empty=0x148, station=0x158,
          smoke=0x1dc)
 OBJ = dict(battery_holder=0x406890, freddy=0x4056E0, pickup=0x406F10, gate=0x403FD0, boss=0x403580, button=0x403090, sucker=0x401F50,
-           sucker_red=0x404250)
+           sucker_red=0x404250, water=0x404C60, stamper=0x4029F0)
 
 
 def get(g, *what):
@@ -203,6 +203,84 @@ def boss(g):
     print("  boss in state 3, field_3e", g.u8(b, 0x3E))
     g.wait_ticks(330)
     g.shot(".work/exp-boss.png")
+
+
+def drops(g, ticks):
+    """the energy lost in one go, more than walking costs: {amount: times}"""
+    out, last, end = {}, g.i32(P, F["energy"]), g.u32("game_ticks") + ticks
+    while g.u32("game_ticks") < end:
+        e = g.i32(P, F["energy"])
+        if last - e > 30:
+            out[last - e] = out.get(last - e, 0) + 1
+        last = e
+    return out
+
+
+def water(g):
+    for i, o in find(g, "water"):
+        if g.i32(o, 0x6C) > 60:
+            g.poke32(P, 7000, F["energy"])
+            put(g, g.i32(o, 0x0C) + (g.i32(o, 0x54) << 15), g.i32(o, 0x10) + (10 << 16))
+            g.wait_ticks(60)
+            e, t = g.i32(P, F["energy"]), g.u32("game_ticks")
+            g.wait_ticks(100)
+            print("water", i, "in_water", g.i32(P, 0x138), "state", hex(g.i32(P, F["state"])), "energy", g.i32(P, F["energy"]) - e, "in",
+                  g.u32("game_ticks") - t, "ticks")
+            g.shot(".work/exp-water.png")
+            return
+
+
+def sucker(g):
+    for kind in ("sucker", "sucker_red"):
+        for i, o in find(g, kind)[:6]:
+            g.poke32(P, 7000, F["energy"])
+            put(g, g.i32(o, 0x0C) + (g.i32(o, 0x54) and 60 << 16), g.i32(o, 0x10) - (20 << 16))
+            d = drops(g, 350)
+            print(kind, i, "takes", d)
+            if d:
+                break
+
+
+def stamper(g):
+    for i, o in find(g, "stamper"):
+        g.poke32(P, 7000, F["energy"])
+        put(g, g.i32(o, 0x0C), g.i32(o, 0x08) - (45 << 16))
+        ident = g.u32(o, 0x50)
+        g.poke8("triggers_4d7dc0", g.u8("triggers_4d7dc0", ident) + 1, ident)
+        g.until(lambda: g.i32(P, 0x150) or g.i32(o, 0x24) == 0, "the stamper", 10)
+        d = drops(g, 60)
+        print("stamper", i, "crushes", g.i32(P, 0x150), "state", hex(g.i32(P, F["state"])), "losses", d, "energy", g.i32(P, F["energy"]))
+        if g.i32(P, 0x150):
+            g.shot(".work/exp-stamper.png")
+            return
+
+
+def rain(g):
+    g.poke32("game_ticks", 100000)
+    g.type("hhvolgende")
+    g.until(lambda: 100 < g.u32("game_ticks") < 50000, "Rain", 20)
+    print("rain_rate", g.u32("rain_rate"), "at the start", drops(g, 100))
+    # rain falls only in columns without a tile above the screen (0x405890): stand on the first tile of such a column
+    rows, words = g.u32("layer_rows"), g.u32("layer_words")
+
+    def tile(x, y):
+        section = int.from_bytes(g.read(g.u32(rows + 4 * y), 2 * (x >> 2), 2), "little")
+        return int.from_bytes(g.read(words, section * 8 + 2 * (x & 3), 2), "little")
+
+    done = 0
+    for x in range(4, 470, 9):
+        top = [next((y for y in range(90) if tile(x + k, y)), 90) for k in (-1, 0, 1)]
+        if not 12 < top[1] < 88 or max(top) - min(top) > 1:
+            continue
+        g.poke32(P, 7000, F["energy"])
+        put(g, (x << 21) + (16 << 16), (top[1] << 21) - (50 << 16))
+        g.wait_ticks(25)
+        d = drops(g, 70)
+        print("  open to the sky at tile", x, top[1], d)
+        done += 1
+        if d or done > 8:
+            break
+    g.shot(".work/exp-rain.png")
 
 
 def run(g, args):

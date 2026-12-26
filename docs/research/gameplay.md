@@ -1,6 +1,6 @@
 # Game rules: energy, batteries, mechanisms, enemies, the boss
 
-Status: OPEN (rules read and mostly measured; water, rain, crushing, the suckers and the umbrella are read, not run)
+Status: OPEN (rules read and measured; a player's route through the levels, the umbrella and the pumps are read, not run)
 
 ## Summary
 
@@ -48,15 +48,18 @@ CONFIRMED (the behaviour's animation set from `event_info_setup` 0x407170, its p
 ### Energy
 
 - CONFIRMED (0x4094b0, 0x40beb0; run): full is 7000, and the bar is `energy / 7000` of its width.
-- CONFIRMED (0x409f00; the first two run): what it costs a tick: standing 1 per 2 ticks (70 in 140 ticks), walking 1, a jump 3, then 4 while
+- CONFIRMED (0x409f00; standing, walking, swap and water run): what it costs a tick: standing 1 per 2 ticks (70 in 140 ticks), walking 1, a jump 3, then 4 while
   rising, 1 at the top, 0 falling and landing, in water 25. On top: 17 a jump, 140 a swap. So a full battery lasts 200 s standing, 100 s
   walking and 4 s in water.
-- CONFIRMED (code): what others take: a drop of rain `rain_rate` (0x416ce0; 160 in Rain, from its tile), an electric ball of the boss 1400
-  and 35 ticks stunned (0x40bd00), an orange sucker 700 (0x401f50), a red one 1400 (0x404250), a stamper 350 a tick until it is gone.
+- CONFIRMED (all but the boss's ball run): what others take: a drop of rain `rain_rate` (0x416ce0; 160 in Rain, from its tile), an electric ball of the boss 1400
+  and 35 ticks stunned (0x40bd00), an orange sucker 700 (0x401f50), a red one 1400 (0x404250), a stamper 350 a
+  tick, on below zero until he restarts (0x409f00).
 - CONFIRMED (0x40af90): tired means slower: 6 px a tick above 3500, 4 above 1050, 2 above 0.
 - CONFIRMED (0x403fd0, 0x409f00; run): a charging gate stops the player within 64 px below 6650 and gives 70 a tick: 1000 to full in 82 ticks.
   From 6650 up it fills him at once.
-- CONFIRMED (0x416ce0): a rain drop ends on the first object whose picture it hits. That is all an umbrella does; every other object
+- CONFIRMED (0x405890; run): rain falls only in columns that are open to the sky. In such a place he was hit 7 times in 70 ticks, so a full
+  battery lasts about 6 seconds.
+- CONFIRMED (0x416ce0; code): a rain drop ends on the first object whose picture it hits. That is all an umbrella does; every other object
   with a picture shelters him as well.
 - CONFIRMED (code): the readme says walking against a belt costs energy. There is no such rule: it only takes longer.
 
@@ -97,7 +100,7 @@ CONFIRMED (the behaviour's animation set from `event_info_setup` 0x407170, its p
 ## Open
 
 - Whether all four super batteries of Rain can be reached.
-- Test: water, rain, a stamper and a sucker on the running game, with `tools/winmem.py`.
+- Test: stand under an umbrella in the rain and let a pump empty a basin, with `tools/winmem.py`.
 
 ## Traps
 

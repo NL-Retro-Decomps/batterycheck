@@ -60,3 +60,14 @@ level 'Baas Level' objects 7
   boss after the button: state 14 batteries counted 3
   boss in state 3, field_3e 255
 (The picture taken 330 ticks later shows the boss on the ground and the text LAAT LEGE BATTERIJEN NIET LIGGEN.)
+=== water
+water 23 in_water 23 state 0x42 energy -2500 in 100 ticks
+=== sucker
+sucker 7 takes {700: 1}
+sucker_red 164 takes {1400: 1}
+=== stamper
+stamper 116 crushes 0 state 0x49 losses {} energy 6985
+stamper 128 crushes 128 state 0x9 losses {350: 28, 351: 15, 342: 1} energy -8763
+=== rain
+rain_rate 160 at the start {}
+  open to the sky at tile 94 74 {160: 7}

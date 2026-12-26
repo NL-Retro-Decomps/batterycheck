@@ -18,7 +18,7 @@ check, do not re-derive; **OPEN** = work remains (say what).
 | Objects: the actor array, behaviours, fields | `objects.md` | OPEN (behaviour table, field meanings) |
 | Player: movement, platforms, states and animation | `player.md` | OPEN (code only, not measured) |
 | Random numbers: the inlined generator | `random.md` | OPEN (seeding) |
-| Game rules: batteries, energy, mechanisms, Freddy, the boss | `gameplay.md` | OPEN (rules read and mostly run; water, rain, stampers and suckers not run) |
+| Game rules: batteries, energy, mechanisms, Freddy, the boss | `gameplay.md` | OPEN (rules read and run; umbrella and pumps not run) |
 
 Add a row per subsystem. Keep each file to what is true now; history lives in
 git. Template: `_TEMPLATE.md`.
