@@ -13643,18 +13643,17 @@ extern const GUID iid_d3d2_446450;      /* 0x446450 */
 
 /* 0x425fa0: look for DirectDraw and Direct3D, log what is found, and list the video modes
  *
- * differs: 11 rows: the language pointer and its length have swapped stack slots. In the game lang shares its slot with fn of
- * enum_video_modes_inline, so it stands in an inner block and value outside it; then only lang and value are swapped (also 11 rows).
- * Not moved by: names, declaration order, all scope levels of the three (2026-12-26) */
+ * differs: 2 rows: the game loads lang one instruction later for the first sprintf. Two result variables, one for DirectDraw and one for
+ * Direct3D, put every variable in the game's stack slot; with one ok it was 11 rows. Not moved by: the scopes of lang, value and len, the type of
+ * lang, a helper for the version lookup, 0 to 192 more symbols (2026-12-26) */
 void fn_425fa0(void)
 {
-    unsigned char ok;
+    unsigned char dd, d3d;
     unsigned int len;
     unsigned int vid[4];
     DWORD dummy;
     unsigned int size;
     void *info;
-    unsigned short *lang;
     char text[128];
     char path[260];
     char key1[512];
@@ -13670,6 +13669,7 @@ void fn_425fa0(void)
             size = GetFileVersionInfoSizeA(path, &dummy);
             if (size) {
                 char *value;
+                unsigned short *lang;
 
                 info = mem_alloc_zero(size + 32);
                 GetFileVersionInfoA(path, 0, size + 32, info);
@@ -13692,23 +13692,23 @@ void fn_425fa0(void)
                     strcat(text, " N/A");
                 log_printf(text);
             }
-            ok = 1;
+            dd = 1;
         } else {
             log_printf("VID:     DirectDraw not found or too old - Disabled");
             FreeLibrary(hmod_ddraw_454360);
             hmod_ddraw_454360 = 0;
-            ok = 0;
+            dd = 0;
         }
-        dd_ok_44c904 = ok;
+        dd_ok_44c904 = dd;
         if (ddraw_454934 && !((int (__stdcall **)(void *, const GUID *, void **))(*(void ***)ddraw_454934))[0](ddraw_454934, &iid_d3d2_446450, &d3d_454940)) {
             log_printf("VID:     Direct3D found");
-            ok = 1;
+            d3d = 1;
         } else {
             log_printf("VID:     Direct3D not found - Disabled");
-            ok = 0;
+            d3d = 0;
         }
         dd_alt_44c8fc = 0;
-        d3d_ok_44c908 = ok;
+        d3d_ok_44c908 = d3d;
     } else {
         log_printf("VID: DirectDraw check skipped on user request");
     }
