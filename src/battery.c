@@ -1773,7 +1773,10 @@ void obj_403090(int n)
  * differs: 2 rows: the game stores players[0].station after pushing the arguments of fn_409880, ours right
  * after the sound_play call. Not moved by: a Player pointer, a block, loop, label or inline helper around
  * the two lines, the order of the statements, 0 to 192 more symbols,
- * the store inside an argument of the call or in a helper that makes the call (2026-12-26) */
+ * the store inside an argument of the call or in a helper that makes the call (2026-12-26).
+ * STRONGLY SUPPORTED: in the original a new block of code began between sound_play and the store. With a loop of one round around the two
+ * lines the store lands behind the pushes as in the game (only the counter is too much), and fn_401ad0 has the same order at the head of its
+ * loop. What the boundary was is unknown: about 130 tests, gotos, switches and empty loops there are gone before the scheduler runs */
 void obj_403fd0(int n)
 {
     Object *o;
@@ -15756,7 +15759,8 @@ static __inline int dialog_in(int id, DLGPROC proc, LPARAM arg)
 
 /* 0x41e610: the window procedure: title bar, cursor, keys and mouse into their queues, menu commands, sizing in whole multiples
  *
- * differs: 6 rows: the order of the terms in ptMinTrackSize.y and sx, and one lea scheduled earlier */
+ * differs: 4 rows: in sx the game subtracts win_border_w before r->left, and one lea is scheduled earlier in the loop below it. No spelling of
+ * the sum changes it (about 60). num_in(r->right - win_border_w) - r->left gives the game's sx, but other registers in the loops: 16 rows */
 LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     int border;
