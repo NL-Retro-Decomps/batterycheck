@@ -276,6 +276,11 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
   local in one loop only gave 31 to 166 rows: it has to be the same local in both. An unused local in our source was the hint.
   Rule `member` of `permute.py` does this step, and finds the match from the old source at once. It needed field types per struct: `frames`
   exists in several structs, and the permuter knew types by field name only.
+- **Wrong stack slots: write down which variables share a slot, in the game and in ours.** In `fn_425fa0` the game kept `value` with the
+  result flag and `lang` with a variable of the inlined helper; ours kept the flag and the helper's variable together. So the flag was two
+  variables, one per question, and the slots of all five fell into place (11 rows to 2). The order of the declarations did nothing; their
+  scope did. Rules `part` (a stretch where a variable is set before it is read gets its own) and `scope` (a declaration moves into an inner
+  block or out) of `permute.py` now go from 11 to 2 rows by themselves, in 23 seconds.
 - **After such a fix, try the old ideas again,** and start again from the clean source. fn_416fa0 went
   from 96 rows to 20 with 19 references written out as `slots[i].`, and stuck there. The same climb from a
   source with only `s->` and `y += vy` once after each if/else went from 41 rows to 3; the last was

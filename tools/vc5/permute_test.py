@@ -55,6 +55,62 @@ int f(int a, int b, int n)
 }
 int f(int a, int b, int n)
 {
+    int i, k, m, last, s = 0;
+
+    last = a;
+    for (i = 0; i < n; i++) {
+        if (tab[i] > b) {
+            k = tab[i] - b;
+            m = k * 2;
+            s += m ^ k;
+        } else {
+            int z;
+
+            z = i;
+            s += last + z;
+            last = i;
+        }
+        s++;
+    }
+    if (s > a) {
+        int q;
+
+        q = s - a;
+        tab[n] = q;
+    }
+    return s + last;
+}
+int f(int a, int b, int n)
+{
+    int k, s = 0;
+
+    if (n > 3) {
+        if (a > b)
+            k = 1;
+        else
+            k = a;
+        s = k * 3;
+        tab[n] = k;
+        if (b > 9)
+            k = b;
+        s += k;
+        if (a & 1)
+            k = s;
+        else
+            k = 0;
+        tab[n + 1] = k;
+    } else {
+        k = n;
+        s = k + b;
+    }
+    if (s > 40)
+        k = 7;
+    s += k;
+    k = a - s;
+    return s + k * 2;
+}
+int f(int a, int b, int n)
+{
     Rec *r = &recs[n];
     int j, s = 0;
 

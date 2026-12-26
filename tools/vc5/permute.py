@@ -1723,10 +1723,104 @@ def r_member(root, inf, rng):
     return True
 
 
+def first(sts, x):
+    """what the statements do with the local x first: 'set' (or they never go on), 'read' (or not known), None (nothing for sure)"""
+    for s in sts:
+        k = s[0]
+        if k in ('jump', 'label', 'case', 'switch'):
+            return 'read'
+        if x not in ids_st(s) and not any(y[0] in ('jump', 'label', 'case', 'ret') for y in allst(s)):
+            continue
+        if k == 'expr':
+            r = 'read' if not (isasg(s) and s[1][2] == ['id', x]) or x in ids(s[1][3]) else 'set'
+        elif k == 'ret':
+            r = 'read' if s[1] is not None and x in ids(s[1]) else 'set'
+        elif k == 'block':
+            r = first(s[1], x)
+        elif k == 'if':
+            a, b = first([s[2]], x), first([s[3]] if s[3] else [], x)
+            r = 'read' if x in ids(s[1]) or 'read' in (a, b) else 'set' if a == b == 'set' else None
+        else:
+            r = 'read'
+        if r:
+            return r
+    return None
+
+
+def r_part(root, inf, rng):
+    """if (a) u = 1; else u = 0; f(u); .. if (b) u = 1; else u = 0; g(u);  ->  the last part gets a variable of its own (fn_425fa0)"""
+    if hidden(root):
+        return False
+    c = []
+    for l in lists(root):
+        if in_loop(root, l):
+            continue
+        for v in sorted(inf.loc):
+            if v in inf.taken or inf.loc[v] == '?' or '[' in inf.loc[v] or '(' in inf.loc[v]:
+                continue
+            has = [k for k, s in enumerate(l) if v in ids_st(s)]
+            if len(has) < 2 or any(d[1] == v for k in has if l[k][0] == 'decl' for d in l[k][2]):
+                has = [k for k in has if l[k][0] != 'decl']
+            for i, a in enumerate(has):
+                if first(l[a:], v) != 'set':
+                    continue
+                for b in has[i:]:
+                    q = l[a:b + 1]
+                    if any(y[0] in ('jump', 'label', 'case') for z in q for y in allst(z)):
+                        break
+                    if first(later(root, l, b), v) != 'read' and sum(count(z, v) for z in q) < count(root, v):
+                        c.append((l, a, b, v))
+    if not c:
+        return False
+    l, a, b, u = rng.choice(c)
+    v = fresh(root, inf, u)
+    rename(l[a:b + 1], u, v)
+    base, stars = re.match(r'(.*?)\s*(\**)$', inf.loc[u]).groups()
+    top_decl(root, ['decl', base, [[stars + v, v, None]]])
+    return True
+
+
+def r_scope(root, inf, rng):
+    """a declaration without a value moves into an inner block that has all the uses, or out to the top of the function: which
+    variables share a stack slot depends on it (fn_425fa0)"""
+    if hidden(root) or any(s[0] in ('switch', 'case') for s in allst(root)):
+        return False
+    ls = [l for l in lists(root)]
+    names = [d[1] for s in allst(root) if s[0] == 'decl' for d in s[2]]
+    c = []
+    for l in ls:
+        for s in l:
+            if s[0] != 'decl' or 'static' in s[1] or 'extern' in s[1]:
+                continue
+            for d in s[2]:
+                if d[2] is not None or names.count(d[1]) > 1 or d[1] in inf.params:
+                    continue
+                if l is not root[1]:
+                    c.append((l, s, d, root[1]))
+                n = count(root, d[1])
+                for m in ls:
+                    if m is l or not any(x[0] != 'decl' for x in m) or not n or sum(count(x, d[1]) for x in m) != n:
+                        continue
+                    if any(x is s for x in m) or in_loop(root, m) and first([x for x in m if x[0] != 'decl'], d[1]) != 'set':
+                        continue
+                    c.append((l, s, d, m))
+    if not c:
+        return False
+    l, s, d, m = rng.choice(c)
+    s[2] = [x for x in s[2] if x is not d]
+    if not s[2]:
+        l[:] = [x for x in l if x is not s]
+    i = 0
+    while i < len(m) and m[i][0] == 'decl':
+        i += 1
+    m.insert(rng.choice((0, i)), ['decl', s[1], [d]])
+    return True
+
+
 RULES = [(r_commute, 10), (r_assoc, 7), (r_const, 4), (r_asgop, 5), (r_index, 4), (r_zero, 2), (r_if, 5), (r_ternif, 2),
          (r_return, 1), (r_swapst, 12), (r_decls, 6), (r_shuffle, 5), (r_hoist, 4), (r_declinit, 4), (r_long, 3), (r_temp, 9), (r_untemp, 5), (r_loopvar, 2), (r_for, 2), (r_ptr, 7),
          (r_inline, 9), (r_reuse, 4), (r_split, 4), (r_oneblock, 2), (r_tofor, 4), (r_countdown, 2), (r_unstep, 3), (r_byte, 2),
-         (r_cache, 5), (r_alias, 4), (r_chain, 2), (r_callvar, 5), (r_ghost, 4), (r_same, 6), (r_again, 5), (r_direct, 4), (r_guard, 3), (r_select, 6), (r_member, 5)]
+         (r_cache, 5), (r_alias, 4), (r_chain, 2), (r_callvar, 5), (r_ghost, 4), (r_same, 6), (r_again, 5), (r_direct, 4), (r_guard, 3), (r_select, 6), (r_member, 5), (r_part, 5), (r_scope, 5)]
 
 
 class Info:
