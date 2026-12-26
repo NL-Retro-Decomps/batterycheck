@@ -64,6 +64,7 @@
 0    0x41c1d0 dlg_memory_proc        MATCH
 0    0x41cfb0 WinMain                MATCH
 0    0x41e610 window_proc            MATCH
+0    0x425fa0 fn_425fa0              MATCH
 0    0x426560 fn_426560              MATCH
 0    0x427810 fn_427810              MATCH
 0    0x427940 fn_427940              MATCH
@@ -73,4 +74,3 @@
 0    0x429c40 fn_429c40              MATCH
 0    0x42a230 mem_init               MATCH
 0    0x42a620 mem_realloc            MATCH
-2    0x425fa0 fn_425fa0              SKIP: the lang load of the first sprintf scheduled one instruction later; lang[0], a cast, volatile, a helper, the scopes and type of lang, 0 to 192 symbols, the declaration count (declsweep) tried; placesweep cannot move it (externs)

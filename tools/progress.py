@@ -298,6 +298,8 @@ def main():
     r, n = re.subn(r"\d+ of \d+ functions \([\d.]+%\)", '%d of %d functions (%s)' % (done, total, pct(done, total)), r, count=1)
     text = ('%d more are near misses and %d are not written. By size, %s of the game\'s own code is done: the functions that match are\n'
             'mostly the small ones.\n') % (near, total - done - near, '%.0f%%' % (100.0 * done_bytes / (GAME_END - GAME_START)))
+    if done == total:
+        text = 'All of the game\'s own code matches. What lies between the functions is filler (bytes 0x90 and 0xCC).\n'
     r, k = re.subn(r'(<!-- progress: written by tools/progress.py -->\n).*?(<!-- /progress -->)', lambda m: m[1] + text + m[2], r, flags=re.S)
     if n != 1 or k != 1:
         sys.exit('README.md: the status block or the progress block is missing')

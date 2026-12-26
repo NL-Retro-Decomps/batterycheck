@@ -29,8 +29,8 @@ session diary here.
   SUPPORTED).
 - Hybrid build: `tools/vc5/hybrid.py` puts every written function into a
   `.hybrid` section of the original exe and jumps there from the original's
-  starts. 2026-12-26, with all 397 functions in (then 395 matched, 2
-  near misses): `tools/replay.py` finds no difference in `rain` and `rain-nommx`. Screenshot of the run with 321 matched:
+  starts. 2026-12-26, with all 397 functions in, all matched:
+  `tools/replay.py` finds no difference in `rain` (2,661 ticks; `rain-nommx` with 395 matched). Screenshot of the run with 321 matched:
   `data/captures/hybrid/hybrid-361-walk.png`. Not exercised: the dialogs, full
   screen, the tile cache. `--skip` and `--only` also send
   pointers to a skipped function (the behaviour table) to the original.
@@ -50,10 +50,9 @@ scripts do not play; which functions they reach was not measured.
 
 ## What is left
 
-1. The open near misses in `src/nearmiss.txt`.
-2. The subsystems that [research/INDEX.md](research/INDEX.md) lists as open or
+1. The subsystems that [research/INDEX.md](research/INDEX.md) lists as open or
    not started: sound and the memory map among them.
-3. The questions in [research/open-questions.md](research/open-questions.md).
-4. A link of `src/`, zlib and LIBC that reproduces `Battery.exe`'s layout
+2. The questions in [research/open-questions.md](research/open-questions.md).
+3. A link of `src/`, zlib and LIBC that reproduces `Battery.exe`'s layout
    ([MATCHING.md](MATCHING.md), section 8).
-5. A port ([port/README.md](../port/README.md)).
+4. A port ([port/README.md](../port/README.md)).

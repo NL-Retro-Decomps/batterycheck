@@ -13524,27 +13524,11 @@ extern const GUID iid_d3d2_446450;      /* 0x446450 */
 
 /* 0x425fa0: look for DirectDraw and Direct3D, log what is found, and list the video modes
  *
- * differs: 2 rows: the game loads lang one instruction later for the first sprintf. Two result variables, one for DirectDraw and one for
- * Direct3D, put every variable in the game's stack slot; with one ok it was 11 rows. Not moved by: the scopes of lang, value and len, the type of
- * lang, a helper for the version lookup, 0 to 192 more symbols (2026-12-26). Nor by: lang[0], an (unsigned) cast, a volatile dereference or a
- * volatile lang pointer, the declaration count (declsweep 0-12); placesweep cannot move it (externs) (2026-12-26)
- * Also without effect (2026-12-26): the place where each of its 9 globals is declared (82 forms), and the call before it in an empty if, a
- * do/while(0) or a comma expression, or with a result that is thrown away (54 forms, all 2 rows)
- * Nor by (2026-12-26, about 7,000 forms, none below 2 rows): the type and spelling of lang; the order, names and scopes of the locals; 1 to 9
- * other functions of this file in front; tests, labels and helpers that leave no code, as num_in does elsewhere; the lookup, or a part of it, as
- * an inline function; one array or struct for the buffers or for value and lang; other prototypes for sprintf and VerQueryValueA; 40 sets of
- * compiler options; the file as C++, with references and classes. The late load stands nowhere else in the functions of this file. A store or
- * a call result between the two calls does not hold the load back either. Also not (2026-12-26): copies of lang onto itself, lang read through
- * a pointer to it, 312 random file layouts with up to 200 functions in front, the compiler without SP3, and permute.py (5,472 forms).
- * No other function of the game that is in src/ has such a load, and 38,440 random C functions with this ingredient at /O2 (17,544 more with
- * four other option sets) gave none.
- * SPECULATIVE: the order is what a chain would give, address of lang, load, use, if the first two became one instruction after the
- * ordering. No source that does this was found.
- * CONFIRMED by experiment: with 62 extra stores in front of the VerQueryValueA call, the edge of the compiler's ordering window
- * (docs/MATCHING.md, "The ordering window") falls here and the load comes after the xor, but still before the lea. The game's block has only
- * about 20 instructions up to here, so the window alone does not explain it. Statements that leave no code do not count for the window, also
- * with /Z7, /Zd and /Zi. Identical branches, one-pass loops and other prototypes for the four calls do not give the order either */
-void fn_425fa0(void)
+ * STRONGLY SUPPORTED: __fastcall or __stdcall, not __cdecl. Without arguments the two give the same code, and so does __cdecl except for one
+ * thing: only with the first two does the compiler hold a load from the stack back after a __stdcall call (docs/MATCHING.md, "The calling
+ * convention of a function without arguments"). That is the late load of lang at 0x426060. __fastcall is a choice: the display functions around
+ * it have it (0x427b80, 0x429930). Two result variables, one for DirectDraw and one for Direct3D, put every variable in the game's stack slot */
+void __fastcall fn_425fa0(void)
 {
     unsigned char dd, d3d;
     unsigned int len;

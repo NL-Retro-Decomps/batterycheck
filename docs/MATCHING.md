@@ -369,7 +369,6 @@ game's own strings (in Dutch) are the best evidence for one.
 
 ## 8. What is left
 
-- The open near misses in `src/nearmiss.txt`.
 - The GALAXY music library: no source; port it by behaviour or keep the
   original's code in the hybrid.
 - A link of `src/`, zlib and LIBC that reproduces `Battery.exe`'s layout:
@@ -408,7 +407,25 @@ their long form where the short one fits, and `__asm` always takes the short one
 CONFIRMED by experiment (2026-12-26, VC5 SP3, `/O2`, on `fn_425fa0`): the compiler orders the instructions of a long block in pieces of about
 80, counted from the start of the block. With volatile stores inserted one at a time, the order at one spot changed at 55 to 59 stores and
 again at 136 to 139; with calls of three instructions, at 20 and again at 47. Instructions before the last branch do not count, and
-statements that leave no code do not either.
+statements that leave no code do not either. The notes on Visual C++ 6 (see below) give 81.
 
 So when a near miss sits in a block of more than about 80 instructions and only the order differs, look at the number of instructions
 earlier in the same block: one too many or too few there moves the edge.
+
+## The calling convention of a function without arguments
+
+`__cdecl`, `__stdcall` and `__fastcall` give a function without arguments the same entry and the same `ret`, but not always the same code
+(CONFIRMED by experiment, 2026-12-26, VC5 SP3, `/O2`, `fn_425fa0`). When the function itself is `__stdcall` or `__fastcall`, a load of a stack
+variable right after a call to a `__stdcall` function comes later: other instructions that do not need it go first.
+
+| `fn_425fa0` declared as | After the call at 0x426052 |
+|---|---|
+| `__cdecl` | `mov edx,[esp+0x14]`, `xor ecx,ecx`, `lea eax,[esp+0x1ec]` |
+| `__stdcall` or `__fastcall` | `xor ecx,ecx`, `lea eax,[esp+0x1ec]`, `mov edx,[esp+0x14]` (the game) |
+
+So when such a load is the only difference, change the convention of the function it is in. `tools/vc5/permute.py` tries this first.
+
+The lead came from [MSVC6-decomp](https://github.com/SMSG-decomp/MSVC6-decomp), a study of the next version of this compiler: its scheduler
+gives the load two extra steps after a call when the frame pointer is left out and the function has one of two conventions
+(`sched_mark_call_arg_edge`, `sched_init_cpu_model`). It is a good place to look when an order cannot be explained; check what it says
+with an experiment, because it describes Visual C++ 6.
