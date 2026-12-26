@@ -228,6 +228,23 @@ int f(int a, int b, int n)
         return c - m;
     return z + (((unsigned char *)&c)[0] << 4) + ((unsigned char *)&c)[3];
 }
+int f(int a, int b, int n)
+{
+    int k;
+
+    size = tab[n];
+    tab[3] = size;
+    k = tab[n] + size;
+    tab[n] = tab[4] = k + a;
+    recs[n].x = recs[n].y = size - b;
+    recs[2].x = recs[n].y + size;
+    recs[1].y = recs[n].y - tab[n];
+    size = k = recs[n].y;
+    tab[size & 0xff] = k * 3;
+    b = tab[n];
+    a = b;
+    return a + k + tab[n] + size;
+}
 """
 MAIN = """
 #include <stdio.h>

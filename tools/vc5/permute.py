@@ -943,6 +943,118 @@ def signed(e, v, a, b, inf):
     return ['cast', 'unsigned int' if inf.T.wide(t) == 'unsigned int' else 'int', e]
 
 
+def window(l, k, reads, inf):
+    """indexes from k on of the plain statements that see what `reads` hold at k (the last may write one of them)"""
+    for q in range(k, len(l)):
+        z = simple(l[q], inf.loc)
+        if not z:
+            return
+        yield q
+        if any(clash(w, x, inf.loc, inf.taken) for w in z[0] for x in reads):
+            return
+
+
+def rhs(s):
+    """(holder, index) of what a plain statement assigns"""
+    if s[0] == 'decl':
+        return s[2][0], 2
+    e = s[1]
+    if e[0] != 'asg':
+        return None
+    while e[3][0] == 'asg':
+        e = e[3]
+    return e, 3
+
+
+def r_cache(root, inf, rng):
+    """a = e; b = c + e;  ->  t = e; a = t; b = c + t;  one local for what several statements read (mem_init)"""
+    c = []
+    for l in lists(root):
+        for k in range(len(l)):
+            if l[k][0] != 'expr' or not simple(l[k], inf.loc) or not rhs(l[k]):
+                continue
+            h, j = rhs(l[k])
+            for a, b in always(h[j], h, j):
+                x = a[b]
+                if x[0] not in ('id', 'mem', 'idx', 'bin', 'cast') or x[0] == 'id' and x[1] not in inf.T.glob or a[0] == 'un' and a[1] == '&':
+                    continue
+                t = inf.T.of(x, inf.loc)
+                if t not in INTS and not (t and t.endswith('*') and not t.endswith('**') and '(' not in t):
+                    continue
+                reads = [g[i] for g, i in exprs(x, [x], 0) if g[i][0] in ('id', 'mem', 'idx', 'un')]
+                use = [(g, i) for q in window(l, k, reads, inf) if rhs(l[q]) for r in [rhs(l[q])] for g, i in exprs(r[0][r[1]], *r)
+                       if g[i] == x and not (g[0] == 'un' and g[1] == '&')]
+                if len(use) > 1:
+                    c.append((l, k, x, t, use))
+    if not c:
+        return False
+    l, k, x, t, use = rng.choice(c)
+    v = fresh(root, inf, 't')
+    x = copy.deepcopy(x)
+    for g, i in use:
+        if g[i] == x:
+            g[i] = ['id', v]
+    l.insert(k, ['expr', ['asg', '=', ['id', v], x]])
+    base, stars = re.match(r'(.*?)\s*(\**)$', t).groups()
+    top_decl(root, ['decl', base, [[stars + v, v, None]]])
+    inf.loc[v] = t
+    return True
+
+
+def r_alias(root, inf, rng):
+    """x = y; f(x)  ->  x = y; f(y)  and back, while neither changes"""
+    c = []
+    for l in lists(root):
+        for k, s in enumerate(l):
+            z = sets(l, k)
+            if not z or z[1] != '=' or not simple(s, inf.loc):
+                continue
+            x, y = ['id', z[0]], z[2]
+            if y[0] == 'cast' or y[0] not in ('id', 'mem', 'idx') or y == x or inf.T.of(x, inf.loc) is None or inf.T.of(x, inf.loc) != inf.T.of(y, inf.loc):
+                continue
+            reads = [x] + [g[i] for g, i in exprs(y, [y], 0) if g[i][0] in ('id', 'mem', 'idx', 'un')]
+            if any(clash(x, r, inf.loc, inf.taken) for r in reads[1:]):
+                continue
+            for old, new in ((x, y), (y, x)):
+                use = [(g, i) for q in window(l, k + 1, reads, inf) if rhs(l[q]) for r in [rhs(l[q])] for g, i in exprs(r[0][r[1]], *r)
+                       if g[i] == old and not (g[0] == 'un' and g[1] == '&')]
+                if use:
+                    c.append((use, new))
+    if not c:
+        return False
+    use, new = rng.choice(c)
+    for g, i in use if rng.random() < .5 else [rng.choice(use)]:
+        g[i] = copy.deepcopy(new)
+    return True
+
+
+def r_chain(root, inf, rng):
+    """x = y = e  ->  y = x = e, or y = e; x = y;  and the last one back"""
+    c = []
+    for l in lists(root):
+        for k, s in enumerate(l):
+            if s[0] != 'expr' or not simple(s, inf.loc) or s[1][0] != 'asg' or s[1][1] != '=':
+                continue
+            e = s[1]
+            same = lambda a, b: inf.T.of(a, inf.loc) is not None and inf.T.of(a, inf.loc) == inf.T.of(b, inf.loc) and not clash(a, b, inf.loc, inf.taken)  # noqa: E731
+            if e[3][0] == 'asg' and e[3][1] == '=' and same(e[2], e[3][2]):
+                c += [('turn', l, k), ('cut', l, k)]
+            n = l[k + 1] if k + 1 < len(l) else None
+            if n and n[0] == 'expr' and n[1][0] == 'asg' and n[1][1] == '=' and n[1][3] == e[2] and simple(n, inf.loc) and same(n[1][2], e[2]):
+                c.append(('join', l, k))
+    if not c:
+        return False
+    w, l, k = rng.choice(c)
+    e = l[k][1]
+    if w == 'turn':
+        e[2], e[3][2] = e[3][2], e[2]
+    elif w == 'cut':
+        l[k:k + 1] = [['expr', e[3]], ['expr', ['asg', '=', e[2], copy.deepcopy(e[3][2])]]]
+    else:
+        l[k:k + 2] = [['expr', ['asg', '=', l[k + 1][1][2], e]]]
+    return True
+
+
 def r_byte(root, inf, rng):
     """((unsigned char *)&c)[2]  <->  (c >> 16) & 0xff, for a 32-bit c"""
     def ok(e):
@@ -1215,7 +1327,8 @@ def r_unstep(root, inf, rng):
 
 RULES = [(r_commute, 10), (r_assoc, 7), (r_const, 4), (r_asgop, 5), (r_index, 4), (r_zero, 2), (r_if, 5), (r_ternif, 2),
          (r_return, 1), (r_swapst, 12), (r_decls, 6), (r_shuffle, 5), (r_hoist, 4), (r_declinit, 4), (r_long, 3), (r_temp, 9), (r_untemp, 5), (r_loopvar, 2), (r_for, 2), (r_ptr, 7),
-         (r_inline, 9), (r_reuse, 4), (r_split, 4), (r_oneblock, 2), (r_tofor, 4), (r_countdown, 2), (r_unstep, 3), (r_byte, 2)]
+         (r_inline, 9), (r_reuse, 4), (r_split, 4), (r_oneblock, 2), (r_tofor, 4), (r_countdown, 2), (r_unstep, 3), (r_byte, 2),
+         (r_cache, 5), (r_alias, 4), (r_chain, 2)]
 
 
 class Info:
@@ -1252,6 +1365,7 @@ class Info:
 # ---- scoring
 REG = re.compile(r'\b(e?[abcd]x|e?[sd]i|e?bp|[abcd][lh])\b')
 _game = {}
+_known = {}
 
 
 def score(obj, name, va, exe):
@@ -1260,7 +1374,10 @@ def score(obj, name, va, exe):
         return None
     code, mask, rels = obj.body(f)
     if objmatch.compare(code, mask, exe.read(va, len(code))) is None:
-        return 0, 0.0
+        if not _known:
+            _known.update(objmatch.names())
+        bad = objmatch.refcheck(exe, va, f, obj, _known)  # the bytes can match with two globals swapped (mem_init)
+        return (0, 0.0) if not bad else (bad.count('; ') + 1, .7 * (bad.count('; ') + 1))
     c = bytearray(code)
     for off, _n, typ in rels:
         if typ != objmatch.IMAGE_REL_I386_REL32 and off + 4 <= len(c):
