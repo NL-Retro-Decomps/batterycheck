@@ -30,6 +30,7 @@ Every tool prints its usage with no arguments.
 | `vc5/declsweep.py FUNC 0xADDR` | the function's row count with 0..12 extra declarations before it (VC5's call-order tie-break, GOTCHAS) |
 | `vc5/todo.py [MAXSIZE]` / `-d 0xADDR` | unnamed game functions, smallest first / one disassembled with names and strings |
 | `vc5/nearmiss.py [--no-build]` | rank the near misses by differing rows into `src/nearmiss.txt`, keeping its hand-written status column |
+| `vc5/declorder.py 0xADDR [--pairs]` | does it matter where a near miss's globals are declared? Tries each one as the last declared; changes nothing in `src/` |
 | `progress.py [--no-build]` | `docs/progress/PROGRESS.md`, `docs/progress/BATTERYPROGRESS.HTML` (every function, searchable, near-miss diffs) and `.SVG` (the README badge) from a fresh `src/check.sh` |
 | `ghidra/decomp.sh battery $PWD/original/game/Battery.exe` | Ghidra headless: apply `data/battery_names.txt`, add `battery_funcs.tsv` starts, dump every function to `.work/ghidra/battery.c` (~1 min) |
 | `ghidra/fn.sh battery 0xADDR...` | print one function from that dump |

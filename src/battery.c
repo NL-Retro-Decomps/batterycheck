@@ -11926,7 +11926,9 @@ void fn_419100(void)
  * Also without effect (2026-12-26): the place where each of its 15 globals is declared (226 forms), inline helpers for the left edge, the right
  * edge and the middle (31 forms, the same code), word/mask instead of w/m in the first call of the last strip (the same code). Worse: y read
  * after the visibility test (127 rows or more), the last strip as a helper (66 or more). The function in 30 rows needs num_in(-x) in the last
- * strip and an if with two equal branches round d = dst: a hint about registers, not the original's source (SPECULATIVE) */
+ * strip and an if with two equal branches round d = dst: a hint about registers, not the original's source (SPECULATIVE).
+ * Rows of the tables as pointers (int (*word)[8]) cannot be it: the game steps word and mask in their own stack slots in the first strip.
+ * The permuter's 27 rows are no progress, that form adds instructions the game does not have (2026-12-26) */
 void fn_4115a0(SurfaceWrap *s)
 {
     char *d, *dst;
