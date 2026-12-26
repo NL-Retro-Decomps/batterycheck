@@ -10908,7 +10908,7 @@ extern void fn_417cc0(Quad *);          /* 0x417cc0 */
 
 /* 0x4187f0: draw queued sprite n turned by field_0b / 256 of a circle and scaled by field_0a / 64
  *
- * differs: 20 rows: the stack slots of sx0, cx0 and cx1, and h <<= 16 comes later in the game */
+ * differs: 2 rows: ex + is is loaded in the other order */
 void fn_4187f0(int n)
 {
     DrawEnt *e = &draw_ents_4b0120[n];
@@ -10918,13 +10918,21 @@ void fn_4187f0(int n)
     int s = sine[a & 0x3ff];
     int w = f->width - 1;
     int ex = e->x;
+    int h = f->height - 1;
     int ey = e->y;
     int x0 = f->pad_08;
-    int h = f->height - 1;
     int y0 = f->field_0a;
-    int sx1, sx0, sy0, ic, is, cy0, cx0, cx1;
+    int sy1;
+    int sx0;
+    int sy0;
+    int cx0;
+    int ic;
+    int cy0;
+    int is;
     Quad q;
+    int sx1;
     int scale = (e->field_0a << 10) / 256;
+    int cx1;
 
     q.dx = scale * c / 256;
     q.dy = scale * s / 256;
@@ -10939,24 +10947,24 @@ void fn_4187f0(int n)
     ic *= y0 + h;
     is *= y0 + h;
     w <<= 16;
-    h <<= 16;
     sy0 += ex;
     q.v[0].x = sy0 + cx0;
     sx0 = ey - sx0;
     q.v[0].y = sx0 + cy0;
     q.v[0].u = 0;
+    h <<= 16;
     q.v[0].v = 0;
     q.v[1].x = sy0 + cx1;
     ey -= sx1;
     q.v[1].y = ey + cy0;
     q.v[1].u = w;
+    sy1 = ex + is;
     q.v[1].v = 0;
-    is += ex;
-    q.v[2].x = is + cx1;
+    q.v[2].x = sy1 + cx1;
     q.v[2].y = ey + ic;
     q.v[2].u = w;
     q.v[2].v = h;
-    q.v[3].x = is + cx0;
+    q.v[3].x = sy1 + cx0;
     q.v[3].y = sx0 + ic;
     q.v[3].u = 0;
     q.v[3].v = h;
@@ -11507,7 +11515,6 @@ extern int spy_on_44b868;               /* 0x44b868 */
 extern HWND spy_window_45ae98;          /* 0x45ae98 */
 
 extern int saved_field_4db2a4;          /* 0x4db2a4 */
-extern int snd_icon_on_44b9d0;          /* 0x44b9d0: which icon the dialog shows, -1 before the first */
 
 /* 0x40fc80: load animation set n of the library into memory pool idx (with skip: only its samples) */
 int fn_40fc80(int n, int idx, unsigned char skip)
@@ -13398,6 +13405,8 @@ void fn_416850(int n, int kind)
         }
     } while (--left > 0);
 }
+
+extern int snd_icon_on_44b9d0;          /* 0x44b9d0: which icon the dialog shows, -1 before the first */
 
 extern HANDLE handle_453bac;            /* 0x453bac */
 
