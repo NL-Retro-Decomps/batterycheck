@@ -31,6 +31,7 @@
 0    0x4096e0 object_create          MATCH
 0    0x40af90 fn_40af90              MATCH
 0    0x40b800 fn_40b800              MATCH
+0    0x40beb0 fn_40beb0              MATCH
 0    0x40da00 persp_shade_build      MATCH
 0    0x40e080 sprite_draw            MATCH
 0    0x40f100 fn_40f100              MATCH
@@ -71,5 +72,4 @@
 5    0x409f00 player_input_anim
 5    0x41c1d0 dlg_memory_proc
 6    0x41e610 window_proc
-8    0x40beb0 fn_40beb0
 54   0x4115a0 fn_4115a0

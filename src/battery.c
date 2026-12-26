@@ -12285,15 +12285,13 @@ void text_draw_40db00(int x, int y, const char *s)
 
 /* 0x40beb0: draw what lies over player n's view: items, lives, scores, the clock figures and the energy bar
  *
- * differs: 8 rows: registers in one frame draw (screen_width - 50). The game takes the set number into eax, the width into edx, then
- * the pointer into ecx: the width comes before the frame is read, and no value is a local (a local set number gives the order, but turns the
- * registers of the next lines). Plain screen_width - 50: 11 rows; a test on it: 7 (2026-12-26) */
+ * SPECULATIVE: num_in() twice in the frame at screen_width - 50. It leaves no code; without it that line has other registers in about
+ * 150 forms tried. What the original had there is unknown */
 void fn_40beb0(int n)
 {
     char text[80];
     Player *p = &players[n];
     int font, f, t;
-    int w;
 
     p->field_12c = fade_tick_4c57c0;
     font = anim_sets[9] + 1;
@@ -12315,8 +12313,7 @@ void fn_40beb0(int n)
         fn_40e800(50, 30, 1, 0, anims[anim_sets[5] + 5].frames[0]);
         fn_40e800(50, 30, 1, 0, anims[anim_sets[5] + 6].frames[p->field_140 / 10]);
         fn_40e800(50, 30, 1, 0, anims[anim_sets[5] + 7].frames[p->field_140 % 10]);
-        w = screen_width;
-        fn_40e800(w - 50, 30, 1, 0, anims[anim_sets[5]].frames[0]);
+        fn_40e800(screen_width - 50, 30, 1, 0, num_in(anims[num_in(anim_sets[5])].frames[0]));
         fn_40e800(screen_width - 50, 30, 1, 0, anims[anim_sets[5] + 1].frames[p->batteries / 10]);
         fn_40e800(screen_width - 50, 30, 1, 0, anims[anim_sets[5] + 2].frames[p->batteries % 10]);
     }
