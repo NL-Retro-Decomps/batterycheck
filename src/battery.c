@@ -1770,7 +1770,9 @@ void obj_403090(int n)
  * by, with field_10c and field_154 clear: field_060 below 6650 stops the
  * player and (once per object) plays sound 0x1e and calls 0x409880(p, 7, 0);
  * otherwise field_060 is set to 7000.
- * differs: 2 rows: the game stores players[0].station after pushing the arguments of fn_409880 */
+ * differs: 2 rows: the game stores players[0].station after pushing the arguments of fn_409880, ours right
+ * after the sound_play call. Not moved by: a Player pointer, a block, loop, label or inline helper around
+ * the two lines, the order of the statements, 0 to 192 more symbols (2026-12-26) */
 void obj_403fd0(int n)
 {
     Object *o;
