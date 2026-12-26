@@ -8,7 +8,7 @@
 
 **The game is not included.** You need your own copy of the Battery Check CD. Nothing here changes or redistributes the original files.
 
-<img src="docs/media/cover.jpg" align="right" width="200" alt="The main menu's artwork: the Battery Check logo in yellow and blue over a blue splash, and Batteryman, a yellow and orange robot with a battery for a body, leaping towards the viewer">
+<img src="docs/media/cover.jpg" align="right" width="200" alt="The cover of the CD-ROM: Batteryman, a yellow and orange robot with a battery for a body, leaps below the Battery Check logo. Dutch text: Actie loopt van 9 mei t/m 20 juni 1998, and Gratis cd-rom bij inlevering van 15 lege batterijen">
 
 A study of **Battery Check** (1998), a Dutch Windows 95 platform game that Orange Games made for Stibat's battery-recycling campaign, and a
 rebuild of its program in C that compiles back to the same machine code.
