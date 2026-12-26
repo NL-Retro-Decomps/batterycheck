@@ -3660,13 +3660,13 @@ void rnd_seed(int seed)
     rnd_index = seed & 0xff;
 }
 
-extern int win_border_w;                                /* 0x452c60 */
 extern int win_border_h;                                /* 0x452c64 */
 extern char flag_4548b0;                                /* 0x4548b0 */
 
 /* 0x41fc90: compute window border/chrome width and height via GetSystemMetrics */
 void fn_41fc90(void)
 {
+    extern int win_border_w;            /* 0x452c60 */
     win_border_w = GetSystemMetrics(SM_CXFRAME) * 2 + 5;
     win_border_h = GetSystemMetrics(SM_CYFRAME) * 2 + GetSystemMetrics(SM_CYCAPTION) + 5;
     if (!flag_4548b0)
@@ -5233,6 +5233,7 @@ extern ScaleEntry scales_453660[];      /* 0x453660 */
 /* 0x41fb80: resize main_window to match screen_width/screen_height and scale table */
 void fn_41fb80(void)
 {
+    extern int win_border_w;            /* 0x452c60 */
     extern int screen_height;           /* 0x4db258 */
     RECT rc;
     unsigned int sx = 1, sy = 1;
@@ -8764,7 +8765,6 @@ int __fastcall fn_427b80(void *p, unsigned char use_dd)
 }
 
 extern int screen_width;                /* 0x4db25c */
-extern unsigned char cpu_family_44f2da; /* 0x44f2da */
 extern unsigned char cpu_fpu_44f2db;    /* 0x44f2db: 0 none, 2 287, 3 387 */
 extern char cpu_has_id_44f2dc;          /* 0x44f2dc */
 extern unsigned char cpu_step_44f2dd;   /* 0x44f2dd */
@@ -11518,6 +11518,8 @@ extern HANDLE main_thread_4db274;       /* 0x4db274 */
 extern HWND spy_window_45ae98;          /* 0x45ae98 */
 
 
+extern unsigned char flag_453b74;       /* 0x453b74 */
+extern int saved_zoomed_4db290;         /* 0x4db290 */
 /* 0x40fc80: load animation set n of the library into memory pool idx (with skip: only its samples) */
 int fn_40fc80(int n, int idx, unsigned char skip)
 {
@@ -11574,8 +11576,6 @@ int fn_40fc80(int n, int idx, unsigned char skip)
     }
     return 0;
 }
-extern unsigned char flag_453b74;       /* 0x453b74 */
-extern int saved_zoomed_4db290;         /* 0x4db290 */
 extern unsigned char flag_453bbc;       /* 0x453bbc */
 extern int spy_on_44b868;               /* 0x44b868 */
 extern int flag_4d7ec0;                 /* 0x4d7ec0 */
@@ -15753,6 +15753,7 @@ static __inline int dialog_in(int id, DLGPROC proc, LPARAM arg)
     return r;
 }
 
+extern int win_border_w;                                /* 0x452c60 */
 /* 0x41e610: the window procedure: title bar, cursor, keys and mouse into their queues, menu commands, sizing in whole multiples
  *
  * differs: 4 rows: in sx the game loads win_border_w before r->left, and one lea stands earlier in the loop below it. Every global and jump is the
@@ -16746,6 +16747,7 @@ static __inline int cpu_is_in(const char *vendor)
     return cpu_has_id_44f2dc && strncmp(cpu_vendor_44f2e0, vendor, 12) == 0;
 }
 
+extern unsigned char cpu_family_44f2da; /* 0x44f2da */
 /* 0x4233d0: find out which processor the machine has, log it and pick the block copy for a Pentium */
 void cpu_detect(void)
 {
