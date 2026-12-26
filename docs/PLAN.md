@@ -29,7 +29,7 @@ session diary here.
   SUPPORTED).
 - Hybrid build: `tools/vc5/hybrid.py` puts every written function into a
   `.hybrid` section of the original exe and jumps there from the original's
-  starts. 2026-12-26, with all 395 written functions in (393 matched, 2 near
+  starts. 2026-12-26, with all 397 functions in (395 matched, 2 near
   misses): `tools/replay.py` finds no difference in `rain` and `rain-nommx`. Screenshot of the run with 321 matched:
   `data/captures/hybrid/hybrid-361-walk.png`. Not exercised: the dialogs, full
   screen, the tile cache. `--skip` and `--only` also send
@@ -45,7 +45,7 @@ session diary here.
 
 `tools/replay.py` makes the hybrid a behaviour test: the same keys at the same tick, a clock that does not depend on the computer, and the state
 and every pixel compared at each tick. 2026-12-26: 8 scripts, 23,273 ticks in the three levels, no difference (`data/captures/replay.txt`). 7,079
-of those frames were drawn by the near miss `fn_4115a0`. Not covered: sound, the menu, saving, the joystick, full screen, and anything the
+of those frames were drawn by `fn_4115a0`, then a near miss; it matches now. Not covered: sound, the menu, saving, the joystick, full screen, and anything the
 scripts do not play; which functions they reach was not measured.
 
 ## What is left
