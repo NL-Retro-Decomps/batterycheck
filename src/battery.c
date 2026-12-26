@@ -14199,7 +14199,7 @@ extern int fn_416ce0(Slot *s);
 
 /* 0x416fa0: move all particle slots one tick; what each kind does is in the branches
  *
- * differs: 26 rows: registers where x, y and vx are added in kinds 1, 2, 4 and 7. Which references are written out as
+ * differs: 20 rows: registers where x, y and vx are added in kinds 1, 2 and 4. Which references are written out as
  * slots[i]. was found by search (tools/vc5/aliasclimb.py) */
 void fn_416fa0(void)
 {
@@ -14346,8 +14346,9 @@ void fn_416fa0(void)
             } else {
                 s->field_18++;
                 if (s->pad_10) {
-                    s->x = objects[s->pad_10].x + s->vx;
-                    s->y = objects[s->pad_10].y + s->vy;
+                    hit = s->pad_10;
+                    s->x = objects[hit].x + s->vx;
+                    s->y = objects[hit].y + s->vy;
                 }
                 if (!(s->field_18 & 7)) {
                     if (s->field_17 < 4)

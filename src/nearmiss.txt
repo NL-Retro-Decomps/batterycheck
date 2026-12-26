@@ -68,7 +68,7 @@
 16   0x414f80 fn_414f80
 21   0x403580 obj_403580             SKIP: registers in state 0x1d (field_74/a swapped, frame load order) and --field_6c; 15 spellings, locals, the declaration count, 30 positions tried
 22   0x406890 obj_406890             SKIP: registers in two draws (lamp x evaluation order, last frame load); 7 spellings, locals, the declaration count, 30 positions tried
+26   0x416fa0 fn_416fa0
 27   0x405310 obj_405310
-34   0x416fa0 fn_416fa0
 37   0x4110b0 fn_4110b0
 54   0x4115a0 fn_4115a0
