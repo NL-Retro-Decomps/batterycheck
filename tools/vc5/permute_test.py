@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Do permute.py's rewrites keep the meaning?
 
-    tools/vc5/permute_test.py [ROUNDS]
+    tools/vc5/permute_test.py [ROUNDS [SEED]]
 
 Applies every rule on its own, and random chains of rules, to the small functions below, compiles
 original and copies with gcc and compares their results on many inputs. Prints how often each rule
@@ -32,6 +32,20 @@ extern int size;
 """
 # each: int f(int a, int b, int n), n in 0..15; results are the return value and the globals
 CASES = r"""
+int f(int a, int b, int n)
+{
+    Rec *r = &recs[n];
+    int *y;
+
+    y = &r->y;
+    if (n > 13 || !r->x)
+        return a;
+    if (*y > b)
+        return *y - 1;
+    if (r->x > 3)
+        r->kind = a;
+    return *y + r->kind;
+}
 int f(int a, int b, int n)
 {
     int w;
@@ -295,7 +309,7 @@ static unsigned run(int (*f)(int, int, int), int k)
 
 def main():
     rounds = int(sys.argv[1]) if len(sys.argv) > 1 else 40
-    rng = random.Random(5)
+    rng = random.Random(int(sys.argv[2]) if len(sys.argv) > 2 else 5)
     types = p.Types(GLOBALS)
     funcs = [x + "\n}\n" for x in (CASES.strip() + "\n").split("\n}\n") if x.strip()]
     out, pairs, used, broken = [GLOBALS, MAIN], [], {}, 0
@@ -335,7 +349,7 @@ def main():
             keep = set(good)
             parts = out[:2] + [x for x in out[2:] if not (m := re.match(r"int v(\d+)\(", x)) or int(m[1]) in keep]
             tail = "int main(void)\n{\n    int k;\n"
-            tail += "".join(f"    for (k = 0; k < 200; k++) if (run(o{pairs[n][0]}, k) != run(v{n}, k)) {{ printf(\"%d %d\\n\", {n}, k); break; }}\n" for n in good)
+            tail += "".join(f"    fprintf(stderr, \"{n}\\n\"); fflush(stdout);\n    for (k = 0; k < 200; k++) if (run(o{pairs[n][0]}, k) != run(v{n}, k)) {{ printf(\"%d %d\\n\", {n}, k); break; }}\n" for n in good)
             text = "".join(parts) + tail + "    return 0;\n}\n"
             (d / "t.c").write_text(text)
             r = subprocess.run(["gcc", "-std=gnu89", "-fwrapv", "-fno-strict-aliasing", "-w", "-Werror=declaration-after-statement", "-fmax-errors=0", "-O0", "-o", d / "t", d / "t.c"], capture_output=True, text=True)
@@ -356,6 +370,9 @@ def main():
             raise SystemExit("the copies do not compile")
         r = subprocess.run([d / "t"], capture_output=True, text=True, timeout=50)
     wrong = [int(x.split()[0]) for x in r.stdout.split("\n") if x]
+    if r.returncode:  # a copy that crashes: the last one that was started
+        n = int(r.stderr.split()[-1])
+        print("CRASH in case", pairs[n][0], pairs[n][1], "\n" + pairs[n][2])
     for g, _ in p.RULES:
         print(f"{g.__name__[2:]:10} {used.get(g.__name__, 0):4} copies")
     print(len(good), "copies compared,", broken, "did not compile,", len(wrong), "differ; exit", r.returncode)

@@ -12289,7 +12289,9 @@ void text_draw_40db00(int x, int y, const char *s)
 
 /* 0x40beb0: draw what lies over player n's view: items, lives, scores, the clock figures and the energy bar
  *
- * differs: 8 rows: registers in one frame draw (screen_width - 50) */
+ * differs: 8 rows: registers in one frame draw (screen_width - 50). The game takes the set number into eax, the width into edx, then
+ * the pointer into ecx: the width comes before the frame is read, and no value is a local (a local set number gives the order, but turns the
+ * registers of the next lines). Plain screen_width - 50: 11 rows; a test on it: 7 (2026-12-26) */
 void fn_40beb0(int n)
 {
     char text[80];
@@ -12590,14 +12592,20 @@ static __inline void surf_free_in(SurfaceWrap *s)
     mem_release(s);
 }
 
+/* SPECULATIVE: setting kind a second time; without it the compiler does not keep the pointer, as the game does */
 static __inline void surf_free2_in(SurfaceWrap *s)
 {
-    int *kind = &s->kind;
+    int *kind;
 
-    if (!s || !*kind)
+    if (!s)
         return;
-    if (s->pixels)
+    kind = &s->kind;
+    if (!s->kind)
+        return;
+    if (s->pixels) {
         fn_427a80(s);
+        kind = &s->kind;
+    }
     switch (*kind) {
     case 4:
         break;
@@ -12612,9 +12620,7 @@ static __inline void surf_free2_in(SurfaceWrap *s)
     mem_release(s);
 }
 
-/* 0x427f60: close the display: free all surfaces and give the screen back (not when it is only resized)
- *
- * differs: 6 rows: kind is read through a kept pointer in the last release */
+/* 0x427f60: close the display: free all surfaces and give the screen back (not when it is only resized) */
 void __fastcall fn_427f60(unsigned char resize)
 {
     unsigned int w;
@@ -13709,7 +13715,8 @@ void fn_425fa0(void)
 
 /* 0x417cc0: draw a textured quad (128 by 128 picture, colour 0 see-through)
  *
- * differs: 8 rows: with v >= 0 the game works out the row of the picture before the column */
+ * differs: 8 rows: with v >= 0 the game works out the row of the picture before the column. In ours the column comes first, whatever the order
+ * of the sum, the declarations or the types (about 120 forms, 2026-12-26); naming the row gives the right order but other registers */
 void fn_417cc0(Quad *q)
 {
     int i, first, y, y0, y1, ly, ry, left, right, k, n, x, w;
@@ -16580,7 +16587,9 @@ void fn_411180(void)
 }
 /* 0x41c1d0: dialog for a failed allocation: shows the memory of the machine and tries again on demand
  *
- * differs: 5 rows: the size asked for goes to ecx, not edx, in the last sum */
+ * differs: 5 rows: the size asked for goes to ecx, not edx, in the last sum. The game takes need, page file and memory in turn into edx,
+ * eax and ecx, so none of the three is a local; but without the local k the compiler regroups the sum to (page file + memory) - need.
+ * Not moved by: casts, pointer differences, volatile, a helper with 2 or 3 arguments in any order (2026-12-26) */
 BOOL CALLBACK dlg_memory_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     RECT rc;

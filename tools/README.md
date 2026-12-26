@@ -22,8 +22,8 @@ Every tool prints its usage with no arguments.
 | `vc5/aliasclimb.py SECONDS 0xADDR[+N] 'A=>B'... [START.c]` | climb over which references use the local pointer (`o->`) and which are written out (`objects[n].`), 15 copies to a build |
 | `vc5/unalias.py 0xADDR START.c 'A=>B'` | takes the written-out references that are not needed out of a result of `aliasclimb.py` |
 | `vc5/helpersweep.py HELPER SPEC.py [N]` | scores spellings of an inline helper on every function that calls it |
-| `vc5/permute.py [--minutes M] [--slice S] 0xADDR[+N]...` | random rewrites of near misses that keep the meaning, keeping what lowers the row count (`JOBS`, `K` in the environment); state in `.work/permute/0xADDR/` |
-| `vc5/permute_test.py [ROUNDS]` | checks that the rewrites of `permute.py` keep the meaning: random copies of small functions, compiled with gcc and compared. Run it after adding a rule |
+| `vc5/permute.py [--minutes M] [--slice S] [--helpers] 0xADDR[+N]...` | random rewrites of near misses that keep the meaning, keeping what lowers the row count (`JOBS`, `K` in the environment); state in `.work/permute/0xADDR/` |
+| `vc5/permute_test.py [ROUNDS [SEED]]` | checks that the rewrites of `permute.py` keep the meaning: random copies of small functions, compiled with gcc and compared. Run it after adding a rule |
 | `vc5/permmin.py 0xADDR[+N] [--apply]` | takes out of a permuter result what its score does not need |
 | `vc5/nearrefs.py [NAME...]` | addresses and strings a near miss uses that the game's function does not (the row diff masks them) |
 | `vc5/placesweep.py FUNC 0xADDR [LAST]` | the function's row count when moved after each of the last LAST functions in battery.c (its code follows what comes before it, GOTCHAS) |

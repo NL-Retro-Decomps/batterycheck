@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Search for a matching spelling of near misses by random meaning-preserving rewrites.
 
-    tools/vc5/permute.py [--minutes N] [--slice N] ADDR...
+    tools/vc5/permute.py [--minutes N] [--slice N] [--helpers] ADDR...
 
 Each function runs in its own process (JOBS=N at a time, default 5, niced) in turns of
 --slice minutes: a turn takes the best spelling so far, applies one to four random rewrites
@@ -12,8 +12,9 @@ touches what the other writes, brackets come from the parser (cparse.py).
 
 State is in .work/permute/ADDR/: best.c (the function's text), log.txt, and MATCH once a
 spelling gives the game's bytes. 0xADDR@NAME rewrites the inline helper NAME instead and scores the
-function at 0xADDR, which must call it (from that function's own best.c); before using the result,
-check the helper's other callers. A quarter of the batches is compiled with 64, 128 or 192 more
+function at 0xADDR, which must call it (from that function's own best.c). --helpers adds one such
+search for every helper that each ADDR calls (not those with more than 10 callers: these confirm its spelling). When a helper matches, all its callers are compiled: the ones that would no
+longer match are printed (LOSES) and in lost.txt, and --apply refuses. A quarter of the batches is compiled with 64, 128 or 192 more
 symbols before the function; a better score there is kept in bandN.c and in the log (0 rows: the
 spelling is right, move the function). tools/vc5/permute_test.py checks that the rewrites keep the meaning. ADDR+N searches with N declarations added at the top of the
 file (see MATCHING.md on symbol numbers), in .work/permute/ADDR+N/. Nothing in src/ is written: apply with --apply ADDR...,
@@ -382,11 +383,17 @@ def r_zero(root, inf, rng):
     return True
 
 
+JUMPS = ('ret', 'jump')
+
+
 def r_if(root, inf, rng):
-    """swap the branches of an if or a ?:, or split && into nested ifs and back"""
+    """swap the branches of an if or a ?:, or split && into nested ifs, || before a jump into two ifs, and back"""
     c = [('swap', s, 0) for s in allst(root) if s[0] == 'if' and s[3] is not None]
     c += [('tern', h, j) for h, j in every(root) if h[j][0] == 'tern']
     c += [('nest', s, 0) for s in allst(root) if s[0] == 'if' and s[3] is None and s[1][0] == 'bin' and s[1][1] == '&&']
+    away = lambda s: s[0] == 'if' and s[3] is None and (inner(s[2]) or s[2])[0] in JUMPS
+    c += [('or', l, k) for l in lists(root) for k, s in enumerate(l) if away(s) and s[1][0] == 'bin' and s[1][1] == '||']
+    c += [('unor', l, k) for l in lists(root) for k in range(len(l) - 1) if away(l[k]) and away(l[k + 1]) and l[k][2] == l[k + 1][2]]
     c += [('join', s, 0) for s in allst(root) if s[0] == 'if' and s[3] is None and inner(s[2]) and inner(s[2])[0] == 'if' and inner(s[2])[3] is None]
     if not c:
         return False
@@ -396,6 +403,11 @@ def r_if(root, inf, rng):
     elif w == 'tern':
         e = h[j]
         e[1], e[2], e[3] = negate(e[1]), e[3], e[2]
+    elif w == 'or':  # if (a || b) return;  ->  if (a) return; if (b) return;
+        s = h[j]
+        h[j:j + 1] = [['if', s[1][2], s[2], None], ['if', s[1][3], copy.deepcopy(s[2]), None]]
+    elif w == 'unor':
+        h[j:j + 2] = [['if', ['bin', '||', h[j][1], h[j + 1][1]], h[j][2], None]]
     elif w == 'nest':
         h[1], h[2] = h[1][2], ['if', h[1][3], h[2], None]
     else:
@@ -1384,6 +1396,24 @@ def r_unstep(root, inf, rng):
     return True
 
 
+def ready(root, l, k, inf):
+    """the variables that surely have a value before statement k of l"""
+    r = set(inf.params)
+    def add(sts):
+        for s in sts:
+            if s[0] == 'decl':
+                r.update(d[1] for d in s[2] if d[2] is not None)
+            elif s[0] == 'expr' and s[1] and s[1][0] == 'asg' and s[1][2][0] == 'id':
+                r.add(s[1][2][1])
+    add(l[:k])
+    for h, j in path(root, l) or []:
+        if not isinstance(h[0], str):
+            add(h[:j])
+        elif h[0] == 'for' and h[1]:
+            add([['expr', h[1]]] if isinstance(h[1][0], str) and h[1][0] == 'asg' else [])
+    return r
+
+
 def r_ghost(root, inf, rng):
     """s;  ->  if (a > b) s; else s;   VC5 folds the branches and keeps a load, as after a value that the
     original computed and never used (obj_405310), and back"""
@@ -1410,6 +1440,11 @@ def r_ghost(root, inf, rng):
     if len(e) < 2 or not a or not at:
         return False
     l, k = rng.choice(at)
+    have = ready(root, l, k, inf)  # a local without a value would make it read just anywhere
+    e = [x for x in e if all(v in have or v not in inf.loc for v in ids(x))]
+    a = [x for x in a if x in e]
+    if len(e) < 2 or not a:
+        return False
     x = rng.choice(a)
     y = rng.choice([z for z in e if z != x])
     if rng.random() < .5:  # a value set on a condition and never used: gone, but it splits the block (obj_406890)
@@ -1473,10 +1508,114 @@ def r_same(root, inf, rng):
     return True
 
 
+def r_again(root, inf, rng):
+    """v = x;  set a second time further down, to the same value: VC5 then keeps v in a register and no longer
+    folds x into each use (fn_427f60)"""
+    if hidden(root):
+        return False
+
+    def table(x):  # &objects[n]: AGAIN_TABLES=1 takes it that no call moves the table
+        return os.environ.get('AGAIN_TABLES') and x[:2] == ['un', '&'] and x[2][0] == 'idx' and x[2][1][0] == 'id' and not writes(root[1], {x[2][1][1]}) and not loads(x[2][2], inf)
+    c = []
+    for l in lists(root):
+        if any(s[0] == 'case' for s in l):  # a jump to a later case would pass the first assignment
+            continue
+        for k, s in enumerate(l):
+            d = [(z[1], z[2]) for z in s[2] if z[2] is not None] if s[0] == 'decl' and 'static' not in s[1] else \
+                [(s[1][2][1], s[1][3])] if s[0] == 'expr' and s[1] and s[1][:2] == ['asg', '='] and s[1][2][0] == 'id' else []
+            for v, x in d:
+                if v not in inf.loc or inf.loc[v].endswith('[]') or x[0] in ('num', 'raw') or effects(x) or loads(x, inf) and not table(x) or v in ids(x) or set_once(root, v) != 1:
+                    continue
+                if writes(l[k + 1:], ids(x)) or in_loop(root, l) and any(writes(root[1], {i}) for i in ids(x)):
+                    continue
+                at = [(q, i) for q in lists(['block', l[k + 1:]])[1:] for i in range(len(q) + 1) if not any(z[0] == 'decl' for z in q[i:])]
+                c += [(h, j, v, x) for z in allst(['block', l[k + 1:]]) if z[0] in ('if', 'while', 'do', 'for')
+                      for h, j in subs(z) if h[j][0] == 'expr' and h[j][1] is not None]  # a body without braces
+                c += [(q, i, v, x) for q, i in at] + [(l, i, v, x) for i in range(k + 2, len(l) + 1) if not any(z[0] == 'decl' for z in l[i:])]
+    if not c:
+        return False
+    q, i, v, x = rng.choice(c)
+    s = ['expr', ['asg', '=', ['id', v], copy.deepcopy(x)]]
+    if isinstance(q[0], str):
+        q[i] = ['block', [q[i], s] if rng.random() < .7 else [s, q[i]]]
+    else:
+        q.insert(i, s)
+    return True
+
+
+def r_direct(root, inf, rng):
+    """one use of v, set to x and only to x, becomes x: *kind -> s->kind, while the other uses keep the pointer (fn_427f60)"""
+    if hidden(root):
+        return False
+    vals = {}
+    for s in allst(root):
+        if s[0] == 'decl':
+            for d in s[2]:
+                if d[2] is not None:
+                    vals.setdefault(d[1], []).append(d[2])
+    for h, j in every(root):
+        e = h[j]
+        if e[0] == 'asg' and e[2][0] == 'id':
+            vals.setdefault(e[2][1], []).append(e[3] if e[1] == '=' else None)
+        elif (e[0] == 'post' or e[0] == 'un' and e[1] in ('++', '--', '&')) and e[2][0] == 'id':
+            vals.setdefault(e[2][1], []).append(None)
+    c = []
+    for l in lists(root):
+        if any(s[0] == 'case' for s in l):
+            continue
+        for k in range(len(l)):
+            for v, x in [(d[1], d[2]) for d in l[k][2]] if l[k][0] == 'decl' else [(l[k][1][2][1], l[k][1][3])] if isasg(l[k]) else []:
+                if x is None or v not in inf.loc or inf.loc[v].endswith('[]') or v in inf.params or x[0] == 'raw' or effects(x) or loads(x, inf) or v in ids(x) or \
+                        (inf.T.of(x, inf.loc) or '').replace(' ', '') != inf.loc[v].replace(' ', ''):  # an int read as unsigned is another value
+                    continue
+                if any(y != x for y in vals.get(v, [None])) or writes(l[k + 1:], ids(x)) or in_loop(root, l) and any(writes(root[1], {i}) for i in ids(x)):
+                    continue
+                for h, j in every(['block', l[k + 1:]]):
+                    if h[j] == ['id', v] and not (h[0] == 'asg' and j == 2):
+                        c.append((h, j, x))
+    if not c:
+        return False
+    h, j, x = rng.choice(c)
+    if x[0] == 'un' and x[1] == '&' and h[0] == 'mem' and h[1] == '->':
+        h[1], h[j] = '.', copy.deepcopy(x[2])
+    elif x[0] == 'un' and x[1] == '&' and h[0] == 'un' and h[1] == '*':
+        h[:] = copy.deepcopy(x[2])
+    else:
+        h[j] = copy.deepcopy(x)
+    return True
+
+
+def isasg(s):
+    return s[0] == 'expr' and s[1] and s[1][:2] == ['asg', '='] and s[1][2][0] == 'id'
+
+
+def r_guard(root, inf, rng):
+    """v = x; if (c) return;  <->  if (c) return; v = x;   for an x without loads or calls"""
+    if hidden(root):
+        return False
+    c = []
+    for l in lists(root):
+        for k in range(len(l) - 1):
+            for i, j in ((k, k + 1), (k + 1, k)):
+                s, g = l[i], l[j]
+                if not (isasg(s) and g[0] == 'if' and g[3] is None and (inner(g[2]) or g[2])[0] == 'ret' and not effects(g[1])):
+                    continue
+                v, x = s[1][2][1], s[1][3]
+                if v not in inf.loc or v in inf.taken or v in ids_st(g) or effects(x) or loads(x, inf) or any(
+                        y[0] == 'bin' and y[1] in ('/', '%') for a, b in exprs(x, [x], 0) for y in [a[b]]):
+                    continue
+                c.append((l, k))
+    if not c:
+        return False
+    l, k = rng.choice(c)
+    l[k], l[k + 1] = l[k + 1], l[k]
+    return True
+
+
 RULES = [(r_commute, 10), (r_assoc, 7), (r_const, 4), (r_asgop, 5), (r_index, 4), (r_zero, 2), (r_if, 5), (r_ternif, 2),
          (r_return, 1), (r_swapst, 12), (r_decls, 6), (r_shuffle, 5), (r_hoist, 4), (r_declinit, 4), (r_long, 3), (r_temp, 9), (r_untemp, 5), (r_loopvar, 2), (r_for, 2), (r_ptr, 7),
          (r_inline, 9), (r_reuse, 4), (r_split, 4), (r_oneblock, 2), (r_tofor, 4), (r_countdown, 2), (r_unstep, 3), (r_byte, 2),
-         (r_cache, 5), (r_alias, 4), (r_chain, 2), (r_callvar, 5), (r_ghost, 4), (r_same, 6)]
+         (r_cache, 5), (r_alias, 4), (r_chain, 2), (r_callvar, 5), (r_ghost, 4), (r_same, 6), (r_again, 5), (r_direct, 4), (r_guard, 3)]
 
 
 class Info:
@@ -1580,6 +1719,35 @@ def helper_span(src, name):
     return m[-1].span()
 
 
+def helpers(src, a):
+    """the inline helpers that the function at a calls itself"""
+    i, j = span(src, a)
+    f = src[i:j]
+    called = set(re.findall(r'\b(\w+)\(', f[f.index('*/'):]))
+    names = re.findall(r'^static __inline [^;{}()]*?\b(\w+)\([^;{}]*\)\n\{', src[:i], re.M)
+    return [x for x in dict.fromkeys(names) if x in called]
+
+
+def callers(src, helper):
+    """(address, name) of the functions that call the helper, through another helper too"""
+    seen, todo = {helper}, [helper]
+    text = [(m[1], src[slice(*helper_span(src, m[1]))]) for m in re.finditer(r'^static __inline [^;{}()]*?\b(\w+)\([^;{}]*\)\n\{', src, re.M)]
+    while todo:
+        h = todo.pop()
+        for n, b in text:
+            if n not in seen and re.search(rf'\b{h}\(', b):
+                seen.add(n)
+                todo.append(n)
+    use = re.compile(r'\b(?:%s)\(' % '|'.join(sorted(seen)))
+    r = []
+    for m in re.finditer(r'^/\* (0x4[0-9a-f]{5})[: ]', src, re.M):
+        f = src[slice(*span(src, m[1]))]
+        f = f[f.index('*/'):]
+        if use.search(f):
+            r.append((m[1], re.search(r'(\w+)\(', f)[1]))
+    return r
+
+
 def shift(pre, n):
     """n declarations at the top: they move the numbers of all later symbols, which VC5's operand order follows"""
     at = pre.index('\nextern ') + 1
@@ -1679,6 +1847,31 @@ class Search:
             live = [k for k in live if k not in bad]
         return res
 
+    def lost(self, body):
+        """callers of the helper that match in the source and no longer do with this helper"""
+        src = cart.SRC.read_text()
+        i, j = helper_span(src, self.helper)
+        new = src[:i] + self.head[self.head.index('*/') + 3:] + body + '}\n' + src[j:]
+        got = []
+        for t in (src, new):
+            (self.d / 'all.c').write_text(t)
+            o = self.d / 'all.obj'
+            o.unlink(missing_ok=True)
+            subprocess.run([str(R / 'tools/vc5/cl.sh'), '/nologo', '/c', '/W3', '/O2', 'all.c'], cwd=self.d, capture_output=True)
+            if not o.exists():
+                raise RuntimeError(f'{self.a}@{self.helper}: the whole file does not compile')
+            obj = objmatch.Obj(str(o))
+            got.append({a for a, n in callers(src, self.helper) if (score(obj, n, int(a, 16), self.exe) or (1,))[0] == 0})
+        return sorted(got[0] - got[1])
+
+    def matched(self, text, body):
+        """write MATCH; with a helper, say which other callers it would cost"""
+        bad = self.lost(body) if self.helper else []
+        (self.d / 'MATCH').write_text(text)
+        (self.d / 'lost.txt').write_text(''.join(x + '\n' for x in bad))
+        if bad:
+            print(f'{self.a}@{self.helper} matches, but loses {" ".join(bad)}: give {self.a} a helper of its own', flush=True)
+
     def mutate(self, root, rng):
         t = copy.deepcopy(root)
         inf = Info(self.T, self.head, t)
@@ -1702,7 +1895,7 @@ class Search:
             (self.d / 'best.c').write_text(self.src0)
         best = cur = (s0, self.root)
         if s0[0] == 0:
-            (self.d / 'MATCH').write_text(self.text)
+            self.matched(self.text, self.show(self.root))
             return s0, 0
         log = open(self.d / 'log.txt', 'a')
         print(time.strftime('%H:%M:%S'), 'start', s0, file=log, flush=True)
@@ -1766,7 +1959,7 @@ class Search:
                 cur = (b0, root0) if b0 and rng.random() < .34 else best
         print(time.strftime('%H:%M:%S'), 'end', best[0], n, 'tried', file=log, flush=True)
         if best[0][0] == 0:
-            (self.d / 'MATCH').write_text(self.head + self.show(best[1]) + '}\n')
+            self.matched(self.head + self.show(best[1]) + '}\n', self.show(best[1]))
         return best[0], n
 
 
@@ -1775,11 +1968,19 @@ def main():
     opt = lambda n, d: float(a.pop(a.index(n) + 1)) if n in a else d
     minutes, slc = opt('--minutes', 60), opt('--slice', 10)
     a = [x for x in a if x not in ('--minutes', '--slice')]
+    if '--helpers' in a:
+        a.remove('--helpers')
+        src = cart.SRC.read_text()
+        a = [y for x in a for y in [x] + ([f'{x}@{h}' for h in helpers(src, x) if len(callers(src, h)) <= 10] if '@' not in x and '+' not in x else [])]
+        print('searching', *a, flush=True)
     if '--apply' in a:
         a.remove('--apply')
         src = cart.SRC.read_text()
         for x in a:
             h = x.partition('@')[2]
+            bad = OUT / x / 'lost.txt'
+            if h and bad.exists() and bad.read_text():
+                raise SystemExit(f'{x} would lose {bad.read_text().split()}: give the function a helper of its own')
             i, j = helper_span(src, h) if h else span(src, x)
             b = (OUT / x / 'best.c').read_text()
             src = src[:i] + (b[b.index('*/') + 3:] if h else b) + src[j:]
@@ -1790,7 +1991,9 @@ def main():
         os.nice(10)
         s = Search(a[0], cart.SRC.read_text())
         r, n = s.run(time.time() + minutes * 60)
-        print(a[0], s.name, r, n, 'tried', flush=True)
+        lost = s.d / 'lost.txt'
+        bad = lost.read_text().split() if r[0] == 0 and lost.exists() else []
+        print(a[0], s.name, r, n, 'tried', *(['LOSES', *bad] if bad else []), flush=True)
         return
     end = time.time() + minutes * 60
     todo, run, dead = list(a), {}, set()
