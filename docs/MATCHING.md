@@ -237,6 +237,10 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
   back.** `rnd()` read `rnd_index` through a local; 15 of its 22 callers matched all the same. With both
   table positions computed first obj_403fd0 went from 24 rows to 2, player_input_anim from 13 to 5, and
   no match was lost. Score a helper on all its callers at once: `tools/vc5/helpersweep.py`.
+- **A load the game never uses is a computation the original did not use.** obj_405310 loads
+  `players[0].y` and stores it in a slot nobody reads. The source clamps it to the column and then
+  passes `o->y` after all. VC5 folds the branches, keeps the load, and later registers change with it
+  (20 rows to a match). Rule `ghost` of `permute.py` looks for it.
 - **After such a fix, try the old ideas again.** In fn_416fa0 `field_17` without a local was worse with
   the old `rnd()` and took 47 rows to 32 with the new one; `aliasclimb.py` did the rest (96 to 26).
 - **Test every spelling in several symbol bands** (0, 64, 128, 192 dummy declarations), not only at 0.

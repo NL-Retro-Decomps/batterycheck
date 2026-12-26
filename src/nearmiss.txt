@@ -15,6 +15,7 @@
 0    0x4029f0 obj_4029f0             MATCH
 0    0x404250 obj_404250             MATCH
 0    0x404c60 obj_water              MATCH
+0    0x405310 obj_405310             MATCH
 0    0x405db0 obj_405db0             MATCH
 0    0x406530 obj_406530             MATCH
 0    0x406f10 obj_406f10             MATCH
@@ -66,9 +67,8 @@
 11   0x425fa0 fn_425fa0
 12   0x4178a0 fn_4178a0
 16   0x414f80 fn_414f80
+20   0x4110b0 fn_4110b0
 21   0x403580 obj_403580             SKIP: registers in state 0x1d (field_74/a swapped, frame load order) and --field_6c; 15 spellings, locals, the declaration count, 30 positions tried
-22   0x406890 obj_406890             SKIP: registers in two draws (lamp x evaluation order, last frame load); 7 spellings, locals, the declaration count, 30 positions tried
 26   0x416fa0 fn_416fa0
-27   0x405310 obj_405310
-37   0x4110b0 fn_4110b0
+28   0x406890 obj_406890             SKIP: registers in two draws (lamp x evaluation order, last frame load); 7 spellings, locals, the declaration count, 30 positions tried
 54   0x4115a0 fn_4115a0

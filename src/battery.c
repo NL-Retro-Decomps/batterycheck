@@ -1813,17 +1813,14 @@ void obj_403fd0(int n)
 /* 0x405310 (event 48): a column keyed to flags_4b11e0[field_50]; while the
  * flag is set, looping sound 0x42 whose rate ramps with the flag value; player
  * 0 inside the column: 0x409880(p, 0x3b, 0), the player held, sound 0x1b.
- * differs: 29 rows. The difficulty in a local d (ebx, as the game) took it
- * from 54; tx and ty loaded before the x/y adjustments (the game keeps o->y
- * in ebx across them) took it from 34. Left: the game has 0 in ebp, not
- * ebx, loads the flag byte into bl in the long condition, spills into the
- * sound_loop argument slots, and adds field_50 the other way; an add-swap,
- * an assignment in the condition and ordersweep do not move them. */
+ * STRONGLY SUPPORTED: the game works out y, the point of the column nearest to
+ * the player, but gives the sound o->y: y is never used. VC5 leaves one load and one store of
+ * it, which is what showed that it was there. */
 void obj_405310(int n)
 {
     Object *o;
-    int tx;
-    int ty;
+    int x;
+    int y;
     int v;
     int freq;
     int d;
@@ -1843,16 +1840,16 @@ void obj_405310(int n)
             }
         }
     } else {
-        tx = o->x / 0x200000;
-        ty = o->y / 0x200000;
+        x = o->x / 0x200000;
+        y = o->y / 0x200000;
         o->x -= 15*65536;
         o->y += 15*65536;
-        d = event_difficulty(tx, ty);
-        d += event_param(tx, ty, 0, 6);
+        d = event_difficulty(x, y);
+        d += event_param(x, y, 0, 6);
         o->field_50 = d;
-        o->xspeed = (event_param(tx, ty, 6, 4) + 2) * 32;
-        o->yspeed = event_param(tx, ty, 10, 4) * 70;
-        o->field_5c = event_param(tx, ty, 14, 4) + 4;
+        o->xspeed = (event_param(x, y, 6, 4) + 2) * 32;
+        o->yspeed = event_param(x, y, 10, 4) * 70;
+        o->field_5c = event_param(x, y, 14, 4) + 4;
         o->state = 0x1c;
     }
     v = flags_4b11e0[o->field_50];
@@ -1863,6 +1860,11 @@ void obj_405310(int n)
             freq = (255 - v) * 22050 / 32;
         else
             freq = 22050;
+        y = players[0].y;
+        if (y > o->y)
+            y = o->y;
+        else if (y < o->y - (o->xspeed << 16))
+            y = o->y - (o->xspeed << 16);
         o->sound_channel = sound_loop(o->x, o->y, 0x42, 100, freq, o->sound_channel);
     }
     if (players[0].x > o->x + 21*65536 && players[0].x < o->x + 43*65536
@@ -9441,7 +9443,6 @@ char music_start(void)
 }
 
 extern unsigned int flip_times_454468[256]; /* 0x454468 */
-extern int flip_pos_454358;             /* 0x454358 */
 
 /* 0x4271d0: frames per second: how many of the last 256 flips fell in the last 1000 ms
  * (the counting loop is assembly in the original too: an unrolled sbb chain) */
@@ -9578,6 +9579,8 @@ void *mem_alloc(int tag, unsigned int size)
     error_dialog("memAlloc() Amnesia Error: Out of memory");
     return 0;
 }
+
+extern int flip_pos_454358;             /* 0x454358 */
 
 /* 0x42a530: resize a heap block in place, up to the next used block; returns the new size */
 int fn_42a530(void *p, int size, int need)
@@ -13178,9 +13181,6 @@ extern unsigned char cpu_step_44f2dd;   /* 0x44f2dd */
 extern char exe_path_453548[];          /* 0x453548 */
 extern char is_nt_453b78;               /* 0x453b78 */
 extern int saved_field_4db294;          /* 0x4db294 */
-extern int saved_field_4db298;          /* 0x4db298 */
-extern int saved_field_4db29c;          /* 0x4db29c */
-extern int saved_field_4db2a0;          /* 0x4db2a0 */
 
 /* 0x41ad70: tint the box of water object n at (x, y), the part above y or (below set) the part under it
  *
@@ -13399,6 +13399,10 @@ void fn_416850(int n, int kind)
         }
     } while (--left > 0);
 }
+
+extern int saved_field_4db298;          /* 0x4db298 */
+extern int saved_field_4db29c;          /* 0x4db29c */
+extern int saved_field_4db2a0;          /* 0x4db2a0 */
 
 extern int saved_field_4db2a4;          /* 0x4db2a4 */
 

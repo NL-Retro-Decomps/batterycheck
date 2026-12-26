@@ -1381,10 +1381,36 @@ def r_unstep(root, inf, rng):
     return True
 
 
+def r_ghost(root, inf, rng):
+    """s;  ->  if (a > b) s; else s;   VC5 folds the branches and keeps a load, as after a value that the
+    original computed and never used (obj_405310), and back"""
+    c = [(l, k) for l in lists(root) for k, s in enumerate(l) if s[0] == 'if' and s[3] and s[2] == s[3] and not effects(s[1])]
+    if c and rng.random() < .3:
+        l, k = rng.choice(c)
+        l[k] = l[k][2]
+        return True
+    top = {d[1] for s in root[1] if s[0] == 'decl' for d in s[2]} | inf.params
+    e = []
+    for h, j in every(root):
+        x = h[j]
+        if x[0] in ('id', 'mem', 'idx') and not (h[0] == 'un' and h[1] == '&') and not (h[0] == 'asg' and h[2] is x) and x not in e and \
+                not effects(x) and inf.T.of(x, inf.loc) in INTS and all(v in top or v not in inf.loc for v in ids(x)):
+            e.append(x)
+    at = [(l, k) for l in lists(root) for k, s in enumerate(l) if s[0] == 'expr' and s[1] is not None]
+    a = [x for x in e if x[0] != 'id' or x[1] not in inf.loc]
+    if len(e) < 2 or not a or not at:
+        return False
+    l, k = rng.choice(at)
+    x = rng.choice(a)
+    y = rng.choice([z for z in e if z != x])
+    l[k] = ['if', ['bin', rng.choice(('<', '>')), copy.deepcopy(x), copy.deepcopy(y)], l[k], copy.deepcopy(l[k])]
+    return True
+
+
 RULES = [(r_commute, 10), (r_assoc, 7), (r_const, 4), (r_asgop, 5), (r_index, 4), (r_zero, 2), (r_if, 5), (r_ternif, 2),
          (r_return, 1), (r_swapst, 12), (r_decls, 6), (r_shuffle, 5), (r_hoist, 4), (r_declinit, 4), (r_long, 3), (r_temp, 9), (r_untemp, 5), (r_loopvar, 2), (r_for, 2), (r_ptr, 7),
          (r_inline, 9), (r_reuse, 4), (r_split, 4), (r_oneblock, 2), (r_tofor, 4), (r_countdown, 2), (r_unstep, 3), (r_byte, 2),
-         (r_cache, 5), (r_alias, 4), (r_chain, 2), (r_callvar, 5)]
+         (r_cache, 5), (r_alias, 4), (r_chain, 2), (r_callvar, 5), (r_ghost, 4)]
 
 
 class Info:
