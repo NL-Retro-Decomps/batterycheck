@@ -38,5 +38,18 @@ for SRC in "$ROOT"/src/*.c; do
         }
     ' "$SRC" | "$ROOT/.work/venv/bin/python" "$ROOT/tools/vc5/objmatch.py" --list "$OBJ" | grep -v '^#' >> check.txt || true
 done
+# src/*.s: what was assembler in the original and needs an instruction size that __asm cannot ask for; GNU as, from binutils
+for SRC in "$ROOT"/src/*.s; do
+    [ -f "$SRC" ] || continue
+    base=$(basename "$SRC" .s)
+    OBJ=$(echo "$base" | tr a-z A-Z).OBJ
+    rm -f "$OBJ"
+    "$ROOT/.work/venv/bin/python" "$ROOT/tools/vc5/gas.py" "$SRC" "$OBJ"
+    # "/* 0xADDR: ..." followed by "_name:" -> _name addr
+    awk '
+        /^\/\* 0x[0-9a-f]+: / { addr = $2; sub(":", "", addr); next }
+        addr != "" && /^_[A-Za-z0-9_]+:/ { sub(/:.*/, ""); print $0, addr; addr = "" }
+    ' "$SRC" | "$ROOT/.work/venv/bin/python" "$ROOT/tools/vc5/objmatch.py" --list "$OBJ" | grep -v '^#' >> check.txt || true
+done
 cat check.txt
 echo "# $(grep -c "^MATCH" check.txt) of $(wc -l < check.txt) functions match, $(grep -c "REFS WRONG" check.txt) with wrong references"

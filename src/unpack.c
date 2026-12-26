@@ -2,8 +2,8 @@
  *
  * STRONGLY SUPPORTED: that it was a file of its own for an assembler. The nine functions stand without padding between them, where the
  * compiler starts each one at a multiple of 16; they save the registers with pushad, and reach their variables through ss:, which no
- * compiler does and an assembler does for an address it assumes in the stack segment. Here they are naked functions, so that one compiler
- * builds everything. Only fn_41b680 has a caller (fn_416850); the others are not reached by any call or pointer in the game. */
+ * compiler does and an assembler does for an address it assumes in the stack segment. Here eight are naked functions; fn_41b9f3 is in
+ * unpack4.s (see there). Only fn_41b680 has a caller (fn_416850); the others are not reached by any call or pointer in the game. */
 
 #define ASM_FILE __declspec(naked)
 
@@ -388,116 +388,6 @@ ASM_FILE void fn_41b8df(const void *pic, void *dst)
         add edi, ecx
         jmp L1
     L6:
-        popad
-        mov esp, ebp
-        pop ebp
-        ret
-    }
-}
-
-/* 0x41b9f3: as fn_41b8df, then 4 bits of every pixel with 4 bits of the next one above them; no caller
- *
- * differs: 227 of 235 bytes, every instruction the same. The jump to the skip and the last one back to L1 are both short or both long.
- * The compiler takes short; the original's assembler left them long, and __asm has no way to ask for that but written-out bytes */
-ASM_FILE void fn_41b9f3(const void *pic, void *dst)
-{
-    __asm {
-        push ebp
-        mov ebp, esp
-        pushad
-        mov esi, pic
-        mov edi, dst
-        mov eax, [esi]
-        add esi, 4
-        mov ebx, eax
-        shr eax, 16
-        and ebx, 07fffh
-        mov ss:unpack_lines_44b7f4, eax
-        mov ss:unpack_width_44b7f8, ebx
-        xor ecx, ecx
-    L1:
-        mov cl, [esi]
-        inc esi
-        test cl, cl
-        jns L5
-        and ecx, 127
-        je L4
-        sub ebx, ecx
-    L2:
-        sub ecx, 4
-        js L3
-        mov eax, [esi]
-        add esi, 4
-        mov [edi], eax
-        add edi, 4
-        sub ecx, 4
-        js L3
-        mov eax, [esi]
-        add esi, 4
-        mov [edi], eax
-        add edi, 4
-        sub ecx, 4
-        js L3
-        mov eax, [esi]
-        add esi, 4
-        mov [edi], eax
-        add edi, 4
-        sub ecx, 4
-        js L3
-        mov eax, [esi]
-        add esi, 4
-        mov [edi], eax
-        add edi, 4
-        jmp L2
-    L3:
-        add ecx, 4
-        je L1
-        mov al, [esi]
-        inc esi
-        mov [edi], al
-        inc edi
-        dec ecx
-        je L1
-        mov al, [esi]
-        inc esi
-        mov [edi], al
-        inc edi
-        dec ecx
-        je L1
-        mov al, [esi]
-        inc esi
-        mov [edi], al
-        inc edi
-        dec ecx
-        je L1
-        jmp L1
-    L4:
-        add edi, ebx
-        mov ebx, ss:unpack_width_44b7f8
-        dec ss:unpack_lines_44b7f4
-        jne L1
-        jmp L6
-    L5:
-        sub ebx, ecx
-        add edi, ecx
-        jmp L1
-    L6:
-        sub edi, dst
-        xor ebx, ebx
-        mov ecx, edi
-        mov edi, dst
-        shr ecx, 2
-    L7:
-        mov eax, [edi]
-        mov ebx, [edi+1]
-        and eax, 0f0f0f0fh
-        and ebx, 0f0f0f0fh
-        shl ebx, 4
-        add eax, ebx
-        mov [edi], eax
-        add edi, 4
-        dec ecx
-        jns L7
         popad
         mov esp, ebp
         pop ebp

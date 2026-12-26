@@ -391,3 +391,14 @@ game's own strings (in Dutch) are the best evidence for one.
 - **Score only what is open.** A long `__asm` part that already matches makes every try slow: leave it out, but keep its lines that use the
   function's variables, because the stack slots follow the number of uses. A form that does not compile splits its batch again and again, so
   shuffle declarations without their initializers.
+
+## An assembler file of the original
+
+The nine routines at 0x41b680 to 0x41c009 come from an assembler file. Eight match as `__asm` in `src/unpack.c`. `fn_41b9f3` needs two jumps in
+their long form where the short one fits, and `__asm` always takes the short one, whatever the options.
+
+- STRONGLY SUPPORTED: that assembler started with every jump long and shortened one when the distance fitted, without counting that the jump itself
+  gets 4 bytes shorter. This gives the right size for all 176 jumps of the nine routines; starting short and growing, or counting exactly, gets
+  these two wrong. Which assembler it was is not known.
+- So the routine is `src/unpack4.s`, for GNU as: `.d32` asks for the long jump, `{load}` for the original's one of two equal register encodings. A
+  `.s` file is only for a routine that was in an assembler file in the original, with a rule like this one to explain what `__asm` cannot say.
