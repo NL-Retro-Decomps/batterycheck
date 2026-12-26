@@ -13534,7 +13534,12 @@ extern const GUID iid_d3d2_446450;      /* 0x446450 */
  * other functions of this file in front; tests, labels and helpers that leave no code, as num_in does elsewhere; the lookup, or a part of it, as
  * an inline function; one array or struct for the buffers or for value and lang; other prototypes for sprintf and VerQueryValueA; 40 sets of
  * compiler options; the file as C++, with references and classes. The late load stands nowhere else in the functions of this file. A store or
- * a call result between the two calls does not hold the load back either, so what does is unknown */
+ * a call result between the two calls does not hold the load back either. Also not (2026-12-26): copies of lang onto itself, lang read through
+ * a pointer to it, 312 random file layouts with up to 200 functions in front, the compiler without SP3, and permute.py (5,472 forms).
+ * No other function of the game that is in src/ has such a load, and 38,440 random C functions with this ingredient at /O2 (17,544 more with
+ * four other option sets) gave none.
+ * SPECULATIVE: the order is what a chain would give, address of lang, load, use, if the first two became one instruction after the
+ * ordering. No source that does this was found */
 void fn_425fa0(void)
 {
     unsigned char dd, d3d;
