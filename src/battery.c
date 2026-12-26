@@ -12327,10 +12327,7 @@ void fn_40beb0(int n)
         fps_draw();
 }
 
-/* 0x4178a0: draw the particles, seen from player n
- *
- * differs: 6 rows: registers for kind and one frame number. The loop over &slots[i] ends on the pointer as in the game; a kept
- * pointer that is stepped had 13 rows but ends on i */
+/* 0x4178a0: draw the particles, seen from player n */
 void fn_4178a0(int n)
 {
     int i, x, y;
@@ -12368,9 +12365,14 @@ void fn_4178a0(int n)
                 s->field_16++;
             }
         } else if (kind == 7) {
-            int a = anim_sets[8];
-            if (s->field_19)
+            int a;
+
+            if (s->field_19) {
+                a = anim_sets[8];
                 a++;
+            } else {
+                a = anim_sets[8];
+            }
             fn_40e800(x, y, 1, 0, anims[a].frames[s->field_17]);
             s->field_16++;
         } else if (kind == 8) {
@@ -12416,7 +12418,10 @@ void fn_4178a0(int n)
                         q[2] = ((unsigned char *)&s->field_17)[8];
                 }
             } else if (kind == 2) {
-                fn_417810(x, y, s->field_15, s->field_17);
+                int size = s->field_15;
+                int color = s->field_17;
+
+                fn_417810(x, y, size, color);
             } else if (kind == 3) {
                 fn_417700(x, y, s->field_15, 0xee);
             } else if (kind == 4) {
@@ -13167,10 +13172,6 @@ extern unsigned char cursor_mode_44b8ac; /* 0x44b8ac: 0 hides the pointer over t
 extern unsigned char in_menu_453bb8;    /* 0x453bb8: a menu is open */
 extern char *no_browser_449af4;         /* 0x449af4 */
 extern unsigned char pause_key_453bec;  /* 0x453bec */
-extern int mem_need_452e7c;             /* 0x452e7c: the size asked for */
-extern char num_buf_453420[];           /* 0x453420 */
-extern char cpu_detect_44b864;          /* 0x44b864: 0 when the check is switched off */
-extern char has_fpu_453b5c;             /* 0x453b5c */
 
 
 /* 0x41ad70: tint the box of water object n at (x, y), the part above y or (below set) the part under it
@@ -13498,6 +13499,11 @@ int fn_407cc0(Player *p, Object *o)
 done:
     return hits;
 }
+
+extern int mem_need_452e7c;             /* 0x452e7c: the size asked for */
+extern char num_buf_453420[];           /* 0x453420 */
+extern char cpu_detect_44b864;          /* 0x44b864: 0 when the check is switched off */
+extern char has_fpu_453b5c;             /* 0x453b5c */
 /* 0x40c4f0: the main menu; in_game leaves out one line. Sets dword_4daba8 to what was chosen */
 void fn_40c4f0(int in_game)
 {
