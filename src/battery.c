@@ -2960,14 +2960,7 @@ void obj_406890(int n)
 /* 0x403580 (event 56): the boss. See docs/research/objects.md. field_70 counts
  * the trigger bytes 0-3 that are set (recounted every tick); yspeed (0x58)
  * cycles its idle attacks, field_5c and field_50 count repeats, field_6c
- * the hit animations.
- * differs: 21 rows, registers: in state 0x1d the game keeps field_74 in ecx
- * and a in eax (ours swaps them) and loads the frame before o->x, o->y;
- * `--o->field_6c` is in edx, ours ecx. From 77: anim stored before
- * field_6c in every branch (51), objmatch --diff comparing switch tables as
- * words (21). Not moved by: 15 spellings (inline anims, an Anim pointer, a
- * field_74 local, !, +=, separate locals per case, local order, unsigned
- * a), the declaration count, 30 positions (placesweep). */
+ * the hit animations. */
 void obj_403580(int n)
 {
     extern unsigned int frame_count;    /* 0x4d58e8 */
@@ -2976,6 +2969,7 @@ void obj_403580(int n)
     int dx;
     int dy;
     int a;
+    int f;
 
     o = &objects[n];
     o->field_70 = 0;
@@ -3108,7 +3102,8 @@ void obj_403580(int n)
             if ((game_ticks & 3) == 0)
                 o->field_74++;
             if (o->field_74 < anims[a].count + 1) {
-                sprite_draw(o->x, o->y - 100*65536, 3, 0, 0, 0, anims[a].frames[o->field_74 - 1]);
+                f = anims[a].frames[o->field_74 - 1];
+                sprite_draw(o->x, o->y - 100*65536, 3, 0, 0, 0, f);
                 o->anim = anim_sets[0];
                 o->anim_frame = anims[o->anim].count - 1;
             } else {
@@ -3131,8 +3126,9 @@ void obj_403580(int n)
                     if (o->field_74 == 0)
                         o->field_74 = 1;
                 } else {
+                    o->field_6c--;
                     o->anim_frame = 0;
-                    if (--o->field_6c <= 0) {
+                    if (o->field_6c <= 0) {
                         if (o->field_70 == 1) {
                             if (o->anim == anim_sets[0] + 11) {
                                 o->anim = anim_sets[0] + 12;
@@ -9267,7 +9263,6 @@ extern unsigned char tile_type_4a2aad[1024]; /* 0x4a2aad */
 
 extern char err_name_4539d8[];          /* 0x4539d8: the name of the exception */
 extern char lock_off_4521f4;            /* 0x4521f4: set when a second copy may run */
-extern char log_name_452d70[];          /* 0x452d70 */
 
 /* 0x4150c0: build one 32-bit strip of all tiles of type 4 and up and hand it to 0x41c040 */
 void fn_4150c0(void)
@@ -9579,6 +9574,8 @@ void *mem_alloc(int tag, unsigned int size)
     error_dialog("memAlloc() Amnesia Error: Out of memory");
     return 0;
 }
+
+extern char log_name_452d70[];          /* 0x452d70 */
 
 extern int flip_pos_454358;             /* 0x454358 */
 
@@ -13180,7 +13177,6 @@ extern unsigned char cpu_step_44f2dd;   /* 0x44f2dd */
 
 extern char exe_path_453548[];          /* 0x453548 */
 extern char is_nt_453b78;               /* 0x453b78 */
-extern int saved_field_4db294;          /* 0x4db294 */
 
 /* 0x41ad70: tint the box of water object n at (x, y), the part above y or (below set) the part under it
  *
@@ -13399,6 +13395,8 @@ void fn_416850(int n, int kind)
         }
     } while (--left > 0);
 }
+
+extern int saved_field_4db294;          /* 0x4db294 */
 
 extern int saved_field_4db298;          /* 0x4db298 */
 extern int saved_field_4db29c;          /* 0x4db29c */

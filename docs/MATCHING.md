@@ -241,6 +241,9 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
   `players[0].y` and stores it in a slot nobody reads. The source clamps it to the column and then
   passes `o->y` after all. VC5 folds the branches, keeps the load, and later registers change with it
   (20 rows to a match). Rule `ghost` of `permute.py` looks for it.
+- **One wrong statement can show as three spots.** obj_403580 had 21 rows in three places: a draw takes
+  its frame from a local, and `o->field_6c--` stands before `o->anim_frame = 0`. What helps one spot
+  can look useless while another is wrong: test single changes, then combine the ones that help.
 - **After such a fix, try the old ideas again.** In fn_416fa0 `field_17` without a local was worse with
   the old `rnd()` and took 47 rows to 32 with the new one; `aliasclimb.py` did the rest (96 to 26).
 - **Test every spelling in several symbol bands** (0, 64, 128, 192 dummy declarations), not only at 0.
