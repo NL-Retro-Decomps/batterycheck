@@ -261,6 +261,10 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
 - **The same lever moves other things too.** `if (x) k = x; else k = 0;` on an index keeps the compiler from stepping a pointer through
   the table (`fn_414f80`, 9 rows to a match), and on a term of a sum it fixes which term is loaded first (`fn_4187f0`, 2 rows to a
   match). Rule `same` of `permute.py` tries it on every value. What the original had there is unknown; mark it SPECULATIVE.
+- **A pointer the game keeps and yours folds away is set twice.** `kind = &s->kind;` once is folded into every use. Set again to the
+  same value on one path (after the call in `surf_free2_in`), it stays in a register, as in `fn_427f60` (9 rows to a match). Read
+  the listing for which access goes through the pointer and which does not: here only the last one does. Rule `again` of `permute.py`.
+- **The search does not look into helpers.** If the rows that differ come from an inlined helper, sweep the helper by hand.
 - **After such a fix, try the old ideas again,** and start again from the clean source. fn_416fa0 went
   from 96 rows to 20 with 19 references written out as `slots[i].`, and stuck there. The same climb from a
   source with only `s->` and `y += vy` once after each if/else went from 41 rows to 3; the last was

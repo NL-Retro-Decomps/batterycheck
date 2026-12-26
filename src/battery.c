@@ -12590,14 +12590,20 @@ static __inline void surf_free_in(SurfaceWrap *s)
     mem_release(s);
 }
 
+/* SPECULATIVE: setting kind a second time; without it the compiler does not keep the pointer, as the game does */
 static __inline void surf_free2_in(SurfaceWrap *s)
 {
-    int *kind = &s->kind;
+    int *kind;
 
-    if (!s || !*kind)
+    if (!s)
         return;
-    if (s->pixels)
+    kind = &s->kind;
+    if (!s->kind)
+        return;
+    if (s->pixels) {
         fn_427a80(s);
+        kind = &s->kind;
+    }
     switch (*kind) {
     case 4:
         break;
@@ -12612,9 +12618,7 @@ static __inline void surf_free2_in(SurfaceWrap *s)
     mem_release(s);
 }
 
-/* 0x427f60: close the display: free all surfaces and give the screen back (not when it is only resized)
- *
- * differs: 6 rows: kind is read through a kept pointer in the last release */
+/* 0x427f60: close the display: free all surfaces and give the screen back (not when it is only resized) */
 void __fastcall fn_427f60(unsigned char resize)
 {
     unsigned int w;
