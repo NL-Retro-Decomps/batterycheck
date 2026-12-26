@@ -1772,7 +1772,8 @@ void obj_403090(int n)
  * otherwise field_060 is set to 7000.
  * differs: 2 rows: the game stores players[0].station after pushing the arguments of fn_409880, ours right
  * after the sound_play call. Not moved by: a Player pointer, a block, loop, label or inline helper around
- * the two lines, the order of the statements, 0 to 192 more symbols (2026-12-26) */
+ * the two lines, the order of the statements, 0 to 192 more symbols,
+ * the store inside an argument of the call or in a helper that makes the call (2026-12-26) */
 void obj_403fd0(int n)
 {
     Object *o;
@@ -11915,7 +11916,9 @@ void fn_419100(void)
  *
  * differs: 47 rows: the game keeps word in ebx, ours in edx, and stores y after the visibility test. Not moved by
  * (2026-12-26): one inline helper for the strips or for the whole drawing branch, 24 orders of the strip's first lines, word/mask used
- * directly. A test without effect before x in the last strip gives 38 */
+ * directly. A test without effect before x in the last strip gives 38. In the main strip the game has word and its copy w in
+ * one register, ours copies. One helper for all three strips: 196 rows or more; the main strip's first lines in 24 orders, with w and m in
+ * the block or in the function: 47 at best (x has to come last or after m and w) */
 void fn_4115a0(SurfaceWrap *s)
 {
     char *d, *dst;
@@ -16588,7 +16591,8 @@ void fn_411180(void)
  *
  * differs: 5 rows: the size asked for goes to ecx, not edx, in the last sum. The game takes need, page file and memory in turn into edx,
  * eax and ecx, so none of the three is a local; but without the local k the compiler regroups the sum to (page file + memory) - need.
- * Not moved by: casts, pointer differences, volatile, a helper with 2 or 3 arguments in any order (2026-12-26) */
+ * Not moved by: casts, pointer differences, volatile, a helper with 2 or 3 arguments in any order, a test without effect
+ * on any part of the sum (2026-12-26) */
 BOOL CALLBACK dlg_memory_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     RECT rc;

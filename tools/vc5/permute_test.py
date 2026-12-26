@@ -336,7 +336,7 @@ static unsigned run(int (*f)(int, int, int), int k)
     size = r() % 100; a = r() % 400 - 200; b = r() % 400 - 200;
     h = f(a, b, k & 15);
     for (i = 0; i < 256; i++) h = h * 31 + tab[i] * 3 + buf[i];
-    for (i = 0; i < 16; i++) h = h * 31 + recs[i].x * 7 + recs[i].y;
+    for (i = 0; i < 16; i++) h = h * 31 + recs[i].x * 7 + recs[i].y + recs[i].list[i & 3] * 5 + recs[i].kind;
     return h * 31 + size;
 }
 """
