@@ -17912,9 +17912,7 @@ static __inline int light_curve_in(int r)
     return v;
 }
 
-/* 0x40da00: the light per screen row for layer_draw_persp: dark at the horizon, smoothed, the lower half a mirror of the upper
- *
- * differs: 2 rows: the game tests i before it makes the two pointers of the mirror loop */
+/* 0x40da00: the light per screen row for layer_draw_persp: dark at the horizon, smoothed, the lower half a mirror of the upper */
 void persp_shade_build(void)
 {
     int y = vp_h_470f70 / -2;
@@ -17931,18 +17929,9 @@ void persp_shade_build(void)
 
         avg = (avg + persp_shade_4af560[i]) / 2;
         v = avg / 8;
-        if (v < 0)
-            v = 0;
-        else if (v > 63)
-            v = 63;
-        persp_shade_4af560[i] = v;
+        persp_shade_4af560[i] = v < 0 ? 0 : v > 63 ? 63 : v;
     }
     j = i - 1;
-    {
-        int *p = &persp_shade_4af560[i];
-        int *q = &persp_shade_4af560[j];
-
-        for (; i < vp_h_470f70; i++)
-            *p++ = *q--;
-    }
+    for (; i < vp_h_470f70; i++, j--)
+        persp_shade_4af560[i] = persp_shade_4af560[j];
 }

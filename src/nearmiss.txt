@@ -30,6 +30,7 @@
 0    0x4096e0 object_create          MATCH
 0    0x40af90 fn_40af90              MATCH
 0    0x40b800 fn_40b800              MATCH
+0    0x40da00 persp_shade_build      MATCH
 0    0x40e080 sprite_draw            MATCH
 0    0x40f100 fn_40f100              MATCH
 0    0x40f570 fn_40f570              MATCH
@@ -62,7 +63,6 @@
 0    0x42a230 mem_init               MATCH
 0    0x42a620 mem_realloc            MATCH
 2    0x403fd0 obj_403fd0
-2    0x40da00 persp_shade_build
 4    0x405890 obj_405890             SKIP: registers only (imul's dst and the view_x/view_y load homes swapped); placesweep cannot move it (externs); operand order of the multiply, product-first and the rnd result in a local tried (2026-12-08), none moves imul's dst
 4    0x41e610 window_proc
 5    0x409f00 player_input_anim
