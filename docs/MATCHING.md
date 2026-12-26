@@ -276,6 +276,21 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
   local in one loop only gave 31 to 166 rows: it has to be the same local in both. An unused local in our source was the hint.
   Rule `member` of `permute.py` does this step, and finds the match from the old source at once. It needed field types per struct: `frames`
   exists in several structs, and the permuter knew types by field name only.
+- **Wrong stack slots: write down which variables share a slot, in the game and in ours.** In `fn_425fa0` the game kept `value` with the
+  result flag and `lang` with a variable of the inlined helper; ours kept the flag and the helper's variable together. So the flag was two
+  variables, one per question, and the slots of all five fell into place (11 rows to 2). The order of the declarations did nothing; their
+  scope did. Rules `part` (a stretch where a variable is set before it is read gets its own) and `scope` (a declaration moves into an inner
+  block or out) of `permute.py` now go from 11 to 2 rows by themselves, in 23 seconds.
+- **`imul eax,edx` where ours has `imul edx,eax`:** the compiler overwrites the operand that it need not keep. In `obj_405890` the width went
+  through `num_in()` (returns n, and 0 for 0) and the product landed in the right register; a local, a ternary or another helper did not do it.
+  It is the third function that needs `num_in`, after `object_pre_update` and `fn_4187f0`. What it was in the original is unknown. Moving the
+  helper up shifted the symbol numbers of what lies between: four matches lost, back after five declarations moved.
+- **Compile the whole file, also what comes after the function.** `permute.py` and the hand scripts cut the file off after the function they
+  worked on. `num_in(tv >> 9)` in `fn_417cc0` scored 10 that way and 2 in the real file: what follows can change the code (why is unknown; adding
+  symbols at the top or the end does not do it). A whole compile takes about a second. Forms rejected before 2026-12-26 18:00 were
+  measured in the cut file, so they may deserve another try.
+- **The compiler sorts the terms of an address itself,** and no spelling changes that: 195 forms of `data[column + row]` gave the same bytes.
+  A term behind a test that leaves no code (`num_in`) is not sorted along. Rule `wrap` of `permute.py` puts `num_in()` round any number.
 - **After such a fix, try the old ideas again,** and start again from the clean source. fn_416fa0 went
   from 96 rows to 20 with 19 references written out as `slots[i].`, and stuck there. The same climb from a
   source with only `s->` and `y += vy` once after each if/else went from 41 rows to 3; the last was

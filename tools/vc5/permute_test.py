@@ -30,6 +30,13 @@ extern int tab[256];
 extern unsigned int buf[256];
 extern Rec recs[16];
 extern int size;
+
+static __inline int num_in(int n)
+{
+    if (n == 0)
+        return 0;
+    return n;
+}
 """
 # each: int f(int a, int b, int n), n in 0..15; results are the return value and the globals
 CASES = r"""
@@ -52,6 +59,62 @@ int f(int a, int b, int n)
     a = s < 0 ? -s : s;
     s = a > 9 ? a : s;
     return s + a;
+}
+int f(int a, int b, int n)
+{
+    int i, k, m, last, s = 0;
+
+    last = a;
+    for (i = 0; i < n; i++) {
+        if (tab[i] > b) {
+            k = tab[i] - b;
+            m = k * 2;
+            s += m ^ k;
+        } else {
+            int z;
+
+            z = i;
+            s += last + z;
+            last = i;
+        }
+        s++;
+    }
+    if (s > a) {
+        int q;
+
+        q = s - a;
+        tab[n] = q;
+    }
+    return s + last;
+}
+int f(int a, int b, int n)
+{
+    int k, s = 0;
+
+    if (n > 3) {
+        if (a > b)
+            k = 1;
+        else
+            k = a;
+        s = k * 3;
+        tab[n] = k;
+        if (b > 9)
+            k = b;
+        s += k;
+        if (a & 1)
+            k = s;
+        else
+            k = 0;
+        tab[n + 1] = k;
+    } else {
+        k = n;
+        s = k + b;
+    }
+    if (s > 40)
+        k = 7;
+    s += k;
+    k = a - s;
+    return s + k * 2;
 }
 int f(int a, int b, int n)
 {
@@ -346,6 +409,7 @@ def main():
     rounds = int(sys.argv[1]) if len(sys.argv) > 1 else 40
     rng = random.Random(int(sys.argv[2]) if len(sys.argv) > 2 else 5)
     types = p.Types(GLOBALS)
+    types.wrap = 'num_in'
     funcs = [x + "\n}\n" for x in (CASES.strip() + "\n").split("\n}\n") if x.strip()]
     out, pairs, used, broken = [GLOBALS, MAIN], [], {}, 0
     for c, f in enumerate(funcs):

@@ -2202,7 +2202,6 @@ void obj_405db0(int n)
     fn_40b800(n, o->x - 22 * 65536, o->y - 20 * 65536, 50, 120, 1);
 }
 
-void fn_41b680(void *, void *);                          /* 0x41b680: hand-written; keeps the symbol numbers of what follows */
 
 /* declared here, not at the top: see GOTCHAS (declaration count) */
 extern unsigned short **layer_rows;      /* 0x46ee6c: per row, words of 4 tiles */
@@ -2210,17 +2209,20 @@ extern unsigned short *layer_words;      /* 0x46ef20: 4 tile numbers per word */
 extern int screen_width;                 /* 0x4db25c */
 extern int rain_rate;                    /* 0x449830 */
 
+/* n again; SPECULATIVE: what the test was for is unknown. object_pre_update needs a test on n that leaves no code */
+static __inline int num_in(int n)
+{
+    if (n == 0)
+        return 0;
+    return n;
+}
+
 /* 0x405890 (event 54): rain. Sets rain_rate from its tile (5 bits, * 16);
  * each tick a drop at a random x within the screen width + 256 around
  * view_x, on the first non-empty tile of that column if it is below 32
  * pixels above view_y, at a random height from there.
- * differs: 6 rows, registers - the game's imul leaves r * (width + 256) in
- * eax, ours in edx; it loads view_y into eax and subtracts with lea, ours
- * mov + add. rnd() needed the new index in its own variable j: with
- * rnd_index re-read, ours kept it in esi instead of ecx (52 rows).
- * SKIP 2026-12-08: the multiply's operand order, product-first grouping
- * and the rnd result in a local do not move imul's dst; placesweep cannot
- * move it either (its externs). */
+ * rnd() needed the new index in its own variable j: with rnd_index re-read, ours kept it in esi instead of ecx (52 rows).
+ * SPECULATIVE: num_in(screen_width + 256); without it the product goes to edx instead of eax, in all 80 other forms tried */
 void obj_405890(int n)
 {
     Object *o;
@@ -2228,22 +2230,20 @@ void obj_405890(int n)
     int tx;
     int i;
     int y;
-    int t1;
 
     o = &objects[n];
     if (o->state == 0) {
         rain_rate = event_param(o->x / 0x200000, o->y / 0x200000, 0, 5) << 4;
         o->state = 8;
     }
-    x = players[0].view_x + (rnd() & 0x7fff) * (screen_width + 256) * 2 - 128 * 65536;
+    x = players[0].view_x + (rnd() & 0x7fff) * num_in(screen_width + 256) * 2 - 128 * 65536;
     tx = x / 0x200000;
     for (i = 0; layer_words[(tx & 3) + layer_rows[i][tx >> 2] * 4] == 0;) {
         i++;
         if (i >= level_4d82e0.map_h)
             break;
     }
-    t1 = players[0].view_y;
-    y = t1 - 32 * 65536;
+    y = players[0].view_y - 32 * 65536;
     if (i << 21 > y)
         particle_spawn(x, (rnd() & 0x7fd7) * 64 + y);
 }
@@ -9364,6 +9364,7 @@ typedef struct PalCand {                /* 0x10 bytes */
     char pad_d[3];
 } PalCand;
 
+void fn_41b680(void *, void *);                          /* 0x41b680: hand-written; keeps the symbol numbers of what follows */
 extern unsigned char lut_b_452300[256]; /* 0x452300 */
 extern unsigned char lut_g_452500[256]; /* 0x452500 */
 extern unsigned char lut_r_452400[256]; /* 0x452400 */
@@ -9452,7 +9453,6 @@ int fps_get(void)
 
 extern unsigned char pal_lum_4c57e0[256]; /* 0x4c57e0 */
 extern unsigned char pal_lum6_4b1300[256]; /* 0x4b1300 */
-extern int save_w_4dac40;               /* 0x4dac40 */
 
 /* 0x40e8f0: luminance of each palette colour, 8 and 6 bits, then set the palette */
 void fn_40e8f0(void)
@@ -9742,14 +9742,7 @@ void fn_402940(int n)
     }
 }
 
-/* n again; SPECULATIVE: what the test was for is unknown. object_pre_update needs a test on n that leaves no code */
-static __inline int num_in(int n)
-{
-    if (n == 0)
-        return 0;
-    return n;
-}
-
+extern int save_w_4dac40;               /* 0x4dac40 */
 /* 0x4095a0: before an object's behaviour: bullets (class 1) hit things, others touch the player and ride belts (event 0xa) */
 void object_pre_update(int n)
 {
@@ -11521,6 +11514,8 @@ extern int spy_on_44b868;               /* 0x44b868 */
 extern HWND spy_window_45ae98;          /* 0x45ae98 */
 
 
+extern int flag_4d7ec0;                 /* 0x4d7ec0 */
+extern char next_level_49f4b3[];        /* 0x49f4b3 */
 /* 0x40fc80: load animation set n of the library into memory pool idx (with skip: only its samples) */
 int fn_40fc80(int n, int idx, unsigned char skip)
 {
@@ -11578,8 +11573,6 @@ int fn_40fc80(int n, int idx, unsigned char skip)
     return 0;
 }
 
-extern int flag_4d7ec0;                 /* 0x4d7ec0 */
-extern char next_level_49f4b3[];        /* 0x49f4b3 */
 
 /* the palette colour nearest to (r, g, b): from the RGB555 table, or searched for when that has none yet */
 static __inline int pal_near(int r, int g, int b)
@@ -13643,18 +13636,17 @@ extern const GUID iid_d3d2_446450;      /* 0x446450 */
 
 /* 0x425fa0: look for DirectDraw and Direct3D, log what is found, and list the video modes
  *
- * differs: 11 rows: the language pointer and its length have swapped stack slots. In the game lang shares its slot with fn of
- * enum_video_modes_inline, so it stands in an inner block and value outside it; then only lang and value are swapped (also 11 rows).
- * Not moved by: names, declaration order, all scope levels of the three (2026-12-26) */
+ * differs: 2 rows: the game loads lang one instruction later for the first sprintf. Two result variables, one for DirectDraw and one for
+ * Direct3D, put every variable in the game's stack slot; with one ok it was 11 rows. Not moved by: the scopes of lang, value and len, the type of
+ * lang, a helper for the version lookup, 0 to 192 more symbols (2026-12-26) */
 void fn_425fa0(void)
 {
-    unsigned char ok;
+    unsigned char dd, d3d;
     unsigned int len;
     unsigned int vid[4];
     DWORD dummy;
     unsigned int size;
     void *info;
-    unsigned short *lang;
     char text[128];
     char path[260];
     char key1[512];
@@ -13670,6 +13662,7 @@ void fn_425fa0(void)
             size = GetFileVersionInfoSizeA(path, &dummy);
             if (size) {
                 char *value;
+                unsigned short *lang;
 
                 info = mem_alloc_zero(size + 32);
                 GetFileVersionInfoA(path, 0, size + 32, info);
@@ -13692,23 +13685,23 @@ void fn_425fa0(void)
                     strcat(text, " N/A");
                 log_printf(text);
             }
-            ok = 1;
+            dd = 1;
         } else {
             log_printf("VID:     DirectDraw not found or too old - Disabled");
             FreeLibrary(hmod_ddraw_454360);
             hmod_ddraw_454360 = 0;
-            ok = 0;
+            dd = 0;
         }
-        dd_ok_44c904 = ok;
+        dd_ok_44c904 = dd;
         if (ddraw_454934 && !((int (__stdcall **)(void *, const GUID *, void **))(*(void ***)ddraw_454934))[0](ddraw_454934, &iid_d3d2_446450, &d3d_454940)) {
             log_printf("VID:     Direct3D found");
-            ok = 1;
+            d3d = 1;
         } else {
             log_printf("VID:     Direct3D not found - Disabled");
-            ok = 0;
+            d3d = 0;
         }
         dd_alt_44c8fc = 0;
-        d3d_ok_44c908 = ok;
+        d3d_ok_44c908 = d3d;
     } else {
         log_printf("VID: DirectDraw check skipped on user request");
     }
@@ -13717,8 +13710,8 @@ void fn_425fa0(void)
 
 /* 0x417cc0: draw a textured quad (128 by 128 picture, colour 0 see-through)
  *
- * differs: 8 rows: with v >= 0 the game works out the row of the picture before the column. In ours the column comes first, whatever the order
- * of the sum, the declarations or the types (about 120 forms, 2026-12-26); naming the row gives the right order but other registers */
+ * SPECULATIVE: num_in(tv >> 9) and the test on row + x. They leave no code; without the first the compiler adds the column before the row,
+ * without the second the end of the flat half gets a jump more. What the original had there is unknown */
 void fn_417cc0(Quad *q)
 {
     int i, first, y, y0, y1, ly, ry, left, right, k, n, x, w;
@@ -13795,7 +13788,10 @@ void fn_417cc0(Quad *q)
                                 goto next1;
                             x = 0;
                         }
-                        d = row + x;
+                        if (row + x)
+                            d = row + x;
+                        else
+                            d = 0;
                         tu = u;
                         s = ((v >> 9) & 0x7f80) + data;
                         do {
@@ -13876,7 +13872,7 @@ void fn_417cc0(Quad *q)
                             if (tv < 0)
                                 c = data[(tu >> 16) & 0x7f];
                             else
-                                c = data[((tu >> 16) & 0x7f) + ((tv >> 9) & 0x7f80)];
+                                c = data[((tu >> 16) & 0x7f) + (num_in(tv >> 9) & 0x7f80)];
                             if (c)
                                 *d = c;
                             d++;
@@ -14054,9 +14050,17 @@ void fn_401000(int n)
     p->field_190 = p->view_x;
     p->field_194 = p->view_y;
 }
+/* p again; SPECULATIVE like num_in: a test that leaves no code, for fn_418230 */
+static __inline unsigned char *ptr_in(unsigned char *p)
+{
+    if (p == 0)
+        return 0;
+    return p;
+}
+
 /* 0x418230: draw a textured quad (128 by 128 picture, colour 0 see-through) through the translucency table of its colour
  *
- * differs: 10 rows: as in its twin fn_417cc0 */
+ * SPECULATIVE: num_in() and ptr_in(), tests without code as in its twin fn_417cc0; here also on dy and in both halves */
 void fn_418230(Quad *q)
 {
     int i, first, y, y0, y1, ly, ry, left, right, k, n, x, w;
@@ -14090,7 +14094,7 @@ void fn_418230(Quad *q)
     ry = y0 - 255;
     dx = q->dx;
     left = right = first;
-    dy = q->dy;
+    dy = num_in(q->dy);
     data = q->data;
     lut = trans_lut_4c58e0[q->colour];
     if (dy == 0) {
@@ -14134,7 +14138,7 @@ void fn_418230(Quad *q)
                                 goto next1;
                             x = 0;
                         }
-                        d = row + x;
+                        d = ptr_in(row + x);
                         tu = u;
                         s = ((v >> 9) & 0x7f80) + data;
                         do {
@@ -14210,12 +14214,12 @@ void fn_418230(Quad *q)
                             tv -= dy * x;
                             x = 0;
                         }
-                        d = row + x;
+                        d = ptr_in(row + x);
                         do {
                             if (tv < 0)
                                 c = data[(tu >> 16) & 0x7f];
                             else
-                                c = data[((tu >> 16) & 0x7f) + ((tv >> 9) & 0x7f80)];
+                                c = data[((tu >> 16) & 0x7f) + (num_in(tv >> 9) & 0x7f80)];
                             if (c)
                                 *d = lut[c];
                             d++;
