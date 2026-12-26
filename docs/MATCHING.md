@@ -233,6 +233,12 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
 - A value the game computes once and keeps in a slot is a local, even next to a twin that has one
   already: `yo = vp_h - y` in the last strip of fn_4115a0 (64 rows to 54, with statement orders 47).
 - `permute.py 0xADDR@NAME` rewrites an inline helper and scores the function that calls it.
+- **A shared inline helper with a slightly wrong spelling matches in most callers and holds the others
+  back.** `rnd()` read `rnd_index` through a local; 15 of its 22 callers matched all the same. With both
+  table positions computed first obj_403fd0 went from 24 rows to 2, player_input_anim from 13 to 5, and
+  no match was lost. Score a helper on all its callers at once: `tools/vc5/helpersweep.py`.
+- **After such a fix, try the old ideas again.** In fn_416fa0 `field_17` without a local was worse with
+  the old `rnd()` and took 47 rows to 32 with the new one; `aliasclimb.py` did the rest (96 to 26).
 - **Test every spelling in several symbol bands** (0, 64, 128, 192 dummy declarations), not only at 0.
   A form thrown out at 0 can be the right one: fn_407cc0 stood at 25 rows with the right source, and
   its 16 other spellings of two sums all gave the same code; 128 more symbols gave the match. In a

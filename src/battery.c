@@ -1650,12 +1650,12 @@ void objects_update(void)
 static __inline int rnd(void)
 {
     int r;
-    int i;
     int j;
+    int k;
 
-    i = rnd_index;
-    j = (unsigned char)(i + 4);
-    r = *(int *)&rnd_table[(unsigned char)(i - 0x2c)];
+    k = (unsigned char)(rnd_index - 0x2c);
+    j = (unsigned char)(rnd_index + 4);
+    r = *(int *)&rnd_table[k];
     rnd_index = j;
     *(int *)&rnd_table[j] ^= r;
     return r;
@@ -1770,10 +1770,7 @@ void obj_403090(int n)
  * by, with field_10c and field_154 clear: field_060 below 6650 stops the
  * player and (once per object) plays sound 0x1e and calls 0x409880(p, 7, 0);
  * otherwise field_060 is set to 7000.
- * differs: the third rnd() (frames 8-11) and the sound_play arguments:
- * registers and the order of the generator's index arithmetic (the game
- * stores the new index before both loads there). Tried: a second rnd form
- * updating the index first, the XOR as one expression, a local, 8 + r. */
+ * differs: 2 rows: the game stores players[0].station after pushing the arguments of fn_409880 */
 void obj_403fd0(int n)
 {
     Object *o;
@@ -8450,15 +8447,11 @@ void fn_412df0(void)
     }
 }
 
-static __inline int rnd_next_in(void)
-{
-    int i = rnd_index;
-    int j = (unsigned char)(i + 4);
-    int r = *(int *)&rnd_table[(unsigned char)(i - 0x2c)];
-    rnd_index = j;
-    *(int *)&rnd_table[j] ^= r;
-    return r;
-}
+extern int mus_icon_on_44b9d4;          /* 0x44b9d4 */
+extern char old_sound_453a18;           /* 0x453a18: the settings for Cancel */
+extern char old_music_452e78;           /* 0x452e78 */
+extern int old_sound_vol_45300c;        /* 0x45300c */
+extern int old_music_vol_4539cc;        /* 0x4539cc */
 
 /* 0x408eb0: apply bullet/hazard damage to object n, with deflection, score, and death */
 void fn_408eb0(int n, int attacker, int bullet)
@@ -8502,13 +8495,13 @@ void fn_408eb0(int n, int attacker, int bullet)
                 b->vx = -vx;
                 b->accel = -b->accel;
                 b->direction = -b->direction;
-                vy = (((rnd_next_in() & 0x7fff) - 0x3fff) << 4) - b->vy;
+                vy = (((rnd() & 0x7fff) - 0x3fff) << 4) - b->vy;
                 b->vy = vy;
                 if (vy < -0x80000)
                     b->vy = -0x80000;
                 else if (b->vy > 0x80000)
                     b->vy = 0x80000;
-                for (i = 0; i < ((rnd_next_in() & 7) + 8); i++)
+                for (i = 0; i < ((rnd() & 7) + 8); i++)
                     fn_4162a0(b->x, b->y, -b->direction);
                 b->yspeed = 0;
                 b->xspeed++;
@@ -12333,7 +12326,7 @@ void fn_40beb0(int n)
 
 /* 0x4178a0: draw the particles, seen from player n
  *
- * differs: 16 rows: registers for kind and one frame number. The loop over &slots[i] ends on the pointer as in the game; a kept
+ * differs: 10 rows: registers for kind and one frame number. The loop over &slots[i] ends on the pointer as in the game; a kept
  * pointer that is stepped had 13 rows but ends on i */
 void fn_4178a0(int n)
 {
@@ -12346,9 +12339,9 @@ void fn_4178a0(int n)
         Slot *s = &slots[i];
         int kind;
 
-        kind = s->used;
-        if (!s->used)
+        if (slots[i].used == 0)
             continue;
+        kind = s->used;
         x = (s->x - p->view_x) / 65536;
         y = (s->y - p->view_y) / 65536;
         if (kind >= 0x40) {
@@ -14204,50 +14197,50 @@ extern int fn_416ce0(Slot *s);
 
 /* 0x416fa0: move all particle slots one tick; what each kind does is in the branches
  *
- * differs: 103 rows: the game adds y and vy with a lea in kind 2; from there on other registers in the random generator */
+ * differs: 26 rows: registers where x, y and vx are added in kinds 1, 2, 4 and 7. Which references are written out as
+ * slots[i]. was found by search (tools/vc5/aliasclimb.py) */
 void fn_416fa0(void)
 {
     int i, hit;
-    unsigned int t;
     Slot *s;
 
     for (i = 0; i < 512; i++) {
         s = &slots[i];
         if (slots[i].used == 0)
             continue;
-        if (!s->field_16 && slots_drawn_452840) {
+        if (!slots[i].field_16 && slots_drawn_452840) {
             slot_free(i);
             continue;
         }
         if (s->used == 1) {
-            if (s->vx > 0x100)
+            if (slots[i].vx > 0x100)
                 s->vx -= 0x100;
-            else if (s->vx < -0x100)
-                s->vx += 0x100;
+            else if (slots[i].vx < -0x100)
+                slots[i].vx += 0x100;
             else
-                s->vx = 0;
+                slots[i].vx = 0;
             s->x += s->vx;
             if (fn_407990(s->x, s->y)) {
                 s->x -= s->vx;
-                s->vx = -(s->vx * 7) / 8;
+                slots[i].vx = -(slots[i].vx * 7) / 8;
             }
             s->y += s->vy;
-            if (s->y > level_4d82e0.snd_far_y)
+            if (slots[i].y > level_4d82e0.snd_far_y)
                 s->vy += level_4d82e0.field_00 / 8;
             else
                 s->vy += level_4d82e0.field_00 / 2;
-            if (fn_407990(s->x, s->y)) {
-                s->vy = -(s->vy / 2);
+            if (fn_407990(s->x, slots[i].y)) {
+                slots[i].vy = -(slots[i].vy / 2);
                 if ((s->vy > 0 ? s->vy : -s->vy) < 0x4000)
                     slot_free(i);
                 else
-                    s->y += s->vy;
+                    slots[i].y += s->vy;
             }
         } else if (s->used == 2) {
             if (!(rnd() & 7)) {
                 s->field_17++;
                 if (!(rnd() & 7))
-                    fn_416120(s->x, s->y - 0x10000, 3);
+                    fn_416120(s->x, slots[i].y - 0x10000, 3);
             }
             if (s->field_17 > 0x2f) {
                 slot_free(i);
@@ -14260,8 +14253,8 @@ void fn_416fa0(void)
                 s->vy += level_4d82e0.field_00 / 8;
                 s->y += s->vy;
             }
-            if (fn_407990(s->x, s->y)) {
-                s->y -= s->vy;
+            if (fn_407990(slots[i].x, s->y)) {
+                s->y -= slots[i].vy;
                 s->vy = -(s->vy / 2);
             }
         } else if (s->used == 3) {
@@ -14288,7 +14281,7 @@ void fn_416fa0(void)
         } else if (s->used == 9) {
             if (!(rnd() & 3))
                 s->field_17++;
-            if (s->field_17 > 10) {
+            if (slots[i].field_17 > 10) {
                 slot_free(i);
                 continue;
             }
@@ -14317,7 +14310,7 @@ void fn_416fa0(void)
                 s->x += s->vx;
                 o = &objects[(unsigned short)water_ids[s->field_17]];
                 s->field_18 = (((unsigned int)game_ticks >> 2) + i) & 7;
-                if (s->y < o->y + 0xa0000 || s->x < o->x + 0x80000 || s->x > ((o->xspeed - 8) << 16) + o->x)
+                if (s->y < o->y + 0xa0000 || slots[i].x < o->x + 0x80000 || s->x > ((o->xspeed - 8) << 16) + o->x)
                     s->field_18 = 8;
             }
         } else if (s->used == 7) {
@@ -14325,14 +14318,13 @@ void fn_416fa0(void)
                 s->x += s->vx;
                 s->y += s->vy;
                 s->vx += (rnd() & 0x3ff) - 0x1ff;
-                if (s->field_19)
+                if (slots[i].field_19)
                     s->vy += (rnd() & 0x3ff) + 0x1000;
                 else
                     s->vy += (rnd() & 0x3ff) - 0x1ff;
-                t = (unsigned int)game_ticks >> 2;
-                s->field_17 = t & 1;
+                s->field_17 = ((unsigned int)game_ticks >> 2) & 1;
                 if (fn_407990(s->x, s->y)) {
-                    sound_play(s->x, s->y, 0x2b, 10, 0);
+                    sound_play(s->x, slots[i].y, 0x2b, 10, 0);
                     s->field_18 = 1;
                     s->vx = 0;
                     s->vy = 0;
@@ -17184,14 +17176,9 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmd_line, int show)
     return 0;
 }
 
-extern int mus_icon_on_44b9d4;          /* 0x44b9d4 */
 extern HICON snd_icons_453c00[2];       /* 0x453c00: sound off, on */
 extern HICON mus_icons_453c08[2];       /* 0x453c08: music off, on */
 extern HWND snd_dialog_453bf8;          /* 0x453bf8 */
-extern char old_sound_453a18;           /* 0x453a18: the settings for Cancel */
-extern char old_music_452e78;           /* 0x452e78 */
-extern int old_sound_vol_45300c;        /* 0x45300c */
-extern int old_music_vol_4539cc;        /* 0x4539cc */
 extern int old_rate_453a50;             /* 0x453a50 */
 
 static __inline void snd_icon_in(HWND hwnd)
