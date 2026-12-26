@@ -210,8 +210,17 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
 - `tools/vc5/permute.py` knows these moves since 2026-12-26 (`inline`, `reuse`, `split`, `oneblock`,
   `tofor`, `countdown`, `unstep`, `byte`, and other symbol bands). On the sources from before the hand
   matches it found fn_429c40, fn_4150c0 and tile_draw_quarter again in about 10 seconds each, and
-  took event_param from 9 rows to 1. When a hand match uses a move it lacks: add the rule, run
+  took event_param from 9 rows to 1. Rules `cache`, `alias` and `chain` came with mem_init, which it
+  did not find again within 50 seconds. When a hand match uses a move it lacks: add the rule, run
   `permute_test.py`, then try it on the old source.
+- **A register that lives longer than its last visible use**: a store that uses it comes later in the
+  source, and the scheduler moved it up. mem_init: the size is stored after the end address is made
+  from it, through a local (6 rows to a match; 40 spellings of the address itself changed nothing).
+- **0 rows is not a match until the references are checked.** With `a = b = e` the wrong way round
+  mem_init had the game's bytes and stored two pointers at each other's address. `permute.py` counts
+  this since 2026-12-26; `variants.py` does not.
+- VC5 sorts the terms of a sum itself: in window_proc no order, grouping or declaration place changed
+  its 12 rows (about 270 builds, 2026-12-26). Do not repeat that sweep.
 - **Test every spelling in several symbol bands** (0, 64, 128, 192 dummy declarations), not only at 0.
   A form thrown out at 0 can be the right one: fn_407cc0 stood at 25 rows with the right source, and
   its 16 other spellings of two sums all gave the same code; 128 more symbols gave the match. In a
