@@ -296,6 +296,16 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
   (0x409f00): there the source had the byte offset in a variable, `off = k * sizeof(Object)`. About 180 other forms gave the same wrong order.
   To see such a thing, list all places in the game with either order and look at how the matching ones are written. Rule `offset` of
   `permute.py` does it in one step.
+- **A sum in the wrong order that no spelling moves: look at where its globals are declared.** VC5 loads the one that was declared later first.
+  Moving `extern int screen_height;` out of the functions to file level, before `win_border_h`, put three sums of `window_proc` right. The inner
+  declarations had each counted as a symbol, so twelve declarations from further down had to move up to keep the numbers of the later functions.
+- **Read a cast pointer into a local when the original must have.** `MINMAXINFO *m = (MINMAXINFO *)lParam;` gave the game's order of
+  `ptMinTrackSize.y`; the cast written out twice did not.
+- **A global that only one function uses may have been a static variable of it.** Declare it inside the function. `mem_need_452e7c` as the first
+  declaration of `dlg_memory_proc` gave the plain sum that 300 forms with a file-level declaration did not.
+- **Two forms that are each 2 rows off, in different places: search from both.** `window_proc` needed the last entry read through
+  `(&a[n])[-1]`, a pointer to the entry written, and a signed `i`. None of them helped alone. The permuter found it as two odd `+ -1`; testing the
+  types afterwards gave the plain source.
 - **After such a fix, try the old ideas again,** and start again from the clean source. fn_416fa0 went
   from 96 rows to 20 with 19 references written out as `slots[i].`, and stuck there. The same climb from a
   source with only `s->` and `y += vy` once after each if/else went from 41 rows to 3; the last was

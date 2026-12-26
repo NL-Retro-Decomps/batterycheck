@@ -2203,6 +2203,7 @@ void obj_405db0(int n)
 extern unsigned short **layer_rows;      /* 0x46ee6c: per row, words of 4 tiles */
 extern unsigned short *layer_words;      /* 0x46ef20: 4 tile numbers per word */
 extern int screen_width;                 /* 0x4db25c */
+extern int screen_height;               /* 0x4db258 */
 extern int rain_rate;                    /* 0x449830 */
 
 /* n again; SPECULATIVE: what the test was for is unknown. object_pre_update needs a test on n that leaves no code */
@@ -3659,13 +3660,13 @@ void rnd_seed(int seed)
     rnd_index = seed & 0xff;
 }
 
-extern int win_border_w;                                /* 0x452c60 */
 extern int win_border_h;                                /* 0x452c64 */
 extern char flag_4548b0;                                /* 0x4548b0 */
 
 /* 0x41fc90: compute window border/chrome width and height via GetSystemMetrics */
 void fn_41fc90(void)
 {
+    extern int win_border_w;            /* 0x452c60 */
     win_border_w = GetSystemMetrics(SM_CXFRAME) * 2 + 5;
     win_border_h = GetSystemMetrics(SM_CYFRAME) * 2 + GetSystemMetrics(SM_CYCAPTION) + 5;
     if (!flag_4548b0)
@@ -5232,6 +5233,7 @@ extern ScaleEntry scales_453660[];      /* 0x453660 */
 /* 0x41fb80: resize main_window to match screen_width/screen_height and scale table */
 void fn_41fb80(void)
 {
+    extern int win_border_w;            /* 0x452c60 */
     extern int screen_height;           /* 0x4db258 */
     RECT rc;
     unsigned int sx = 1, sy = 1;
@@ -8763,7 +8765,17 @@ int __fastcall fn_427b80(void *p, unsigned char use_dd)
 }
 
 extern int screen_width;                /* 0x4db25c */
-extern int screen_height;               /* 0x4db258 */
+extern unsigned char cpu_fpu_44f2db;    /* 0x44f2db: 0 none, 2 287, 3 387 */
+extern char cpu_has_id_44f2dc;          /* 0x44f2dc */
+extern unsigned char cpu_step_44f2dd;   /* 0x44f2dd */
+extern char exe_path_453548[];          /* 0x453548 */
+extern char is_nt_453b78;               /* 0x453b78 */
+extern int saved_field_4db294;          /* 0x4db294 */
+extern int saved_field_4db298;          /* 0x4db298 */
+extern int saved_field_4db29c;          /* 0x4db29c */
+extern int saved_field_4db2a0;          /* 0x4db2a0 */
+extern int saved_field_4db2a4;          /* 0x4db2a4 */
+extern int snd_icon_on_44b9d0;          /* 0x44b9d0: which icon the dialog shows, -1 before the first */
 extern const char *ver_str_449ac8;      /* 0x449ac8 */
 extern char lvl_name_49f453[32];        /* 0x49f453 */
 extern unsigned int event_map_size_470f60; /* 0x470f60 */
@@ -11502,16 +11514,12 @@ extern int val_4af4a4;                  /* 0x4af4a4 */
 extern int d3d_ok_44c908;               /* 0x44c908 */
 extern void *d3d_454940;                /* 0x454940 */
 extern unsigned char exiting_453bf0;    /* 0x453bf0 */
-extern unsigned char flag_453b74;       /* 0x453b74 */
 extern HANDLE main_thread_4db274;       /* 0x4db274 */
-extern int saved_zoomed_4db290;         /* 0x4db290 */
-extern unsigned char flag_453bbc;       /* 0x453bbc */
-extern int spy_on_44b868;               /* 0x44b868 */
 extern HWND spy_window_45ae98;          /* 0x45ae98 */
 
 
-extern int flag_4d7ec0;                 /* 0x4d7ec0 */
-extern char next_level_49f4b3[];        /* 0x49f4b3 */
+extern unsigned char flag_453b74;       /* 0x453b74 */
+extern int saved_zoomed_4db290;         /* 0x4db290 */
 /* 0x40fc80: load animation set n of the library into memory pool idx (with skip: only its samples) */
 int fn_40fc80(int n, int idx, unsigned char skip)
 {
@@ -11568,6 +11576,10 @@ int fn_40fc80(int n, int idx, unsigned char skip)
     }
     return 0;
 }
+extern unsigned char flag_453bbc;       /* 0x453bbc */
+extern int spy_on_44b868;               /* 0x44b868 */
+extern int flag_4d7ec0;                 /* 0x4d7ec0 */
+extern char next_level_49f4b3[];        /* 0x49f4b3 */
 
 
 /* the palette colour nearest to (r, g, b): from the RGB555 table, or searched for when that has none yet */
@@ -13400,23 +13412,11 @@ void fn_416850(int n, int kind)
     } while (--left > 0);
 }
 
-extern unsigned char cpu_family_44f2da; /* 0x44f2da */
-extern unsigned char cpu_fpu_44f2db;    /* 0x44f2db: 0 none, 2 287, 3 387 */
-extern char cpu_has_id_44f2dc;          /* 0x44f2dc */
-extern unsigned char cpu_step_44f2dd;   /* 0x44f2dd */
-extern char exe_path_453548[];          /* 0x453548 */
 
-extern char is_nt_453b78;               /* 0x453b78 */
 
-extern int saved_field_4db294;          /* 0x4db294 */
 
-extern int saved_field_4db298;          /* 0x4db298 */
-extern int saved_field_4db29c;          /* 0x4db29c */
-extern int saved_field_4db2a0;          /* 0x4db2a0 */
 
-extern int saved_field_4db2a4;          /* 0x4db2a4 */
 
-extern int snd_icon_on_44b9d0;          /* 0x44b9d0: which icon the dialog shows, -1 before the first */
 
 extern HANDLE handle_453bac;            /* 0x453bac */
 
@@ -13517,7 +13517,6 @@ extern int old_sound_vol_45300c;        /* 0x45300c */
 extern int old_music_vol_4539cc;        /* 0x4539cc */
 extern char log_name_452d70[];          /* 0x452d70 */
 
-extern int mem_need_452e7c;             /* 0x452e7c: the size asked for */
 extern char num_buf_453420[];           /* 0x453420 */
 extern char cpu_detect_44b864;          /* 0x44b864: 0 when the check is switched off */
 extern char has_fpu_453b5c;             /* 0x453b5c */
@@ -15754,12 +15753,12 @@ static __inline int dialog_in(int id, DLGPROC proc, LPARAM arg)
     return r;
 }
 
+extern int win_border_w;                                /* 0x452c60 */
 /* 0x41e610: the window procedure: title bar, cursor, keys and mouse into their queues, menu commands, sizing in whole multiples
  *
- * differs: 4 rows: in sx the game subtracts win_border_w before r->left, and one lea is scheduled earlier in the loop below it. No spelling of
- * the sum changes it (about 60). num_in(r->right - win_border_w) - r->left gives the game's sx, but other registers in the loops: 16 rows.
- * Also tried (2026-12-26): explicit brackets, a local for the difference, a local for the whole numerator, r->right - (border + left),
- * declsweep k=0..12, and the permuter (~2000 rewrites): all stay at 4 rows or worse */
+ * CONFIRMED by experiment: screen_height and win_border_w have to be declared where they are now, the compiler orders the terms of a sum by it.
+ * SPECULATIVE: the spelling of the last entry as (&scales_453660[scale_count_453bd8])[-1], and border used in the vertical half only. Other
+ * spellings match too ((scales_453660 - 1)[scale_count_453bd8]); scales_453660[scale_count_453bd8 - 1] does not. i has to be an int */
 LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     int border;
@@ -15879,8 +15878,12 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         if (screen_width <= 0 || screen_height <= 0)
             return 1;
         if (dword_44c910 != 4) {
-            ((MINMAXINFO *)lParam)->ptMinTrackSize.x = win_border_w + screen_width;
-            ((MINMAXINFO *)lParam)->ptMinTrackSize.y = win_border_h + screen_height;
+            {
+                MINMAXINFO *m = (MINMAXINFO *)lParam;
+
+                m->ptMinTrackSize.x = win_border_w + screen_width;
+                m->ptMinTrackSize.y = win_border_h + screen_height;
+            }
         }
         return 0;
     case WM_NCPAINT:
@@ -16061,7 +16064,8 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         break;
     case WM_SIZING: {
         RECT *r = (RECT *)lParam;
-        unsigned int sx, sy, i;
+        unsigned int sx, sy;
+        int i;
         int w, h;
 
         if (dword_4548c0 == 1 || screen_width <= 0 || screen_height <= 0)
@@ -16081,8 +16085,7 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         if (dword_44c910 == 4)
             return 1;
         if (wParam == WMSZ_LEFT || wParam == WMSZ_BOTTOMLEFT || wParam == WMSZ_TOPLEFT) {
-            border = win_border_w;
-            w = (r->right - r->left - border + screen_width / 2) / (unsigned int)screen_width * screen_width + border;
+            w = (r->right - r->left - win_border_w + screen_width / 2) / (unsigned int)screen_width * screen_width + win_border_w;
             while (r->right - w < work.left)
                 w -= screen_width;
             r->left = r->right - w;
@@ -16101,7 +16104,8 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             r->top = r->bottom - h;
         }
         if (wParam == WMSZ_BOTTOM || wParam == WMSZ_BOTTOMLEFT || wParam == WMSZ_BOTTOMRIGHT) {
-            h = (r->bottom - r->top - win_border_h + screen_height / 2) / (unsigned int)screen_height * screen_height + win_border_h;
+            border = win_border_h;
+            h = (r->bottom - r->top - border + screen_height / 2) / (unsigned int)screen_height * screen_height + border;
             while (r->top + h > work.bottom)
                 h -= screen_height;
             r->bottom = r->top + h;
@@ -16111,8 +16115,12 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         if (sx == 1 && sy == 1) {
             for (i = 0; i < scale_count_453bd8; i++) {
                 if (MAKELONG(screen_width, screen_height) == scales_453660[i].dim) {
-                    if (i != scale_count_453bd8 - 1)
-                        scales_453660[i] = scales_453660[scale_count_453bd8 - 1];
+                    if (i != scale_count_453bd8 - 1) {
+                        ScaleEntry *e = &scales_453660[i];
+
+                        e->dim = (&scales_453660[scale_count_453bd8])[-1].dim;
+                        e->scale = (&scales_453660[scale_count_453bd8])[-1].scale;
+                    }
                     scale_count_453bd8--;
                 }
             }
@@ -16516,7 +16524,6 @@ void settings_load(void)
     RegCloseKey(key);
 }
 
-extern MEMORYSTATUS mem_last_453768;    /* 0x453768 */
 
 static __inline char *num_kb_in(int bytes)
 {
@@ -16605,14 +16612,13 @@ void fn_411180(void)
 }
 /* 0x41c1d0: dialog for a failed allocation: shows the memory of the machine and tries again on demand
  *
- * differs: 3 rows: the game uses the flags of the last addition for the sign of the sum, ours tests it again. SPECULATIVE: num_in() round the
- * difference and the free memory. They leave no code; without them the compiler regroups the sum to (page file + memory) - need, or uses other
- * registers (all 80 combinations of num_in() on the parts tried, and about 120 forms without, 2026-12-26). The test/jge is 4 bytes, the game's
- * jns 2: the extra bytes put a mov edi, edi before the switch table (the table itself is the same). Not moved by: 10 further spellings of the
- * sum (num_in on one part only or the whole, locals for the difference or the sum, brackets, the operands swapped), nor by the permuter on the
- * function or on num_in and num_kb_in (2026-12-26) */
+ * STRONGLY SUPPORTED: the size asked for and the last memory status were static variables of this function (nothing else uses them). With
+ * mem_need_452e7c declared here the plain sum of field 0x41c matches; declared at file level about 300 forms of that sum did not. They are
+ * externs because the addresses are the game's */
 BOOL CALLBACK dlg_memory_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
+    extern int mem_need_452e7c;
+    extern MEMORYSTATUS mem_last_453768;
     RECT rc;
 
     switch (msg) {
@@ -16657,7 +16663,7 @@ BOOL CALLBACK dlg_memory_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
                 SendDlgItemMessageA(hwnd, 0x415, WM_SETTEXT, 0, (LPARAM)num_kb_in(ms.dwTotalPageFile));
                 SendDlgItemMessageA(hwnd, 0x418, WM_SETTEXT, 0, (LPARAM)num_kb_in(ms.dwAvailPageFile));
                 SendDlgItemMessageA(hwnd, 0x41a, WM_SETTEXT, 0, (LPARAM)num_kb_in(ms.dwAvailPhys + ms.dwAvailPageFile));
-                SendDlgItemMessageA(hwnd, 0x41c, WM_SETTEXT, 0, (LPARAM)num_kb_in(num_in(ms.dwAvailPageFile - mem_need_452e7c) + num_in(ms.dwAvailPhys)));
+                SendDlgItemMessageA(hwnd, 0x41c, WM_SETTEXT, 0, (LPARAM)num_kb_in(ms.dwAvailPageFile - mem_need_452e7c + ms.dwAvailPhys));
                 sprintf(text, "%u%%", ms.dwMemoryLoad);
                 SendDlgItemMessageA(hwnd, 0x416, WM_SETTEXT, 0, (LPARAM)text);
                 return 0;
@@ -16744,6 +16750,7 @@ static __inline int cpu_is_in(const char *vendor)
     return cpu_has_id_44f2dc && strncmp(cpu_vendor_44f2e0, vendor, 12) == 0;
 }
 
+extern unsigned char cpu_family_44f2da; /* 0x44f2da */
 /* 0x4233d0: find out which processor the machine has, log it and pick the block copy for a Pentium */
 void cpu_detect(void)
 {

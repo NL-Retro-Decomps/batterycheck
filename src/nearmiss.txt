@@ -10,6 +10,7 @@
 # Take the FIRST line with an empty status. Write the status in the same commit
 # as the code. The function's own `differs:` note in src/ has the details.
 
+-1   0x4115a0 fn_4115a0              SKIP: register allocation, scheduling and spill placement only (the game keeps word in ebx, ours in edx and a copy; it stores y after the visibility test, ours before the flag test; the last strip and the tail pick other registers) - no semantic difference to rewrite; the permuter (~1900 rewrites) caps at 45 rows but its t2 temporary ripples into fn_416850 (27) and fn_407cc0 (375) and declsweep k=0..12 repairs neither; inline helpers, 24 orders, word/mask used directly, a test without effect before x (38), placesweep (54 at every position) and dst through y/x (59) tried
 0    0x401000 fn_401000              MATCH
 0    0x401f50 obj_401f50             MATCH
 0    0x4029f0 obj_4029f0             MATCH
@@ -59,7 +60,9 @@
 0    0x419100 fn_419100              MATCH
 0    0x41aa50 fn_41aa50              MATCH
 0    0x41ad70 fn_41ad70              MATCH
+0    0x41c1d0 dlg_memory_proc        MATCH
 0    0x41cfb0 WinMain                MATCH
+0    0x41e610 window_proc            MATCH
 0    0x426560 fn_426560              MATCH
 0    0x427810 fn_427810              MATCH
 0    0x427940 fn_427940              MATCH
@@ -70,6 +73,3 @@
 0    0x42a230 mem_init               MATCH
 0    0x42a620 mem_realloc            MATCH
 2    0x425fa0 fn_425fa0              SKIP: the lang load of the first sprintf scheduled one instruction later; lang[0], a cast, volatile, a helper, the scopes and type of lang, 0 to 192 symbols, the declaration count (declsweep) tried; placesweep cannot move it (externs)
-4    0x41c1d0 dlg_memory_proc        SKIP: the sign of the sum re-tested (test/jge) where the game uses the add's flags (jns); the 2 extra bytes put a mov edi, edi before the table. ~120 forms without and 80 num_in combinations on the parts, casts, pointer differences, volatile, 2/3-arg helpers, local k, the permuter on the function and on num_in and num_kb_in, 10 further spellings (num_in placement, locals, brackets, order) tried
-4    0x41e610 window_proc            SKIP: two scheduler tie-breaks: the sx sum (right - left) - border where the game has (right - win_border_w) - left, and lea edi,[eax*8] one instruction later than the game. No spelling of the sum moves it (about 60); num_in on the first difference gives the game's sx but 17 other rows; locals for the difference or the numerator, brackets, right - (border + left), declsweep k=0..12, the permuter (~2000 rewrites) all stay at 4
-54   0x4115a0 fn_4115a0              SKIP: register allocation, scheduling and spill placement only (the game keeps word in ebx, ours in edx and a copy; it stores y after the visibility test, ours before the flag test; the last strip and the tail pick other registers) - no semantic difference to rewrite; the permuter (~1900 rewrites) caps at 45 rows but its t2 temporary ripples into fn_416850 (27) and fn_407cc0 (375) and declsweep k=0..12 repairs neither; inline helpers, 24 orders, word/mask used directly, a test without effect before x (38), placesweep (54 at every position) and dst through y/x (59) tried
