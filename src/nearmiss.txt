@@ -18,6 +18,7 @@
 0    0x404250 obj_404250             MATCH
 0    0x404c60 obj_water              MATCH
 0    0x405310 obj_405310             MATCH
+0    0x405890 obj_405890             MATCH
 0    0x405db0 obj_405db0             MATCH
 0    0x406530 obj_406530             MATCH
 0    0x406890 obj_406890             MATCH
@@ -65,7 +66,6 @@
 0    0x42a620 mem_realloc            MATCH
 2    0x403fd0 obj_403fd0
 2    0x425fa0 fn_425fa0
-4    0x405890 obj_405890             SKIP: registers only (imul's dst and the view_x/view_y load homes swapped); placesweep cannot move it (externs); operand order of the multiply, product-first and the rnd result in a local tried (2026-12-08), none moves imul's dst
 4    0x41e610 window_proc
 5    0x409f00 player_input_anim
 5    0x41c1d0 dlg_memory_proc

@@ -281,6 +281,10 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
   variables, one per question, and the slots of all five fell into place (11 rows to 2). The order of the declarations did nothing; their
   scope did. Rules `part` (a stretch where a variable is set before it is read gets its own) and `scope` (a declaration moves into an inner
   block or out) of `permute.py` now go from 11 to 2 rows by themselves, in 23 seconds.
+- **`imul eax,edx` where ours has `imul edx,eax`:** the compiler overwrites the operand that it need not keep. In `obj_405890` the width went
+  through `num_in()` (returns n, and 0 for 0) and the product landed in the right register; a local, a ternary or another helper did not do it.
+  It is the third function that needs `num_in`, after `object_pre_update` and `fn_4187f0`. What it was in the original is unknown. Moving the
+  helper up shifted the symbol numbers of what lies between: four matches lost, back after five declarations moved.
 - **After such a fix, try the old ideas again,** and start again from the clean source. fn_416fa0 went
   from 96 rows to 20 with 19 references written out as `slots[i].`, and stuck there. The same climb from a
   source with only `s->` and `y += vy` once after each if/else went from 41 rows to 3; the last was
