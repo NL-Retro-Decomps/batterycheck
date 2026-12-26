@@ -2,7 +2,7 @@
 """Pick the next game functions to write.
 
     tools/vc5/todo.py [MAXSIZE]        unnamed functions in the game's own code
-                                       (below zlib, 0x42aee0), smallest first
+                                       (GAME below), smallest first
     tools/vc5/todo.py -d 0xVA...       disassembly of each, to the next start,
                                        strings and names shown for addresses
 
@@ -17,7 +17,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from objmatch import Exe, ROOT, ghidra_starts, names, padded_starts  # noqa: E402
 
-GAME_END = 0x42AEE0
+NOT_STARTS = {0x42BB00}  # the middle of an instruction of fn_42ba30: a constant in the code looks like a pointer to it
+GAME = [(0x401000, 0x42AF30), (0x42BA30, 0x42E010)]  # as in tools/progress.py
 
 
 def referenced(exe):
@@ -33,7 +34,7 @@ def referenced(exe):
         v = int.from_bytes(text[i:i + 4], "little")
         if 0x401000 <= v < 0x445C2C and v % 16 == 0:
             out.add(v)
-    return out
+    return out - NOT_STARTS
 
 
 def starts(exe):
@@ -93,7 +94,7 @@ def main(a):
     maxsize = int(a[0]) if a else 128
     named = set(known.values())
     real = set(ghidra_starts()) | referenced(exe)
-    rows = [(size_of(st, v), v) for v in st if v < GAME_END and v not in named and v in real]
+    rows = [(size_of(st, v), v) for v in st if any(a <= v < b for a, b in GAME) and v not in named and v in real]
     rows = [r for r in rows if r[0] <= maxsize]
     for size, v in sorted(rows):
         print(f"{v:#x} {size}")

@@ -26,8 +26,8 @@ a debugger and the notes. Layout of `.text` (`docs/research/executables.md`):
 
 | Range | What | Rebuilt from |
 |---|---|---|
-| 0x401000-0x42AEDF | **the game's own code**, about 430 functions | `src/*.c` (this file's subject) |
-| 0x42AEE0-0x440710 | zlib 1.0.4, with the GALAXY Music System 4.00b at 0x42BA40-0x439DAF | zlib from its source; GALAXY: no source |
+| 0x401000-0x42AF2F and 0x42BA30-0x42E00F | **the game's own code**, 413 functions | `src/*.c` (this file's subject) |
+| 0x42AF30-0x42BA2F, 0x42E010-0x440710 | zlib 1.0.4, with the GALAXY Music System 4.00b at 0x42E010-0x43915F | zlib from its source; GALAXY: no source |
 | 0x440720-0x445C2B | the C runtime, VC5 SP3 `LIBC.LIB` | the library itself |
 
 ## 1. The toolchain

@@ -3,7 +3,7 @@
 <!-- status -->
 | Matching | Port | Progress |
 |---|---|---|
-| 397 of 397 functions (100.0%) | Not started | [All functions](https://nl-retro-decomps.github.io/batterycheck/progress/BATTERYPROGRESS.HTML) |
+| 397 of 413 functions (96.1%) | Not started | [All functions](https://nl-retro-decomps.github.io/batterycheck/progress/BATTERYPROGRESS.HTML) |
 <!-- /status -->
 
 **The game is not included.** You need your own copy of the Battery Check CD. Nothing here changes or redistributes the original files.
@@ -52,7 +52,7 @@ function is compared byte for byte with the original at the same address, and co
 uses is the right one.
 
 <!-- progress: written by tools/progress.py -->
-All of the game's own code matches. What lies between the functions is filler (bytes 0x90 and 0xCC).
+0 more are near misses and 16 are not written. By size, 93% of the game's own code is done.
 <!-- /progress -->
 
 The C runtime and zlib inside the program match their libraries and are outside that count.

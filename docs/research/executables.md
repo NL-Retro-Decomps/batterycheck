@@ -27,8 +27,11 @@ sha256 `67772fe8…5912`. Everything below from `tools/pe.py` unless noted.
 
 | Range | What | Level |
 |---|---|---|
-| 0x401000 .. | the game's own code (not yet split by source file) | |
-| 0x42aee0 .. 0x42ba40 | zlib: `inflate.c` (`inflateEnd` 0x42af30, `inflate` 0x42b0f0), `adler32` 0x42b790, `zcalloc`/`zcfree` 0x42ba00 | CONFIRMED (byte matches; adler32 near miss) |
+| 0x401000 .. 0x42af30 | the game's own code (not yet split by source file) | |
+| 0x42af30 .. 0x42ba30 | zlib: `inflate.c` (`inflateEnd` 0x42af30, `inflate` 0x42b0f0), `adler32` 0x42b790, `zcalloc`/`zcfree` 0x42ba00 | CONFIRMED (byte matches; adler32 near miss) |
+| 0x42ba30 .. 0x42e010 | the game's own code again: title bar, network (`NET:` log lines), debug window, splash screen (`DDSplashClass`). It calls the game's `log_printf` and memory manager and uses the game's resources. Counted under GALAXY until 2026-12-27, which was wrong | CONFIRMED (calls and strings) |
+| 0x42e010 .. 0x439160 | GALAXY Music System, from its default malloc and file functions on | STRONGLY SUPPORTED (0x435203 to 0x435298 point to them) |
+| 0x439160 .. 0x439db0 | zlib: `inflate_fast` and what is inlined in it (`invalid distance code`) | STRONGLY SUPPORTED (strings, calls `inflate_flush`) |
 | 0x439db0 .. 0x43b6f0 | zlib inflate internals (infblock, infutil, inftrees) | CONFIRMED (byte matches) |
 | 0x43be60 .. 0x440710 | zlib deflate.c and trees.c | CONFIRMED (byte matches) |
 | 0x440720 .. 0x445c2c | VC5 SP3 LIBC | CONFIRMED (byte matches) |
