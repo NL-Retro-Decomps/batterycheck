@@ -1773,7 +1773,10 @@ void obj_403090(int n)
  * differs: 2 rows: the game stores players[0].station after pushing the arguments of fn_409880, ours right
  * after the sound_play call. Not moved by: a Player pointer, a block, loop, label or inline helper around
  * the two lines, the order of the statements, 0 to 192 more symbols,
- * the store inside an argument of the call or in a helper that makes the call (2026-12-26) */
+ * the store inside an argument of the call or in a helper that makes the call (2026-12-26).
+ * STRONGLY SUPPORTED: in the original a new block of code began between sound_play and the store. With a loop of one round around the two
+ * lines the store lands behind the pushes as in the game (only the counter is too much), and fn_401ad0 has the same order at the head of its
+ * loop. What the boundary was is unknown: about 130 tests, gotos, switches and empty loops there are gone before the scheduler runs */
 void obj_403fd0(int n)
 {
     Object *o;
@@ -12285,15 +12288,13 @@ void text_draw_40db00(int x, int y, const char *s)
 
 /* 0x40beb0: draw what lies over player n's view: items, lives, scores, the clock figures and the energy bar
  *
- * differs: 8 rows: registers in one frame draw (screen_width - 50). The game takes the set number into eax, the width into edx, then
- * the pointer into ecx: the width comes before the frame is read, and no value is a local (a local set number gives the order, but turns the
- * registers of the next lines). Plain screen_width - 50: 11 rows; a test on it: 7 (2026-12-26) */
+ * SPECULATIVE: num_in() twice in the frame at screen_width - 50. It leaves no code; without it that line has other registers in about
+ * 150 forms tried. What the original had there is unknown */
 void fn_40beb0(int n)
 {
     char text[80];
     Player *p = &players[n];
     int font, f, t;
-    int w;
 
     p->field_12c = fade_tick_4c57c0;
     font = anim_sets[9] + 1;
@@ -12315,8 +12316,7 @@ void fn_40beb0(int n)
         fn_40e800(50, 30, 1, 0, anims[anim_sets[5] + 5].frames[0]);
         fn_40e800(50, 30, 1, 0, anims[anim_sets[5] + 6].frames[p->field_140 / 10]);
         fn_40e800(50, 30, 1, 0, anims[anim_sets[5] + 7].frames[p->field_140 % 10]);
-        w = screen_width;
-        fn_40e800(w - 50, 30, 1, 0, anims[anim_sets[5]].frames[0]);
+        fn_40e800(screen_width - 50, 30, 1, 0, num_in(anims[num_in(anim_sets[5])].frames[0]));
         fn_40e800(screen_width - 50, 30, 1, 0, anims[anim_sets[5] + 1].frames[p->batteries / 10]);
         fn_40e800(screen_width - 50, 30, 1, 0, anims[anim_sets[5] + 2].frames[p->batteries % 10]);
     }
@@ -14977,7 +14977,15 @@ static __inline int any_key(InputBits *in)
     return in->xdir || in->ydir || in->fire || in->jump;
 }
 
-/* 0x409f00: player n's input and animation: what the keys start, then a state per animation, its energy use and frame */
+/* the object at a byte offset in the list */
+static __inline Object *object_at(int off)
+{
+    return (Object *)((char *)objects + off);
+}
+
+/* 0x409f00: player n's input and animation: what the keys start, then a state per animation, its energy use and frame
+ * LIKELY: the shot at a target keeps the byte offset of the object in a variable. With objects[k] the five addresses there have base and
+ * index the other way round, in every other form tried (about 180). The helper only makes it readable */
 void player_input_anim(int n)
 {
     Player *p = &players[n];
@@ -15093,20 +15101,24 @@ void player_input_anim(int n)
                 if (p->fire && !p->field_0b0 && p->field_060 > 0
                     && ((dword_4c1408 && p->field_144 > 0) || (!dword_4c1408 && p->field_140 > 0))) {
                     k = fn_408c60(p->x, p->y, 8100, 0x21, 0x1c);
-                    if (k > 0 && p->field_045 == objects[k].direction
-                        && ((objects[k].direction > 0 && p->x < objects[k].x - 8*65536)
-                            || (objects[k].direction < 0 && p->x > objects[k].x + 8*65536))) {
-                        objects[k].state = 0x10;
-                        objects[k].counter = -40;
-                        if (dword_4c1408) {
-                            fn_409880(p, 5, 0);
-                            p->field_144--;
-                        } else {
-                            fn_409880(p, 1, 0);
-                            p->field_140--;
+                    if (k > 0) {
+                        int off = k * sizeof(Object);
+
+                        if (p->field_045 == object_at(off)->direction
+                            && ((object_at(off)->direction > 0 && p->x < object_at(off)->x - 8*65536)
+                                || (object_at(off)->direction < 0 && p->x > object_at(off)->x + 8*65536))) {
+                            object_at(off)->state = 0x10;
+                            object_at(off)->counter = -40;
+                            if (dword_4c1408) {
+                                fn_409880(p, 5, 0);
+                                p->field_144--;
+                            } else {
+                                fn_409880(p, 1, 0);
+                                p->field_140--;
+                            }
+                            p->field_060 -= 140;
+                            p->batteries++;
                         }
-                        p->field_060 -= 140;
-                        p->batteries++;
                     }
                 }
             }
@@ -15747,7 +15759,8 @@ static __inline int dialog_in(int id, DLGPROC proc, LPARAM arg)
 
 /* 0x41e610: the window procedure: title bar, cursor, keys and mouse into their queues, menu commands, sizing in whole multiples
  *
- * differs: 6 rows: the order of the terms in ptMinTrackSize.y and sx, and one lea scheduled earlier */
+ * differs: 4 rows: in sx the game subtracts win_border_w before r->left, and one lea is scheduled earlier in the loop below it. No spelling of
+ * the sum changes it (about 60). num_in(r->right - win_border_w) - r->left gives the game's sx, but other registers in the loops: 16 rows */
 LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     int border;
@@ -16593,10 +16606,9 @@ void fn_411180(void)
 }
 /* 0x41c1d0: dialog for a failed allocation: shows the memory of the machine and tries again on demand
  *
- * differs: 5 rows: the size asked for goes to ecx, not edx, in the last sum. The game takes need, page file and memory in turn into edx,
- * eax and ecx, so none of the three is a local; but without the local k the compiler regroups the sum to (page file + memory) - need.
- * Not moved by: casts, pointer differences, volatile, a helper with 2 or 3 arguments in any order, a test without effect
- * on any part of the sum (2026-12-26) */
+ * differs: 3 rows: the game uses the flags of the last addition for the sign of the sum, ours tests it again. SPECULATIVE: num_in() round the
+ * difference and the free memory. They leave no code; without them the compiler regroups the sum to (page file + memory) - need, or uses other
+ * registers (all 80 combinations of num_in() on the parts tried, and about 120 forms without, 2026-12-26) */
 BOOL CALLBACK dlg_memory_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     RECT rc;
@@ -16643,11 +16655,7 @@ BOOL CALLBACK dlg_memory_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
                 SendDlgItemMessageA(hwnd, 0x415, WM_SETTEXT, 0, (LPARAM)num_kb_in(ms.dwTotalPageFile));
                 SendDlgItemMessageA(hwnd, 0x418, WM_SETTEXT, 0, (LPARAM)num_kb_in(ms.dwAvailPageFile));
                 SendDlgItemMessageA(hwnd, 0x41a, WM_SETTEXT, 0, (LPARAM)num_kb_in(ms.dwAvailPhys + ms.dwAvailPageFile));
-                {
-                    int k = mem_need_452e7c;
-
-                SendDlgItemMessageA(hwnd, 0x41c, WM_SETTEXT, 0, (LPARAM)num_kb_in(ms.dwAvailPageFile - k + ms.dwAvailPhys));
-                }
+                SendDlgItemMessageA(hwnd, 0x41c, WM_SETTEXT, 0, (LPARAM)num_kb_in(num_in(ms.dwAvailPageFile - mem_need_452e7c) + num_in(ms.dwAvailPhys)));
                 sprintf(text, "%u%%", ms.dwMemoryLoad);
                 SendDlgItemMessageA(hwnd, 0x416, WM_SETTEXT, 0, (LPARAM)text);
                 return 0;

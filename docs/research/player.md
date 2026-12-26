@@ -9,8 +9,7 @@ for player 0, and `player_input_anim` 0x409f00 turns keys into states and draws 
 animation. `players` is at 0x4c55e0, 0x1e0 bytes each. Speeds are 16.16 pixels per tick (0x10000 =
 1 pixel).
 
-`fn_40af90` and `fn_40b800` match byte for byte. 0x409f00 is a near miss (`src/nearmiss.txt`):
-the values below are immediates in the game's code, but the order of tests there is ours.
+`fn_40af90`, `fn_40b800` and `player_input_anim` (0x409f00) match byte for byte.
 
 ## Findings
 

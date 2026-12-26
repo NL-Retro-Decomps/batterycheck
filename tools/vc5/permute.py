@@ -1844,10 +1844,60 @@ def r_wrap(root, inf, rng):
     return True
 
 
+def r_offset(root, inf, rng):
+    """a[k].x ... a[k].y in one statement  ->  o = k * sizeof(T); and *(T *)((char *)a + o) in that statement. A variable comes first in the
+    address, an index that the compiler keeps by itself comes last (player_input_anim). With if (c && d) the sum can also go behind c"""
+    if hidden(root):
+        return False
+
+    def uses(s):
+        r = {}
+        for x in allst(s):
+            for a, b in holders(x):
+                for h, j in exprs(a[b], a, b):
+                    e = h[j]
+                    if e[0] == 'idx' and e[1][0] == 'id' and e[2][0] == 'id' and inf.loc.get(e[2][1]) == 'int' and e[2][1] not in inf.taken:
+                        m = re.fullmatch(r'(?:const )?([A-Z]\w*)(?: \*|\[\])', inf.T.of(e[1], inf.loc) or '')
+                        if m:
+                            r.setdefault((e[1][1], e[2][1], m[1]), []).append((h, j))
+        return r
+    c = []
+    for l in lists(root):
+        for i, s in enumerate(l):
+            if s[0] in ('decl', 'case', 'label'):
+                continue
+            c += [(l, i, q, u) for q, u in uses(s).items() if len(u) > 1 and not writes([s], {q[1]})]
+    if not c:
+        return False
+    l, i, (a, k, typ), u = rng.choice(c)
+    s = l[i]
+    v = fresh(root, inf, 'off')
+    calc = ['expr', ['asg', '=', ['id', v], ['bin', '*', ['id', k], ['raw', f'sizeof({typ})']]]]
+    behind = []
+    if s[0] == 'if' and s[3] is None:
+        q = s[1]
+        while q[0] == 'bin' and q[1] == '&&':
+            q = q[2]
+            behind.append(q)
+        behind = [q for q in behind if (a, k, typ) not in uses(['expr', q])]
+    q = rng.choice(behind) if behind and rng.random() < .7 else None
+    for h, j in u:
+        h[j] = ['un', '*', ['cast', typ + ' *', ['bin', '+', ['cast', 'char *', ['id', a]], ['id', v]]]]
+    if q is None:
+        l.insert(i, calc)
+    else:
+        def rest(e):
+            return e[3] if e[2] is q else ['bin', '&&', rest(e[2]), e[3]]
+        l[i] = ['if', q, ['block', [calc, ['if', rest(s[1]), s[2], None]]], None]
+    top_decl(root, ['decl', 'int', [[v, v, None]]])
+    inf.loc[v] = 'int'
+    return True
+
+
 RULES = [(r_commute, 10), (r_assoc, 7), (r_const, 4), (r_asgop, 5), (r_index, 4), (r_zero, 2), (r_if, 5), (r_ternif, 2),
          (r_return, 1), (r_swapst, 12), (r_decls, 6), (r_shuffle, 5), (r_hoist, 4), (r_declinit, 4), (r_long, 3), (r_temp, 9), (r_untemp, 5), (r_loopvar, 2), (r_for, 2), (r_ptr, 7),
          (r_inline, 9), (r_reuse, 4), (r_split, 4), (r_oneblock, 2), (r_tofor, 4), (r_countdown, 2), (r_unstep, 3), (r_byte, 2),
-         (r_cache, 5), (r_alias, 4), (r_chain, 2), (r_callvar, 5), (r_ghost, 4), (r_same, 6), (r_again, 5), (r_direct, 4), (r_guard, 3), (r_select, 6), (r_member, 5), (r_part, 5), (r_scope, 5), (r_wrap, 6)]
+         (r_cache, 5), (r_alias, 4), (r_chain, 2), (r_callvar, 5), (r_ghost, 4), (r_same, 6), (r_again, 5), (r_direct, 4), (r_guard, 3), (r_select, 6), (r_member, 5), (r_part, 5), (r_scope, 5), (r_wrap, 6), (r_offset, 5)]
 
 
 class Info:

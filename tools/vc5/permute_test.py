@@ -146,6 +146,18 @@ int f(int a, int b, int n)
 }
 int f(int a, int b, int n)
 {
+    int k = n & 7;
+
+    if (a > b && recs[k].x > a && (recs[k].y < 400 || recs[k].kind > 3)) {
+        recs[k].x += b;
+        recs[k].list[2] = -40;
+    }
+    if (recs[k].y > 100)
+        recs[k].kind = 2;
+    return recs[k].x + recs[k].y;
+}
+int f(int a, int b, int n)
+{
     int w;
     int right = a > b ? a : b;
     int left = a > b ? b : a;
