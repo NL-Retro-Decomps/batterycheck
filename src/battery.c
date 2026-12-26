@@ -1768,15 +1768,9 @@ void obj_403090(int n)
 
 /* 0x403fd0 (event 42): drawn in layers with random flicker; player 0 close
  * by, with field_10c and field_154 clear: field_060 below 6650 stops the
- * player and (once per object) plays sound 0x1e and calls 0x409880(p, 7, 0);
- * otherwise field_060 is set to 7000.
- * differs: 2 rows: the game stores players[0].station after pushing the arguments of fn_409880, ours right
- * after the sound_play call. Not moved by: a Player pointer, a block, loop, label or inline helper around
- * the two lines, the order of the statements, 0 to 192 more symbols,
- * the store inside an argument of the call or in a helper that makes the call (2026-12-26).
- * STRONGLY SUPPORTED: in the original a new block of code began between sound_play and the store. With a loop of one round around the two
- * lines the store lands behind the pushes as in the game (only the counter is too much), and fn_401ad0 has the same order at the head of its
- * loop. What the boundary was is unknown: about 130 tests, gotos, switches and empty loops there are gone before the scheduler runs */
+ * player, plays sound 0x1e when players[0].station is not n, sets the
+ * station and calls 0x409880(p, 7, 0) every frame; field_060 6650 and
+ * above is set to 7000. */
 void obj_403fd0(int n)
 {
     Object *o;
@@ -1804,11 +1798,10 @@ void obj_403fd0(int n)
         if (players[0].field_060 < 0x19fa) {
             players[0].xspeed = 0;
             players[0].yspeed = 0;
-            if (players[0].station != n) {
+            if (players[0].station != n)
                 sound_play(o->x, o->y, 0x1e, 0, 0);
-                players[0].station = n;
-                fn_409880(&players[0], 7, 0);
-            }
+            players[0].station = n;
+            fn_409880(&players[0], 7, 0);
         } else
             players[0].field_060 = 7000;
     }

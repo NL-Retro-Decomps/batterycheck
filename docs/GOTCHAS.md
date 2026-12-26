@@ -176,6 +176,12 @@ it can be copied back into DREA.
   grouping and holding the multiplicand in a local; with placesweep also out (externs)
   it is terminal. When two spellings give the identical row count, suspect the
   scheduler, not the expression (2026-12-08)
+- **A store the game puts between the last argument push and the call, and no spelling
+  moves: the `if` guards fewer statements than it looks.** obj_403fd0: the game's `je`
+  landed on the push group, so the station store and the call ran on both paths and only
+  `sound_play` was guarded; moving the two out of the `if` gave the game's order,
+  2 -> 0 rows. The diff masks jump targets: check where the branch lands in the game's
+  disassembly (2026-12-26)
 
 ## This project's traps
 

@@ -15,6 +15,7 @@
 0    0x4029f0 obj_4029f0             MATCH
 0    0x402db0 obj_402db0             MATCH
 0    0x403580 obj_403580             MATCH
+0    0x403fd0 obj_403fd0             MATCH
 0    0x404250 obj_404250             MATCH
 0    0x404c60 obj_water              MATCH
 0    0x405310 obj_405310             MATCH
@@ -68,7 +69,6 @@
 0    0x429c40 fn_429c40              MATCH
 0    0x42a230 mem_init               MATCH
 0    0x42a620 mem_realloc            MATCH
-2    0x403fd0 obj_403fd0
 2    0x425fa0 fn_425fa0
 4    0x41c1d0 dlg_memory_proc
 4    0x41e610 window_proc
