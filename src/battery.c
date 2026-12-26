@@ -16602,7 +16602,10 @@ void fn_411180(void)
  *
  * differs: 3 rows: the game uses the flags of the last addition for the sign of the sum, ours tests it again. SPECULATIVE: num_in() round the
  * difference and the free memory. They leave no code; without them the compiler regroups the sum to (page file + memory) - need, or uses other
- * registers (all 80 combinations of num_in() on the parts tried, and about 120 forms without, 2026-12-26) */
+ * registers (all 80 combinations of num_in() on the parts tried, and about 120 forms without, 2026-12-26). The test/jge is 4 bytes, the game's
+ * jns 2: the extra bytes put a mov edi, edi before the switch table (the table itself is the same). Not moved by: 10 further spellings of the
+ * sum (num_in on one part only or the whole, locals for the difference or the sum, brackets, the operands swapped), nor by the permuter on the
+ * function or on num_in and num_kb_in (2026-12-26) */
 BOOL CALLBACK dlg_memory_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     RECT rc;
