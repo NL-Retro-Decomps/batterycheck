@@ -1499,6 +1499,8 @@ BANDS = (64, 128, 192)  # extra symbols that a quarter of the batches are tried 
 
 
 class Search:
+    helper = ''
+
     def __init__(self, a, src):
         self.a, _, n = a.partition('+')
         self.a, _, self.helper = self.a.partition('@')

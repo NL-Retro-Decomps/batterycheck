@@ -10908,7 +10908,7 @@ extern void fn_417cc0(Quad *);          /* 0x417cc0 */
 
 /* 0x4187f0: draw queued sprite n turned by field_0b / 256 of a circle and scaled by field_0a / 64
  *
- * differs: 63 rows: registers and stack slots of the eight products */
+ * differs: 20 rows: the stack slots of sx0, cx0 and cx1, and h <<= 16 comes later in the game */
 void fn_4187f0(int n)
 {
     DrawEnt *e = &draw_ents_4b0120[n];
@@ -10916,16 +10916,15 @@ void fn_4187f0(int n)
     int a = (signed char)e->field_0b * 4;
     int c = sine[(a + 0x100) & 0x3ff];
     int s = sine[a & 0x3ff];
+    int w = f->width - 1;
     int ex = e->x;
     int ey = e->y;
-    int w = f->width - 1;
-    int h = f->height - 1;
     int x0 = f->pad_08;
+    int h = f->height - 1;
     int y0 = f->field_0a;
-    int scale = (e->field_0a << 10) / 256;
-    int sx0, cx0, sx1, cx1, sy0, cy0, sy1, cy1;
-    int ic, is;
+    int sx1, sx0, sy0, ic, is, cy0, cx0, cx1;
     Quad q;
+    int scale = (e->field_0a << 10) / 256;
 
     q.dx = scale * c / 256;
     q.dy = scale * s / 256;
@@ -10937,28 +10936,28 @@ void fn_4187f0(int n)
     cx1 = ic * (x0 + w);
     sy0 = is * y0;
     cy0 = ic * y0;
-    sy1 = is * (y0 + h);
-    cy1 = ic * (y0 + h);
-    h <<= 16;
+    ic *= y0 + h;
+    is *= y0 + h;
     w <<= 16;
-    sx0 = ey - sx0;
+    h <<= 16;
     sy0 += ex;
     q.v[0].x = sy0 + cx0;
+    sx0 = ey - sx0;
     q.v[0].y = sx0 + cy0;
     q.v[0].u = 0;
     q.v[0].v = 0;
     q.v[1].x = sy0 + cx1;
-    sx1 = ey - sx1;
-    q.v[1].y = sx1 + cy0;
+    ey -= sx1;
+    q.v[1].y = ey + cy0;
     q.v[1].u = w;
     q.v[1].v = 0;
-    sy1 += ex;
-    q.v[2].x = sy1 + cx1;
-    q.v[2].y = sx1 + cy1;
+    is += ex;
+    q.v[2].x = is + cx1;
+    q.v[2].y = ey + ic;
     q.v[2].u = w;
     q.v[2].v = h;
-    q.v[3].x = sy1 + cx0;
-    q.v[3].y = sx0 + cy1;
+    q.v[3].x = is + cx0;
+    q.v[3].y = sx0 + ic;
     q.v[3].u = 0;
     q.v[3].v = h;
     q.data = f->data;
@@ -11506,6 +11505,9 @@ extern int saved_zoomed_4db290;         /* 0x4db290 */
 extern unsigned char flag_453bbc;       /* 0x453bbc */
 extern int spy_on_44b868;               /* 0x44b868 */
 extern HWND spy_window_45ae98;          /* 0x45ae98 */
+
+extern int saved_field_4db2a4;          /* 0x4db2a4 */
+extern int snd_icon_on_44b9d0;          /* 0x44b9d0: which icon the dialog shows, -1 before the first */
 
 /* 0x40fc80: load animation set n of the library into memory pool idx (with skip: only its samples) */
 int fn_40fc80(int n, int idx, unsigned char skip)
@@ -16943,7 +16945,6 @@ int __stdcall dlg_crash_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 
 extern const char *log_default_449af0;  /* 0x449af0 */
 extern LARGE_INTEGER timer_hz_453650;   /* 0x453650 */
-extern int saved_field_4db2a4;          /* 0x4db2a4 */
 void fn_42dcc0(void);                   /* 0x42dcc0 */
 void fn_42d0e0(void);                   /* 0x42d0e0 */
 void fn_42c5d0(void);                   /* 0x42c5d0 */
@@ -17173,7 +17174,6 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmd_line, int show)
     return 0;
 }
 
-extern int snd_icon_on_44b9d0;          /* 0x44b9d0: which icon the dialog shows, -1 before the first */
 extern int mus_icon_on_44b9d4;          /* 0x44b9d4 */
 extern HICON snd_icons_453c00[2];       /* 0x453c00: sound off, on */
 extern HICON mus_icons_453c08[2];       /* 0x453c08: music off, on */
