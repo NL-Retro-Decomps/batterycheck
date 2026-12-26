@@ -11909,7 +11909,8 @@ void fn_419100(void)
  * one register, ours copies. One helper for all three strips: 196 rows or more; the main strip's first lines in 24 orders, with w and m in
  * the block or in the function: 47 at best (x has to come last or after m and w). The permuter's best.c (40 rows in its run, 45 in this
  * file) adds no-op temporaries t1/t2: the t1 one changes nothing, the t2 one moves this function but ripples into fn_416850 (27 rows)
- * and fn_407cc0 (375 rows), and declsweep k=0..12 cannot repair them: do not apply it (2026-12-26) */
+ * and fn_407cc0 (375 rows), and declsweep k=0..12 cannot repair them: do not apply it. placesweep moves it to 54 rows at every one of
+ * 20 positions; dst through y and x instead of the globals gives 59, worse. The gaps are the register choices, not the C: SKIP (2026-12-26) */
 void fn_4115a0(SurfaceWrap *s)
 {
     char *d, *dst;
