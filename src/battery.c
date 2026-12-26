@@ -13529,7 +13529,12 @@ extern const GUID iid_d3d2_446450;      /* 0x446450 */
  * lang, a helper for the version lookup, 0 to 192 more symbols (2026-12-26). Nor by: lang[0], an (unsigned) cast, a volatile dereference or a
  * volatile lang pointer, the declaration count (declsweep 0-12); placesweep cannot move it (externs) (2026-12-26)
  * Also without effect (2026-12-26): the place where each of its 9 globals is declared (82 forms), and the call before it in an empty if, a
- * do/while(0) or a comma expression, or with a result that is thrown away (54 forms, all 2 rows) */
+ * do/while(0) or a comma expression, or with a result that is thrown away (54 forms, all 2 rows)
+ * Nor by (2026-12-26, about 7,000 forms, none below 2 rows): the type and spelling of lang; the order, names and scopes of the locals; 1 to 9
+ * other functions of this file in front; tests, labels and helpers that leave no code, as num_in does elsewhere; the lookup, or a part of it, as
+ * an inline function; one array or struct for the buffers or for value and lang; other prototypes for sprintf and VerQueryValueA; 40 sets of
+ * compiler options; the file as C++, with references and classes. The late load stands nowhere else in the functions of this file. A store or
+ * a call result between the two calls does not hold the load back either, so what does is unknown */
 void fn_425fa0(void)
 {
     unsigned char dd, d3d;
