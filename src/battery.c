@@ -10877,7 +10877,7 @@ extern void fn_417cc0(Quad *);          /* 0x417cc0 */
 
 /* 0x4187f0: draw queued sprite n turned by field_0b / 256 of a circle and scaled by field_0a / 64
  *
- * differs: 2 rows: ex + is is loaded in the other order */
+ * SPECULATIVE: num_in(ex); without it the game's order of ex and is does not come out */
 void fn_4187f0(int n)
 {
     DrawEnt *e = &draw_ents_4b0120[n];
@@ -10927,7 +10927,7 @@ void fn_4187f0(int n)
     ey -= sx1;
     q.v[1].y = ey + cy0;
     q.v[1].u = w;
-    sy1 = ex + is;
+    sy1 = num_in(ex) + is;
     q.v[1].v = 0;
     q.v[2].x = sy1 + cx1;
     q.v[2].y = ey + ic;
