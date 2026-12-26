@@ -20,7 +20,7 @@ import objmatch as M  # noqa: E402
 SIZE = {"byte": 1, "word": 2, "dword": 4, "qword": 8}
 
 
-def convert(start, end, proto, local=(), first=None, sizes=None, end_label="done", naked=False):
+def convert(start, end, proto, local=(), first=None, sizes=None, end_label="done", naked=False, piece=False):
     sizes = sizes or {}
     exe = M.Exe(M.ROOT / "original" / "game" / "Battery.exe")
     name = {}
@@ -31,14 +31,18 @@ def convert(start, end, proto, local=(), first=None, sizes=None, end_label="done
     frame.update({-4 * (i + 1): v for i, v in enumerate(local) if v != "_"})
     md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
     code = list(md.disasm(exe.read(start, end - start), start))
+    if piece:           # a block in the middle of a function: a jump to its end leaves it
+        code = [c for c in code if c.address < end]
     # the epilogue: the pops before mov esp, ebp / pop ebp / ret
-    last = max(i for i, c in enumerate(code) if c.mnemonic == "ret")
+    last = len(code) - 1 if piece else max(i for i, c in enumerate(code) if c.mnemonic == "ret")
     stop = last - 2
     while code[stop - 1].mnemonic == "pop":
         stop -= 1
     epilogue = {c.address for c in code[stop:last + 1]}
     begin = first or next(c.address for i, c in enumerate(code) if i > 2 and c.mnemonic != "push" and c.mnemonic != "sub")
     body = [c for c in code[:stop] if c.address >= begin]
+    if piece:
+        epilogue, body = {end}, code
     if naked:           # a function of an assembler file: everything, the prologue and epilogue too
         epilogue, body = set(), code[:last + 1]
     targets = sorted({int(c.op_str, 16) for c in body if c.mnemonic[0] == "j"})

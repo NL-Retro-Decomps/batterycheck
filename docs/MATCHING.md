@@ -386,3 +386,8 @@ game's own strings (in Dutch) are the best evidence for one.
 - **`/Od`: gaps in the stack.** A function that saves ebx, esi and edi for nothing and keeps stack slots it does not use was compiled without
   optimization. There the order of the locals follows a hash of their names, and the order of declaration within one hash value: other names,
   other offsets (`src/tiles.c`).
+- **Two variables fight for one register.** In `fn_412f70` ebx had to go to `l`, not to `x`. Reading a field again (`l->col`) where the copy `x`
+  could be used takes uses away from `x`; that, with the assignments in the order of the game's loads, turned 30 rows into 4.
+- **Score only what is open.** A long `__asm` part that already matches makes every try slow: leave it out, but keep its lines that use the
+  function's variables, because the stack slots follow the number of uses. A form that does not compile splits its batch again and again, so
+  shuffle declarations without their initializers.

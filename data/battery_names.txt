@@ -801,7 +801,7 @@
 0x4526f8 pitch_4526f8                 # LIKELY: software surface pitch for tile blitters (0x411450)
 0x4526f0 pitch32_4526f0               # LIKELY: pitch_4526f8 * 32 (0x411450)
 0x412df0 fn_412df0                    # LIKELY: viewport tile/section setup called by fn_411450
-0x412f70 fn_412f70                    # LIKELY: viewport visibility/clip setup called by fn_411450
+0x412f70 fn_412f70                    # STRONGLY SUPPORTED: the masks of what each layer has to draw, front to back (src/layermask.c)
 0x415230 fn_415230                    # CONFIRMED: draws the 8 layers from the hardware tile cache, objects after each; matched in src/battery.c
 0x412160 fn_412160                    # LIKELY: MMX software layer renderer called by fn_411450
 0x4115a0 fn_4115a0                    # LIKELY: non-MMX software layer renderer called by fn_411450
@@ -853,7 +853,7 @@
 0x409f00 player_input_anim            # STRONGLY SUPPORTED: reads the input bits of a player, picks the animation state and frame
 0x40af90 fn_40af90                    # CONFIRMED: movement of the player, matched in src/battery.c
 0x40c9d0 layer_draw_persp             # CONFIRMED: draws a layer as a plane in perspective; matched in src/battery.c
-0x40d2b0 fn_40d2b0                    # SPECULATIVE: role unknown, called from src/battery.c
+0x40d2b0 fn_40d2b0                    # STRONGLY SUPPORTED: draws a layer as floor and ceiling with the 256 x 256 texture (src/persp.c)
 0x40fc80 fn_40fc80                    # CONFIRMED: loads one set of the animation library ("ANIM" magic, its error texts); matched in src/battery.c
 0x42ded0 fn_42ded0                    # SPECULATIVE: role unknown, called from src/battery.c
 0x42d170 galaxy_42d170                # SPECULATIVE: given each log line by log_printf

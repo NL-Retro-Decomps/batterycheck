@@ -21,15 +21,15 @@ session diary here.
   Named by byte match: 107 CRT functions, 17 zlib functions.
 - Decompilation: `src/*.c`, each file one translation unit, types in
   `src/battery.h`, options per file in a `/* cflags: */` line. The counts are in
-  [progress/PROGRESS.md](progress/PROGRESS.md). Two functions are not
-  written: `fn_40d2b0` (a file compiled without optimization) and `fn_412f70`. WRONG, corrected 2026-12-26: this said that what was left were
-  tails and jump tables. They were 36 whole functions: C with `__asm` in it, pixel loops in `__asm`, and nine from an assembler file.
+  [progress/PROGRESS.md](progress/PROGRESS.md). Every function is
+  written. WRONG, corrected 2026-12-26: this said that the last 36 were tails and jump tables. They were whole functions: C with `__asm` in it,
+  pixel loops in `__asm`, and nine from an assembler file.
 - File boundaries: `compare_byte_0d` 0x411090 matches only first in its file
   (`src/f411090.c`), so a source file of the game starts there (STRONGLY
   SUPPORTED).
 - Hybrid build: `tools/vc5/hybrid.py` puts every written function into a
   `.hybrid` section of the original exe and jumps there from the original's
-  starts. 2026-12-26, with all 395 written functions in (393 matched, 2 near
+  starts. 2026-12-26, with all 397 functions in (395 matched, 2 near
   misses): `tools/replay.py` finds no difference in `rain` and `rain-nommx`. Screenshot of the run with 321 matched:
   `data/captures/hybrid/hybrid-361-walk.png`. Not exercised: the dialogs, full
   screen, the tile cache. `--skip` and `--only` also send
@@ -45,7 +45,7 @@ session diary here.
 
 `tools/replay.py` makes the hybrid a behaviour test: the same keys at the same tick, a clock that does not depend on the computer, and the state
 and every pixel compared at each tick. 2026-12-26: 8 scripts, 23,273 ticks in the three levels, no difference (`data/captures/replay.txt`). 7,079
-of those frames were drawn by the near miss `fn_4115a0`. Not covered: sound, the menu, saving, the joystick, full screen, and anything the
+of those frames were drawn by `fn_4115a0`, then a near miss; it matches now. Not covered: sound, the menu, saving, the joystick, full screen, and anything the
 scripts do not play; which functions they reach was not measured.
 
 ## What is left
