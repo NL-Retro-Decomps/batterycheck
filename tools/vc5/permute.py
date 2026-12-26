@@ -1392,6 +1392,12 @@ def r_ghost(root, inf, rng):
         l, k = rng.choice(c)
         l[k] = l[k][2]
         return True
+    c = [(l, k) for l in lists(root) for k, s in enumerate(l) if s[0] == 'if' and not s[3] and not effects(s[1]) and s[2][0] == 'expr' and s[2][1] and
+         s[2][1][:2] == ['asg', '='] and s[2][1][2][0] == 'id' and s[2][1][2][1].startswith('unused') and count(root, s[2][1][2][1]) == 1]
+    if c and rng.random() < .3:
+        l, k = rng.choice(c)
+        undeclare(root, l.pop(k)[2][1][2][1])
+        return True
     top = {d[1] for s in root[1] if s[0] == 'decl' for d in s[2]} | inf.params
     e = []
     for h, j in every(root):
@@ -1406,6 +1412,12 @@ def r_ghost(root, inf, rng):
     l, k = rng.choice(at)
     x = rng.choice(a)
     y = rng.choice([z for z in e if z != x])
+    if rng.random() < .5:  # a value set on a condition and never used: gone, but it splits the block (obj_406890)
+        v = fresh(root, inf, 'unused')
+        top_decl(root, ['decl', 'int', [[v, v, None]]])
+        inf.loc[v] = 'int'
+        l.insert(k + rng.randrange(2), ['if', ['bin', rng.choice(('<', '>')), copy.deepcopy(x), rng.choice((['num', '0'], copy.deepcopy(y)))], ['expr', ['asg', '=', ['id', v], ['num', '1']]], None])
+        return True
     l[k] = ['if', ['bin', rng.choice(('<', '>')), copy.deepcopy(x), copy.deepcopy(y)], l[k], copy.deepcopy(l[k])]
     return True
 

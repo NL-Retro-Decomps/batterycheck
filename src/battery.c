@@ -2840,6 +2840,17 @@ void obj_405aa0(int n)
         players[0].field_174 = speed << 16;
 }
 
+/* frame f of animation a; LIKELY a helper of the original: three functions need its test, which leaves no code
+ * (obj_406890, obj_403580, fn_4178a0) */
+static __inline int anim_frame_in(int a, int f)
+{
+    int r = anims[a].frames[f];
+
+    if (r == 0)
+        return 0;
+    return r;
+}
+
 /* 0x406890: event 33, a charger. Parameters: id (6 bits, + the
  * difficulty), direction (1 bit). It registers in id_objects[id]. Its
  * level is flags_4b11e0[id], which drops by one every 4 ticks. In its rest
@@ -2850,14 +2861,7 @@ void obj_405aa0(int n)
  * outside) runs 34 ticks of an animation, then fills the level (0xff),
  * steps trigger id and goes to state 8; in state 8 something (anim set 13
  * + 4, 3 or 2) flies from it towards player 0 on a sine arc over 54 ticks,
- * with sound 0x20 at tick 4, then it is back at rest.
- * differs: 22 rows, registers in two draws: in the counter >= 0x22 branch
- * the game loads o->x before the direction for the lamp's x (so both
- * branches end in `push ecx` and share the call), and in the last draw it
- * loads the frame before the other arguments. From 24: (sine + 0x3e00) *
- * 128, not << 7 (VC5 distributes the shift). Not moved by: 7 spellings of
- * the lamp's x, a ternary or a frame local there, i as int, a frame local
- * in the last draw, the declaration count, 30 positions (placesweep). */
+ * with sound 0x20 at tick 4, then it is back at rest. */
 void obj_406890(int n)
 {
     extern unsigned int frame_count;    /* 0x4d58e8: one per frame drawn */
@@ -2929,7 +2933,7 @@ void obj_406890(int n)
                 a = anim_sets[13] + 0x3f;
             else
                 a = anim_sets[13] + 6;
-            sprite_draw(o->x - (o->direction << 20), o->y - 31*65536, 3, 0, 0, 0, anims[a].frames[0]);
+            sprite_draw(o->x - (o->direction << 20), o->y - 31*65536, 3, 0, 0, 0, anim_frame_in(a, 0));
         }
         t = o->counter;
         x = o->x - (o->direction << 20);
@@ -2945,7 +2949,7 @@ void obj_406890(int n)
             a = anim_sets[13] + 2;
             i = (frame_count >> 2) % anims[a].count;
         }
-        sprite_draw(x, y, 3, o->direction, 0, 0, anims[a].frames[i]);
+        sprite_draw(x, y, 3, o->direction, 0, 0, anim_frame_in(a, i));
     }
     if (++o->counter == 4)
         sound_play(0, 0, 0x20, 0, 0);
@@ -2967,7 +2971,6 @@ void obj_403580(int n)
     int dx;
     int dy;
     int a;
-    int f;
 
     o = &objects[n];
     o->field_70 = 0;
@@ -3100,8 +3103,7 @@ void obj_403580(int n)
             if ((game_ticks & 3) == 0)
                 o->field_74++;
             if (o->field_74 < anims[a].count + 1) {
-                f = anims[a].frames[o->field_74 - 1];
-                sprite_draw(o->x, o->y - 100*65536, 3, 0, 0, 0, f);
+                sprite_draw(o->x, o->y - 100*65536, 3, 0, 0, 0, anim_frame_in(a, o->field_74 - 1));
                 o->anim = anim_sets[0];
                 o->anim_frame = anims[o->anim].count - 1;
             } else {
@@ -8837,11 +8839,7 @@ extern char busy_453bf4;                /* 0x453bf4 */
 extern char lost_453ba4;                /* 0x453ba4 */
 extern char lost_453ba8;                /* 0x453ba8 */
 extern char in_error_453b70;            /* 0x453b70 */
-extern char luts_todo_44ae74;           /* 0x44ae74 */
-extern int mode_w_44c8bc;               /* 0x44c8bc */
-extern int mode_h_44c8c0;               /* 0x44c8c0 */
 extern char *pic_452200;                /* 0x452200 */
-extern int record_4dac44;               /* 0x4dac44 */
 
 /* 0x417700: draw 1x1, 2x1, 2x2, or 3x3+wings translucent particle via trans_lut_4c58e0 */
 void fn_417700(int x, int y, int size, int color)
@@ -9259,7 +9257,6 @@ void fn_414f80(void)
 extern unsigned int tile_count_4a8be0;  /* 0x4a8be0 */
 extern unsigned char tile_type_4a2aad[1024]; /* 0x4a2aad */
 
-extern char err_name_4539d8[];          /* 0x4539d8: the name of the exception */
 
 /* 0x4150c0: build one 32-bit strip of all tiles of type 4 and up and hand it to 0x41c040 */
 void fn_4150c0(void)
@@ -10991,6 +10988,12 @@ int fn_4110b0(int r, int g, int b)
     return c;
 }
 
+extern char luts_todo_44ae74;           /* 0x44ae74 */
+extern int mode_w_44c8bc;               /* 0x44c8bc */
+extern int mode_h_44c8c0;               /* 0x44c8c0 */
+extern int record_4dac44;               /* 0x4dac44 */
+extern char err_name_4539d8[];          /* 0x4539d8: the name of the exception */
+
 extern char lock_off_4521f4;            /* 0x4521f4: set when a second copy may run */
 
 /* 0x420420: idle work: sound, the periodic callback, window messages, lost surfaces */
@@ -12326,7 +12329,7 @@ void fn_40beb0(int n)
 
 /* 0x4178a0: draw the particles, seen from player n
  *
- * differs: 10 rows: registers for kind and one frame number. The loop over &slots[i] ends on the pointer as in the game; a kept
+ * differs: 6 rows: registers for kind and one frame number. The loop over &slots[i] ends on the pointer as in the game; a kept
  * pointer that is stepped had 13 rows but ends on i */
 void fn_4178a0(int n)
 {
@@ -12361,7 +12364,7 @@ void fn_4178a0(int n)
             }
         } else if (kind == 9) {
             if (x >= -16 && y >= -16 && x < screen_width + 16 && y < screen_height + 16) {
-                fn_40e800(x, y, 1, 0, anims[anim_sets[23]].frames[s->field_17]);
+                fn_40e800(x, y, 1, 0, anim_frame_in(anim_sets[23], s->field_17));
                 s->field_16++;
             }
         } else if (kind == 7) {
@@ -13168,12 +13171,7 @@ extern int mem_need_452e7c;             /* 0x452e7c: the size asked for */
 extern char num_buf_453420[];           /* 0x453420 */
 extern char cpu_detect_44b864;          /* 0x44b864: 0 when the check is switched off */
 extern char has_fpu_453b5c;             /* 0x453b5c */
-extern unsigned char cpu_family_44f2da; /* 0x44f2da */
-extern unsigned char cpu_fpu_44f2db;    /* 0x44f2db: 0 none, 2 287, 3 387 */
-extern char cpu_has_id_44f2dc;          /* 0x44f2dc */
-extern unsigned char cpu_step_44f2dd;   /* 0x44f2dd */
 
-extern char exe_path_453548[];          /* 0x453548 */
 
 /* 0x41ad70: tint the box of water object n at (x, y), the part above y or (below set) the part under it
  *
@@ -13392,6 +13390,12 @@ void fn_416850(int n, int kind)
         }
     } while (--left > 0);
 }
+
+extern unsigned char cpu_family_44f2da; /* 0x44f2da */
+extern unsigned char cpu_fpu_44f2db;    /* 0x44f2db: 0 none, 2 287, 3 387 */
+extern char cpu_has_id_44f2dc;          /* 0x44f2dc */
+extern unsigned char cpu_step_44f2dd;   /* 0x44f2dd */
+extern char exe_path_453548[];          /* 0x453548 */
 
 extern char is_nt_453b78;               /* 0x453b78 */
 

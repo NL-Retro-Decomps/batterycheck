@@ -249,6 +249,11 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
   local from its home, and that slot was g's. With `int c;` g weighs less and r, g and b fall in place.
   The rest was the order of the first sum, which no spelling changed: VC5 sorts such terms by symbol
   number, so there the order of the `extern` lines (b, g, r) and the place of the function count.
+- **The same symptom in several near misses is one missing helper.** obj_406890, obj_403580 and
+  fn_4178a0 all loaded a frame into another register and pushed it earlier. The helper is
+  `r = anims[a].frames[f]; if (r == 0) return 0; return r;` (`anim_frame_in`): the test leaves no code
+  but splits the block, and VC5 does not move loads across that. Which test it was, the bytes do not
+  say. Rule `ghost` of `permute.py` makes such a split with an unused variable; look for the helper then.
 - **After such a fix, try the old ideas again.** In fn_416fa0 `field_17` without a local was worse with
   the old `rnd()` and took 47 rows to 32 with the new one; `aliasclimb.py` did the rest (96 to 26).
 - **Test every spelling in several symbol bands** (0, 64, 128, 192 dummy declarations), not only at 0.
