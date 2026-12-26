@@ -1014,6 +1014,9 @@ def r_callvar(root, inf, rng):
                     if s[1][0] != 'asg' or effects(s[1][2]):
                         continue
                     h, j = s[1], 3
+                e = h[j]
+                while e[0] == 'bin' and e[1] in ('&&', '||'):  # what is on the right comes later (obj_402db0)
+                    h, j, e = e, 2, e[2]
                 for a, b in always(h[j], h, j):
                     x = a[b]
                     if x[0] == 'call' and x[1][0] == 'id' and not x[1][1].isupper() and sum(effects([*g[i]]) and g[i][0] in ('call', 'asg', 'post') for g, i in exprs(h[j], h, j)) == 1 and \

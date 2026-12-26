@@ -223,7 +223,8 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
   its 12 rows (about 270 builds, 2026-12-26). Do not repeat that sweep. A local copy of one term did
   (`border`, 12 rows to 6), and with it the rows depend on the symbol count.
 - **Name the result of a call before testing it**: `int hit = f(x); if (hit)` against `if (f(x))` moves
-  register priority. fn_407870 went from 15 rows to a match.
+  register priority. fn_407870 went from 15 rows to a match. So did obj_402db0 (7 rows, two registers
+  swapped): `e = event_get(..); if (e == 0x27 || ..)`.
 - **A low score can be a dead end.** The permuter had fn_407870 at 2 rows, by a road that does not lead
   to the match; the match is one step from the 15-row source. Go back to the source now and then
   (`permute.py` does for a third of its restarts), and try each single step from there.

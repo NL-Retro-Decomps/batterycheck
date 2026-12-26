@@ -2520,11 +2520,7 @@ void obj_405100(int n)
 
 /* 0x402db0 (event 58): event 40's movement without the platform: rides
  * sideways when its trigger byte changes (sound first, counter-thrust x4),
- * bobs twice as far, a 4-frame animation of anim set 0xf on layer 9.
- * differs: 7 rows, the look-ahead x in edi and y0 in ebp, the game the other
- * way round (obj_4061c0, the same code, matches). Not moved by: their
- * declaration order, reusing tx/ty, a ternary, x = ...; x -= ..., the
- * declaration count (tools/vc5/declsweep.py). */
+ * bobs twice as far, a 4-frame animation of anim set 0xf on layer 9. */
 void obj_402db0(int n)
 {
     Object *o;
@@ -2533,6 +2529,7 @@ void obj_402db0(int n)
     int x;
     int y0;
     int s;
+    int e;
 
     o = &objects[n];
     if (o->state == 0) {
@@ -2579,7 +2576,8 @@ void obj_402db0(int n)
             else
                 x = o->x + 80*65536;
             y0 = o->y0;
-            if (event_get(x >> 21, y0 >> 21) == 0x27 || fn_407990(x, y0)) {
+            e = event_get(x >> 21, y0 >> 21);
+            if (e == 0x27 || fn_407990(x, y0)) {
                 if (o->vx > 0)
                     o->accel = -abs(o->accel);
                 else
@@ -9262,7 +9260,6 @@ extern unsigned int tile_count_4a8be0;  /* 0x4a8be0 */
 extern unsigned char tile_type_4a2aad[1024]; /* 0x4a2aad */
 
 extern char err_name_4539d8[];          /* 0x4539d8: the name of the exception */
-extern char lock_off_4521f4;            /* 0x4521f4: set when a second copy may run */
 
 /* 0x4150c0: build one 32-bit strip of all tiles of type 4 and up and hand it to 0x41c040 */
 void fn_4150c0(void)
@@ -10993,6 +10990,8 @@ int fn_4110b0(int r, int g, int b)
     rgb555_lut_4790a0[((((r & 0xf8) << 5) | (g & 0xf8)) << 2) | ((b >> 3) & 0x1f)] = c;
     return c;
 }
+
+extern char lock_off_4521f4;            /* 0x4521f4: set when a second copy may run */
 
 /* 0x420420: idle work: sound, the periodic callback, window messages, lost surfaces */
 void fn_420420(void)
@@ -13175,7 +13174,6 @@ extern char cpu_has_id_44f2dc;          /* 0x44f2dc */
 extern unsigned char cpu_step_44f2dd;   /* 0x44f2dd */
 
 extern char exe_path_453548[];          /* 0x453548 */
-extern char is_nt_453b78;               /* 0x453b78 */
 
 /* 0x41ad70: tint the box of water object n at (x, y), the part above y or (below set) the part under it
  *
@@ -13394,6 +13392,8 @@ void fn_416850(int n, int kind)
         }
     } while (--left > 0);
 }
+
+extern char is_nt_453b78;               /* 0x453b78 */
 
 extern int saved_field_4db294;          /* 0x4db294 */
 
