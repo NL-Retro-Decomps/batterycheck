@@ -42,6 +42,7 @@
 0    0x415840 fn_415840              MATCH
 0    0x415cb0 tile_draw_quarter      MATCH
 0    0x416850 fn_416850              MATCH
+0    0x416fa0 fn_416fa0              MATCH
 0    0x4178a0 fn_4178a0              MATCH
 0    0x418f90 sound_loop             MATCH
 0    0x419100 fn_419100              MATCH
@@ -70,5 +71,4 @@
 11   0x418230 fn_418230
 11   0x425fa0 fn_425fa0
 16   0x414f80 fn_414f80
-26   0x416fa0 fn_416fa0
 54   0x4115a0 fn_4115a0

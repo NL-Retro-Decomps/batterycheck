@@ -14208,10 +14208,7 @@ void fn_418230(Quad *q)
 
 extern int fn_416ce0(Slot *s);
 
-/* 0x416fa0: move all particle slots one tick; what each kind does is in the branches
- *
- * differs: 20 rows: registers where x, y and vx are added in kinds 1, 2 and 4. Which references are written out as
- * slots[i]. was found by search (tools/vc5/aliasclimb.py) */
+/* 0x416fa0: move all particle slots one tick; what each kind does is in the branches */
 void fn_416fa0(void)
 {
     int i, hit;
@@ -14221,53 +14218,51 @@ void fn_416fa0(void)
         s = &slots[i];
         if (slots[i].used == 0)
             continue;
-        if (!slots[i].field_16 && slots_drawn_452840) {
+        if (!s->field_16 && slots_drawn_452840) {
             slot_free(i);
             continue;
         }
         if (s->used == 1) {
-            if (slots[i].vx > 0x100)
+            if (s->vx > 0x100)
                 s->vx -= 0x100;
-            else if (slots[i].vx < -0x100)
-                slots[i].vx += 0x100;
+            else if (s->vx < -0x100)
+                s->vx += 0x100;
             else
-                slots[i].vx = 0;
+                s->vx = 0;
             s->x += s->vx;
             if (fn_407990(s->x, s->y)) {
                 s->x -= s->vx;
-                slots[i].vx = -(slots[i].vx * 7) / 8;
+                s->vx = -(s->vx * 7) / 8;
             }
             s->y += s->vy;
-            if (slots[i].y > level_4d82e0.snd_far_y)
+            if (s->y > level_4d82e0.snd_far_y)
                 s->vy += level_4d82e0.field_00 / 8;
             else
                 s->vy += level_4d82e0.field_00 / 2;
-            if (fn_407990(s->x, slots[i].y)) {
-                slots[i].vy = -(slots[i].vy / 2);
+            if (fn_407990(s->x, s->y)) {
+                s->vy = -(s->vy / 2);
                 if ((s->vy > 0 ? s->vy : -s->vy) < 0x4000)
                     slot_free(i);
                 else
-                    slots[i].y += s->vy;
+                    s->y += s->vy;
             }
         } else if (s->used == 2) {
             if (!(rnd() & 7)) {
                 s->field_17++;
                 if (!(rnd() & 7))
-                    fn_416120(s->x, slots[i].y - 0x10000, 3);
+                    fn_416120(s->x, s->y - 0x10000, 3);
             }
             if (s->field_17 > 0x2f) {
                 slot_free(i);
                 continue;
             }
-            if (s->y > level_4d82e0.snd_far_y) {
+            if (s->y > level_4d82e0.snd_far_y)
                 s->vy += level_4d82e0.field_00 / 32;
-                s->y += s->vy;
-            } else {
+            else
                 s->vy += level_4d82e0.field_00 / 8;
-                s->y += s->vy;
-            }
-            if (fn_407990(slots[i].x, s->y)) {
-                s->y -= slots[i].vy;
+            s->y += s->vy;
+            if (fn_407990(s->x, s->y)) {
+                s->y -= s->vy;
                 s->vy = -(s->vy / 2);
             }
         } else if (s->used == 3) {
@@ -14284,17 +14279,15 @@ void fn_416fa0(void)
                 slot_free(i);
                 continue;
             }
-            if (s->y > level_4d82e0.snd_far_y) {
+            if (s->y > level_4d82e0.snd_far_y)
                 s->vy += level_4d82e0.field_00 / 16;
-                s->y += s->vy;
-            } else {
+            else
                 s->vy += level_4d82e0.field_00 / 4;
-                s->y += s->vy;
-            }
+            s->y += s->vy;
         } else if (s->used == 9) {
             if (!(rnd() & 3))
                 s->field_17++;
-            if (slots[i].field_17 > 10) {
+            if (s->field_17 > 10) {
                 slot_free(i);
                 continue;
             }
@@ -14314,7 +14307,7 @@ void fn_416fa0(void)
             if (s->field_18 >= 8) {
                 if (!((i ^ game_ticks) & 7))
                     s->field_18++;
-                if (s->field_18 > 11)
+                if (slots[i].field_18 > 11)
                     slot_free(i);
             } else {
                 Object *o;
@@ -14323,7 +14316,7 @@ void fn_416fa0(void)
                 s->x += s->vx;
                 o = &objects[(unsigned short)water_ids[s->field_17]];
                 s->field_18 = (((unsigned int)game_ticks >> 2) + i) & 7;
-                if (s->y < o->y + 0xa0000 || slots[i].x < o->x + 0x80000 || s->x > ((o->xspeed - 8) << 16) + o->x)
+                if (s->y < o->y + 0xa0000 || s->x < o->x + 0x80000 || s->x > ((o->xspeed - 8) << 16) + o->x)
                     s->field_18 = 8;
             }
         } else if (s->used == 7) {
@@ -14331,13 +14324,13 @@ void fn_416fa0(void)
                 s->x += s->vx;
                 s->y += s->vy;
                 s->vx += (rnd() & 0x3ff) - 0x1ff;
-                if (slots[i].field_19)
+                if (s->field_19)
                     s->vy += (rnd() & 0x3ff) + 0x1000;
                 else
                     s->vy += (rnd() & 0x3ff) - 0x1ff;
                 s->field_17 = ((unsigned int)game_ticks >> 2) & 1;
                 if (fn_407990(s->x, s->y)) {
-                    sound_play(s->x, slots[i].y, 0x2b, 10, 0);
+                    sound_play(s->x, s->y, 0x2b, 10, 0);
                     s->field_18 = 1;
                     s->vx = 0;
                     s->vy = 0;
@@ -14363,18 +14356,21 @@ void fn_416fa0(void)
                 }
                 if (!(s->field_18 & 7)) {
                     if (s->field_17 < 4)
-                        s->field_17++;
+                        slots[i].field_17++;
                     else
                         slot_free(i);
                 }
             }
         } else if (s->used >= 0x40) {
+            int gravity;
+
             s->y += s->vy;
             s->x += s->vx;
+            gravity = level_4d82e0.field_00;
             if (s->y > level_4d82e0.snd_far_y)
-                s->vy += level_4d82e0.field_00 / 8;
+                s->vy += gravity / 8;
             else
-                s->vy += level_4d82e0.field_00 / 2;
+                s->vy += gravity / 2;
         }
         s->field_16 = 0;
     }

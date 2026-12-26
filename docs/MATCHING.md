@@ -254,8 +254,11 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
   `r = anims[a].frames[f]; if (r == 0) return 0; return r;` (`anim_frame_in`): the test leaves no code
   but splits the block, and VC5 does not move loads across that. Which test it was, the bytes do not
   say. Rule `ghost` of `permute.py` makes such a split with an unused variable; look for the helper then.
-- **After such a fix, try the old ideas again.** In fn_416fa0 `field_17` without a local was worse with
-  the old `rnd()` and took 47 rows to 32 with the new one; `aliasclimb.py` did the rest (96 to 26).
+- **After such a fix, try the old ideas again,** and start again from the clean source. fn_416fa0 went
+  from 96 rows to 20 with 19 references written out as `slots[i].`, and stuck there. The same climb from a
+  source with only `s->` and `y += vy` once after each if/else went from 41 rows to 3; the last was
+  a local for the gravity. A mix of spellings that only a search explains is a sign of a dead end.
+  `unalias.py` takes out what is not needed: three references are left.
 - **Test every spelling in several symbol bands** (0, 64, 128, 192 dummy declarations), not only at 0.
   A form thrown out at 0 can be the right one: fn_407cc0 stood at 25 rows with the right source, and
   its 16 other spellings of two sums all gave the same code; 128 more symbols gave the match. In a
