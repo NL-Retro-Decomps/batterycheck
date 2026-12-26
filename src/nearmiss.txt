@@ -71,5 +71,5 @@
 0    0x42a620 mem_realloc            MATCH
 2    0x425fa0 fn_425fa0              SKIP: the lang load of the first sprintf scheduled one instruction later; lang[0], a cast, volatile, a helper, the scopes and type of lang, 0 to 192 symbols, the declaration count (declsweep) tried; placesweep cannot move it (externs)
 4    0x41c1d0 dlg_memory_proc        SKIP: the sign of the sum re-tested (test/jge) where the game uses the add's flags (jns); the 2 extra bytes put a mov edi, edi before the table. ~120 forms without and 80 num_in combinations on the parts, casts, pointer differences, volatile, 2/3-arg helpers, local k, the permuter on the function and on num_in and num_kb_in, 10 further spellings (num_in placement, locals, brackets, order) tried
-4    0x41e610 window_proc
+4    0x41e610 window_proc            SKIP: two scheduler tie-breaks: the sx sum (right - left) - border where the game has (right - win_border_w) - left, and lea edi,[eax*8] one instruction later than the game. No spelling of the sum moves it (about 60); num_in on the first difference gives the game's sx but 17 other rows; locals for the difference or the numerator, brackets, right - (border + left), declsweep k=0..12, the permuter (~2000 rewrites) all stay at 4
 54   0x4115a0 fn_4115a0

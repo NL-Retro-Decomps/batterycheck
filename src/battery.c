@@ -15754,7 +15754,9 @@ static __inline int dialog_in(int id, DLGPROC proc, LPARAM arg)
 /* 0x41e610: the window procedure: title bar, cursor, keys and mouse into their queues, menu commands, sizing in whole multiples
  *
  * differs: 4 rows: in sx the game subtracts win_border_w before r->left, and one lea is scheduled earlier in the loop below it. No spelling of
- * the sum changes it (about 60). num_in(r->right - win_border_w) - r->left gives the game's sx, but other registers in the loops: 16 rows */
+ * the sum changes it (about 60). num_in(r->right - win_border_w) - r->left gives the game's sx, but other registers in the loops: 16 rows.
+ * Also tried (2026-12-26): explicit brackets, a local for the difference, a local for the whole numerator, r->right - (border + left),
+ * declsweep k=0..12, and the permuter (~2000 rewrites): all stay at 4 rows or worse */
 LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     int border;
