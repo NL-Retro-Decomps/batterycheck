@@ -16590,10 +16590,9 @@ void fn_411180(void)
 }
 /* 0x41c1d0: dialog for a failed allocation: shows the memory of the machine and tries again on demand
  *
- * differs: 5 rows: the size asked for goes to ecx, not edx, in the last sum. The game takes need, page file and memory in turn into edx,
- * eax and ecx, so none of the three is a local; but without the local k the compiler regroups the sum to (page file + memory) - need.
- * Not moved by: casts, pointer differences, volatile, a helper with 2 or 3 arguments in any order, a test without effect
- * on any part of the sum (2026-12-26) */
+ * differs: 3 rows: the game uses the flags of the last addition for the sign of the sum, ours tests it again. SPECULATIVE: num_in() round the
+ * difference and the free memory. They leave no code; without them the compiler regroups the sum to (page file + memory) - need, or uses other
+ * registers (all 80 combinations of num_in() on the parts tried, and about 120 forms without, 2026-12-26) */
 BOOL CALLBACK dlg_memory_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     RECT rc;
@@ -16640,11 +16639,7 @@ BOOL CALLBACK dlg_memory_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
                 SendDlgItemMessageA(hwnd, 0x415, WM_SETTEXT, 0, (LPARAM)num_kb_in(ms.dwTotalPageFile));
                 SendDlgItemMessageA(hwnd, 0x418, WM_SETTEXT, 0, (LPARAM)num_kb_in(ms.dwAvailPageFile));
                 SendDlgItemMessageA(hwnd, 0x41a, WM_SETTEXT, 0, (LPARAM)num_kb_in(ms.dwAvailPhys + ms.dwAvailPageFile));
-                {
-                    int k = mem_need_452e7c;
-
-                SendDlgItemMessageA(hwnd, 0x41c, WM_SETTEXT, 0, (LPARAM)num_kb_in(ms.dwAvailPageFile - k + ms.dwAvailPhys));
-                }
+                SendDlgItemMessageA(hwnd, 0x41c, WM_SETTEXT, 0, (LPARAM)num_kb_in(num_in(ms.dwAvailPageFile - mem_need_452e7c) + num_in(ms.dwAvailPhys)));
                 sprintf(text, "%u%%", ms.dwMemoryLoad);
                 SendDlgItemMessageA(hwnd, 0x416, WM_SETTEXT, 0, (LPARAM)text);
                 return 0;
