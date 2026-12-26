@@ -41,6 +41,7 @@ class Types:
     def __init__(self, src):
         self.names = cparse.typedefs(src)
         self.glob, self.field, self.member = {}, {}, {}  # member: per struct
+        self.wrap = ''  # a helper int f(int n) that returns n, defined before the function
         for m in re.finditer(r'^extern ((?:const |unsigned )*\w+) (\**)(\w+)((?:\[\w*\])*);', src, re.M):
             self.glob[m[3]] = m[1] + (' ' + m[2] if m[2] else '') + ('[]' * m[4].count('['))
         for b in re.finditer(r'^typedef struct[^{;]*\{(.*?)^\}\s*(\w*)', src, re.M | re.S):
@@ -1817,10 +1818,36 @@ def r_scope(root, inf, rng):
     return True
 
 
+def r_wrap(root, inf, rng):
+    """a + b  ->  num_in(a) + b, and back. num_in(n) returns n, and 0 for 0: no code is left, but the compiler no longer regroups
+    a sum through it and treats the value as one that it has to keep (obj_405890, object_pre_update, fn_4187f0)"""
+    f = inf.T.wrap
+    if not f:
+        return False
+    all_ = [(h, j) for s in allst(root) if s[0] != 'decl' or 'static' not in s[1] for a, b in holders(s) for h, j in exprs(a[b], a, b)]
+    c = [(h, j) for h, j in all_ if h[j][0] == 'call' and h[j][1] == ['id', f]]
+    if c and rng.random() < .4:
+        h, j = rng.choice(c)
+        h[j] = h[j][2][0]
+        return True
+    c = []
+    for h, j in all_:
+        e = h[j]
+        if e[0] in ('num', 'str', 'raw', 'asg', 'call') or h[0] == 'asg' and j == 2 or h[0] == 'post' or h[0] == 'un' and h[1] not in ('-', '~', '!', '*'):
+            continue
+        if inf.T.of(e, inf.loc) in ('int', 'short', 'unsigned short', 'char', 'unsigned char', 'const int', 'long'):
+            c.append((h, j))
+    if not c:
+        return False
+    h, j = rng.choice(c)
+    h[j] = ['call', ['id', f], [h[j]]]
+    return True
+
+
 RULES = [(r_commute, 10), (r_assoc, 7), (r_const, 4), (r_asgop, 5), (r_index, 4), (r_zero, 2), (r_if, 5), (r_ternif, 2),
          (r_return, 1), (r_swapst, 12), (r_decls, 6), (r_shuffle, 5), (r_hoist, 4), (r_declinit, 4), (r_long, 3), (r_temp, 9), (r_untemp, 5), (r_loopvar, 2), (r_for, 2), (r_ptr, 7),
          (r_inline, 9), (r_reuse, 4), (r_split, 4), (r_oneblock, 2), (r_tofor, 4), (r_countdown, 2), (r_unstep, 3), (r_byte, 2),
-         (r_cache, 5), (r_alias, 4), (r_chain, 2), (r_callvar, 5), (r_ghost, 4), (r_same, 6), (r_again, 5), (r_direct, 4), (r_guard, 3), (r_select, 6), (r_member, 5), (r_part, 5), (r_scope, 5)]
+         (r_cache, 5), (r_alias, 4), (r_chain, 2), (r_callvar, 5), (r_ghost, 4), (r_same, 6), (r_again, 5), (r_direct, 4), (r_guard, 3), (r_select, 6), (r_member, 5), (r_part, 5), (r_scope, 5), (r_wrap, 6)]
 
 
 class Info:
@@ -1970,7 +1997,7 @@ class Search:
         self.a, _, n = a.partition('+')
         self.a, _, self.helper = self.a.partition('@')
         i, j = span(src, self.a)
-        self.pre, self.src0 = shift(src[:i], int(n or 0)), src[i:j]
+        self.pre, self.src0, self.post = shift(src[:i], int(n or 0)), src[i:j], src[j:]  # what follows can change the code too (fn_417cc0)
         if self.helper:
             self.main = self.src0
             b = OUT / self.a / 'base.c'
@@ -1982,6 +2009,7 @@ class Search:
             if not re.search(rf'\b{self.helper}\(', self.main):
                 raise RuntimeError(f'{self.a} does not call {self.helper} itself')
         self.T = Types(src + (R / 'src' / 'battery.h').read_text())
+        self.T.wrap = 'num_in' if re.search(r'^static __inline int num_in\(int n\)', self.pre[:self.hspan[0]] if self.helper else self.pre, re.M) else ''
         self.d = OUT / a
         self.d.mkdir(parents=True, exist_ok=True)
         shutil.copy(R / 'src' / 'battery.h', self.d)
@@ -2034,7 +2062,7 @@ class Search:
                 where.append((line, k))
                 line += x.count('\n')
                 t.append(x)
-            (self.d / 'u.c').write_text(''.join(t))
+            (self.d / 'u.c').write_text(''.join(t) + self.post)
             o = self.d / 'u.obj'
             o.unlink(missing_ok=True)
             r = subprocess.run([str(R / 'tools/vc5/cl.sh'), '/nologo', '/c', '/W3', '/O2', 'u.c'], cwd=self.d, capture_output=True)

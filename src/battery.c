@@ -13710,10 +13710,8 @@ void fn_425fa0(void)
 
 /* 0x417cc0: draw a textured quad (128 by 128 picture, colour 0 see-through)
  *
- * differs: 8 rows: with v >= 0 the game works out the row of the picture before the column. In ours the column comes first, whatever the order
- * of the sum, the declarations or the types (about 120 forms, 2026-12-26); naming the row gives the right order but other registers.
- * The game has (picture + row) + column with the row in eax. A pointer to the row, a two-dimensional array, helpers for the row, the column
- * or the pixel, and meeting the row's expression earlier give the same bytes as now or worse (75 more forms, 2026-12-26) */
+ * SPECULATIVE: num_in(tv >> 9) and the test on row + x. They leave no code; without the first the compiler adds the column before the row,
+ * without the second the end of the flat half gets a jump more. What the original had there is unknown */
 void fn_417cc0(Quad *q)
 {
     int i, first, y, y0, y1, ly, ry, left, right, k, n, x, w;
@@ -13790,7 +13788,10 @@ void fn_417cc0(Quad *q)
                                 goto next1;
                             x = 0;
                         }
-                        d = row + x;
+                        if (row + x)
+                            d = row + x;
+                        else
+                            d = 0;
                         tu = u;
                         s = ((v >> 9) & 0x7f80) + data;
                         do {
@@ -13871,7 +13872,7 @@ void fn_417cc0(Quad *q)
                             if (tv < 0)
                                 c = data[(tu >> 16) & 0x7f];
                             else
-                                c = data[((tu >> 16) & 0x7f) + ((tv >> 9) & 0x7f80)];
+                                c = data[((tu >> 16) & 0x7f) + (num_in(tv >> 9) & 0x7f80)];
                             if (c)
                                 *d = c;
                             d++;
@@ -14049,9 +14050,17 @@ void fn_401000(int n)
     p->field_190 = p->view_x;
     p->field_194 = p->view_y;
 }
+/* p again; SPECULATIVE like num_in: a test that leaves no code, for fn_418230 */
+static __inline unsigned char *ptr_in(unsigned char *p)
+{
+    if (p == 0)
+        return 0;
+    return p;
+}
+
 /* 0x418230: draw a textured quad (128 by 128 picture, colour 0 see-through) through the translucency table of its colour
  *
- * differs: 10 rows: as in its twin fn_417cc0 */
+ * SPECULATIVE: num_in() and ptr_in(), tests without code as in its twin fn_417cc0; here also on dy and in both halves */
 void fn_418230(Quad *q)
 {
     int i, first, y, y0, y1, ly, ry, left, right, k, n, x, w;
@@ -14085,7 +14094,7 @@ void fn_418230(Quad *q)
     ry = y0 - 255;
     dx = q->dx;
     left = right = first;
-    dy = q->dy;
+    dy = num_in(q->dy);
     data = q->data;
     lut = trans_lut_4c58e0[q->colour];
     if (dy == 0) {
@@ -14129,7 +14138,7 @@ void fn_418230(Quad *q)
                                 goto next1;
                             x = 0;
                         }
-                        d = row + x;
+                        d = ptr_in(row + x);
                         tu = u;
                         s = ((v >> 9) & 0x7f80) + data;
                         do {
@@ -14205,12 +14214,12 @@ void fn_418230(Quad *q)
                             tv -= dy * x;
                             x = 0;
                         }
-                        d = row + x;
+                        d = ptr_in(row + x);
                         do {
                             if (tv < 0)
                                 c = data[(tu >> 16) & 0x7f];
                             else
-                                c = data[((tu >> 16) & 0x7f) + ((tv >> 9) & 0x7f80)];
+                                c = data[((tu >> 16) & 0x7f) + (num_in(tv >> 9) & 0x7f80)];
                             if (c)
                                 *d = lut[c];
                             d++;

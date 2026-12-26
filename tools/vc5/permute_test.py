@@ -30,6 +30,13 @@ extern int tab[256];
 extern unsigned int buf[256];
 extern Rec recs[16];
 extern int size;
+
+static __inline int num_in(int n)
+{
+    if (n == 0)
+        return 0;
+    return n;
+}
 """
 # each: int f(int a, int b, int n), n in 0..15; results are the return value and the globals
 CASES = r"""
@@ -402,6 +409,7 @@ def main():
     rounds = int(sys.argv[1]) if len(sys.argv) > 1 else 40
     rng = random.Random(int(sys.argv[2]) if len(sys.argv) > 2 else 5)
     types = p.Types(GLOBALS)
+    types.wrap = 'num_in'
     funcs = [x + "\n}\n" for x in (CASES.strip() + "\n").split("\n}\n") if x.strip()]
     out, pairs, used, broken = [GLOBALS, MAIN], [], {}, 0
     for c, f in enumerate(funcs):

@@ -285,6 +285,12 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
   through `num_in()` (returns n, and 0 for 0) and the product landed in the right register; a local, a ternary or another helper did not do it.
   It is the third function that needs `num_in`, after `object_pre_update` and `fn_4187f0`. What it was in the original is unknown. Moving the
   helper up shifted the symbol numbers of what lies between: four matches lost, back after five declarations moved.
+- **Compile the whole file, also what comes after the function.** `permute.py` and the hand scripts cut the file off after the function they
+  worked on. `num_in(tv >> 9)` in `fn_417cc0` scored 10 that way and 2 in the real file: what follows can change the code (why is unknown; adding
+  symbols at the top or the end does not do it). A whole compile takes about a second. Forms rejected before 2026-12-26 18:00 were
+  measured in the cut file, so they may deserve another try.
+- **The compiler sorts the terms of an address itself,** and no spelling changes that: 195 forms of `data[column + row]` gave the same bytes.
+  A term behind a test that leaves no code (`num_in`) is not sorted along. Rule `wrap` of `permute.py` puts `num_in()` round any number.
 - **After such a fix, try the old ideas again,** and start again from the clean source. fn_416fa0 went
   from 96 rows to 20 with 19 references written out as `slots[i].`, and stuck there. The same climb from a
   source with only `s->` and `y += vy` once after each if/else went from 41 rows to 3; the last was

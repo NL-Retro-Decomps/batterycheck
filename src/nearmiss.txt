@@ -49,6 +49,8 @@
 0    0x416850 fn_416850              MATCH
 0    0x416fa0 fn_416fa0              MATCH
 0    0x4178a0 fn_4178a0              MATCH
+0    0x417cc0 fn_417cc0              MATCH
+0    0x418230 fn_418230              MATCH
 0    0x4187f0 fn_4187f0              MATCH
 0    0x418f90 sound_loop             MATCH
 0    0x419100 fn_419100              MATCH
@@ -66,10 +68,8 @@
 0    0x42a620 mem_realloc            MATCH
 2    0x403fd0 obj_403fd0
 2    0x425fa0 fn_425fa0
-4    0x41e610 window_proc
 5    0x409f00 player_input_anim
 5    0x41c1d0 dlg_memory_proc
+6    0x41e610 window_proc
 8    0x40beb0 fn_40beb0
-9    0x417cc0 fn_417cc0
-11   0x418230 fn_418230
 54   0x4115a0 fn_4115a0
