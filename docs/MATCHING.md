@@ -264,7 +264,8 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
 - **A pointer the game keeps and yours folds away is set twice.** `kind = &s->kind;` once is folded into every use. Set again to the
   same value on one path (after the call in `surf_free2_in`), it stays in a register, as in `fn_427f60` (9 rows to a match). Read
   the listing for which access goes through the pointer and which does not: here only the last one does. Rule `again` of `permute.py`.
-- **The search does not look into helpers.** If the rows that differ come from an inlined helper, sweep the helper by hand.
+- **If the rows that differ come from an inlined helper, search the helper.** `permute.py --helpers 0xADDR` adds a search for each helper
+  the function calls. A matching helper is compiled with all its callers; if one is lost, give the function a helper of its own.
 - **After such a fix, try the old ideas again,** and start again from the clean source. fn_416fa0 went
   from 96 rows to 20 with 19 references written out as `slots[i].`, and stuck there. The same climb from a
   source with only `s->` and `y += vy` once after each if/else went from 41 rows to 3; the last was
