@@ -40,12 +40,14 @@ def span(src, a):
 class Types:
     def __init__(self, src):
         self.names = cparse.typedefs(src)
-        self.glob, self.field = {}, {}
+        self.glob, self.field, self.member = {}, {}, {}  # member: per struct
         for m in re.finditer(r'^extern ((?:const |unsigned )*\w+) (\**)(\w+)((?:\[\w*\])*);', src, re.M):
             self.glob[m[3]] = m[1] + (' ' + m[2] if m[2] else '') + ('[]' * m[4].count('['))
-        for b in re.finditer(r'^typedef struct[^{;]*\{(.*?)^\}', src, re.M | re.S):
+        for b in re.finditer(r'^typedef struct[^{;]*\{(.*?)^\}\s*(\w*)', src, re.M | re.S):
             for m in re.finditer(r'^\s+((?:const |unsigned |struct )*\w+) (\**)(\w+)((?:\[[^\]]*\])*);', b[1], re.M):
-                self.field.setdefault(m[3], set()).add(m[1] + (' ' + m[2] if m[2] else '') + ('[]' * m[4].count('[')))
+                t = m[1] + (' ' + m[2] if m[2] else '') + ('[]' * m[4].count('['))
+                self.field.setdefault(m[3], set()).add(t)
+                self.member[b[2], m[3]] = t
 
     def of(self, e, loc):
         k = e[0]
@@ -54,6 +56,10 @@ class Types:
         if k == 'id':
             return loc.get(e[1]) or self.glob.get(e[1])
         if k == 'mem':
+            s = self.of(e[2], loc)
+            t = s and self.member.get((s.rstrip('* '), e[3]))
+            if t:
+                return t
             f = self.field.get(e[3], ())
             return next(iter(f)) if len(f) == 1 else None
         if k == 'cast':
@@ -1666,10 +1672,61 @@ def r_select(root, inf, rng):
     return True
 
 
+def r_member(root, inf, rng):
+    """a[i].f[j] .. a[i].f[k]  ->  t = a[i].f; t[j] .. t[k];  one pointer to an array inside a struct, for the rest of the block
+    (fn_4106a0)"""
+    def fixed(x):
+        """is the address x the same as long as the locals in it are?"""
+        if x[0] == 'id':
+            t = inf.T.of(x, inf.loc)
+            return x[1] in inf.loc or bool(t) and (t.endswith('[]') or '*' not in t and t not in INTS)
+        if x[0] == 'num':
+            return True
+        if x[0] == 'mem':
+            return fixed(x[2]) and (x[1] == '.' or x[2][0] == 'id' and x[2][1] in inf.loc)
+        if x[0] == 'idx':
+            t = inf.T.of(x[1], inf.loc)
+            return bool(t) and (t.endswith('[]') or x[1][0] == 'id' and x[1][1] in inf.loc) and fixed(x[1]) and fixed(x[2])
+        return x[0] == 'bin' and fixed(x[2]) and fixed(x[3])
+
+    def uses(l, k, x):
+        return [(h, j) for t in l[k:] for y in allst(t) for a, b in holders(y) for h, j in exprs(a[b], a, b) if h[0] == 'idx' and j == 1 and h[1] == x]
+    c = []
+    for l in lists(root):
+        for k, s in enumerate(l):
+            if s[0] not in ('expr', 'if', 'for', 'while', 'do') or any(y[0] not in ('expr', 'if', 'for', 'while', 'do', 'block', 'ret', 'jump', 'blank')
+                                                                     and not (y[0] == 'decl' and y not in l) for q in l[k:] for y in allst(q)):
+                continue
+            seen = []
+            for y in allst(s):
+                for a, b in holders(y):
+                    for h, j in exprs(a[b], a, b):
+                        x = h[1] if h[0] == 'idx' and j == 1 else None
+                        if x is None or x[0] != 'mem' or x in seen or effects(x) or not fixed(x):
+                            continue
+                        seen.append(x)
+                        t = inf.T.of(x, inf.loc)
+                        inner = {d[1] for q in l[k:] for z in allst(q) if z[0] == 'decl' for d in z[2]}
+                        if t and t.endswith('[]') and '[' not in t[:-2] and '(' not in t and not ids(x) & inner and not writes(l[k:], ids(x) & set(inf.loc)):
+                            c.append((l, k, x, t[:-2].strip()))
+    if not c:
+        return False
+    l, k, x, t = rng.choice(c)
+    x = copy.deepcopy(x)
+    v = fresh(root, inf, 'q')
+    for h, j in uses(l, k, x):
+        h[1] = ['id', v]
+    l.insert(k, ['expr', ['asg', '=', ['id', v], x]])
+    base, stars = re.match(r'(.*?)\s*(\**)$', t).groups()
+    top_decl(root, ['decl', base, [[stars + '*' + v, v, None]]])
+    inf.loc[v] = t + ('*' if t.endswith('*') else ' *')
+    return True
+
+
 RULES = [(r_commute, 10), (r_assoc, 7), (r_const, 4), (r_asgop, 5), (r_index, 4), (r_zero, 2), (r_if, 5), (r_ternif, 2),
          (r_return, 1), (r_swapst, 12), (r_decls, 6), (r_shuffle, 5), (r_hoist, 4), (r_declinit, 4), (r_long, 3), (r_temp, 9), (r_untemp, 5), (r_loopvar, 2), (r_for, 2), (r_ptr, 7),
          (r_inline, 9), (r_reuse, 4), (r_split, 4), (r_oneblock, 2), (r_tofor, 4), (r_countdown, 2), (r_unstep, 3), (r_byte, 2),
-         (r_cache, 5), (r_alias, 4), (r_chain, 2), (r_callvar, 5), (r_ghost, 4), (r_same, 6), (r_again, 5), (r_direct, 4), (r_guard, 3), (r_select, 6)]
+         (r_cache, 5), (r_alias, 4), (r_chain, 2), (r_callvar, 5), (r_ghost, 4), (r_same, 6), (r_again, 5), (r_direct, 4), (r_guard, 3), (r_select, 6), (r_member, 5)]
 
 
 class Info:

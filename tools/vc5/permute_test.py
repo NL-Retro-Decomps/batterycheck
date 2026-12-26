@@ -23,6 +23,7 @@ GLOBALS = """typedef struct Rec {
     int x;
     int y;
     unsigned char kind;
+    int list[4];
 } Rec;
 
 extern int tab[256];
@@ -51,6 +52,20 @@ int f(int a, int b, int n)
     a = s < 0 ? -s : s;
     s = a > 9 ? a : s;
     return s + a;
+}
+int f(int a, int b, int n)
+{
+    Rec *r = &recs[n];
+    int j, s = 0;
+
+    for (j = 0; j < 4; j++)
+        recs[n].list[j] = a * j + b;
+    if (a > b)
+        r->list[a & 3] += b;
+    for (j = 3; j >= 0; j--)
+        s = s * 3 + recs[n].list[j];
+    r->x = r->list[1] - r->list[b & 3];
+    return s;
 }
 int f(int a, int b, int n)
 {
