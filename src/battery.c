@@ -15756,11 +15756,9 @@ static __inline int dialog_in(int id, DLGPROC proc, LPARAM arg)
 extern int win_border_w;                                /* 0x452c60 */
 /* 0x41e610: the window procedure: title bar, cursor, keys and mouse into their queues, menu commands, sizing in whole multiples
  *
- * differs: 4 rows: in sx the game loads win_border_w before r->left, and one lea stands earlier in the loop below it. Every global and jump is the
- * game's since 2026-12-26: screen_height was declared inside the functions only, so it counted as later than the borders and the compiler loaded
- * the two in the other order in three sums, which the masked listing did not show. No spelling of the sx sum changes its order (about 90).
- * num_in(r->right - win_border_w) - r->left gives the game's sx, but other registers in the loops. A local for scale_count_453bd8 - 1 puts the
- * lea in its place, but then the two loads through it have another offset (docs/GOTCHAS.md) */
+ * CONFIRMED by experiment: screen_height and win_border_w have to be declared where they are now, the compiler orders the terms of a sum by it.
+ * SPECULATIVE: the spelling of the last entry as (&scales_453660[scale_count_453bd8])[-1], and border used in the vertical half only. Other
+ * spellings match too ((scales_453660 - 1)[scale_count_453bd8]); scales_453660[scale_count_453bd8 - 1] does not. i has to be an int */
 LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     int border;
@@ -16066,7 +16064,8 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         break;
     case WM_SIZING: {
         RECT *r = (RECT *)lParam;
-        unsigned int sx, sy, i;
+        unsigned int sx, sy;
+        int i;
         int w, h;
 
         if (dword_4548c0 == 1 || screen_width <= 0 || screen_height <= 0)
@@ -16086,8 +16085,7 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         if (dword_44c910 == 4)
             return 1;
         if (wParam == WMSZ_LEFT || wParam == WMSZ_BOTTOMLEFT || wParam == WMSZ_TOPLEFT) {
-            border = win_border_w;
-            w = (r->right - r->left - border + screen_width / 2) / (unsigned int)screen_width * screen_width + border;
+            w = (r->right - r->left - win_border_w + screen_width / 2) / (unsigned int)screen_width * screen_width + win_border_w;
             while (r->right - w < work.left)
                 w -= screen_width;
             r->left = r->right - w;
@@ -16106,7 +16104,8 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             r->top = r->bottom - h;
         }
         if (wParam == WMSZ_BOTTOM || wParam == WMSZ_BOTTOMLEFT || wParam == WMSZ_BOTTOMRIGHT) {
-            h = (r->bottom - r->top - win_border_h + screen_height / 2) / (unsigned int)screen_height * screen_height + win_border_h;
+            border = win_border_h;
+            h = (r->bottom - r->top - border + screen_height / 2) / (unsigned int)screen_height * screen_height + border;
             while (r->top + h > work.bottom)
                 h -= screen_height;
             r->bottom = r->top + h;
@@ -16116,8 +16115,12 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         if (sx == 1 && sy == 1) {
             for (i = 0; i < scale_count_453bd8; i++) {
                 if (MAKELONG(screen_width, screen_height) == scales_453660[i].dim) {
-                    if (i != scale_count_453bd8 - 1)
-                        scales_453660[i] = scales_453660[scale_count_453bd8 - 1];
+                    if (i != scale_count_453bd8 - 1) {
+                        ScaleEntry *e = &scales_453660[i];
+
+                        e->dim = (&scales_453660[scale_count_453bd8])[-1].dim;
+                        e->scale = (&scales_453660[scale_count_453bd8])[-1].scale;
+                    }
                     scale_count_453bd8--;
                 }
             }

@@ -62,6 +62,7 @@
 0    0x41ad70 fn_41ad70              MATCH
 0    0x41c1d0 dlg_memory_proc        MATCH
 0    0x41cfb0 WinMain                MATCH
+0    0x41e610 window_proc            MATCH
 0    0x426560 fn_426560              MATCH
 0    0x427810 fn_427810              MATCH
 0    0x427940 fn_427940              MATCH
@@ -72,4 +73,3 @@
 0    0x42a230 mem_init               MATCH
 0    0x42a620 mem_realloc            MATCH
 2    0x425fa0 fn_425fa0              SKIP: the lang load of the first sprintf scheduled one instruction later; lang[0], a cast, volatile, a helper, the scopes and type of lang, 0 to 192 symbols, the declaration count (declsweep) tried; placesweep cannot move it (externs)
-4    0x41e610 window_proc            SKIP: two scheduler tie-breaks: the sx sum (right - left) - border where the game has (right - win_border_w) - left, and lea edi,[eax*8] one instruction later than the game. No spelling of the sum moves it (about 60); num_in on the first difference gives the game's sx but 17 other rows; locals for the difference or the numerator, brackets, right - (border + left), declsweep k=0..12, the permuter (~2000 rewrites) all stay at 4
