@@ -9224,7 +9224,9 @@ extern unsigned int layer_tw_46ef00[8]; /* 0x46ef00: per-layer width in tiles */
 extern char layer_452700[8];            /* 0x452700 */
 extern char layer_470f68[8];            /* 0x470f68 */
 
-/* 0x414f80: copy the 8 layers' settings from the level header into the renderer's tables and clear its state */
+/* 0x414f80: copy the 8 layers' settings from the level header into the renderer's tables and clear its state
+ * differs: 9 rows: ours steps a pointer through layer_w, the game indexes it. Not moved by: for/do/while, the place and type of w,
+ * casts, 30 other forms (2026-12-26) */
 void fn_414f80(void)
 {
     int i = 0;
@@ -11904,7 +11906,9 @@ void fn_419100(void)
 
 /* 0x4115a0: draw all layers into s in software, last one first, and after each the sprites that lie on it
  *
- * differs: 47 rows: the game keeps word in ebx, ours in edx, and stores y after the visibility test */
+ * differs: 47 rows: the game keeps word in ebx, ours in edx, and stores y after the visibility test. Not moved by
+ * (2026-12-26): one inline helper for the strips or for the whole drawing branch, 24 orders of the strip's first lines, word/mask used
+ * directly. A test without effect before x in the last strip gives 38 */
 void fn_4115a0(SurfaceWrap *s)
 {
     char *d, *dst;
@@ -13615,7 +13619,9 @@ extern const GUID iid_d3d2_446450;      /* 0x446450 */
 
 /* 0x425fa0: look for DirectDraw and Direct3D, log what is found, and list the video modes
  *
- * differs: 11 rows: the language pointer and its length have swapped stack slots */
+ * differs: 11 rows: the language pointer and its length have swapped stack slots. In the game lang shares its slot with fn of
+ * enum_video_modes_inline, so it stands in an inner block and value outside it; then only lang and value are swapped (also 11 rows).
+ * Not moved by: names, declaration order, all scope levels of the three (2026-12-26) */
 void fn_425fa0(void)
 {
     unsigned char ok;
