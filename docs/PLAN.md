@@ -19,7 +19,7 @@ session diary here.
   and run by `tools/vc5/cl.sh`. `tools/vc5/objmatch.py` (match, search, diff,
   near) and `tools/vc5/libmatch.py` compare .obj/.lib code with the game.
   Named by byte match: 107 CRT functions, 17 zlib functions.
-- Decompilation: `src/*.c`, each file one translation unit, types in
+- Decompilation: `src/*.c` (and one routine in `src/unpack4.s`), each file one translation unit, types in
   `src/battery.h`, options per file in a `/* cflags: */` line. The counts are in
   [progress/PROGRESS.md](progress/PROGRESS.md). Every function is
   written. WRONG, corrected 2026-12-26: this said that the last 36 were tails and jump tables. They were whole functions: C with `__asm` in it,
@@ -29,8 +29,8 @@ session diary here.
   SUPPORTED).
 - Hybrid build: `tools/vc5/hybrid.py` puts every written function into a
   `.hybrid` section of the original exe and jumps there from the original's
-  starts. 2026-12-26, with all 397 functions in (395 matched, 2 near
-  misses): `tools/replay.py` finds no difference in `rain` and `rain-nommx`. Screenshot of the run with 321 matched:
+  starts. 2026-12-26, with all 397 functions in (then 395 matched, 2
+  near misses): `tools/replay.py` finds no difference in `rain` and `rain-nommx`. Screenshot of the run with 321 matched:
   `data/captures/hybrid/hybrid-361-walk.png`. Not exercised: the dialogs, full
   screen, the tile cache. `--skip` and `--only` also send
   pointers to a skipped function (the behaviour table) to the original.
