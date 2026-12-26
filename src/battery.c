@@ -12847,9 +12847,7 @@ typedef struct LevelFileHdr {           /* 0x52 bytes at the start of a .j2l fil
 extern void fn_410cf0(void);            /* 0x410cf0 */
 extern int memcmp(const void *, const void *, size_t);
 
-/* 0x4106a0: load a level of len bytes: header, events, tile words, layer maps, animated tiles and its tileset; 0 or an error
- *
- * differs: 6 rows: the ping-pong copy starts from edi + 9 in the game, from the spilled offset here */
+/* 0x4106a0: load a level of len bytes: header, events, tile words, layer maps, animated tiles and its tileset; 0 or an error */
 int fn_4106a0(File *f, char *path, int len)
 {
     LevelFileHdr hdr;
@@ -12857,7 +12855,7 @@ int fn_4106a0(File *f, char *path, int len)
     unsigned short *map, *buf;
     int i, j, wait, total, count, err;
     unsigned int k, n;
-    AnimDef *a;
+    unsigned short *fr;
 
     level_4d82e0.snd_far = level_4d82e0.snd_far_y = 0x7fffffff;
     memset(flags_4b11e0, 0, 256);
@@ -12934,13 +12932,14 @@ int fn_4106a0(File *f, char *path, int len)
                 wait = 0;
             else
                 wait = j + level_info_49f440.anim[i].wait;
+            fr = level_info_49f440.anim[i].frames;
             for (j = 0; j < count; j++, total++)
-                buf[total] = level_info_49f440.anim[i].frames[j];
+                buf[total] = fr[j];
             if (level_info_49f440.anim[i].ping_pong) {
                 for (j = 0; j < level_info_49f440.anim[i].turn_wait; j++, total++)
                     buf[total] = buf[total - 1];
                 for (j = count - 1; j >= 0; j--, total++)
-                    buf[total] = level_info_49f440.anim[i].frames[j];
+                    buf[total] = fr[j];
             }
             for (j = 0; j < wait; j++) {
                 buf[total] = buf[total - 1];

@@ -271,6 +271,9 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
   whole function. From there one step was enough: the clamp is a `?:` value, `v < 0 ? 0 : v > 63 ? 63 : v`, not an `if` chain. When a
   near miss is stuck, write the plainest source, ignore register names, and look for the first row that differs in more than those.
   Rule `select` of `permute.py` turns `if (c) v = x;` and chains of it into `?:` and back.
+- **`lea r,[p + 9]` and then `lea r,[r + j*2]` is a pointer to the member array.** `fn_4106a0` writes `fr = level.anim[i].frames;` once and
+  both copy loops read `fr[j]`. With `level.anim[i].frames[j]` the compiler folds the two into one address from another register. A pointer
+  local in one loop only gave 31 to 166 rows: it has to be the same local in both. An unused local in our source was the hint.
 - **After such a fix, try the old ideas again,** and start again from the clean source. fn_416fa0 went
   from 96 rows to 20 with 19 references written out as `slots[i].`, and stuck there. The same climb from a
   source with only `s->` and `y += vy` once after each if/else went from 41 rows to 3; the last was
