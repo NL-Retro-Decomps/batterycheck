@@ -9011,9 +9011,7 @@ void music_4252b0(int flags)
     }
 }
 
-/* 0x407870: collide bullet n with every object: damage it, freeze it (field_3a) or push a loose item
- *
- * differs: 15 rows, registers only: b and n * 128 have ebx and edi swapped */
+/* 0x407870: collide bullet n with every object: damage it, freeze it (field_3a) or push a loose item */
 void fn_407870(int n)
 {
     int i = 1;
@@ -9024,7 +9022,8 @@ void fn_407870(int n)
         if (o->behavior) {
             unsigned char k = o->kind & 0xf;
             if (k == 0 || k == 8) {
-                if (fn_407cc0((Player *)&objects[n], o)) {
+                int hit = fn_407cc0((Player *)&objects[n], o);
+                if (hit) {
                     if (b->field_3a && (objects[i].field_3d & 8) != 8) {
                         if (o->field_3a != -1)
                             o->field_3a = b->field_3a;
@@ -10132,21 +10131,22 @@ extern unsigned int heap_left_4561c0;   /* 0x4561c0 */
 extern MemBlock *heap_first_4561b8;     /* 0x4561b8 */
 extern MemBlock *heap_last_454968;      /* 0x454968 */
 
-/* 0x42a230: allocate the game's memory pool: one free block and an end block that is always used
- *
- * differs: 9 rows: scheduling where the end block's address is made from the size */
+/* 0x42a230: allocate the game's memory pool: one free block and an end block that is always used */
 void mem_init(void)
 {
+    unsigned int size;
+
     mem_heap = mem_alloc_zero(heap_want_449ad0);
     if (!mem_heap)
         error_dialog("Cannot allocate %u.%u MB memory pool", heap_want_449ad0 >> 20, heap_want_449ad0 / 104858 % 10);
     heap_left_4561c0 = heap_want_449ad0;
     heap_mutex_4561b0 = CreateMutexA(0, TRUE, 0);
     heap_left_4561c0 -= 16;
-    mem_heap_size = heap_left_4561c0;
     mem_blocks = heap_first_4561b8 = (MemBlock *)(((unsigned int)mem_heap + 15) & ~15);
-    heap_last_454968 = (MemBlock *)((char *)mem_blocks + mem_heap_size - 16);
-    heap_end_45495c = (char *)mem_blocks + mem_heap_size;
+    size = heap_left_4561c0;
+    heap_end_45495c = (char *)mem_blocks + size;
+    mem_heap_size = size;
+    heap_last_454968 = (MemBlock *)((char *)heap_end_45495c - 16);
     mem_blocks->next = heap_last_454968;
     mem_blocks->prev = 0;
     mem_blocks->size = (char *)heap_last_454968 - (char *)mem_blocks - sizeof(MemBlock);
@@ -10908,7 +10908,7 @@ extern void fn_417cc0(Quad *);          /* 0x417cc0 */
 
 /* 0x4187f0: draw queued sprite n turned by field_0b / 256 of a circle and scaled by field_0a / 64
  *
- * differs: 63 rows: registers and stack slots of the eight products */
+ * differs: 2 rows: ex + is is loaded in the other order */
 void fn_4187f0(int n)
 {
     DrawEnt *e = &draw_ents_4b0120[n];
@@ -10916,16 +10916,23 @@ void fn_4187f0(int n)
     int a = (signed char)e->field_0b * 4;
     int c = sine[(a + 0x100) & 0x3ff];
     int s = sine[a & 0x3ff];
-    int ex = e->x;
-    int ey = e->y;
     int w = f->width - 1;
+    int ex = e->x;
     int h = f->height - 1;
+    int ey = e->y;
     int x0 = f->pad_08;
     int y0 = f->field_0a;
-    int scale = (e->field_0a << 10) / 256;
-    int sx0, cx0, sx1, cx1, sy0, cy0, sy1, cy1;
-    int ic, is;
+    int sy1;
+    int sx0;
+    int sy0;
+    int cx0;
+    int ic;
+    int cy0;
+    int is;
     Quad q;
+    int sx1;
+    int scale = (e->field_0a << 10) / 256;
+    int cx1;
 
     q.dx = scale * c / 256;
     q.dy = scale * s / 256;
@@ -10937,28 +10944,28 @@ void fn_4187f0(int n)
     cx1 = ic * (x0 + w);
     sy0 = is * y0;
     cy0 = ic * y0;
-    sy1 = is * (y0 + h);
-    cy1 = ic * (y0 + h);
-    h <<= 16;
+    ic *= y0 + h;
+    is *= y0 + h;
     w <<= 16;
-    sx0 = ey - sx0;
     sy0 += ex;
     q.v[0].x = sy0 + cx0;
+    sx0 = ey - sx0;
     q.v[0].y = sx0 + cy0;
     q.v[0].u = 0;
+    h <<= 16;
     q.v[0].v = 0;
     q.v[1].x = sy0 + cx1;
-    sx1 = ey - sx1;
-    q.v[1].y = sx1 + cy0;
+    ey -= sx1;
+    q.v[1].y = ey + cy0;
     q.v[1].u = w;
+    sy1 = ex + is;
     q.v[1].v = 0;
-    sy1 += ex;
     q.v[2].x = sy1 + cx1;
-    q.v[2].y = sx1 + cy1;
+    q.v[2].y = ey + ic;
     q.v[2].u = w;
     q.v[2].v = h;
     q.v[3].x = sy1 + cx0;
-    q.v[3].y = sx0 + cy1;
+    q.v[3].y = sx0 + ic;
     q.v[3].u = 0;
     q.v[3].v = h;
     q.data = f->data;
@@ -11506,7 +11513,7 @@ extern int saved_zoomed_4db290;         /* 0x4db290 */
 extern unsigned char flag_453bbc;       /* 0x453bbc */
 extern int spy_on_44b868;               /* 0x44b868 */
 extern HWND spy_window_45ae98;          /* 0x45ae98 */
-extern HANDLE handle_453bac;            /* 0x453bac */
+
 
 /* 0x40fc80: load animation set n of the library into memory pool idx (with skip: only its samples) */
 int fn_40fc80(int n, int idx, unsigned char skip)
@@ -11901,27 +11908,27 @@ void fn_419100(void)
 
 /* 0x4115a0: draw all layers into s in software, last one first, and after each the sprites that lie on it
  *
- * differs: 75 rows: registers in the first strip, a few spills */
+ * differs: 47 rows: the game keeps word in ebx, ours in edx, and stores y after the visibility test */
 void fn_4115a0(SurfaceWrap *s)
 {
     char *d, *dst;
     int x, y, i;
-    int *word, *mask, *m, *w;
+    int *word, *mask;
 
     for (i = 7; i >= 0;) {
         mask = layer_masks_4710a0[i][0];
-        y = layer_offy_46edc0[i];
         word = layer_grid_46ef40[i][0];
         x = layer_offx_46ede0[i];
-        dst = x + vp_rect_471090.left + (char *)s->pixels + pitch_4526f8 * (y + vp_rect_471090.top);
+        y = layer_offy_46edc0[i];
+        dst = (char *)s->pixels + (layer_offy_46edc0[i] + vp_rect_471090.top) * pitch_4526f8 + layer_offx_46ede0[i] + vp_rect_471090.left;
         if (layer_vis_46eda8[i]) {
             if (layer_tex_flag_46ef28[i] && flag_44ae94) {
                 fn_40c9a0(7, vp_cur_4526f4);
             } else {
                 if (y < 0) {
                     int yo = -y;
-                    mask = layer_masks_4710a0[i][0];
                     word = layer_grid_46ef40[i][0];
+                    mask = layer_masks_4710a0[i][0];
                     if (y > -32) {
                         d = dst + yo * pitch_4526f8;
                         if (x < 0) {
@@ -11931,26 +11938,22 @@ void fn_4115a0(SurfaceWrap *s)
                             mask += 4;
                             d += 128;
                         }
-                        while (x <= vp_w_m128_46ee80) {
+                        for (; x <= vp_w_m128_46ee80; x += 128, word++, mask += 4, d += 128)
                             fn_411960(word, mask, d, -1, yo, 0, 0, 0);
-                            x += 128;
-                            word++;
-                            mask += 4;
-                            d += 128;
-                        }
                         if (x < vp_w_471080)
                             fn_411960(word, mask, d, -1, yo, 1, vp_w_471080 - x, x);
                     }
                     dst += pitch32_4526f0;
                     word = layer_grid_46ef40[i][1];
-                    y += 32;
                     mask = layer_masks_4710a0[i][1];
+                    y += 32;
                 }
                 while (y <= vp_h_m32_46ee00) {
-                    w = word;
-                    m = mask;
-                    x = layer_offx_46ede0[i];
+                    int *m = mask;
+                    int *w = word;
+                    
                     d = dst;
+                    x = layer_offx_46ede0[i];
                     if (x < 0) {
                         fn_411960(w, m, d, 0, 0, -1, -x, x);
                         x += 128;
@@ -11973,25 +11976,28 @@ void fn_4115a0(SurfaceWrap *s)
                     y += 32;
                 }
                 if (y < vp_h_470f70) {
-                    w = word;
-                    m = mask;
+                    int *w = word;
+                    int yo = vp_h_470f70 - y;
+                    int *m = mask;
+                    
+                    d = dst;
                     x = layer_offx_46ede0[i];
                     if (x < 0) {
-                        fn_411960(w, m, dst, 1, (vp_h_470f70 - y), -1, -x, x);
+                        fn_411960(w, m, d, 1, yo, -1, -x, x);
                         x += 128;
                         w++;
                         m += 4;
-                        dst += 128;
+                        d += 128;
                     }
                     while (x <= vp_w_m128_46ee80) {
-                        fn_411960(w, m, dst, 1, (vp_h_470f70 - y), 0, 0, 0);
+                        fn_411960(w, m, d, 1, yo, 0, 0, 0);
                         m += 4;
-                        dst += 128;
+                        d += 128;
                         w++;
                         x += 128;
                     }
                     if (x < vp_w_471080)
-                        fn_411960(w, m, dst, 1, (vp_h_470f70 - y), 1, vp_w_471080 - x, x);
+                        fn_411960(w, m, d, 1, yo, 1, vp_w_471080 - x, x);
                 }
             }
         }
@@ -12635,7 +12641,7 @@ void __fastcall fn_427f60(unsigned char resize)
                 }
             }
             s = surface_454900;
-            w = ((unsigned int)s->width * s->bpp) >> 3;
+            w = ((unsigned int)surface_454900->width * s->bpp) >> 3;
             pitch = (&surface_454900)[i]->pitch;
             for (y = 0; y < (unsigned int)surface_454900->height; y++)
                 memset((char *)(&surface_454900)[i]->pixels + y * pitch, 0, w);
@@ -13398,6 +13404,12 @@ void fn_416850(int n, int kind)
         }
     } while (--left > 0);
 }
+
+extern int saved_field_4db2a4;          /* 0x4db2a4 */
+
+extern int snd_icon_on_44b9d0;          /* 0x44b9d0: which icon the dialog shows, -1 before the first */
+
+extern HANDLE handle_453bac;            /* 0x453bac */
 
 void fn_401000(int n);
 
@@ -15698,9 +15710,10 @@ static __inline int dialog_in(int id, DLGPROC proc, LPARAM arg)
 
 /* 0x41e610: the window procedure: title bar, cursor, keys and mouse into their queues, menu commands, sizing in whole multiples
  *
- * differs: 10 rows: the order of the terms in three sums of WM_SIZING, and one lea scheduled earlier */
+ * differs: 6 rows: the order of the terms in ptMinTrackSize.y and sx, and one lea scheduled earlier */
 LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
+    int border;
     extern int screen_height;           /* 0x4db258 */
     RECT rc;
     LRESULT res;
@@ -16019,7 +16032,8 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         if (dword_44c910 == 4)
             return 1;
         if (wParam == WMSZ_LEFT || wParam == WMSZ_BOTTOMLEFT || wParam == WMSZ_TOPLEFT) {
-            w = (r->right - r->left - win_border_w + screen_width / 2) / (unsigned int)screen_width * screen_width + win_border_w;
+            border = win_border_w;
+            w = (r->right - r->left - border + screen_width / 2) / (unsigned int)screen_width * screen_width + border;
             while (r->right - w < work.left)
                 w -= screen_width;
             r->left = r->right - w;
@@ -16031,7 +16045,8 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             r->right = r->left + w;
         }
         if (wParam == WMSZ_TOP || wParam == WMSZ_TOPLEFT || wParam == WMSZ_TOPRIGHT) {
-            h = (r->bottom - r->top - win_border_h + screen_height / 2) / (unsigned int)screen_height * screen_height + win_border_h;
+            border = win_border_h;
+            h = (r->bottom - r->top - border + screen_height / 2) / (unsigned int)screen_height * screen_height + border;
             while (r->bottom - h < work.top)
                 h -= screen_height;
             r->top = r->bottom - h;
@@ -16940,7 +16955,6 @@ int __stdcall dlg_crash_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 
 extern const char *log_default_449af0;  /* 0x449af0 */
 extern LARGE_INTEGER timer_hz_453650;   /* 0x453650 */
-extern int saved_field_4db2a4;          /* 0x4db2a4 */
 void fn_42dcc0(void);                   /* 0x42dcc0 */
 void fn_42d0e0(void);                   /* 0x42d0e0 */
 void fn_42c5d0(void);                   /* 0x42c5d0 */
@@ -17170,7 +17184,6 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmd_line, int show)
     return 0;
 }
 
-extern int snd_icon_on_44b9d0;          /* 0x44b9d0: which icon the dialog shows, -1 before the first */
 extern int mus_icon_on_44b9d4;          /* 0x44b9d4 */
 extern HICON snd_icons_453c00[2];       /* 0x453c00: sound off, on */
 extern HICON mus_icons_453c08[2];       /* 0x453c08: music off, on */

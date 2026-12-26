@@ -207,6 +207,32 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
   fn_4150c0 where a local `c` and a byte pointer left 5 rows; `surfaces_454910[i]` written out in
   every line matched fn_429c40; `m >>= 1` and `1 << bits` again matched event_param after a month.
   `tools/vc5/aliasclimb.py` flips single references between `o->` and `objects[n].`.
+- `tools/vc5/permute.py` knows these moves since 2026-12-26 (`inline`, `reuse`, `split`, `oneblock`,
+  `tofor`, `countdown`, `unstep`, `byte`, and other symbol bands). On the sources from before the hand
+  matches it found fn_429c40, fn_4150c0 and tile_draw_quarter again in about 10 seconds each, and
+  took event_param from 9 rows to 1. Rules `cache`, `alias` and `chain` came with mem_init, which it
+  did not find again within 50 seconds. When a hand match uses a move it lacks: add the rule, run
+  `permute_test.py`, then try it on the old source.
+- **A register that lives longer than its last visible use**: a store that uses it comes later in the
+  source, and the scheduler moved it up. mem_init: the size is stored after the end address is made
+  from it, through a local (6 rows to a match; 40 spellings of the address itself changed nothing).
+- **0 rows is not a match until the references are checked.** With `a = b = e` the wrong way round
+  mem_init had the game's bytes and stored two pointers at each other's address. `permute.py` counts
+  this since 2026-12-26; `variants.py` does not.
+- VC5 sorts the terms of a sum itself: in window_proc no order, grouping or declaration place changed
+  its 12 rows (about 270 builds, 2026-12-26). Do not repeat that sweep. A local copy of one term did
+  (`border`, 12 rows to 6), and with it the rows depend on the symbol count.
+- **Name the result of a call before testing it**: `int hit = f(x); if (hit)` against `if (f(x))` moves
+  register priority. fn_407870 went from 15 rows to a match.
+- **A low score can be a dead end.** The permuter had fn_407870 at 2 rows, by a road that does not lead
+  to the match; the match is one step from the 15-row source. Go back to the source now and then
+  (`permute.py` does for a third of its restarts), and try each single step from there.
+- **Big near misses: search, read the diff, clean up, search again.** fn_4187f0 went 63, 25, 20, 9, 2
+  rows in one afternoon: the permuter found that `ic`, `is` and `ey` change in place, the listing then
+  showed the plain order of the products, and a second search the separate sum for the lower corners.
+- A value the game computes once and keeps in a slot is a local, even next to a twin that has one
+  already: `yo = vp_h - y` in the last strip of fn_4115a0 (64 rows to 54, with statement orders 47).
+- `permute.py 0xADDR@NAME` rewrites an inline helper and scores the function that calls it.
 - **Test every spelling in several symbol bands** (0, 64, 128, 192 dummy declarations), not only at 0.
   A form thrown out at 0 can be the right one: fn_407cc0 stood at 25 rows with the right source, and
   its 16 other spellings of two sums all gave the same code; 128 more symbols gave the match. In a
