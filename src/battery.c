@@ -13631,7 +13631,8 @@ extern const GUID iid_d3d2_446450;      /* 0x446450 */
  *
  * differs: 2 rows: the game loads lang one instruction later for the first sprintf. Two result variables, one for DirectDraw and one for
  * Direct3D, put every variable in the game's stack slot; with one ok it was 11 rows. Not moved by: the scopes of lang, value and len, the type of
- * lang, a helper for the version lookup, 0 to 192 more symbols (2026-12-26) */
+ * lang, a helper for the version lookup, 0 to 192 more symbols (2026-12-26). Nor by: lang[0], an (unsigned) cast, a volatile dereference or a
+ * volatile lang pointer, the declaration count (declsweep 0-12); placesweep cannot move it (externs) (2026-12-26) */
 void fn_425fa0(void)
 {
     unsigned char dd, d3d;
