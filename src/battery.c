@@ -15698,9 +15698,10 @@ static __inline int dialog_in(int id, DLGPROC proc, LPARAM arg)
 
 /* 0x41e610: the window procedure: title bar, cursor, keys and mouse into their queues, menu commands, sizing in whole multiples
  *
- * differs: 10 rows: the order of the terms in three sums of WM_SIZING, and one lea scheduled earlier */
+ * differs: 6 rows: the order of the terms in ptMinTrackSize.y and sx, and one lea scheduled earlier */
 LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
+    int border;
     extern int screen_height;           /* 0x4db258 */
     RECT rc;
     LRESULT res;
@@ -16019,7 +16020,8 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         if (dword_44c910 == 4)
             return 1;
         if (wParam == WMSZ_LEFT || wParam == WMSZ_BOTTOMLEFT || wParam == WMSZ_TOPLEFT) {
-            w = (r->right - r->left - win_border_w + screen_width / 2) / (unsigned int)screen_width * screen_width + win_border_w;
+            border = win_border_w;
+            w = (r->right - r->left - border + screen_width / 2) / (unsigned int)screen_width * screen_width + border;
             while (r->right - w < work.left)
                 w -= screen_width;
             r->left = r->right - w;
@@ -16031,7 +16033,8 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             r->right = r->left + w;
         }
         if (wParam == WMSZ_TOP || wParam == WMSZ_TOPLEFT || wParam == WMSZ_TOPRIGHT) {
-            h = (r->bottom - r->top - win_border_h + screen_height / 2) / (unsigned int)screen_height * screen_height + win_border_h;
+            border = win_border_h;
+            h = (r->bottom - r->top - border + screen_height / 2) / (unsigned int)screen_height * screen_height + border;
             while (r->bottom - h < work.top)
                 h -= screen_height;
             r->top = r->bottom - h;

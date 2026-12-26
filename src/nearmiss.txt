@@ -53,6 +53,7 @@
 4    0x405890 obj_405890             SKIP: registers only (imul's dst and the view_x/view_y load homes swapped); placesweep cannot move it (externs); operand order of the multiply, product-first and the rnd result in a local tried (2026-12-08), none moves imul's dst
 5    0x41c1d0 dlg_memory_proc
 6    0x4106a0 fn_4106a0
+6    0x41e610 window_proc
 7    0x402db0 obj_402db0             SKIP: x/y0 home registers swapped (edi/ebp); declaration order, reusing tx/ty, a ternary, split assignment, the declaration count (declsweep) tried
 8    0x4095a0 object_pre_update
 8    0x40beb0 fn_40beb0
@@ -60,7 +61,6 @@
 9    0x427f60 fn_427f60
 11   0x418230 fn_418230
 11   0x425fa0 fn_425fa0
-12   0x41e610 window_proc
 14   0x409f00 player_input_anim
 16   0x414f80 fn_414f80
 18   0x4178a0 fn_4178a0

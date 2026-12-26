@@ -220,7 +220,14 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
   mem_init had the game's bytes and stored two pointers at each other's address. `permute.py` counts
   this since 2026-12-26; `variants.py` does not.
 - VC5 sorts the terms of a sum itself: in window_proc no order, grouping or declaration place changed
-  its 12 rows (about 270 builds, 2026-12-26). Do not repeat that sweep.
+  its 12 rows (about 270 builds, 2026-12-26). Do not repeat that sweep. A local copy of one term did
+  (`border`, 12 rows to 6), and with it the rows depend on the symbol count.
+- **Name the result of a call before testing it**: `int hit = f(x); if (hit)` against `if (f(x))` moves
+  register priority. fn_407870 went from 15 rows to a match.
+- **A low score can be a dead end.** The permuter had fn_407870 at 2 rows, by a road that does not lead
+  to the match; the match is one step from the 15-row source. Go back to the source now and then
+  (`permute.py` does for a third of its restarts), and try each single step from there.
+- `permute.py 0xADDR@NAME` rewrites an inline helper and scores the function that calls it.
 - **Test every spelling in several symbol bands** (0, 64, 128, 192 dummy declarations), not only at 0.
   A form thrown out at 0 can be the right one: fn_407cc0 stood at 25 rows with the right source, and
   its 16 other spellings of two sums all gave the same code; 128 more symbols gave the match. In a
