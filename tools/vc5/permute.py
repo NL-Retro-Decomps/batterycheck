@@ -1052,7 +1052,8 @@ def before(e, x, inf):
     if e is x:
         return True
     if any(y is x for h, j in exprs(e, [e], 0) for y in [h[j]]):
-        return all(before(y, x, inf) for y in {'bin': e[2:4], 'un': e[2:3], 'cast': e[2:3], 'tern': e[1:4]}.get(e[0], [['call']]))
+        part = {'bin': e[2:4], 'un': e[2:3], 'cast': e[2:3], 'tern': e[1:4]}.get(e[0])
+        return part is not None and all(before(y, x, inf) for y in part)
     return e[0] != 'call' and not loads(e, inf) and not effects(e)
 
 
