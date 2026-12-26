@@ -16,6 +16,8 @@ Every tool prints its usage with no arguments.
 | `vc5/objmatch.py --near FILE.obj [NAME]` | for functions not found: the most similar function start in the game and its differing-row count |
 | `vc5/libmatch.py [-l\|-m] LIB...` | which functions of a static library occur in the game; `-m A B` lists those only one library version has (pinned SP3's LIBC) |
 | `vc5/hybrid.py [--skip N,..] [--only N,..]` | link the objects of the last `src/check.sh` into a new `.hybrid` section of Battery.exe and `jmp` from each written function to ours (`.work/hybrid/Battery.exe`); self-checks every relocation of the matched functions against the original first |
+| `vc5/batch.py` | a module: score many source forms of a function per second, one compile for a batch, real addresses compared |
+| `vc5/asm2c.py 0xSTART 0xEND "PROTOTYPE"` | a starting point for a routine that was assembler in the original: `__asm` with labels and names |
 | `winrun.py start --exe PATH` | run another build (the hybrid) as `Hybrid.exe` in the game folder |
 | `winmem.py EXPERIMENT.py` | start the original and read or write its variables while it plays (`experiments/rules.py`: keys, cheats, batteries, the boss) |
 | `replay.py check SCRIPT` | play a script of `data/replays/` tick by tick in the original and the hybrid, and compare the state and every pixel; `self` compares the original with itself |

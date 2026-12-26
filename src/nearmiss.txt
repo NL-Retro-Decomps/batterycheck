@@ -10,7 +10,6 @@
 # Take the FIRST line with an empty status. Write the status in the same commit
 # as the code. The function's own `differs:` note in src/ has the details.
 
--1   0x4115a0 fn_4115a0              SKIP: register allocation, scheduling and spill placement only (the game keeps word in ebx, ours in edx and a copy; it stores y after the visibility test, ours before the flag test; the last strip and the tail pick other registers) - no semantic difference to rewrite; the permuter (~1900 rewrites) caps at 45 rows but its t2 temporary ripples into fn_416850 (27) and fn_407cc0 (375) and declsweep k=0..12 repairs neither; inline helpers, 24 orders, word/mask used directly, a test without effect before x (38), placesweep (54 at every position) and dst through y/x (59) tried
 0    0x401000 fn_401000              MATCH
 0    0x401f50 obj_401f50             MATCH
 0    0x4029f0 obj_4029f0             MATCH
@@ -43,6 +42,7 @@
 0    0x4106a0 fn_4106a0              MATCH
 0    0x4110b0 fn_4110b0              MATCH
 0    0x411180 fn_411180              MATCH
+0    0x4115a0 fn_4115a0              MATCH
 0    0x414e50 fn_414e50              MATCH
 0    0x414f80 fn_414f80              MATCH
 0    0x4150c0 fn_4150c0              MATCH
@@ -73,3 +73,4 @@
 0    0x42a230 mem_init               MATCH
 0    0x42a620 mem_realloc            MATCH
 2    0x425fa0 fn_425fa0              SKIP: the lang load of the first sprintf scheduled one instruction later; lang[0], a cast, volatile, a helper, the scopes and type of lang, 0 to 192 symbols, the declaration count (declsweep) tried; placesweep cannot move it (externs)
+6    0x41b9f3 fn_41b9f3

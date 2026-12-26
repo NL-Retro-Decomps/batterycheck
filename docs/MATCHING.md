@@ -375,3 +375,14 @@ game's own strings (in Dutch) are the best evidence for one.
 - A link of `src/`, zlib and LIBC that reproduces `Battery.exe`'s layout:
   the step that turns per-function matches into a shipped file. Until then
   the hybrid is the playable build.
+
+## Twins, and functions without optimization
+
+- **Look for a twin first.** `fn_4115a0` stayed at 54 rows for days. Its MMX copy `fn_412160` is the same text with one `emms`; `__asm` gives it a
+  frame pointer, so its variables stand in the stack at fixed offsets and the order of the statements can be read. Scored together
+  (`tools/vc5/batch.py`), one text gave 0 rows in both. A form that is right for one twin only is not the source.
+- **Reused variables.** Two variables that never live at the same time may be one in the source. In `fn_410cf0` one pointer walks the
+  pixels and later the masks; with two pointers 10 rows stay.
+- **`/Od`: gaps in the stack.** A function that saves ebx, esi and edi for nothing and keeps stack slots it does not use was compiled without
+  optimization. There the order of the locals follows a hash of their names, and the order of declaration within one hash value: other names,
+  other offsets (`src/tiles.c`).

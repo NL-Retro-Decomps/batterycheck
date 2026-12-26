@@ -11916,64 +11916,57 @@ void fn_419100(void)
 
 /* 0x4115a0: draw all layers into s in software, last one first, and after each the sprites that lie on it
  *
- * differs: 54 rows: the game keeps word in ebx, ours in edx, and stores y after the visibility test. Not moved by
- * (2026-12-26): one inline helper for the strips or for the whole drawing branch, 24 orders of the strip's first lines, word/mask used
- * directly. A test without effect before x in the last strip gives 38. In the main strip the game has word and its copy w in
- * one register, ours copies. One helper for all three strips: 196 rows or more; the main strip's first lines in 24 orders, with w and m in
- * the block or in the function: 47 at best (x has to come last or after m and w). The permuter's best.c (40 rows in its run, 45 in this
- * file) adds no-op temporaries t1/t2: the t1 one changes nothing, the t2 one moves this function but ripples into fn_416850 (27 rows)
- * and fn_407cc0 (375 rows), and declsweep k=0..12 cannot repair them: do not apply it. placesweep moves it to 54 rows at every one of
- * 20 positions; dst through y and x instead of the globals gives 59, worse. The gaps are the register choices, not the C: SKIP (2026-12-26)
- * Also without effect (2026-12-26): the place where each of its 15 globals is declared (226 forms), inline helpers for the left edge, the right
- * edge and the middle (31 forms, the same code), word/mask instead of w/m in the first call of the last strip (the same code). Worse: y read
- * after the visibility test (127 rows or more), the last strip as a helper (66 or more). The function in 30 rows needs num_in(-x) in the last
- * strip and an if with two equal branches round d = dst: a hint about registers, not the original's source (SPECULATIVE).
- * Rows of the tables as pointers (int (*word)[8]) cannot be it: the game steps word and mask in their own stack slots in the first strip.
- * The permuter's 27 rows are no progress, that form adds instructions the game does not have (2026-12-26) */
+ * fn_412160 (tiles_mmx.c) is the same text with an emms; its frame pointer made the order of the statements visible */
 void fn_4115a0(SurfaceWrap *s)
 {
     char *d, *dst;
-    int x, y, i;
+    int x, y, i, n;
     int *word, *mask;
 
     for (i = 7; i >= 0;) {
-        mask = layer_masks_4710a0[i][0];
         word = layer_grid_46ef40[i][0];
-        x = layer_offx_46ede0[i];
-        y = layer_offy_46edc0[i];
+        mask = layer_masks_4710a0[i][0];
         dst = (char *)s->pixels + (layer_offy_46edc0[i] + vp_rect_471090.top) * pitch_4526f8 + layer_offx_46ede0[i] + vp_rect_471090.left;
         if (layer_vis_46eda8[i]) {
             if (layer_tex_flag_46ef28[i] && flag_44ae94) {
                 fn_40c9a0(7, vp_cur_4526f4);
             } else {
+                y = layer_offy_46edc0[i];
                 if (y < 0) {
-                    int yo = -y;
-                    word = layer_grid_46ef40[i][0];
-                    mask = layer_masks_4710a0[i][0];
+                    int *w, *m, yo;
+                    m = mask;
+                    w = word;
+                    yo = -y;
+                    x = layer_offx_46ede0[i];
                     if (y > -32) {
                         d = dst + yo * pitch_4526f8;
                         if (x < 0) {
-                            fn_411960(word, mask, d, -1, yo, -1, -x, x);
-                            word++;
+                            fn_411960(w, m, d, -1, yo, -1, -x, x);
                             x += 128;
-                            mask += 4;
+                            w++;
+                            m += 4;
                             d += 128;
                         }
-                        for (; x <= vp_w_m128_46ee80; x += 128, word++, mask += 4, d += 128)
-                            fn_411960(word, mask, d, -1, yo, 0, 0, 0);
+                        while (x <= vp_w_m128_46ee80) {
+                            fn_411960(w, m, d, -1, yo, 0, 0, 0);
+                            x += 128;
+                            w++;
+                            m += 4;
+                            d += 128;
+                        }
                         if (x < vp_w_471080)
-                            fn_411960(word, mask, d, -1, yo, 1, vp_w_471080 - x, x);
+                            fn_411960(w, m, d, -1, yo, 1, vp_w_471080 - x, x);
                     }
                     dst += pitch32_4526f0;
-                    word = layer_grid_46ef40[i][1];
-                    mask = layer_masks_4710a0[i][1];
+                    word += 8;
+                    mask += 32;
                     y += 32;
                 }
                 while (y <= vp_h_m32_46ee00) {
-                    int *m = mask;
-                    int *w = word;
-                    
+                    int *w, *m;
                     d = dst;
+                    m = mask;
+                    w = word;
                     x = layer_offx_46ede0[i];
                     if (x < 0) {
                         fn_411960(w, m, d, 0, 0, -1, -x, x);
@@ -11997,12 +11990,12 @@ void fn_4115a0(SurfaceWrap *s)
                     y += 32;
                 }
                 if (y < vp_h_470f70) {
-                    int *w = word;
-                    int yo = vp_h_470f70 - y;
-                    int *m = mask;
-                    
+                    int *w, *m, yo;
+                    w = word;
+                    m = mask;
                     d = dst;
                     x = layer_offx_46ede0[i];
+                    yo = vp_h_470f70 - y;
                     if (x < 0) {
                         fn_411960(w, m, d, 1, yo, -1, -x, x);
                         x += 128;
@@ -12012,17 +12005,18 @@ void fn_4115a0(SurfaceWrap *s)
                     }
                     while (x <= vp_w_m128_46ee80) {
                         fn_411960(w, m, d, 1, yo, 0, 0, 0);
-                        m += 4;
-                        d += 128;
                         w++;
                         x += 128;
+                        m += 4;
+                        d += 128;
                     }
                     if (x < vp_w_471080)
                         fn_411960(w, m, d, 1, yo, 1, vp_w_471080 - x, x);
                 }
             }
         }
-        fn_40e3f0(i--, vp_cur_4526f4);
+        n = i--;
+        fn_40e3f0(n, vp_cur_4526f4);
     }
 }
 
@@ -13310,112 +13304,6 @@ void fn_41ad70(int x, int y, int n, int below)
 
 extern void fn_41b680(void *, void *);  /* 0x41b680: unpack a picture */
 
-/* 0x416850: break object n's picture up into flying pixels; kind 0 slow, 1 falling drops, 2 fast */
-void fn_416850(int n, int kind)
-{
-    Object *o = &objects[n];
-    Frame *f = &frames_481f80[o->frame];
-    int i;
-    int m;
-    int y;
-    unsigned char *q;
-    int tries;
-    int w;
-    int size;
-    Slot *s;
-    int x;
-    int left;
-    int pos;
-    unsigned char c;
-    unsigned char *p;
-    int col;
-    unsigned char *buf;
-
-    if (!f->data)
-        return;
-    w = f->width;
-    size = f->height * w;
-    buf = fn_42a9e0(0, size + 0x400);
-    fn_41b680(f->data, buf);
-    if (o->direction > 0)
-        x = (f->pad_08 << 16) + o->x;
-    else
-        x = o->x - (f->pad_08 + f->width) * 65536;
-    y = (f->field_0a << 16) + o->y;
-    left = size >> 2;
-    do {
-        i = slots_advance();
-        if (i >= 512)
-            return;
-        tries = 0;
-        do {
-            pos = rand() % size;
-            c = buf[pos];
-            if (++tries > 16)
-                return;
-        } while (!c);
-        p = buf + pos;
-        col = pos % w;
-        *p = 0;
-        if (o->direction < 0)
-            col = w - col;
-        s = &slots[i];
-        s->x = (col << 16) + x;
-        s->y = ((pos / w) << 16) + y;
-        if (kind == 0) {
-            s->vx = ((rnd() & 0x7fff) - 0x3fff) * 4;
-            s->vy = (-0x4000 - (rnd() & 0x7fff)) * 4;
-            s->used = 1;
-        } else if (kind == 1) {
-            s->vy = rnd() & 0x7fff;
-            s->used = 2;
-            s->field_15 = rnd() & 3;
-            s->field_17 = 0x28;
-            m = rnd() & 7;
-            if ((unsigned char)m == kind)
-                fn_416120(s->x, s->y - 0x10000, 3);
-        } else if (kind == 2) {
-            s->vx = ((rnd() & 0x7fff) - 0x3fff) * 8;
-            s->vy = (-0x4000 - (rnd() & 0x7fff)) * 8;
-            s->used = 1;
-            s->field_15 = rnd() & 3;
-        }
-        s->field_16 = 1;
-        if (kind != 1) {
-            s->field_15 = rnd() & 3;
-            if (s->field_15 == 0) {
-                s->field_17 = c;
-            } else if (s->field_15 == 1) {
-                s->field_17 = c;
-                s->field_18 = p[1];
-                s->field_19 = p[w];
-                s->pad_1a[0] = p[w + 1];
-            } else {
-                m = rnd() & 0x1ff;
-                q = &buf[pos];
-                s->field_17 = c;
-                if ((m & 2) == 2)
-                    s->field_18 = q[1];
-                if ((m & 4) == 4)
-                    s->field_19 = q[2];
-                q += w;
-                if ((m & 8) == 8)
-                    s->pad_1a[0] = q[0];
-                if ((m & 0x10) == 0x10)
-                    s->pad_1a[1] = q[1];
-                if ((m & 0x20) == 0x20)
-                    s->pad_1a[2] = q[2];
-                q += w;
-                if ((m & 0x40) == 0x40)
-                    s->pad_1a[3] = q[0];
-                if ((m & 0x80) == 0x80)
-                    s->pad_1a[4] = q[1];
-                if ((m & 0x100) == 0x100)
-                    s->pad_1a[5] = q[2];
-            }
-        }
-    } while (--left > 0);
-}
 
 
 
@@ -14245,6 +14133,113 @@ void fn_418230(Quad *q)
 }
 
 extern int fn_416ce0(Slot *s);
+
+/* 0x416850: break object n's picture up into flying pixels; kind 0 slow, 1 falling drops, 2 fast */
+void fn_416850(int n, int kind)
+{
+    Object *o = &objects[n];
+    Frame *f = &frames_481f80[o->frame];
+    int i;
+    int m;
+    int y;
+    unsigned char *q;
+    int tries;
+    int w;
+    int size;
+    Slot *s;
+    int x;
+    int left;
+    int pos;
+    unsigned char c;
+    unsigned char *p;
+    int col;
+    unsigned char *buf;
+
+    if (!f->data)
+        return;
+    w = f->width;
+    size = f->height * w;
+    buf = fn_42a9e0(0, size + 0x400);
+    fn_41b680(f->data, buf);
+    if (o->direction > 0)
+        x = (f->pad_08 << 16) + o->x;
+    else
+        x = o->x - (f->pad_08 + f->width) * 65536;
+    y = (f->field_0a << 16) + o->y;
+    left = size >> 2;
+    do {
+        i = slots_advance();
+        if (i >= 512)
+            return;
+        tries = 0;
+        do {
+            pos = rand() % size;
+            c = buf[pos];
+            if (++tries > 16)
+                return;
+        } while (!c);
+        p = buf + pos;
+        col = pos % w;
+        *p = 0;
+        if (o->direction < 0)
+            col = w - col;
+        s = &slots[i];
+        s->x = (col << 16) + x;
+        s->y = ((pos / w) << 16) + y;
+        if (kind == 0) {
+            s->vx = ((rnd() & 0x7fff) - 0x3fff) * 4;
+            s->vy = (-0x4000 - (rnd() & 0x7fff)) * 4;
+            s->used = 1;
+        } else if (kind == 1) {
+            s->vy = rnd() & 0x7fff;
+            s->used = 2;
+            s->field_15 = rnd() & 3;
+            s->field_17 = 0x28;
+            m = rnd() & 7;
+            if ((unsigned char)m == kind)
+                fn_416120(s->x, s->y - 0x10000, 3);
+        } else if (kind == 2) {
+            s->vx = ((rnd() & 0x7fff) - 0x3fff) * 8;
+            s->vy = (-0x4000 - (rnd() & 0x7fff)) * 8;
+            s->used = 1;
+            s->field_15 = rnd() & 3;
+        }
+        s->field_16 = 1;
+        if (kind != 1) {
+            s->field_15 = rnd() & 3;
+            if (s->field_15 == 0) {
+                s->field_17 = c;
+            } else if (s->field_15 == 1) {
+                s->field_17 = c;
+                s->field_18 = p[1];
+                s->field_19 = p[w];
+                s->pad_1a[0] = p[w + 1];
+            } else {
+                m = rnd() & 0x1ff;
+                q = &buf[pos];
+                s->field_17 = c;
+                if ((m & 2) == 2)
+                    s->field_18 = q[1];
+                if ((m & 4) == 4)
+                    s->field_19 = q[2];
+                q += w;
+                if ((m & 8) == 8)
+                    s->pad_1a[0] = q[0];
+                if ((m & 0x10) == 0x10)
+                    s->pad_1a[1] = q[1];
+                if ((m & 0x20) == 0x20)
+                    s->pad_1a[2] = q[2];
+                q += w;
+                if ((m & 0x40) == 0x40)
+                    s->pad_1a[3] = q[0];
+                if ((m & 0x80) == 0x80)
+                    s->pad_1a[4] = q[1];
+                if ((m & 0x100) == 0x100)
+                    s->pad_1a[5] = q[2];
+            }
+        }
+    } while (--left > 0);
+}
 
 /* 0x416fa0: move all particle slots one tick; what each kind does is in the branches */
 void fn_416fa0(void)
