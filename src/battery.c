@@ -11903,11 +11903,13 @@ void fn_419100(void)
 
 /* 0x4115a0: draw all layers into s in software, last one first, and after each the sprites that lie on it
  *
- * differs: 47 rows: the game keeps word in ebx, ours in edx, and stores y after the visibility test. Not moved by
+ * differs: 54 rows: the game keeps word in ebx, ours in edx, and stores y after the visibility test. Not moved by
  * (2026-12-26): one inline helper for the strips or for the whole drawing branch, 24 orders of the strip's first lines, word/mask used
  * directly. A test without effect before x in the last strip gives 38. In the main strip the game has word and its copy w in
  * one register, ours copies. One helper for all three strips: 196 rows or more; the main strip's first lines in 24 orders, with w and m in
- * the block or in the function: 47 at best (x has to come last or after m and w) */
+ * the block or in the function: 47 at best (x has to come last or after m and w). The permuter's best.c (40 rows in its run, 45 in this
+ * file) adds no-op temporaries t1/t2: the t1 one changes nothing, the t2 one moves this function but ripples into fn_416850 (27 rows)
+ * and fn_407cc0 (375 rows), and declsweep k=0..12 cannot repair them: do not apply it (2026-12-26) */
 void fn_4115a0(SurfaceWrap *s)
 {
     char *d, *dst;
