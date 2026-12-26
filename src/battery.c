@@ -13539,7 +13539,11 @@ extern const GUID iid_d3d2_446450;      /* 0x446450 */
  * No other function of the game that is in src/ has such a load, and 38,440 random C functions with this ingredient at /O2 (17,544 more with
  * four other option sets) gave none.
  * SPECULATIVE: the order is what a chain would give, address of lang, load, use, if the first two became one instruction after the
- * ordering. No source that does this was found */
+ * ordering. No source that does this was found.
+ * CONFIRMED by experiment: with 62 extra stores in front of the VerQueryValueA call, the edge of the compiler's ordering window
+ * (docs/MATCHING.md, "The ordering window") falls here and the load comes after the xor, but still before the lea. The game's block has only
+ * about 20 instructions up to here, so the window alone does not explain it. Statements that leave no code do not count for the window, also
+ * with /Z7, /Zd and /Zi. Identical branches, one-pass loops and other prototypes for the four calls do not give the order either */
 void fn_425fa0(void)
 {
     unsigned char dd, d3d;

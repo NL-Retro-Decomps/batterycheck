@@ -402,3 +402,13 @@ their long form where the short one fits, and `__asm` always takes the short one
   these two wrong. Which assembler it was is not known.
 - So the routine is `src/unpack4.s`, for GNU as: `.d32` asks for the long jump, `{load}` for the original's one of two equal register encodings. A
   `.s` file is only for a routine that was in an assembler file in the original, with a rule like this one to explain what `__asm` cannot say.
+
+## The ordering window
+
+CONFIRMED by experiment (2026-12-26, VC5 SP3, `/O2`, on `fn_425fa0`): the compiler orders the instructions of a long block in pieces of about
+80, counted from the start of the block. With volatile stores inserted one at a time, the order at one spot changed at 55 to 59 stores and
+again at 136 to 139; with calls of three instructions, at 20 and again at 47. Instructions before the last branch do not count, and
+statements that leave no code do not either.
+
+So when a near miss sits in a block of more than about 80 instructions and only the order differs, look at the number of instructions
+earlier in the same block: one too many or too few there moves the edge.
