@@ -11,7 +11,9 @@ to make K=16 copies, compiles them in a file with everything that stands before 
 touches what the other writes, brackets come from the parser (cparse.py).
 
 State is in .work/permute/ADDR/: best.c (the function's text), log.txt, and MATCH once a
-spelling gives the game's bytes. A quarter of the batches is compiled with 64, 128 or 192 more
+spelling gives the game's bytes. 0xADDR@NAME rewrites the inline helper NAME instead and scores the
+function at 0xADDR, which must call it (from that function's own best.c); before using the result,
+check the helper's other callers. A quarter of the batches is compiled with 64, 128 or 192 more
 symbols before the function; a better score there is kept in bandN.c and in the log (0 rows: the
 spelling is right, move the function). tools/vc5/permute_test.py checks that the rewrites keep the meaning. ADDR+N searches with N declarations added at the top of the
 file (see MATCHING.md on symbol numbers), in .work/permute/ADDR+N/. Nothing in src/ is written: apply with --apply ADDR...,
@@ -1001,6 +1003,59 @@ def r_cache(root, inf, rng):
     return True
 
 
+def r_callvar(root, inf, rng):
+    """if (f(x))  ->  int hit = f(x); if (hit)   (fn_407870), and back"""
+    c = []
+    for l in lists(root):
+        for k, s in enumerate(l):
+            if s[0] in ('if', 'switch', 'ret', 'expr') and s[1] is not None:
+                h, j = s, 1
+                if s[0] == 'expr':
+                    if s[1][0] != 'asg' or effects(s[1][2]):
+                        continue
+                    h, j = s[1], 3
+                for a, b in always(h[j], h, j):
+                    x = a[b]
+                    if x[0] == 'call' and x[1][0] == 'id' and not x[1][1].isupper() and sum(effects([*g[i]]) and g[i][0] in ('call', 'asg', 'post') for g, i in exprs(h[j], h, j)) == 1 and \
+                            not (s[0] == 'expr' and a is h):
+                        t = {'if': 'int', 'switch': 'int'}.get(s[0]) or 'int'
+                        if before(h[j], x, inf):
+                            c.append(('out', l, k, a, b, t))
+            z = sets(l, k)
+            n = l[k + 1] if k + 1 < len(l) else None
+            if z and z[1] == '=' and z[2][0] == 'call' and z[0] in inf.loc and z[0] not in inf.taken and set_once(root, z[0]) == 1 and n and n[0] in ('if', 'switch') and \
+                    count(root, z[0]) == 1 + (s[0] == 'expr'):
+                u = [(a, b) for a, b in always(n[1], n, 1) if a[b] == ['id', z[0]]]
+                if u and before(n[1], u[0][0][u[0][1]], inf) and not hidden(root):
+                    c.append(('in', l, k, *u[0], z))
+    if not c:
+        return False
+    w, l, k, a, b, t = rng.choice(c)
+    if w == 'in':
+        a[b] = t[2]
+        l.pop(k)
+        undeclare(root, t[0])
+        return True
+    v = fresh(root, inf, 'c')
+    x, a[b] = a[b], ['id', v]
+    if rng.random() < .5:
+        l.insert(k, ['expr', ['asg', '=', ['id', v], x]])
+        top_decl(root, ['decl', t, [[v, v, None]]])
+    else:
+        l[k:k + 1] = [['block', [['decl', t, [[v, v, x]]], l[k]]]]
+    inf.loc[v] = t
+    return True
+
+
+def before(e, x, inf):
+    """is nothing that a call could change read in e besides x?"""
+    if e is x:
+        return True
+    if any(y is x for h, j in exprs(e, [e], 0) for y in [h[j]]):
+        return all(before(y, x, inf) for y in {'bin': e[2:4], 'un': e[2:3], 'cast': e[2:3], 'tern': e[1:4]}.get(e[0], [['call']]))
+    return e[0] != 'call' and not loads(e, inf) and not effects(e)
+
+
 def r_alias(root, inf, rng):
     """x = y; f(x)  ->  x = y; f(y)  and back, while neither changes"""
     c = []
@@ -1328,7 +1383,7 @@ def r_unstep(root, inf, rng):
 RULES = [(r_commute, 10), (r_assoc, 7), (r_const, 4), (r_asgop, 5), (r_index, 4), (r_zero, 2), (r_if, 5), (r_ternif, 2),
          (r_return, 1), (r_swapst, 12), (r_decls, 6), (r_shuffle, 5), (r_hoist, 4), (r_declinit, 4), (r_long, 3), (r_temp, 9), (r_untemp, 5), (r_loopvar, 2), (r_for, 2), (r_ptr, 7),
          (r_inline, 9), (r_reuse, 4), (r_split, 4), (r_oneblock, 2), (r_tofor, 4), (r_countdown, 2), (r_unstep, 3), (r_byte, 2),
-         (r_cache, 5), (r_alias, 4), (r_chain, 2)]
+         (r_cache, 5), (r_alias, 4), (r_chain, 2), (r_callvar, 5)]
 
 
 class Info:
@@ -1425,6 +1480,13 @@ def size_of(va, most):
     return min(SIZES[va], most)
 
 
+def helper_span(src, name):
+    m = list(re.finditer(rf'^static __inline [^;{{}}]*?\b{name}\([^;{{}}]*\)\n\{{\n.*?^\}}\n', src, re.M | re.S))
+    if not m:
+        raise RuntimeError(f'no inline helper {name}')
+    return m[-1].span()
+
+
 def shift(pre, n):
     """n declarations at the top: they move the numbers of all later symbols, which VC5's operand order follows"""
     at = pre.index('\nextern ') + 1
@@ -1438,14 +1500,25 @@ BANDS = (64, 128, 192)  # extra symbols that a quarter of the batches are tried 
 class Search:
     def __init__(self, a, src):
         self.a, _, n = a.partition('+')
+        self.a, _, self.helper = self.a.partition('@')
         i, j = span(src, self.a)
         self.pre, self.src0 = shift(src[:i], int(n or 0)), src[i:j]
+        if self.helper:
+            self.main = self.src0
+            b = OUT / self.a / 'base.c'
+            if b.exists() and b.read_text() == self.main:
+                self.main = (OUT / self.a / 'best.c').read_text()
+            self.main = self.main[self.main.index('*/') + 3:]
+            self.hspan = helper_span(self.pre, self.helper)
+            self.src0 = f'/* {self.a}@{self.helper}: */\n' + self.pre[slice(*self.hspan)]
+            if not re.search(rf'\b{self.helper}\(', self.main):
+                raise RuntimeError(f'{self.a} does not call {self.helper} itself')
         self.T = Types(src + (R / 'src' / 'battery.h').read_text())
         self.d = OUT / a
         self.d.mkdir(parents=True, exist_ok=True)
         shutil.copy(R / 'src' / 'battery.h', self.d)
         self.exe = objmatch.Exe(R / 'original/game/Battery.exe')
-        self.name = re.search(r'(\w+)\(', self.src0[self.src0.index('*/'):])[1]
+        self.name = re.search(r'(\w+)\(', self.main if self.helper else self.src0[self.src0.index('*/'):])[1]
         base = self.d / 'base.c'
         best = self.d / 'best.c'
         if not base.exists() or base.read_text() != self.src0 or not best.exists():
@@ -1483,6 +1556,13 @@ class Search:
             t, line, where = [pre], pre.count('\n') + 1, []
             for k in live:
                 x = re.sub(rf'\b{self.name}\b', call(k), hd) + bodies[k] + '}\n\n'
+                if self.helper and real:  # in the helper's own place
+                    a, b = (q + len(pre) - len(self.pre) for q in self.hspan)
+                    t, x = [pre[:a] + x + pre[b:]], self.main
+                elif self.helper:
+                    x += self.main
+                    for q in (self.name, self.helper):
+                        x = re.sub(rf'\b{q}\b', f'{q}_v{k}', x)
                 where.append((line, k))
                 line += x.count('\n')
                 t.append(x)
@@ -1587,8 +1667,8 @@ class Search:
                 print(time.strftime('%H:%M:%S'), n, s, d, file=log, flush=True)
             elif s[1] <= cur[0][1] or rng.random() < .15 and s[1] <= best[0][1] + 3 + best[0][1] * .05:
                 cur = (s, m)
-            if stale and stale % 60 == 0:
-                cur = best
+            if stale and stale % 60 == 0:  # a third of the restarts from the source: a low score can be a dead end (fn_407870)
+                cur = (b0, root0) if b0 and rng.random() < .34 else best
         print(time.strftime('%H:%M:%S'), 'end', best[0], n, 'tried', file=log, flush=True)
         if best[0][0] == 0:
             (self.d / 'MATCH').write_text(self.head + self.show(best[1]) + '}\n')
@@ -1604,8 +1684,10 @@ def main():
         a.remove('--apply')
         src = cart.SRC.read_text()
         for x in a:
-            i, j = span(src, x)
-            src = src[:i] + (OUT / x / 'best.c').read_text() + src[j:]
+            h = x.partition('@')[2]
+            i, j = helper_span(src, h) if h else span(src, x)
+            b = (OUT / x / 'best.c').read_text()
+            src = src[:i] + (b[b.index('*/') + 3:] if h else b) + src[j:]
         cart.SRC.write_text(src)
         return
     if '--one' in a:

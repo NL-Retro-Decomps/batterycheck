@@ -245,6 +245,32 @@ int f(int a, int b, int n)
     a = b;
     return a + k + tab[n] + size;
 }
+int g(int x)
+{
+    size = size * 3 + x;
+    return size & 7;
+}
+int f(int a, int b, int n)
+{
+    int w;
+
+    if (g(a))
+        b += size;
+    if (g(b) == 3 && size > 9)
+        a = size;
+    if (size + g(n) > 40)
+        a--;
+    w = g(b + a);
+    if (w != 2)
+        size += b;
+    switch (g(a) + n) {
+    case 1:
+    case 5:
+        return a;
+    }
+    a = g(a) * 5 + b;
+    return g(b) + a;
+}
 """
 MAIN = """
 #include <stdio.h>
@@ -274,6 +300,9 @@ def main():
     funcs = [x + "\n}\n" for x in (CASES.strip() + "\n").split("\n}\n") if x.strip()]
     out, pairs, used, broken = [GLOBALS, MAIN], [], {}, 0
     for c, f in enumerate(funcs):
+        if f.startswith("int g("):
+            out.append(f)
+            continue
         k = f.index("\n{\n") + 3
         head, body = "/* 0x0: t */\n" + f[:k], f[k:f.rindex("}")]
         q = cparse.P(body, types.names)
