@@ -8447,8 +8447,6 @@ void fn_412df0(void)
     }
 }
 
-extern int mus_icon_on_44b9d4;          /* 0x44b9d4 */
-extern char old_sound_453a18;           /* 0x453a18: the settings for Cancel */
 
 /* 0x408eb0: apply bullet/hazard damage to object n, with deflection, score, and death */
 void fn_408eb0(int n, int attacker, int bullet)
@@ -8827,7 +8825,6 @@ int fn_41b240(int slot)
 
 extern unsigned char trans_lut_4c58e0[256][256]; /* 0x4c58e0 */
 
-extern int save_w_4dac40;               /* 0x4dac40 */
 extern int save_h_4dabb0;               /* 0x4dabb0 */
 extern int save_pixels_4c1400;          /* 0x4c1400 */
 extern int vp_bytes_4c5428;             /* 0x4c5428 */
@@ -9222,11 +9219,12 @@ extern char layer_452700[8];            /* 0x452700 */
 extern char layer_470f68[8];            /* 0x470f68 */
 
 /* 0x414f80: copy the 8 layers' settings from the level header into the renderer's tables and clear its state
- * differs: 9 rows: ours steps a pointer through layer_w, the game indexes it. Not moved by: for/do/while, the place and type of w,
- * casts, 30 other forms (2026-12-26) */
+ *
+ * SPECULATIVE: the test on i; it leaves no code, but without it the compiler steps a pointer through layer_w */
 void fn_414f80(void)
 {
     int i = 0;
+    int k;
 
     memset(layer_grid_46ef40, 0xff, sizeof(layer_grid_46ef40));
     memcpy(layer_46ee20, lvl_layers_4a1513.field_118, 32);
@@ -9241,14 +9239,20 @@ void fn_414f80(void)
     memset(layer_scrolly_46eea0, 0, 32);
     memset(layer_scrollx_46eee0, 0, 32);
     while (i < 8) {
-        unsigned int w = lvl_layers_4a1513.width[i];
-        layer_tilex_4526c8[i] = lvl_layers_4a1513.flags[i].tile_x;
-        layer_flag_4526c0[i] = lvl_layers_4a1513.flags[i].flag_1;
-        layer_452700[i] = lvl_layers_4a1513.flags[i].flag_2;
-        layer_tex_flag_46ef28[i] = lvl_layers_4a1513.flags[i].textured;
-        layer_470f68[i] = lvl_layers_4a1513.flags[i].flag_4;
-        layer_tw_46ef00[i] = w;
-        layer_w_4526d0[i] = (w + 3) >> 2;
+        unsigned int w;
+
+        if (i)
+            k = i;
+        else
+            k = 0;
+        w = lvl_layers_4a1513.width[k];
+        layer_tilex_4526c8[k] = lvl_layers_4a1513.flags[k].tile_x;
+        layer_flag_4526c0[k] = lvl_layers_4a1513.flags[k].flag_1;
+        layer_452700[k] = lvl_layers_4a1513.flags[k].flag_2;
+        layer_tex_flag_46ef28[k] = lvl_layers_4a1513.flags[k].textured;
+        layer_470f68[k] = lvl_layers_4a1513.flags[k].flag_4;
+        layer_tw_46ef00[k] = w;
+        layer_w_4526d0[k] = (w + 3) >> 2;
         i++;
     }
 }
@@ -9447,6 +9451,7 @@ int fps_get(void)
 
 extern unsigned char pal_lum_4c57e0[256]; /* 0x4c57e0 */
 extern unsigned char pal_lum6_4b1300[256]; /* 0x4b1300 */
+extern int save_w_4dac40;               /* 0x4dac40 */
 
 /* 0x40e8f0: luminance of each palette colour, 8 and 6 bits, then set the palette */
 void fn_40e8f0(void)
@@ -10185,7 +10190,6 @@ typedef struct LevelInfo {              /* 0x49f440: the first unpacked block of
 
 extern LevelInfo level_info_49f440;     /* 0x49f440 */
 extern unsigned short anim_tile_now_470f80[]; /* 0x470f80 */
-extern void *tile_alt_4ab3e4[];         /* 0x4ab3e4 */
 extern unsigned char tile_flag_4a8be4[]; /* 0x4a8be4 */
 
 typedef struct TsetInfo {               /* 0x6c04 bytes: a tileset's first part, as in the file */
@@ -13506,6 +13510,10 @@ int fn_407cc0(Player *p, Object *o)
 done:
     return hits;
 }
+
+extern int mus_icon_on_44b9d4;          /* 0x44b9d4 */
+extern char old_sound_453a18;           /* 0x453a18: the settings for Cancel */
+extern void *tile_alt_4ab3e4[];         /* 0x4ab3e4 */
 
 extern char old_music_452e78;           /* 0x452e78 */
 extern int old_sound_vol_45300c;        /* 0x45300c */

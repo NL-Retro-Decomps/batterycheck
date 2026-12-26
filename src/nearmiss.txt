@@ -37,6 +37,7 @@
 0    0x4110b0 fn_4110b0              MATCH
 0    0x411180 fn_411180              MATCH
 0    0x414e50 fn_414e50              MATCH
+0    0x414f80 fn_414f80              MATCH
 0    0x4150c0 fn_4150c0              MATCH
 0    0x415230 fn_415230              MATCH
 0    0x415710 fn_415710              MATCH
@@ -71,5 +72,4 @@
 9    0x427f60 fn_427f60
 11   0x418230 fn_418230
 11   0x425fa0 fn_425fa0
-16   0x414f80 fn_414f80
 54   0x4115a0 fn_4115a0
