@@ -8447,11 +8447,6 @@ void fn_412df0(void)
     }
 }
 
-extern int mus_icon_on_44b9d4;          /* 0x44b9d4 */
-extern char old_sound_453a18;           /* 0x453a18: the settings for Cancel */
-extern char old_music_452e78;           /* 0x452e78 */
-extern int old_sound_vol_45300c;        /* 0x45300c */
-extern int old_music_vol_4539cc;        /* 0x4539cc */
 
 /* 0x408eb0: apply bullet/hazard damage to object n, with deflection, score, and death */
 void fn_408eb0(int n, int attacker, int bullet)
@@ -8830,7 +8825,6 @@ int fn_41b240(int slot)
 
 extern unsigned char trans_lut_4c58e0[256][256]; /* 0x4c58e0 */
 
-extern int save_w_4dac40;               /* 0x4dac40 */
 extern int save_h_4dabb0;               /* 0x4dabb0 */
 extern int save_pixels_4c1400;          /* 0x4c1400 */
 extern int vp_bytes_4c5428;             /* 0x4c5428 */
@@ -9224,10 +9218,13 @@ extern unsigned int layer_tw_46ef00[8]; /* 0x46ef00: per-layer width in tiles */
 extern char layer_452700[8];            /* 0x452700 */
 extern char layer_470f68[8];            /* 0x470f68 */
 
-/* 0x414f80: copy the 8 layers' settings from the level header into the renderer's tables and clear its state */
+/* 0x414f80: copy the 8 layers' settings from the level header into the renderer's tables and clear its state
+ *
+ * SPECULATIVE: the test on i; it leaves no code, but without it the compiler steps a pointer through layer_w */
 void fn_414f80(void)
 {
     int i = 0;
+    int k;
 
     memset(layer_grid_46ef40, 0xff, sizeof(layer_grid_46ef40));
     memcpy(layer_46ee20, lvl_layers_4a1513.field_118, 32);
@@ -9242,14 +9239,20 @@ void fn_414f80(void)
     memset(layer_scrolly_46eea0, 0, 32);
     memset(layer_scrollx_46eee0, 0, 32);
     while (i < 8) {
-        unsigned int w = lvl_layers_4a1513.width[i];
-        layer_tilex_4526c8[i] = lvl_layers_4a1513.flags[i].tile_x;
-        layer_flag_4526c0[i] = lvl_layers_4a1513.flags[i].flag_1;
-        layer_452700[i] = lvl_layers_4a1513.flags[i].flag_2;
-        layer_tex_flag_46ef28[i] = lvl_layers_4a1513.flags[i].textured;
-        layer_470f68[i] = lvl_layers_4a1513.flags[i].flag_4;
-        layer_tw_46ef00[i] = w;
-        layer_w_4526d0[i] = (w + 3) >> 2;
+        unsigned int w;
+
+        if (i)
+            k = i;
+        else
+            k = 0;
+        w = lvl_layers_4a1513.width[k];
+        layer_tilex_4526c8[k] = lvl_layers_4a1513.flags[k].tile_x;
+        layer_flag_4526c0[k] = lvl_layers_4a1513.flags[k].flag_1;
+        layer_452700[k] = lvl_layers_4a1513.flags[k].flag_2;
+        layer_tex_flag_46ef28[k] = lvl_layers_4a1513.flags[k].textured;
+        layer_470f68[k] = lvl_layers_4a1513.flags[k].flag_4;
+        layer_tw_46ef00[k] = w;
+        layer_w_4526d0[k] = (w + 3) >> 2;
         i++;
     }
 }
@@ -9448,6 +9451,7 @@ int fps_get(void)
 
 extern unsigned char pal_lum_4c57e0[256]; /* 0x4c57e0 */
 extern unsigned char pal_lum6_4b1300[256]; /* 0x4b1300 */
+extern int save_w_4dac40;               /* 0x4dac40 */
 
 /* 0x40e8f0: luminance of each palette colour, 8 and 6 bits, then set the palette */
 void fn_40e8f0(void)
@@ -9544,7 +9548,6 @@ void *mem_alloc(int tag, unsigned int size)
     return 0;
 }
 
-extern char log_name_452d70[];          /* 0x452d70 */
 
 extern int flip_pos_454358;             /* 0x454358 */
 
@@ -9738,18 +9741,25 @@ void fn_402940(int n)
     }
 }
 
-/* 0x4095a0: before an object's behaviour: bullets (class 1) hit things, others touch the player and ride belts (event 0xa)
- *
- * differs: 6 rows: the game adds objects to n * 128 before it reads kind */
+/* n again; SPECULATIVE: what the test was for is unknown. object_pre_update needs a test on n that leaves no code */
+static __inline int num_in(int n)
+{
+    if (n == 0)
+        return 0;
+    return n;
+}
+
+/* 0x4095a0: before an object's behaviour: bullets (class 1) hit things, others touch the player and ride belts (event 0xa) */
 void object_pre_update(int n)
 {
-    Object *o = &objects[n];
+    int k = num_in(n);
+    Object *o = &objects[k];
 
     if ((o->kind & 0xf) == 1) {
-        if (objects[n].state != 0 && objects[n].state != 0xa)
-            fn_407870(n);
+        if (o->state != 0 && o->state != 0xa)
+            fn_407870(k);
     } else {
-        fn_40be70(n);
+        fn_40be70(k);
         if (event_get(o->x / 0x200000, o->y / 0x200000 + 1) == 0xa)
             o->x += event_param(o->x / 0x200000, o->y / 0x200000, 0, -8) << 16;
     }
@@ -10180,7 +10190,6 @@ typedef struct LevelInfo {              /* 0x49f440: the first unpacked block of
 
 extern LevelInfo level_info_49f440;     /* 0x49f440 */
 extern unsigned short anim_tile_now_470f80[]; /* 0x470f80 */
-extern void *tile_alt_4ab3e4[];         /* 0x4ab3e4 */
 extern unsigned char tile_flag_4a8be4[]; /* 0x4a8be4 */
 
 typedef struct TsetInfo {               /* 0x6c04 bytes: a tileset's first part, as in the file */
@@ -10872,7 +10881,7 @@ extern void fn_417cc0(Quad *);          /* 0x417cc0 */
 
 /* 0x4187f0: draw queued sprite n turned by field_0b / 256 of a circle and scaled by field_0a / 64
  *
- * differs: 2 rows: ex + is is loaded in the other order */
+ * SPECULATIVE: num_in(ex); without it the game's order of ex and is does not come out */
 void fn_4187f0(int n)
 {
     DrawEnt *e = &draw_ents_4b0120[n];
@@ -10922,7 +10931,7 @@ void fn_4187f0(int n)
     ey -= sx1;
     q.v[1].y = ey + cy0;
     q.v[1].u = w;
-    sy1 = ex + is;
+    sy1 = num_in(ex) + is;
     q.v[1].v = 0;
     q.v[2].x = sy1 + cx1;
     q.v[2].y = ey + ic;
@@ -11904,7 +11913,9 @@ void fn_419100(void)
 
 /* 0x4115a0: draw all layers into s in software, last one first, and after each the sprites that lie on it
  *
- * differs: 47 rows: the game keeps word in ebx, ours in edx, and stores y after the visibility test */
+ * differs: 47 rows: the game keeps word in ebx, ours in edx, and stores y after the visibility test. Not moved by
+ * (2026-12-26): one inline helper for the strips or for the whole drawing branch, 24 orders of the strip's first lines, word/mask used
+ * directly. A test without effect before x in the last strip gives 38 */
 void fn_4115a0(SurfaceWrap *s)
 {
     char *d, *dst;
@@ -13500,6 +13511,15 @@ done:
     return hits;
 }
 
+extern int mus_icon_on_44b9d4;          /* 0x44b9d4 */
+extern char old_sound_453a18;           /* 0x453a18: the settings for Cancel */
+extern void *tile_alt_4ab3e4[];         /* 0x4ab3e4 */
+
+extern char old_music_452e78;           /* 0x452e78 */
+extern int old_sound_vol_45300c;        /* 0x45300c */
+extern int old_music_vol_4539cc;        /* 0x4539cc */
+extern char log_name_452d70[];          /* 0x452d70 */
+
 extern int mem_need_452e7c;             /* 0x452e7c: the size asked for */
 extern char num_buf_453420[];           /* 0x453420 */
 extern char cpu_detect_44b864;          /* 0x44b864: 0 when the check is switched off */
@@ -13615,7 +13635,9 @@ extern const GUID iid_d3d2_446450;      /* 0x446450 */
 
 /* 0x425fa0: look for DirectDraw and Direct3D, log what is found, and list the video modes
  *
- * differs: 11 rows: the language pointer and its length have swapped stack slots */
+ * differs: 11 rows: the language pointer and its length have swapped stack slots. In the game lang shares its slot with fn of
+ * enum_video_modes_inline, so it stands in an inner block and value outside it; then only lang and value are swapped (also 11 rows).
+ * Not moved by: names, declaration order, all scope levels of the three (2026-12-26) */
 void fn_425fa0(void)
 {
     unsigned char ok;

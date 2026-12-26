@@ -254,6 +254,13 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
   `r = anims[a].frames[f]; if (r == 0) return 0; return r;` (`anim_frame_in`): the test leaves no code
   but splits the block, and VC5 does not move loads across that. Which test it was, the bytes do not
   say. Rule `ghost` of `permute.py` makes such a split with an unused variable; look for the helper then.
+- **Read all fields through one form first, then look for the test.** `object_pre_update` read some fields through `o` and some through
+  `objects[n]`. That compiled closer (6 rows) but was wrong: with everything through `o` the instructions were right at once and only two
+  registers were swapped (12 rows). What fixed those was a value that goes through "0 stays 0, else n" (`num_in`): the compiler merges
+  the two paths late, so no code is left, but the value counts one use more. A test whose paths merge early changes nothing.
+- **The same lever moves other things too.** `if (x) k = x; else k = 0;` on an index keeps the compiler from stepping a pointer through
+  the table (`fn_414f80`, 9 rows to a match), and on a term of a sum it fixes which term is loaded first (`fn_4187f0`, 2 rows to a
+  match). Rule `same` of `permute.py` tries it on every value. What the original had there is unknown; mark it SPECULATIVE.
 - **After such a fix, try the old ideas again,** and start again from the clean source. fn_416fa0 went
   from 96 rows to 20 with 19 references written out as `slots[i].`, and stuck there. The same climb from a
   source with only `s->` and `y += vy` once after each if/else went from 41 rows to 3; the last was

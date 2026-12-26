@@ -622,8 +622,8 @@ def top_decl(root, decl):
     l.insert(i, decl)
 
 
-def r_temp(root, inf, rng):
-    """compute a part of a statement into a new variable just before it"""
+def r_temp(root, inf, rng, loc=False):
+    """compute a part of a statement into a new variable just before it (loc: locals count as a part too)"""
     c = []
     for l in lists(root):
         for i, s in enumerate(l):
@@ -645,7 +645,7 @@ def r_temp(root, inf, rng):
                         continue
                     if calls and not (calls[0][0] == 'call' and any(y[t] is x for z in calls[0][2] for y, t in exprs(z, calls[0][2], [q is z for q in calls[0][2]].index(True)))):
                         continue
-                    if x[0] == 'id' and x[1] not in inf.T.glob or x[0] == 'un' and x[1] == '&' or a[0] == 'un' and a[1] == '&' or lhs_part(e, x):
+                    if x[0] == 'id' and x[1] not in inf.T.glob and not (loc and x[1] in inf.loc) or x[0] == 'un' and x[1] == '&' or a[0] == 'un' and a[1] == '&' or lhs_part(e, x):
                         continue
                     t = inf.T.of(x, inf.loc)
                     t = 'int' if t in ('short', 'char', 'unsigned short', 'unsigned char') and rng.random() < .5 else t
@@ -661,7 +661,7 @@ def r_temp(root, inf, rng):
     l.insert(i, s)
     top_decl(root, ['decl', base, [[stars + v, v, None]]])
     inf.loc[v] = t
-    return True
+    return l, next(k for k, z in enumerate(l) if z is s)  # the declaration may have moved it
 
 
 def lhs_part(e, x):
@@ -1422,10 +1422,61 @@ def r_ghost(root, inf, rng):
     return True
 
 
+def r_same(root, inf, rng):
+    """v = x;  ->  if (x) v = x; else v = 0;   and back. VC5 merges the two late: no code is left, but x is no
+    longer folded into its use and counts one use more (object_pre_update, fn_4187f0)"""
+    def isasg(s, v=None):
+        return s and s[0] == 'expr' and s[1] and s[1][:2] == ['asg', '='] and s[1][2][0] == 'id' and (v is None or s[1][2][1] == v)
+    c = [(l, k) for l in lists(root) for k, s in enumerate(l) if s[0] == 'if' and isasg(s[2]) and isasg(s[3], s[2][1][2][1]) and
+         s[2][1][3] == s[1] and num(s[3][1][3]) == 0]
+    if c and rng.random() < .4:
+        l, k = rng.choice(c)
+        l[k] = l[k][2]
+        return True
+    q = rng.random()
+    if q < .25:  # a parameter that is never set, everywhere
+        c = [v for v in sorted(inf.params) if inf.loc.get(v) in INTS and not any(
+            h[j][0] in ('asg', 'post', 'un') and ['id', v] in h[j][2:] and (h[j][0] != 'asg' or h[j][2] == ['id', v]) and h[j][1] not in ('-', '~', '!', '*')
+            for h, j in every(root))]
+        if not c:
+            return False
+        x = rng.choice(c)
+        v = fresh(root, inf, 't')
+        for h, j in list(every(root)):
+            if h[j] == ['id', x]:
+                h[j] = ['id', v]
+        n = next((i for i, s in enumerate(root[1]) if s[0] != 'decl'), len(root[1]))
+        if any(d[2] is not None and v in ids(d[2]) for s in root[1][:n] for d in s[2]):  # used by an initialiser: too early for a statement
+            for h, j in list(every(root)):
+                if h[j] == ['id', v]:
+                    h[j] = ['id', x]
+            return False
+        top_decl(root, ['decl', inf.loc[x], [[v, v, None]]])
+        inf.loc[v] = inf.loc[x]
+        n = next((i for i, s in enumerate(root[1]) if s[0] != 'decl'), len(root[1]))
+        root[1].insert(n, ['expr', ['asg', '=', ['id', v], ['id', x]]])
+        l, k = root[1], n
+    elif q < .8:
+        r = r_temp(root, inf, rng, True)
+        if not r:
+            return False
+        l, k = r
+    else:
+        c = [(l, k) for l in lists(root) for k, s in enumerate(l) if isasg(s) and s[1][2][1] in inf.loc and not effects(s[1][3]) and s[1][3][0] != 'num' and
+             (inf.loc[s[1][2][1]] in INTS or inf.loc[s[1][2][1]].endswith('*'))]
+        if not c:
+            return False
+        l, k = rng.choice(c)
+    s = l[k]
+    x = s[1][3]
+    l[k] = ['if', copy.deepcopy(x), s, ['expr', ['asg', '=', copy.deepcopy(s[1][2]), ['num', '0']]]]
+    return True
+
+
 RULES = [(r_commute, 10), (r_assoc, 7), (r_const, 4), (r_asgop, 5), (r_index, 4), (r_zero, 2), (r_if, 5), (r_ternif, 2),
          (r_return, 1), (r_swapst, 12), (r_decls, 6), (r_shuffle, 5), (r_hoist, 4), (r_declinit, 4), (r_long, 3), (r_temp, 9), (r_untemp, 5), (r_loopvar, 2), (r_for, 2), (r_ptr, 7),
          (r_inline, 9), (r_reuse, 4), (r_split, 4), (r_oneblock, 2), (r_tofor, 4), (r_countdown, 2), (r_unstep, 3), (r_byte, 2),
-         (r_cache, 5), (r_alias, 4), (r_chain, 2), (r_callvar, 5), (r_ghost, 4)]
+         (r_cache, 5), (r_alias, 4), (r_chain, 2), (r_callvar, 5), (r_ghost, 4), (r_same, 6)]
 
 
 class Info:
