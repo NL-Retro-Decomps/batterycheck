@@ -12289,7 +12289,9 @@ void text_draw_40db00(int x, int y, const char *s)
 
 /* 0x40beb0: draw what lies over player n's view: items, lives, scores, the clock figures and the energy bar
  *
- * differs: 8 rows: registers in one frame draw (screen_width - 50) */
+ * differs: 8 rows: registers in one frame draw (screen_width - 50). The game takes the set number into eax, the width into edx, then
+ * the pointer into ecx: the width comes before the frame is read, and no value is a local (a local set number gives the order, but turns the
+ * registers of the next lines). Plain screen_width - 50: 11 rows; a test on it: 7 (2026-12-26) */
 void fn_40beb0(int n)
 {
     char text[80];
