@@ -11901,12 +11901,12 @@ void fn_419100(void)
 
 /* 0x4115a0: draw all layers into s in software, last one first, and after each the sprites that lie on it
  *
- * differs: 75 rows: registers in the first strip, a few spills */
+ * differs: 64 rows: registers in the first strip, a few spills */
 void fn_4115a0(SurfaceWrap *s)
 {
     char *d, *dst;
     int x, y, i;
-    int *word, *mask, *m, *w;
+    int *word, *mask;
 
     for (i = 7; i >= 0;) {
         mask = layer_masks_4710a0[i][0];
@@ -11931,12 +11931,8 @@ void fn_4115a0(SurfaceWrap *s)
                             mask += 4;
                             d += 128;
                         }
-                        while (x <= vp_w_m128_46ee80) {
+                        for (; x <= vp_w_m128_46ee80; x += 128, word++, mask += 4, d += 128) {
                             fn_411960(word, mask, d, -1, yo, 0, 0, 0);
-                            x += 128;
-                            word++;
-                            mask += 4;
-                            d += 128;
                         }
                         if (x < vp_w_471080)
                             fn_411960(word, mask, d, -1, yo, 1, vp_w_471080 - x, x);
@@ -11947,8 +11943,9 @@ void fn_4115a0(SurfaceWrap *s)
                     mask = layer_masks_4710a0[i][1];
                 }
                 while (y <= vp_h_m32_46ee00) {
-                    w = word;
-                    m = mask;
+                    int *w = word;
+                    int *m = mask;
+
                     x = layer_offx_46ede0[i];
                     d = dst;
                     if (x < 0) {
@@ -11973,25 +11970,27 @@ void fn_4115a0(SurfaceWrap *s)
                     y += 32;
                 }
                 if (y < vp_h_470f70) {
-                    w = word;
-                    m = mask;
+                    int *w = word;
+                    int *m = mask;
+
                     x = layer_offx_46ede0[i];
+                    d = dst;
                     if (x < 0) {
-                        fn_411960(w, m, dst, 1, (vp_h_470f70 - y), -1, -x, x);
+                        fn_411960(w, m, d, 1, (vp_h_470f70 - y), -1, -x, x);
                         x += 128;
                         w++;
                         m += 4;
-                        dst += 128;
+                        d += 128;
                     }
                     while (x <= vp_w_m128_46ee80) {
-                        fn_411960(w, m, dst, 1, (vp_h_470f70 - y), 0, 0, 0);
+                        fn_411960(w, m, d, 1, (vp_h_470f70 - y), 0, 0, 0);
                         m += 4;
-                        dst += 128;
+                        d += 128;
                         w++;
                         x += 128;
                     }
                     if (x < vp_w_471080)
-                        fn_411960(w, m, dst, 1, (vp_h_470f70 - y), 1, vp_w_471080 - x, x);
+                        fn_411960(w, m, d, 1, (vp_h_470f70 - y), 1, vp_w_471080 - x, x);
                 }
             }
         }
