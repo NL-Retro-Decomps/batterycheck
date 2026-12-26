@@ -10,6 +10,8 @@ to make K=16 copies, compiles them in a file with everything that stands before 
 (see RULES) keep the meaning: calls are never moved, statements only swapped when neither
 touches what the other writes, brackets come from the parser (cparse.py).
 
+For a function without arguments the calling conventions are tried first (MATCHING.md).
+
 State is in .work/permute/ADDR/: best.c (the function's text), log.txt, and MATCH once a
 spelling gives the game's bytes. 0xADDR@NAME rewrites the inline helper NAME instead and scores the
 function at 0xADDR, which must call it (from that function's own best.c). --helpers adds one such
@@ -2170,6 +2172,23 @@ class Search:
                 inf = Info(self.T, self.head, t)
         return t, done
 
+    def convention(self, s0):
+        """without arguments __cdecl, __stdcall and __fastcall differ only in where a stack load goes after a call (fn_425fa0): try all three"""
+        old = self.head
+        m = re.search(rf'\n((?:static )?[\w \t*]*?)(?:__(?:cdecl|stdcall|fastcall) )?\b{self.name}\(void\)', old)
+        if self.helper or not m or s0[0] == 0:
+            return s0
+        for c in ('', '__stdcall ', '__fastcall '):
+            h = f'{old[:m.start()]}\n{m[1]}{c}{self.name}(void){old[m.end():]}'
+            keep, self.head = self.head, h
+            s = self.place(self.show(self.root))
+            if s and s[1] < s0[1]:
+                s0, self.text = s, h + self.show(self.root) + '}\n'
+                (self.d / 'best.c').write_text(self.text)
+            else:
+                self.head = keep
+        return s0
+
     def run(self, until):
         rng = random.Random()
         s0 = self.place(self.show(self.root))
@@ -2180,6 +2199,7 @@ class Search:
         if b0 and b0[1] <= s0[1]:  # best.c is no gain at the function's own place
             s0, self.root = b0, root0
             (self.d / 'best.c').write_text(self.src0)
+        s0 = self.convention(s0)
         best = cur = (s0, self.root)
         if s0[0] == 0:
             self.matched(self.text, self.show(self.root))
