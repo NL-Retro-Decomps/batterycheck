@@ -11922,7 +11922,13 @@ void fn_419100(void)
  * the block or in the function: 47 at best (x has to come last or after m and w). The permuter's best.c (40 rows in its run, 45 in this
  * file) adds no-op temporaries t1/t2: the t1 one changes nothing, the t2 one moves this function but ripples into fn_416850 (27 rows)
  * and fn_407cc0 (375 rows), and declsweep k=0..12 cannot repair them: do not apply it. placesweep moves it to 54 rows at every one of
- * 20 positions; dst through y and x instead of the globals gives 59, worse. The gaps are the register choices, not the C: SKIP (2026-12-26) */
+ * 20 positions; dst through y and x instead of the globals gives 59, worse. The gaps are the register choices, not the C: SKIP (2026-12-26)
+ * Also without effect (2026-12-26): the place where each of its 15 globals is declared (226 forms), inline helpers for the left edge, the right
+ * edge and the middle (31 forms, the same code), word/mask instead of w/m in the first call of the last strip (the same code). Worse: y read
+ * after the visibility test (127 rows or more), the last strip as a helper (66 or more). The function in 30 rows needs num_in(-x) in the last
+ * strip and an if with two equal branches round d = dst: a hint about registers, not the original's source (SPECULATIVE).
+ * Rows of the tables as pointers (int (*word)[8]) cannot be it: the game steps word and mask in their own stack slots in the first strip.
+ * The permuter's 27 rows are no progress, that form adds instructions the game does not have (2026-12-26) */
 void fn_4115a0(SurfaceWrap *s)
 {
     char *d, *dst;
@@ -13634,7 +13640,9 @@ extern const GUID iid_d3d2_446450;      /* 0x446450 */
  * differs: 2 rows: the game loads lang one instruction later for the first sprintf. Two result variables, one for DirectDraw and one for
  * Direct3D, put every variable in the game's stack slot; with one ok it was 11 rows. Not moved by: the scopes of lang, value and len, the type of
  * lang, a helper for the version lookup, 0 to 192 more symbols (2026-12-26). Nor by: lang[0], an (unsigned) cast, a volatile dereference or a
- * volatile lang pointer, the declaration count (declsweep 0-12); placesweep cannot move it (externs) (2026-12-26) */
+ * volatile lang pointer, the declaration count (declsweep 0-12); placesweep cannot move it (externs) (2026-12-26)
+ * Also without effect (2026-12-26): the place where each of its 9 globals is declared (82 forms), and the call before it in an empty if, a
+ * do/while(0) or a comma expression, or with a result that is thrown away (54 forms, all 2 rows) */
 void fn_425fa0(void)
 {
     unsigned char dd, d3d;

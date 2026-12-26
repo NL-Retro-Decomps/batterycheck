@@ -303,6 +303,7 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
   `ptMinTrackSize.y`; the cast written out twice did not.
 - **A global that only one function uses may have been a static variable of it.** Declare it inside the function. `mem_need_452e7c` as the first
   declaration of `dlg_memory_proc` gave the plain sum that 300 forms with a file-level declaration did not.
+  `tools/vc5/declorder.py 0xADDR` tries this for every global of a function, in seconds. Start it from the plainest source, without `num_in()`.
 - **Two forms that are each 2 rows off, in different places: search from both.** `window_proc` needed the last entry read through
   `(&a[n])[-1]`, a pointer to the entry written, and a signed `i`. None of them helped alone. The permuter found it as two odd `+ -1`; testing the
   types afterwards gave the plain source.
