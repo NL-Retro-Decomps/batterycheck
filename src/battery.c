@@ -1768,15 +1768,9 @@ void obj_403090(int n)
 
 /* 0x403fd0 (event 42): drawn in layers with random flicker; player 0 close
  * by, with field_10c and field_154 clear: field_060 below 6650 stops the
- * player and (once per object) plays sound 0x1e and calls 0x409880(p, 7, 0);
- * otherwise field_060 is set to 7000.
- * differs: 2 rows: the game stores players[0].station after pushing the arguments of fn_409880, ours right
- * after the sound_play call. Not moved by: a Player pointer, a block, loop, label or inline helper around
- * the two lines, the order of the statements, 0 to 192 more symbols,
- * the store inside an argument of the call or in a helper that makes the call (2026-12-26).
- * STRONGLY SUPPORTED: in the original a new block of code began between sound_play and the store. With a loop of one round around the two
- * lines the store lands behind the pushes as in the game (only the counter is too much), and fn_401ad0 has the same order at the head of its
- * loop. What the boundary was is unknown: about 130 tests, gotos, switches and empty loops there are gone before the scheduler runs */
+ * player, plays sound 0x1e when players[0].station is not n, sets the
+ * station and calls 0x409880(p, 7, 0) every frame; field_060 6650 and
+ * above is set to 7000. */
 void obj_403fd0(int n)
 {
     Object *o;
@@ -1804,11 +1798,10 @@ void obj_403fd0(int n)
         if (players[0].field_060 < 0x19fa) {
             players[0].xspeed = 0;
             players[0].yspeed = 0;
-            if (players[0].station != n) {
+            if (players[0].station != n)
                 sound_play(o->x, o->y, 0x1e, 0, 0);
-                players[0].station = n;
-                fn_409880(&players[0], 7, 0);
-            }
+            players[0].station = n;
+            fn_409880(&players[0], 7, 0);
         } else
             players[0].field_060 = 7000;
     }
@@ -11910,11 +11903,13 @@ void fn_419100(void)
 
 /* 0x4115a0: draw all layers into s in software, last one first, and after each the sprites that lie on it
  *
- * differs: 47 rows: the game keeps word in ebx, ours in edx, and stores y after the visibility test. Not moved by
+ * differs: 54 rows: the game keeps word in ebx, ours in edx, and stores y after the visibility test. Not moved by
  * (2026-12-26): one inline helper for the strips or for the whole drawing branch, 24 orders of the strip's first lines, word/mask used
  * directly. A test without effect before x in the last strip gives 38. In the main strip the game has word and its copy w in
  * one register, ours copies. One helper for all three strips: 196 rows or more; the main strip's first lines in 24 orders, with w and m in
- * the block or in the function: 47 at best (x has to come last or after m and w) */
+ * the block or in the function: 47 at best (x has to come last or after m and w). The permuter's best.c (40 rows in its run, 45 in this
+ * file) adds no-op temporaries t1/t2: the t1 one changes nothing, the t2 one moves this function but ripples into fn_416850 (27 rows)
+ * and fn_407cc0 (375 rows), and declsweep k=0..12 cannot repair them: do not apply it (2026-12-26) */
 void fn_4115a0(SurfaceWrap *s)
 {
     char *d, *dst;
@@ -13638,7 +13633,8 @@ extern const GUID iid_d3d2_446450;      /* 0x446450 */
  *
  * differs: 2 rows: the game loads lang one instruction later for the first sprintf. Two result variables, one for DirectDraw and one for
  * Direct3D, put every variable in the game's stack slot; with one ok it was 11 rows. Not moved by: the scopes of lang, value and len, the type of
- * lang, a helper for the version lookup, 0 to 192 more symbols (2026-12-26) */
+ * lang, a helper for the version lookup, 0 to 192 more symbols (2026-12-26). Nor by: lang[0], an (unsigned) cast, a volatile dereference or a
+ * volatile lang pointer, the declaration count (declsweep 0-12); placesweep cannot move it (externs) (2026-12-26) */
 void fn_425fa0(void)
 {
     unsigned char dd, d3d;
@@ -15760,7 +15756,9 @@ static __inline int dialog_in(int id, DLGPROC proc, LPARAM arg)
 /* 0x41e610: the window procedure: title bar, cursor, keys and mouse into their queues, menu commands, sizing in whole multiples
  *
  * differs: 4 rows: in sx the game subtracts win_border_w before r->left, and one lea is scheduled earlier in the loop below it. No spelling of
- * the sum changes it (about 60). num_in(r->right - win_border_w) - r->left gives the game's sx, but other registers in the loops: 16 rows */
+ * the sum changes it (about 60). num_in(r->right - win_border_w) - r->left gives the game's sx, but other registers in the loops: 16 rows.
+ * Also tried (2026-12-26): explicit brackets, a local for the difference, a local for the whole numerator, r->right - (border + left),
+ * declsweep k=0..12, and the permuter (~2000 rewrites): all stay at 4 rows or worse */
 LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     int border;
@@ -16608,7 +16606,10 @@ void fn_411180(void)
  *
  * differs: 3 rows: the game uses the flags of the last addition for the sign of the sum, ours tests it again. SPECULATIVE: num_in() round the
  * difference and the free memory. They leave no code; without them the compiler regroups the sum to (page file + memory) - need, or uses other
- * registers (all 80 combinations of num_in() on the parts tried, and about 120 forms without, 2026-12-26) */
+ * registers (all 80 combinations of num_in() on the parts tried, and about 120 forms without, 2026-12-26). The test/jge is 4 bytes, the game's
+ * jns 2: the extra bytes put a mov edi, edi before the switch table (the table itself is the same). Not moved by: 10 further spellings of the
+ * sum (num_in on one part only or the whole, locals for the difference or the sum, brackets, the operands swapped), nor by the permuter on the
+ * function or on num_in and num_kb_in (2026-12-26) */
 BOOL CALLBACK dlg_memory_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     RECT rc;

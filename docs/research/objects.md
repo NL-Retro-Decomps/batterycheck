@@ -67,10 +67,11 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   takes its index from its tile parameters (`event_difficulty` + 6 bits)
   and runs while its byte is nonzero, its looping sound's rate ramping up
   from 0 and down after 0xdf (22050 at full).
-- LIKELY (code 0x403fd0, near miss): event 42 refills player field 0x60
-  (7000 at reset, refilled when below 6650) once per object while the
-  player stands at it; 7000 is a maximum. Gap: what 0x60 is (energy?);
-  test by watching it under the harness.
+- STRONGLY SUPPORTED (code 0x403fd0, matched): event 42 is a recharge
+  station: with the player close (field_10c and field_154 clear) and energy
+  (field_060, player.md) below 6650 it stops the player, sounds 0x1e when
+  players[0].station changes to it and calls 0x409880(p, 7, 0) every frame
+  (animation 7: +70 energy a tick); energy 6650 and above is set to 7000.
 - LIKELY (code 0x4059f0): event 50 calls 0x4166b0(x, y) every
   `param0 * 70` ticks (at least 70), phase `param1 * 7`.
 

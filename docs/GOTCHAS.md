@@ -134,6 +134,11 @@ it can be copied back into DREA.
   obj_4029f0 went from 6 rows at the end of the file to 2 after
   obj_403e40. The declaration count also matters beyond its period of 8:
   obj_406f10 gives 103 rows with 0 or 8n extra declarations, 62 with 8-10.
+- `tools/vc5/permute.py` scores one function: its best.c can ripple into the
+  functions around it and the check only catches that after `--apply`. The
+  best for fn_4115a0 (a no-op `t2` temporary) moved it 54 -> 45 rows but
+  broke fn_416850 (27 rows) and fn_407cc0 (375 rows), and declsweep k=0..12
+  repaired neither: reverted, see the note at 0x4115a0 (2026-12-26).
 - `xor ebx, ebx` (or ebp) at the top and that register used for every 0: VC5 does this
   past a count of zero uses. If ours stays below it, the original had more zeros
   (open-questions.md 7, open); every other difference in such a function is downstream.
@@ -176,6 +181,12 @@ it can be copied back into DREA.
   grouping and holding the multiplicand in a local; with placesweep also out (externs)
   it is terminal. When two spellings give the identical row count, suspect the
   scheduler, not the expression (2026-12-08)
+- **A store the game puts between the last argument push and the call, and no spelling
+  moves: the `if` guards fewer statements than it looks.** obj_403fd0: the game's `je`
+  landed on the push group, so the station store and the call ran on both paths and only
+  `sound_play` was guarded; moving the two out of the `if` gave the game's order,
+  2 -> 0 rows. The diff masks jump targets: check where the branch lands in the game's
+  disassembly (2026-12-26)
 
 ## This project's traps
 
