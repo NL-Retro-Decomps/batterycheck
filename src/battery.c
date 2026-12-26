@@ -10132,21 +10132,22 @@ extern unsigned int heap_left_4561c0;   /* 0x4561c0 */
 extern MemBlock *heap_first_4561b8;     /* 0x4561b8 */
 extern MemBlock *heap_last_454968;      /* 0x454968 */
 
-/* 0x42a230: allocate the game's memory pool: one free block and an end block that is always used
- *
- * differs: 9 rows: scheduling where the end block's address is made from the size */
+/* 0x42a230: allocate the game's memory pool: one free block and an end block that is always used */
 void mem_init(void)
 {
+    unsigned int size;
+
     mem_heap = mem_alloc_zero(heap_want_449ad0);
     if (!mem_heap)
         error_dialog("Cannot allocate %u.%u MB memory pool", heap_want_449ad0 >> 20, heap_want_449ad0 / 104858 % 10);
     heap_left_4561c0 = heap_want_449ad0;
     heap_mutex_4561b0 = CreateMutexA(0, TRUE, 0);
     heap_left_4561c0 -= 16;
-    mem_heap_size = heap_left_4561c0;
     mem_blocks = heap_first_4561b8 = (MemBlock *)(((unsigned int)mem_heap + 15) & ~15);
-    heap_last_454968 = (MemBlock *)((char *)mem_blocks + mem_heap_size - 16);
-    heap_end_45495c = (char *)mem_blocks + mem_heap_size;
+    size = heap_left_4561c0;
+    heap_end_45495c = (char *)mem_blocks + size;
+    mem_heap_size = size;
+    heap_last_454968 = (MemBlock *)((char *)heap_end_45495c - 16);
     mem_blocks->next = heap_last_454968;
     mem_blocks->prev = 0;
     mem_blocks->size = (char *)heap_last_454968 - (char *)mem_blocks - sizeof(MemBlock);
