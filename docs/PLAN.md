@@ -28,7 +28,7 @@ session diary here.
   SUPPORTED).
 - Hybrid build: `tools/vc5/hybrid.py` puts every written function into a
   `.hybrid` section of the original exe and jumps there from the original's
-  starts. 2026-12-26, with all 361 written functions in (356 matched, 5 near
+  starts. 2026-12-26, with all 361 written functions in (359 matched, 2 near
   misses): Binnen loads and plays. Screenshot of the run with 321 matched:
   `data/captures/hybrid/hybrid-361-walk.png`. Not exercised: the dialogs, full
   screen, the later levels, the tile cache. `--skip` and `--only` also send
