@@ -32,7 +32,7 @@ fi
 rm -rf "$OUT" "$TC/cd"
 7z x -y -o"$TC/cd" "$ISO" 'DEVSTUDIO/VC/BIN/*' 'DEVSTUDIO/VC/INCLUDE/*' \
     'DEVSTUDIO/VC/LIB/*' 'DEVSTUDIO/VC/CRT/*' 'DEVSTUDIO/SHAREDIDE/BIN/*' \
-    DEVSTUDIO/VC/REDIST/MSVCP50.DLL -r >/dev/null
+    DEVSTUDIO/VC/REDIST/MSVCP50.DLL DEVSTUDIO/VC/REDIST/MSVCRT.DLL -r >/dev/null
 mkdir -p "$OUT"
 cp -r "$TC/cd/DEVSTUDIO/VC/BIN" "$TC/cd/DEVSTUDIO/VC/INCLUDE" \
       "$TC/cd/DEVSTUDIO/VC/LIB" "$TC/cd/DEVSTUDIO/VC/CRT" "$OUT/"
@@ -41,6 +41,8 @@ for f in MSPDB50.DLL MSDIS100.DLL RC.EXE RCDLL.DLL; do
     cp "$TC/cd/DEVSTUDIO/SHAREDIDE/BIN/$f" "$OUT/BIN/"
 done
 cp "$TC/cd/DEVSTUDIO/VC/REDIST/MSVCP50.DLL" "$OUT/BIN/"
+# link.exe sorts with its qsort (cl.sh --link)
+cp "$TC/cd/DEVSTUDIO/VC/REDIST/MSVCRT.DLL" "$OUT/BIN/"
 chmod -R u+w "$OUT"
 rm -rf "$TC/cd"
 export WINEPREFIX="$ROOT/.work/wine-vc5" WINEARCH=win32 WINEDEBUG=-all

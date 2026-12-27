@@ -48,7 +48,7 @@ class Obj:
         self.sections = []
         for i in range(nsec):
             o = 20 + optsz + 40 * i
-            name = d[o:o + 8].rstrip(b"\0").decode(errors="replace")
+            name = d[o:o + 8].rstrip(b"\0").decode("latin-1")
             if name.startswith("/"):
                 name = self._str(strtab, int(name[1:]))
             size, rawptr, relptr, _, nrel, _, flags = struct.unpack_from("<IIIIHHI", d, o + 16)
@@ -64,7 +64,7 @@ class Obj:
             o = symptr + 18 * i
             n = d[o:o + 8]
             name = self._str(strtab, struct.unpack_from("<I", n, 4)[0]) if n[:4] == b"\0\0\0\0" \
-                else n.rstrip(b"\0").decode(errors="replace")
+                else n.rstrip(b"\0").decode("latin-1")
             value, secnum, typ, cls, naux = struct.unpack_from("<IhHBB", d, o + 8)
             self.symbols[i] = dict(name=name, value=value, sec=secnum, type=typ, cls=cls)
             i += 1 + naux
@@ -80,7 +80,7 @@ class Obj:
 
     @staticmethod
     def _str_at(d, o):
-        return d[o:d.index(b"\0", o)].decode(errors="replace")
+        return d[o:d.index(b"\0", o)].decode("latin-1")
 
     def _str(self, strtab, off):
         return self._str_at(self.data, strtab + off)

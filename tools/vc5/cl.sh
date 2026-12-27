@@ -19,7 +19,8 @@ W=$(echo "Z:$VC" | tr / '\\')
 export WINEPATH="$W\\BIN" INCLUDE="$W\\INCLUDE" LIB="$W\\LIB"
 TOOL=CL.EXE
 case "${1:-}" in
-    --link) TOOL=LINK.EXE; shift ;;
+    # the linker sorts with qsort from msvcrt.dll, and the order of equal items ends up in the exe: not Wine's, but the one from the CD
+    --link) TOOL=LINK.EXE; shift; export WINEDLLOVERRIDES="msvcrt=n,b" ;;
     --lib) TOOL=LIB.EXE; shift ;;
     --dumpbin) TOOL=DUMPBIN.EXE; shift ;;
 esac

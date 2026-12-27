@@ -15,6 +15,7 @@ check, do not re-derive; **OPEN** = work remains (say what).
 | Camera: following, look-ahead, shake, limits | `camera.md` | OPEN (code only, not measured) |
 | Particles: slots, kinds, gravity | `particles.md` | OPEN (code only, not measured) |
 | Sound: GALAXY, DirectSound, XM, samples | `sound.md` | not started |
+| How the exe was linked: options, order, libraries | `linking.md` | COMPLETE for code and data; the header's object list OPEN |
 | Network, spy window, splash screen, title bar | `network.md` | OPEN (code only, not run) |
 | Objects: the actor array, behaviours, fields | `objects.md` | OPEN (behaviour table, field meanings) |
 | Player: movement, platforms, states and animation | `player.md` | OPEN (code only, not measured) |

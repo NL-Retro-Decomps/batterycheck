@@ -198,6 +198,9 @@ it can be copied back into DREA.
 
 ## This project's traps
 
+- **`LINK.EXE` gives another import order under Wine**: it sorts with `qsort` from `msvcrt.dll`, and Wine's differs for equal items. Use the
+  CD's `REDIST/MSVCRT.DLL` (`tools/vc5-install.sh` copies it, `cl.sh --link` selects it). [generic]
+- **A `;` in a name ends the line in an `/ORDER` file**, and `/ORDER` puts the leading underscore on itself. [generic]
 - **`pkill -f '<pattern>'` kills your own shell** when the pattern is also in
   the command line of the shell that runs it (`pkill -f 'Xvfb :93'` ended the
   tool call with exit 144). Stop what you started by PID

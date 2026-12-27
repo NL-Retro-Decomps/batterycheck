@@ -25,6 +25,7 @@
 0x440a60 shortsort                    # CONFIRMED (byte match): VC5 SP3 LIBC.LIB qsort.obj, 89 bytes
 0x440ac0 swap                         # CONFIRMED (byte match): VC5 SP3 LIBC.LIB qsort.obj, 44 bytes
 0x440af0 strncpy                      # CONFIRMED (byte match): VC5 SP3 LIBC.LIB strncpy.obj, 254 bytes
+0x440f50 memcpy                       # CONFIRMED (byte match): VC5 SP3 LIBC.LIB memcpy.obj, 821 bytes
 0x440bf0 rand                         # CONFIRMED (byte match): VC5 SP3 LIBC.LIB rand.obj, 42 bytes
 0x440c50 free                         # CONFIRMED (byte match): VC5 SP3 LIBC.LIB free.obj, 74 bytes
 0x440ca0 malloc                       # CONFIRMED (byte match): VC5 SP3 LIBC.LIB malloc.obj, 20 bytes
@@ -119,7 +120,7 @@
 0x445930 fclose                       # CONFIRMED (byte match): VC5 SP3 LIBC.LIB fclose.obj, 119 bytes
 0x4459b0 __close                      # CONFIRMED (byte match): VC5 SP3 LIBC.LIB close.obj, 210 bytes
 0x445a90 __freebuf                    # CONFIRMED (byte match): VC5 SP3 LIBC.LIB _freebuf.obj, 51 bytes
-0x445ae0 __strupr                     # CONFIRMED (byte match): VC5 SP3 LIBC.LIB strupr.obj, 186 bytes
+0x445ae0 _strupr                      # CONFIRMED (byte match): VC5 SP3 LIBC.LIB strupr.obj, 186 bytes
 0x445ba0 _stricmp                     # CONFIRMED (byte match; _strcmpi is its alias): VC5 SP3 LIBC.LIB stricmp.obj, 140 bytes
 0x43f9a0 pqdownheap                   # CONFIRMED (byte match): zlib trees.c built with 1.0.2's zlib.h + deflate.h (1.0.4's headers give swapped registers), cl VS97 SP3 /Ox, 178 bytes
 0x42b0e0 inflateInit                  # LIKELY: 16 bytes match zlib 1.0-pre's inflateInit(strm) function, just before inflate 0x42b0f0; 1.0.x has only the inflateInit_ macro target
@@ -598,7 +599,6 @@
 0x453c18 reg_cur_453c18               # CONFIRMED: currently open registry subkey name cache (fn_4248a0)
 0x44b878 reg_root_44b878              # CONFIRMED: root HKEY (HKCU or HKLM) used by fn_4248a0
 0x453298 reg_path_453298              # CONFIRMED: formatted full registry path buffer (fn_4248a0)
-0x4522bc reg_class_4522bc             # CONFIRMED: lpClass string passed to RegCreateKeyExA (fn_4248a0)
 0x449ad4 app_company_449ad4           # CONFIRMED: company name string for Software\%s\%s\%s\%s (fn_4248a0)
 0x449ad8 app_name_449ad8              # CONFIRMED: app name string for Software\%s\%s\%s\%s (fn_4248a0)
 0x449adc app_ver_449adc               # CONFIRMED: version string for Software\%s\%s\%s\%s (fn_4248a0)
