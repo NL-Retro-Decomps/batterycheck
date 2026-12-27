@@ -342,6 +342,8 @@ class Orig:
             if s in defined or s in imp:
                 continue
             va = where.get(s) or known.get(s.lstrip("_"))
+            if va is None and (m := re.fullmatch(r"_\w+_([0-9a-f]{6})", s)):  # the name says it
+                va = int(m[1], 16)
             if va is None:
                 print("symbol without an address:", s)
             elif not THUNKS <= va < 0x446000:  # those come from the libraries
@@ -473,7 +475,8 @@ def link(orig, objs, a):
     for _, o in objs:
         for f in o.functions:
             ours |= {f["name"]} if f["ok"] else set()
-            used |= {o.symbols[i]["name"] for _, i, _ in o.sections[f["sec"] - 1]["relocs"]} - {f["name"]}
+            if f["ok"] or a.ours:  # a near miss is not in the program: what only it uses counts as unused
+                used |= {o.symbols[i]["name"] for _, i, _ in o.sections[f["sec"] - 1]["relocs"]} - {f["name"]}
         for s in o.sections:
             if s["name"] == ".data":
                 used |= {o.symbols[i]["name"] for _, i, _ in s["relocs"]}

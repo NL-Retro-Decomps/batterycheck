@@ -133,6 +133,12 @@ class Exe:
         self.text_va = self.base + t.VirtualAddress
         self.text = t.get_data()[:t.Misc_VirtualSize]
 
+    def imported(self, va):
+        """the name of the import whose pointer is at va (None: not an import, or one by number)"""
+        if not hasattr(self, "imports"):
+            self.imports = {i.address: i.name.decode() for d in self.pe.DIRECTORY_ENTRY_IMPORT for i in d.imports if i.name}
+        return self.imports.get(va)
+
     def cstring(self, va):
         try:
             off = self.pe.get_offset_from_rva(va - self.base)
@@ -173,7 +179,15 @@ def refcheck(exe, va, f, obj, known):
             if ours is not None and ours != theirs:
                 bad.append(f"{sym} {ours[:30]!r} -> {val:#x} {theirs[:30]!r}")
             continue
+        if m := re.fullmatch(r"__imp__(\w+)@\d+", sym):  # a function of Windows, called through the import table
+            val = struct.unpack_from("<I", game, off)[0]
+            theirs = exe.imported(val)
+            if theirs and theirs != m[1]:
+                bad.append(f"{m[1]} -> {theirs}")
+            continue
         want = known.get(sym.lstrip("_")) or known.get(sym)
+        if want is None and (m := re.fullmatch(r"_\w+_(4[0-9a-f]{5})(@\d+)?", sym)):  # gal_busy_45b2c4: the name says it
+            want = int(m[1], 16)
         if want is None:
             continue
         val = struct.unpack_from("<I", game, off)[0]

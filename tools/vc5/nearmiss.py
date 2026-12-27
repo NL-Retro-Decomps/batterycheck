@@ -61,14 +61,14 @@ def main(argv):
         if m[1] == "MATCH":
             matched.add(addr)
             continue
-        obj = ROOT / ".work" / "src" / "BATTERY.OBJ"
-        for o in sorted((ROOT / ".work" / "src").glob("*.OBJ")):
-            if sym.encode() in o.read_bytes():
-                obj = o
+        n = None
+        for o in sorted((ROOT / ".work" / "src").glob("*.OBJ")):  # an object that only calls the function has its name too: go on
+            if sym.encode() not in o.read_bytes():
+                continue
+            d = subprocess.run([str(PY), "tools/vc5/objmatch.py", "--diff", str(o), sym, m[2]],
+                               cwd=ROOT, capture_output=True, text=True).stdout
+            if n := re.search(r"^# (\d+) differing rows", d, re.M):
                 break
-        d = subprocess.run([str(PY), "tools/vc5/objmatch.py", "--diff", str(obj), sym, m[2]],
-                           cwd=ROOT, capture_output=True, text=True).stdout.strip().splitlines()
-        n = re.match(r"# (\d+) differing rows", d[-1]) if d else None
         rows.append((int(n[1]) if n else -1, addr, name))
     old = statuses()
     for addr, (name, st) in old.items():
