@@ -50,8 +50,8 @@ scripts do not play; which functions they reach was not measured.
 
 ## What is left
 
-1. The 16 functions between zlib and GALAXY (0x42BA30 to 0x42E00F) that are not written: title bar, network, debug window, splash
-   screen. They were counted as GALAXY until 2026-12-27.
+1. `window_update_title` (0x42BBB0, `src/title.c`), the last function that does not match: the same instructions, but two stack slots
+   are swapped.
 2. The subsystems that [research/INDEX.md](research/INDEX.md) lists as open or
    not started: sound and the memory map among them.
 3. The questions in [research/open-questions.md](research/open-questions.md).

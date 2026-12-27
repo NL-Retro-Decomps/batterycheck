@@ -153,7 +153,7 @@
 0x4b0108 table_452218_count           # SPECULATIVE
 0x453b6c main_window                  # STRONGLY SUPPORTED: HWND passed to SetWindowTextA and ShowWindow
 0x4533d0 window_state                 # SPECULATIVE: passed with main_window to 0x42bbb0
-0x42bbb0 window_update_title          # SPECULATIVE: called after SetWindowTextA
+0x42bbb0 window_update_title          # CONFIRMED: makes the picture of the title bar, inactive and active (gradient, text with a shadow, buttons, dither below 24 bits)
 0x453be4 key_queue_read               # LIKELY: read index of a 256-byte queue
 0x453bdc key_queue_count              # LIKELY: write index of that queue
 0x453448 key_queue                    # LIKELY: 256-byte input queue
@@ -591,7 +591,7 @@
 0x453b94 hmenu_453b94                 # CONFIRMED: HMENU created by fn_41d9f0
 0x453b68 hicon_453b68                 # CONFIRMED: HICON loaded from resource 0x66 by fn_41d9f0
 0x41e610 window_proc                  # CONFIRMED: DDWndClass WndProc registered by fn_41d9f0
-0x42cb90 fn_42cb90                    # CONFIRMED: DDWinSock WndProc registered by fn_41d9f0
+0x42cb90 fn_42cb90                    # CONFIRMED: DDWinSock WndProc registered by fn_41d9f0: data, connections, closed sockets
 0x41d9f0 fn_41d9f0                    # CONFIRMED: registers DDWndClass and DDWinSock window classes (byte-matched in src/battery.c)
 0x429380 fn_429380                    # CONFIRMED: attaches DirectDraw backbuffer surfaces to primary surface (byte-matched in src/battery.c)
 0x453c14 reg_default_453c14           # CONFIRMED: default empty subkey string for fn_4248a0
@@ -604,7 +604,7 @@
 0x449adc app_ver_449adc               # CONFIRMED: version string for Software\%s\%s\%s\%s (fn_4248a0)
 0x4248a0 fn_4248a0                    # CONFIRMED: opens/creates cached registry subkey via RegCreateKeyExA (byte-matched in src/battery.c)
 0x427cd0 fn_427cd0                    # CONFIRMED: unlocks, releases, unlinks, zeroes, and frees a SurfaceWrap (byte-matched in src/battery.c)
-0x42d050 fn_42d050                    # LIKELY: network/socket poll called in fn_420bc0
+0x42d050 fn_42d050                    # CONFIRMED: calls the callback of each accepted connection (state 4); called in fn_420bc0
 0x420bc0 fn_420bc0                    # CONFIRMED: pumps messages, music fade, and periodic timer callback until matching msg (byte-matched in src/battery.c)
 0x4561c4 heap_dumping_4561c4          # CONFIRMED: re-entrancy guard for fn_42a0c0
 0x4561b0 heap_mutex_4561b0            # CONFIRMED: mutex protecting heap operations
@@ -620,7 +620,7 @@
 0x41dab0 fn_41dab0                    # CONFIRMED: switches main_window between fullscreen and windowed mode (byte-matched in src/battery.c)
 0x45ae40 net_pending_45ae40           # CONFIRMED: pending network callback flag polled by fn_42d050
 0x45ae44 net_mutex_45ae44             # CONFIRMED: mutex protecting net_list_44df14 (fn_42d050)
-0x44df14 net_list_44df14              # CONFIRMED: linked list of NetNode records dispatched by fn_42d050
+0x44df14 net_list_44df14              # CONFIRMED: linked list of sockets, the next field of net_head_44df10 dispatched by fn_42d050
 0x42b520 crc32_42b520                 # LIKELY: zlib crc32 called by fn_410170
 0x410170 fn_410170                    # CONFIRMED: computes CRC32 over len bytes of File* in 32KB chunks (byte-matched in src/battery.c)
 0x4218b0 dlg_crash_proc               # CONFIRMED: dialog of the exception filter 0x41d8e0, its texts; matched in src/battery.c
@@ -759,7 +759,7 @@
 0x453b64 hdc_453b64                   # LIKELY: screen HDC passed to GetDeviceCaps(BITSPIXEL)
 0x453b7c bpp_453b7c                   # LIKELY: desktop BITSPIXEL from GetDeviceCaps
 0x452c68 icon_452c68                  # LIKELY: cached IDI_ASTERISK HICON for fn_4242b0
-0x42ba30 fn_42ba30                    # LIKELY: custom title bar painter called by DialogProcs
+0x42ba30 fn_42ba30                    # CONFIRMED: draws the game's own title bar over the one of Windows (BitBlt into GetWindowDC); called by the dialog procedures
 0x4229f0 fn_4229f0                    # CONFIRMED: DialogProc for simple info/about dialog with custom title bar (byte-matched in src/battery.c)
 0x422ea0 fn_422ea0                    # CONFIRMED: DialogProc for command-line options help dialog (byte-matched in src/battery.c)
 0x422430 fn_422430                    # CONFIRMED: DialogProc for Fatal Application Error dialog (byte-matched in src/battery.c)
@@ -855,8 +855,8 @@
 0x40c9d0 layer_draw_persp             # CONFIRMED: draws a layer as a plane in perspective; matched in src/battery.c
 0x40d2b0 fn_40d2b0                    # STRONGLY SUPPORTED: draws a layer as floor and ceiling with the 256 x 256 texture (src/persp.c)
 0x40fc80 fn_40fc80                    # CONFIRMED: loads one set of the animation library ("ANIM" magic, its error texts); matched in src/battery.c
-0x42ded0 fn_42ded0                    # SPECULATIVE: role unknown, called from src/battery.c
-0x42d170 galaxy_42d170                # SPECULATIVE: given each log line by log_printf
+0x42ded0 fn_42ded0                    # CONFIRMED: takes the splash screen away
+0x42d170 spy_line_42d170              # CONFIRMED: adds a line of the log to the list of the spy window; called by log_printf
 0x435050 galaxy_435050                # SPECULATIVE: GALAXY library, called from src/battery.c
 0x435100 galaxy_435100                # SPECULATIVE: GALAXY library, called from src/battery.c
 0x436110 galaxy_436110                # SPECULATIVE: GALAXY library, called from src/battery.c
@@ -1010,9 +1010,9 @@
 0x44b7f8 unpack_width_44b7f8          # CONFIRMED: width of the picture there (src/unpack.c)
 0x46ec80 spans_46ec80                 # STRONGLY SUPPORTED: 32 (x, width) pairs for the slanted top of the water box (0x41ad70)
 0x425fa0 fn_425fa0                    # STRONGLY SUPPORTED: detects DirectDraw and Direct3D (its log texts) and lists the video modes
-0x42c920 fn_42c920                    # SPECULATIVE: called at shutdown after the sound (0x41fde0)
-0x42d130 fn_42d130                    # SPECULATIVE: called at shutdown after the window is gone (0x41fde0)
-0x42d290 fn_42d290                    # SPECULATIVE: called at shutdown before the registry is written (0x41fde0)
+0x42c920 fn_42c920                    # CONFIRMED: closes every socket, then WSACleanup; logs NET: Closing network system
+0x42d130 fn_42d130                    # CONFIRMED: closes the spy window and the handle of its thread
+0x42d290 fn_42d290                    # CONFIRMED: keeps the place of the spy window in 0x4db294 to 0x4db2a4, for the registry
 0x435b10 fn_435b10                    # LIKELY: part of closing the GALAXY sound system (0x41fde0)
 0x446450 iid_d3d2_446450              # STRONGLY SUPPORTED: interface id asked for before the log says Direct3D found (0x425fa0)
 0x446460 iid_dd2_446460               # CONFIRMED: IDirectDraw2 interface id (0x425fa0)
@@ -1047,9 +1047,9 @@
 0x438edc cpu_id                       # CONFIRMED: cpuid, writes 0x44f2da..0x44f2f0
 0x438f73 fpu_id                       # CONFIRMED: fninit/fnstsw test, writes 0x44f2db
 0x439068 memcpy_fpu                   # CONFIRMED: block copy with fild/fistp, used on a Pentium (0x4233d0)
-0x42c5d0 fn_42c5d0                    # SPECULATIVE: role unknown, called by WinMain
-0x42d0e0 fn_42d0e0                    # LIKELY: starts the thread 0x42d1e0 when the spy option is on, called by WinMain
-0x42dcc0 fn_42dcc0                    # LIKELY: loads the bitmap resource 0x70 when 0x449ae4 is set, called by WinMain
+0x42c5d0 fn_42c5d0                    # CONFIRMED: starts WinSock 1.1, the network thread and one datagram socket for IPX and one for UDP; called by WinMain
+0x42d0e0 fn_42d0e0                    # CONFIRMED: starts the thread 0x42d1e0 when the spy option is on, called by WinMain
+0x42dcc0 fn_42dcc0                    # CONFIRMED: shows the splash screen, bitmap 0x70, when 0x449ae4 is set; called by WinMain
 0x449ae0 log_on_449ae0                # CONFIRMED: WinMain -log/-nolog
 0x449af0 log_default_449af0           # CONFIRMED: name of the log when -log= gives none (0x41cfb0)
 0x449af4 no_browser_449af4            # LIKELY: tested by the window procedure 0x41e610
@@ -1101,3 +1101,47 @@
 0x440716 GetFileVersionInfoSizeA      # CONFIRMED: jmp through the VERSION.dll import 0x4462e8
 0x440710 GetFileVersionInfoA          # CONFIRMED: jmp through the VERSION.dll import 0x4462ec
 0x44070a VerQueryValueA               # CONFIRMED: jmp through the VERSION.dll import 0x4462f0
+0x42c9a0 fn_42c9a0                    # CONFIRMED: netClose, the name in its own error message
+0x42cb00 fn_42cb00                    # CONFIRMED: the network thread: makes the hidden DDWinSock window and runs its message loop
+0x42d1e0 fn_42d1e0                    # CONFIRMED: the thread of the spy window: dialog 0x66 and its message loop
+0x42d310 fn_42d310                    # CONFIRMED: the dialog procedure of the spy window: the log in colour, memory in use every 250 ms
+0x42df20 fn_42df20                    # CONFIRMED: DDSplashClass WndProc, registered by 0x42dcc0
+0x446430 net_families_446430          # CONFIRMED: used as such by the matched code of src/net.c
+0x446440 net_protos_446440            # CONFIRMED: used as such by the matched code of src/net.c
+0x449ae4 splash_on_449ae4             # CONFIRMED: used as such by the matched code of src/splash.c
+0x449ae8 splash_title_449ae8          # CONFIRMED: used as such by the matched code of src/splash.c
+0x44dea8 title_dither_44dea8          # CONFIRMED: used as such by the matched code of src/title.c (8 rows of 8, 0 to 15)
+0x44df10 net_head_44df10              # CONFIRMED: used as such by the matched code of src/net.c
+0x44df58 net_wsa_errs_44df58          # CONFIRMED: used as such by the matched code of src/net.c
+0x44e0d0 net_errs_44e0d0              # CONFIRMED: used as such by the matched code of src/net.c
+0x44e438 net_magic_44e438             # CONFIRMED: used as such by the matched code of src/net.c
+0x44e550 spy_item_44e550              # CONFIRMED: used as such by the matched code of src/spy.c
+0x44e578 spy_total_44e578             # CONFIRMED: used as such by the matched code of src/spy.c
+0x44e57c spy_free_44e57c              # CONFIRMED: used as such by the matched code of src/spy.c
+0x44e580 spy_column_44e580            # CONFIRMED: used as such by the matched code of src/spy.c
+0x456b10 title_level_456b10           # CONFIRMED: used as such by the matched code of src/title.c
+0x456b20 title_quot_456b20            # CONFIRMED: used as such by the matched code of src/title.c (a colour rounded down to a multiple of 17)
+0x456c20 title_rem_456c20             # CONFIRMED: used as such by the matched code of src/title.c (what is left of it)
+0x456d20 title_ready_456d20           # CONFIRMED: used as such by the matched code of src/title.c
+0x456d28 net_thread_id_456d28         # CONFIRMED: used as such by the matched code of src/net.c
+0x456d30 net_host_456d30              # CONFIRMED: used as such by the matched code of src/net.c
+0x456db0 net_msg_err_456db0           # CONFIRMED: used as such by the matched code of src/net.c
+0x456db8 net_err_buf_456db8           # CONFIRMED: used as such by the matched code of src/net.c
+0x456df8 net_thread_456df8            # CONFIRMED: used as such by the matched code of src/net.c
+0x456dfc net_window_456dfc            # CONFIRMED: used as such by the matched code of src/net.c
+0x45ae48 net_socks_45ae48             # CONFIRMED: used as such by the matched code of src/net.c
+0x45ae50 net_msg_45ae50               # CONFIRMED: used as such by the matched code of src/net.c
+0x45ae54 net_up_45ae54                # CONFIRMED: used as such by the matched code of src/net.c
+0x45ae58 net_err_text_45ae58          # CONFIRMED: used as such by the matched code of src/net.c
+0x45ae5c net_err_45ae5c               # CONFIRMED: used as such by the matched code of src/net.c
+0x45ae60 spy_dx_45ae60                # CONFIRMED: used as such by the matched code of src/spy.c
+0x45ae64 spy_timer_45ae64             # CONFIRMED: used as such by the matched code of src/spy.c
+0x45ae68 spy_title_45ae68             # CONFIRMED: used as such by the matched code of src/spy.c
+0x45ae90 spy_thread_id_45ae90         # CONFIRMED: used as such by the matched code of src/spy.c
+0x45ae94 spy_dy_45ae94                # CONFIRMED: used as such by the matched code of src/spy.c
+0x45ae9c spy_thread_45ae9c            # CONFIRMED: used as such by the matched code of src/spy.c
+0x45aea0 spy_lines_45aea0             # CONFIRMED: used as such by the matched code of src/spy.c
+0x45aea8 splash_pal_45aea8            # CONFIRMED: used as such by the matched code of src/splash.c
+0x45b2ac splash_window_45b2ac         # CONFIRMED: used as such by the matched code of src/splash.c
+0x45b2b0 splash_bmp_45b2b0            # CONFIRMED: used as such by the matched code of src/splash.c
+0x45b2b4 splash_hpal_45b2b4           # CONFIRMED: used as such by the matched code of src/splash.c
