@@ -53,7 +53,7 @@ uses is the right one.
 
 <!-- progress: written by tools/progress.py -->
 Of the game's own 413 functions 412 match. 1 more are near misses and 0 are not written. By size, 97% of the game's own code is done.
-The libraries in the program: zlib 40 of 40, GALAXY 122 of 128. The picture counts all 581 functions.
+The libraries in the program: zlib 40 of 40, GALAXY 124 of 128. The picture counts all 581 functions.
 <!-- /progress -->
 
 The picture also counts the two libraries inside the program that need rebuilding: zlib, which the developers had changed, and the GALAXY
