@@ -1013,7 +1013,7 @@
 0x42c920 fn_42c920                    # CONFIRMED: closes every socket, then WSACleanup; logs NET: Closing network system
 0x42d130 fn_42d130                    # CONFIRMED: closes the spy window and the handle of its thread
 0x42d290 fn_42d290                    # CONFIRMED: keeps the place of the spy window in 0x4db294 to 0x4db2a4, for the registry
-0x435b10 fn_435b10                    # LIKELY: part of closing the GALAXY sound system (0x41fde0)
+0x435b10 galaxy_435b10                # CONFIRMED (byte match): GALAXY: gives the memory and DSOUND.DLL back (0x41fde0)
 0x446450 iid_d3d2_446450              # STRONGLY SUPPORTED: interface id asked for before the log says Direct3D found (0x425fa0)
 0x446460 iid_dd2_446460               # CONFIRMED: IDirectDraw2 interface id (0x425fa0)
 0x44b868 spy_on_44b868                # CONFIRMED: written to the registry as Spy (0x41fde0)

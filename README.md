@@ -53,7 +53,7 @@ uses is the right one.
 
 <!-- progress: written by tools/progress.py -->
 Of the game's own 413 functions 412 match. 1 more are near misses and 0 are not written. By size, 97% of the game's own code is done.
-The libraries in the program: zlib 40 of 40, GALAXY 0 of 93. The picture counts all 546 functions.
+The libraries in the program: zlib 40 of 40, GALAXY 28 of 93. The picture counts all 546 functions.
 <!-- /progress -->
 
 The picture also counts the two libraries inside the program that need rebuilding: zlib, which the developers had changed, and the GALAXY
@@ -99,6 +99,7 @@ files the notes were made with, and `tools/setup.sh` compares yours with it.
 | Path | Contents |
 |---|---|
 | `src/` | The decompiled game. Each near miss has a `differs:` note, and `src/nearmiss.txt` ranks them |
+| `src/galaxy/` | The GALAXY Music System in the program, as far as it is rebuilt ([sound.md](docs/research/sound.md)) |
 | `src/zlib/` | The program's changed copy of zlib 1.0.4, under [zlib's own license](src/zlib/README.md) |
 | `tools/` | Setup and checks, readers for the game's file formats, running the original; [`tools/README.md`](tools/README.md) lists them |
 | `tools/vc5/` | Compiler driver, function comparison, library matching, variants, the hybrid build |

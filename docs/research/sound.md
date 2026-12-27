@@ -1,0 +1,47 @@
+# Sound: the GALAXY Music System
+
+Status: OPEN (the C half is being rebuilt in `src/galaxy/`; the assembler half, mixer and player, is not read)
+
+## Summary
+
+The game plays its music and sounds with the GALAXY Music System 4.00b by Carlo Vogelsang, linked into `Battery.exe`
+([executables.md](executables.md)). It has two halves. The C half, 0x42e010 to 0x4361d0, loads music and samples and drives the sound
+output. The assembler half, 0x4361d0 to 0x439160 and 0x43cb60 to 0x43e760, plays the notes and mixes. A timer calls the mixer.
+
+## Findings
+
+### The two halves
+
+- CONFIRMED (byte match of the functions in `src/galaxy/`): the C half is compiled with the game's own compiler and `/O2`, one file per kind
+  of music or sample (LIKELY: only the order of the functions says so). The declarations before a function change VC5's code
+  ([MATCHING.md](../MATCHING.md)), and one shared header fits all files, with the variables, the structures and nothing from `windows.h`.
+- STRONGLY SUPPORTED (code only): the other half is hand-written assembler: frames with `enter 0,0`, `pusha`, the result written into the saved
+  `eax`, no padding between functions, and code that is changed while it runs (the constant 0xc0dec0de at 0x43cb60).
+
+### Loading
+
+- CONFIRMED (byte match, `src/galaxy/gal_load.c`): `galaxy_434c70(file, flags)` looks at the first 48 bytes and calls the loader for MTM, FAR,
+  IT, AMFF, S3M, PTM, ULT, XM, 669 and STM; anything else is taken for a MOD. `galaxy_434ee0(file, flags)` does the same for samples: AMFF's own
+  kind, `.au`, `.wav` and Scream Tracker 3's.
+- CONFIRMED (byte match): flag 1 reads with `fread` and the like, flag 2 from memory, without either the functions that
+  `galaxy_435240` set. Flag 8 for a sample sets bit 0 of `flags2` in it: `gal_read_sample` then makes it a loop of 65,536 samples.
+- CONFIRMED (byte match, `src/galaxy/gal_sample.c`): the data of a sample is turned into signed values, without differences between neighbours,
+  left and right apart, and what follows the end (silence, or the loop again) is written behind it for 31 samples, so that the mixer can read past the end.
+- STRONGLY SUPPORTED (code of the PTM and S3M loaders, not a full match yet): a pattern in memory is the number of its last row, then per row the
+  notes and a 0. A note is a byte with the channel and three bits that say what follows: 0x80 an effect, 0x40 instrument and note, 0x20 a volume. The
+  loaders turn the effects of other trackers into those of a MOD.
+
+### The output
+
+- CONFIRMED (byte match, `src/galaxy/gal_out.c`): `galaxy_435850` tries DirectSound (driver 12), then waveOut (13), then takes driver 14, for which it
+  opens nothing (LIKELY: no sound). It does not use DirectSound when the driver is emulated.
+- CONFIRMED (byte match): `galaxy_435b90(window, flags, ms)` halves the rate, then 16 bits to 8, then stereo to mono until `waveOutOpen` accepts
+  the format. It then plays a buffer of one second in a loop, and starts a timer (`timeSetEvent`, every `ms` / 2 ms, `ms` from 5 to 995).
+- LIKELY (how the two timer functions call them; the assembler is not read): the timer passes what has been played to `galaxy_437e7f`, and lets
+  `galaxy_437eea` mix up to `ms` ahead of the place that is playing.
+- CONFIRMED (byte match): the functions that free something first wait until the timer is not busy (`gal_busy_45b2c4`), in a loop without a pause.
+
+## Traps
+
+- `galaxy_436110` (stop) returns 0 even when the player refused to stop.
+- PTM (STRONGLY SUPPORTED: `gal_load_ptm` does not match yet): after each sample the loader goes back to `position + start` and not to `position`. That is only right when the music starts at 0 in its file.
