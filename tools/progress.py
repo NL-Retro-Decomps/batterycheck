@@ -35,10 +35,11 @@ import objmatch as M  # noqa: E402
 
 EXE = os.path.join(ROOT, 'original', 'game', 'Battery.exe')
 # Battery.exe's .text, docs/research/executables.md "Layout of .text"
-GAME_START, GAME_END = 0x401000, 0x42AEE0
+GAME = [(0x401000, 0x42AF30), (0x42BA30, 0x42E010)]  # the second part stands between zlib and GALAXY: title bar, network, splash screen
+GAME_BYTES = sum(b - a for a, b in GAME)
 PARTS = [  # (what, ranges)
-    ('zlib 1.0.4', [(0x42AEE0, 0x42BA40), (0x439DB0, 0x43B6F0), (0x43BE60, 0x440710)]),
-    ('GALAXY Music System 4.00b', [(0x42BA40, 0x439DB0)]),
+    ('zlib 1.0.4', [(0x42AF30, 0x42BA30), (0x439160, 0x440710)]),
+    ('GALAXY Music System 4.00b', [(0x42E010, 0x439160)]),
     ('C runtime (Visual C++ 5.0 SP3 `LIBC.LIB`)', [(0x440720, 0x445C2C)]),
 ]
 
@@ -192,7 +193,7 @@ def main():
     rev = {}
     for n, v in known.items():
         rev.setdefault(v, n)
-    starts = sorted(v for v in set(M.ghidra_starts()) | referenced(exe) if GAME_START <= v < GAME_END)
+    starts = sorted(v for v in set(M.ghidra_starts()) | referenced(exe) if any(a <= v < b for a, b in GAME))
     objs = [M.Obj(os.path.join(ROOT, '.work', 'src', f))
             for f in sorted(os.listdir(os.path.join(ROOT, '.work', 'src'))) if f.endswith('.OBJ')]
     for o, f in zip(objs, sorted(f for f in os.listdir(os.path.join(ROOT, '.work', 'src')) if f.endswith('.OBJ'))):
@@ -215,7 +216,7 @@ def main():
     done = sum(1 for _, _, s in allf if s == 'match')
     near = sum(1 for _, _, s in allf if s == 'near')
     head = run(['git', 'rev-parse', '--short', 'HEAD']).strip()
-    ends = starts + [GAME_END]
+    ends = sorted(starts + [b for _, b in GAME])
     size_of = {a: ends[ends.index(a) + 1] - a for a in starts}
     done_bytes = sum(sizes.get(a, 0) for a, _, s in allf if s == 'match')
 
@@ -233,7 +234,7 @@ def main():
     w('measured at commit `%s`.' % head)
     w('')
     w('**%d of the game\'s %d functions compile to the original\'s exact bytes (%s; %s of its %s bytes of code).**'
-      % (done, total, pct(done, total), pct(done_bytes, GAME_END - GAME_START), num(GAME_END - GAME_START)))
+      % (done, total, pct(done, total), pct(done_bytes, GAME_BYTES), num(GAME_BYTES)))
     w('')
     w('A function counts only when our build of `src/` (Visual C++ 5.0 with Service Pack 3, `/O2`, one')
     w('file `/Od /Oi`) gives the same bytes as the game at the same address, with every address it refers')
@@ -248,14 +249,16 @@ def main():
     w('')
     w('| Part | Code | Status |')
     w('|---|---|---|')
-    w('| The game\'s own code, `src/` | 0x%06X-0x%06X, %s bytes | %d of %d functions byte-identical (%s), %d near misses, %d not written yet |'
-      % (GAME_START, GAME_END - 1, num(GAME_END - GAME_START), done, total, pct(done, total), near, total - done - near))
+    w('| The game\'s own code, `src/` | %s, %s bytes | %d of %d functions byte-identical (%s), %d near misses, %d not written yet |'
+      % (', '.join('0x%06X-0x%06X' % (a, b - 1) for a, b in GAME), num(GAME_BYTES), done, total, pct(done, total), near, total - done - near))
     for what, ranges in PARTS:
         n = sum(1 for v in known.values() if any(lo <= v < hi for lo, hi in ranges))
         b = sum(hi - lo for lo, hi in ranges)
         where = ', '.join('0x%06X-0x%06X' % (lo, hi - 1) for lo, hi in ranges)
         if what.startswith('GALAXY'):
             st = 'third-party (Carlo Vogelsang), no source to match against: not rebuilt'
+        elif what.startswith('zlib'):
+            st = '%d functions identified byte for byte; the others differ from every zlib release' % n
         else:
             st = '%d functions identified byte for byte; linked from the library, nothing to rewrite' % n
         w('| %s | %s, %s bytes | %s |' % (what, where, num(b), st))
@@ -296,8 +299,7 @@ def main():
     r = open(readme).read()
     # the count in the README's status block, and the sentence under "Matching decompilation"
     r, n = re.subn(r"\d+ of \d+ functions \([\d.]+%\)", '%d of %d functions (%s)' % (done, total, pct(done, total)), r, count=1)
-    text = ('%d more are near misses and %d are not written. By size, %s of the game\'s own code is done: the functions that match are\n'
-            'mostly the small ones.\n') % (near, total - done - near, '%.0f%%' % (100.0 * done_bytes / (GAME_END - GAME_START)))
+    text = ('%d more are near misses and %d are not written. By size, %s of the game\'s own code is done.\n') % (near, total - done - near, '%.0f%%' % (100.0 * done_bytes / GAME_BYTES))
     if done == total:
         text = 'All of the game\'s own code matches. What lies between the functions is filler (bytes 0x90 and 0xCC).\n'
     r, k = re.subn(r'(<!-- progress: written by tools/progress.py -->\n).*?(<!-- /progress -->)', lambda m: m[1] + text + m[2], r, flags=re.S)

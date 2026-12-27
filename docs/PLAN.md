@@ -29,7 +29,7 @@ session diary here.
   SUPPORTED).
 - Hybrid build: `tools/vc5/hybrid.py` puts every written function into a
   `.hybrid` section of the original exe and jumps there from the original's
-  starts. 2026-12-26, with all 397 functions in, all matched:
+  starts. 2026-12-26, with the 397 written functions in, all matched:
   `tools/replay.py` finds no difference in `rain` (2,661 ticks; `rain-nommx` with 395 matched). Screenshot of the run with 321 matched:
   `data/captures/hybrid/hybrid-361-walk.png`. Not exercised: the dialogs, full
   screen, the tile cache. `--skip` and `--only` also send
@@ -50,9 +50,11 @@ scripts do not play; which functions they reach was not measured.
 
 ## What is left
 
-1. The subsystems that [research/INDEX.md](research/INDEX.md) lists as open or
+1. The 16 functions between zlib and GALAXY (0x42BA30 to 0x42E00F) that are not written: title bar, network, debug window, splash
+   screen. They were counted as GALAXY until 2026-12-27.
+2. The subsystems that [research/INDEX.md](research/INDEX.md) lists as open or
    not started: sound and the memory map among them.
-2. The questions in [research/open-questions.md](research/open-questions.md).
-3. A link of `src/`, zlib and LIBC that reproduces `Battery.exe`'s layout
+3. The questions in [research/open-questions.md](research/open-questions.md).
+4. A link of `src/`, zlib and LIBC that reproduces `Battery.exe`'s layout
    ([MATCHING.md](MATCHING.md), section 8).
-4. A port ([port/README.md](../port/README.md)).
+5. A port ([port/README.md](../port/README.md)).
