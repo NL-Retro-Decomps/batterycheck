@@ -22,7 +22,7 @@ def typedefs(src):
     t = set(re.findall(r'^\} \*?(\w+);', src, re.M)) | set(re.findall(r'^typedef [^{;(]*?(\w+);', src, re.M))
     return t | BASE | set('HWND HDC HMENU HKEY HANDLE HMODULE HLOCAL HBITMAP HPALETTE HHOOK HGDIOBJ DWORD WORD BYTE BOOL UINT LONG '
                           'LPARAM WPARAM LRESULT RECT MSG POINT GUID FILE size_t LPSTR LPCSTR HINSTANCE WNDCLASSA '
-                          'WNDCLASS LPTOP_LEVEL_EXCEPTION_FILTER OSVERSIONINFO OSVERSIONINFOA CONTEXT EXCEPTION_RECORD EXCEPTION_POINTERS DRAWITEMSTRUCT MENUITEMINFO MENUITEMINFOA MINMAXINFO HRGN HICON SYSTEMTIME LARGE_INTEGER MEMORYSTATUS CRITICAL_SECTION BITMAPINFO PAINTSTRUCT HRESULT RGBQUAD PALETTEENTRY LOGPALETTE'.split())
+                          'WNDCLASS LPTOP_LEVEL_EXCEPTION_FILTER OSVERSIONINFO OSVERSIONINFOA CONTEXT EXCEPTION_RECORD EXCEPTION_POINTERS DRAWITEMSTRUCT MENUITEMINFO MENUITEMINFOA MINMAXINFO HRGN HICON SYSTEMTIME LARGE_INTEGER MEMORYSTATUS CRITICAL_SECTION BITMAPINFO PAINTSTRUCT HRESULT RGBQUAD PALETTEENTRY LOGPALETTE COLORREF HFONT NONCLIENTMETRICSA BITMAP SOCKET WSADATA LV_ITEM LV_COLUMN'.split())
 
 
 class Bad(Exception):
@@ -139,7 +139,10 @@ class P:
             if self.pk() == '(':
                 self.nx()
                 return ['raw', 'sizeof(' + self.paren_text() + ')']
-            raise Bad('sizeof')
+            x = self.nx()  # sizeof name, sizeof a->b
+            while self.pk() in ('.', '->'):
+                x += self.nx() + self.nx()
+            return ['raw', f'sizeof({x})']
         if v == '(' and self.typename(1):
             self.nx()
             t = self.paren_text()

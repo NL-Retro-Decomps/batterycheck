@@ -5778,7 +5778,8 @@ extern unsigned char net_pending_45ae40; /* 0x45ae40 */
 extern HANDLE net_mutex_45ae44;         /* 0x45ae44 */
 extern NetNode *net_list_44df14;        /* 0x44df14 */
 
-/* 0x42d050: dispatch pending state-4 network node callbacks under mutex */
+/* 0x42d050: dispatch pending state-4 network node callbacks under mutex. It belongs to net.c (NetNode is NetSock there): taking its
+   declarations out of this file changes the code of six functions further down */
 void fn_42d050(void)
 {
     if (!net_pending_45ae40)
@@ -9518,7 +9519,7 @@ void mem_free_tagged(int tag, void *p, int flag)
 
 extern HANDLE log_mutex_453bc0;         /* 0x453bc0 */
 extern char log_flush_453bb4;           /* 0x453bb4 */
-extern void galaxy_42d170(char *);      /* 0x42d170 */
+extern void spy_line_42d170(char *);      /* 0x42d170 */
 
 /* 0x42a3c0: allocate size bytes, zeroed, from the smallest free block that fits; split off the rest */
 void *mem_alloc(int tag, unsigned int size)
@@ -9800,7 +9801,7 @@ void log_printf(const char *fmt, ...)
     va_start(va, fmt);
     vsprintf(text, fmt, va);
     sprintf(line, "%s\r\n", text);
-    galaxy_42d170(text);
+    spy_line_42d170(text);
     if (log_file_453bb0) {
         file_write(log_file_453bb0, line, strlen(line));
         if (log_flush_453bb4)

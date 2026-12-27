@@ -3,7 +3,7 @@
 
     tools/vc5/permute.py [--minutes N] [--slice N] [--helpers] ADDR...
 
-Each function runs in its own process (JOBS=N at a time, default 5, niced) in turns of
+The function is looked up in every src/*.c, and compiled with that file's own options. Each function runs in its own process (JOBS=N at a time, default 5, niced) in turns of
 --slice minutes: a turn takes the best spelling so far, applies one to four random rewrites
 to make K=16 copies, compiles them in a file with everything that stands before the function
 (VC5's code depends on that), and goes on from copies that are not worse. The rewrites
@@ -31,6 +31,25 @@ R = cart.R
 OUT = R / '.work' / 'permute'
 K = int(os.environ.get('K', 16))
 INTS = {'int', 'long', 'unsigned int', 'unsigned', 'short', 'unsigned short', 'char', 'unsigned char', 'DWORD', 'const int'}
+
+
+def source(a):
+    """the file of src/ with the function at address a (0xADDR, 0xADDR+N, 0xADDR@NAME)"""
+    a = re.match(r'0x[0-9a-f]+', a)[0]
+    for f in sorted((R / 'src').glob('*.c')):
+        if re.search(r'^/\* %s[: ]' % a, f.read_text(), re.M):
+            return f
+    raise SystemExit(f'{a} is not in src/*.c')
+
+
+def options(src):
+    """the options of a file: its own cflags line, else those of src/check.sh"""
+    m = re.search(r'^/\* cflags: (.*) \*/$', src, re.M)
+    return m[1].split() if m else ['/O2']
+
+
+def headers():
+    return sorted((R / 'src').glob('*.h'))
 
 
 def span(src, a):
@@ -1517,6 +1536,34 @@ def r_same(root, inf, rng):
     return True
 
 
+def r_tail(root, inf, rng):
+    """if (c) a; else b; s;  ->  if (c) { a; s; } else { b; s; }   and back. VC5 merges the two copies again, but
+    late: the instructions of s are not moved past what follows (fn_42cb90)"""
+    def body(s):
+        return s[1] if s[0] == 'block' else [s]
+
+    def last(s):
+        b = body(s)
+        return b[-1] if b and b[-1][0] == 'expr' else None
+    c = [('in', l, k) for l in lists(root) for k in range(len(l) - 1) if l[k][0] == 'if' and l[k + 1][0] == 'expr' and l[k + 1][1]]
+    c += [('out', l, k) for l in lists(root) for k, s in enumerate(l) if s[0] == 'if' and s[3] and last(s[2]) and last(s[2]) == last(s[3]) and
+          len(body(s[2])) > 1 and not any(x[0] == 'decl' for b in s[2:4] for x in body(b))]
+    if not c:
+        return False
+    w, l, k = rng.choice(c)
+    s = l[k]
+    if w == 'in':
+        x = l.pop(k + 1)
+        s[2] = ['block', [*body(s[2]), x]]
+        s[3] = ['block', [*body(s[3]), copy.deepcopy(x)]] if s[3] else copy.deepcopy(x)
+    else:
+        x = last(s[2])
+        s[2], b = ['block', body(s[2])[:-1]], body(s[3])[:-1]
+        s[3] = ['block', b] if b else None
+        l.insert(k + 1, x)
+    return True
+
+
 def r_again(root, inf, rng):
     """v = x;  set a second time further down, to the same value: VC5 then keeps v in a register and no longer
     folds x into each use (fn_427f60)"""
@@ -1899,7 +1946,7 @@ def r_offset(root, inf, rng):
 RULES = [(r_commute, 10), (r_assoc, 7), (r_const, 4), (r_asgop, 5), (r_index, 4), (r_zero, 2), (r_if, 5), (r_ternif, 2),
          (r_return, 1), (r_swapst, 12), (r_decls, 6), (r_shuffle, 5), (r_hoist, 4), (r_declinit, 4), (r_long, 3), (r_temp, 9), (r_untemp, 5), (r_loopvar, 2), (r_for, 2), (r_ptr, 7),
          (r_inline, 9), (r_reuse, 4), (r_split, 4), (r_oneblock, 2), (r_tofor, 4), (r_countdown, 2), (r_unstep, 3), (r_byte, 2),
-         (r_cache, 5), (r_alias, 4), (r_chain, 2), (r_callvar, 5), (r_ghost, 4), (r_same, 6), (r_again, 5), (r_direct, 4), (r_guard, 3), (r_select, 6), (r_member, 5), (r_part, 5), (r_scope, 5), (r_wrap, 6), (r_offset, 5)]
+         (r_cache, 5), (r_alias, 4), (r_chain, 2), (r_callvar, 5), (r_ghost, 4), (r_same, 6), (r_tail, 3), (r_again, 5), (r_direct, 4), (r_guard, 3), (r_select, 6), (r_member, 5), (r_part, 5), (r_scope, 5), (r_wrap, 6), (r_offset, 5)]
 
 
 class Info:
@@ -1990,7 +2037,7 @@ def size_of(va, most):
     """bytes of the game's function: up to the next known start, without the padding"""
     if va not in SIZES:
         exe = objmatch.Exe(R / 'original/game/Battery.exe')
-        known = {int(x, 16) for x in re.findall(r'^/\* (0x4[0-9a-f]{5})[: ]', cart.SRC.read_text(), re.M)}
+        known = {int(x, 16) for f in (R / 'src').glob('*.c') for x in re.findall(r'^/\* (0x4[0-9a-f]{5})[: ]', f.read_text(), re.M)}
         nxt = min((x for x in known | set(objmatch.ghidra_starts()) if x > va), default=va + 9000)
         t = exe.read(va, nxt - va)
         n = len(t)
@@ -2064,11 +2111,13 @@ class Search:
             self.src0 = f'/* {self.a}@{self.helper}: */\n' + self.pre[slice(*self.hspan)]
             if not re.search(rf'\b{self.helper}\(', self.main):
                 raise RuntimeError(f'{self.a} does not call {self.helper} itself')
-        self.T = Types(src + (R / 'src' / 'battery.h').read_text())
+        self.opt = options(src)
+        self.T = Types(src + ''.join(h.read_text() for h in headers()))
         self.T.wrap = 'num_in' if re.search(r'^static __inline int num_in\(int n\)', self.pre[:self.hspan[0]] if self.helper else self.pre, re.M) else ''
         self.d = OUT / a
         self.d.mkdir(parents=True, exist_ok=True)
-        shutil.copy(R / 'src' / 'battery.h', self.d)
+        for h in headers():
+            shutil.copy(h, self.d)
         self.exe = objmatch.Exe(R / 'original/game/Battery.exe')
         self.name = re.search(r'(\w+)\(', self.main if self.helper else self.src0[self.src0.index('*/'):])[1]
         base = self.d / 'base.c'
@@ -2121,7 +2170,7 @@ class Search:
             (self.d / 'u.c').write_text(''.join(t) + self.post)
             o = self.d / 'u.obj'
             o.unlink(missing_ok=True)
-            r = subprocess.run([str(R / 'tools/vc5/cl.sh'), '/nologo', '/c', '/W3', '/O2', 'u.c'], cwd=self.d, capture_output=True)
+            r = subprocess.run([str(R / 'tools/vc5/cl.sh'), '/nologo', '/c', '/W3', *self.opt, 'u.c'], cwd=self.d, capture_output=True)
             if o.exists():
                 obj = objmatch.Obj(str(o))
                 for k in live:
@@ -2138,7 +2187,7 @@ class Search:
 
     def lost(self, body):
         """callers of the helper that match in the source and no longer do with this helper"""
-        src = cart.SRC.read_text()
+        src = source(self.a).read_text()
         i, j = helper_span(src, self.helper)
         new = src[:i] + self.head[self.head.index('*/') + 3:] + body + '}\n' + src[j:]
         got = []
@@ -2146,7 +2195,7 @@ class Search:
             (self.d / 'all.c').write_text(t)
             o = self.d / 'all.obj'
             o.unlink(missing_ok=True)
-            subprocess.run([str(R / 'tools/vc5/cl.sh'), '/nologo', '/c', '/W3', '/O2', 'all.c'], cwd=self.d, capture_output=True)
+            subprocess.run([str(R / 'tools/vc5/cl.sh'), '/nologo', '/c', '/W3', *self.opt, 'all.c'], cwd=self.d, capture_output=True)
             if not o.exists():
                 raise RuntimeError(f'{self.a}@{self.helper}: the whole file does not compile')
             obj = objmatch.Obj(str(o))
@@ -2277,13 +2326,13 @@ def main():
     a = [x for x in a if x not in ('--minutes', '--slice')]
     if '--helpers' in a:
         a.remove('--helpers')
-        src = cart.SRC.read_text()
-        a = [y for x in a for y in [x] + ([f'{x}@{h}' for h in helpers(src, x) if len(callers(src, h)) <= 10] if '@' not in x and '+' not in x else [])]
+        a = [y for x in a for src in [source(x).read_text()] for y in
+             [x] + ([f'{x}@{h}' for h in helpers(src, x) if len(callers(src, h)) <= 10] if '@' not in x and '+' not in x else [])]
         print('searching', *a, flush=True)
     if '--apply' in a:
         a.remove('--apply')
-        src = cart.SRC.read_text()
         for x in a:
+            src = source(x).read_text()
             h = x.partition('@')[2]
             bad = OUT / x / 'lost.txt'
             if h and bad.exists() and bad.read_text():
@@ -2291,12 +2340,12 @@ def main():
             i, j = helper_span(src, h) if h else span(src, x)
             b = (OUT / x / 'best.c').read_text()
             src = src[:i] + (b[b.index('*/') + 3:] if h else b) + src[j:]
-        cart.SRC.write_text(src)
+            source(x).write_text(src)
         return
     if '--one' in a:
         a.remove('--one')
         os.nice(10)
-        s = Search(a[0], cart.SRC.read_text())
+        s = Search(a[0], source(a[0]).read_text())
         r, n = s.run(time.time() + minutes * 60)
         lost = s.d / 'lost.txt'
         bad = lost.read_text().split() if r[0] == 0 and lost.exists() else []

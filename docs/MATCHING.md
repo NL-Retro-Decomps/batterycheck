@@ -429,3 +429,15 @@ The lead came from [MSVC6-decomp](https://github.com/SMSG-decomp/MSVC6-decomp), 
 gives the load two extra steps after a call when the frame pointer is left out and the function has one of two conventions
 (`sched_mark_call_arg_edge`, `sched_init_cpu_model`). It is a good place to look when an order cannot be explained; check what it says
 with an experiment, because it describes Visual C++ 6.
+
+## More levers, from 0x42BA30 to 0x42E00F
+
+- **A function that is folded into its callers and also stands on its own** (`fn_42d130`, `fn_42d290`): the file was compiled with
+  `/Ob2`. `src/spy.c` has it in its `cflags` line. The other new files match with and without it.
+- **The number of variables counts.** In `window_update_title` the order of two loads (`mov al, [edi]` before or after
+  `mov dl, [esi]`) changes with the number of declared variables, also unused ones. Such a difference says that the original had more or
+  fewer variables, not that the expression is wrong.
+- **The order of the declarations** decided `fn_42ba30` and `fn_42dcc0`: two structures the other way round.
+- **A statement after an `if`/`else`** can have been in both branches. The compiler merges the copies, but late, so it does not move the
+  store past what follows (`fn_42cb90`). `permute.py` has this as the rule `tail`.
+- **`min(255, x * scale >> 8)`** gives `and cl, 0; cmp ecx, 0xff00`: the shift is folded into the comparison.
