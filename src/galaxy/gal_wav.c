@@ -3,7 +3,8 @@
 #include "gal_wav.h"
 
 /* 0x434a30: a sample from a .wav file
- * differs: 9 rows: the original shifts fmt.bits as 16 bits, not as 8 */
+ * differs: 9 rows: the original shifts fmt.bits as 16 bits, not as 8.
+ * Tried, none changes the load width (nearmiss.txt): no-var, mask-first, int/char bits, casts, decl order, flags. */
 Sample *gal_load_wav(Sample *s, void *f)
 {
     Sample *result = NULL;

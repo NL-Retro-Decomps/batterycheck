@@ -48,7 +48,9 @@ extern unsigned char title_quot_456b20[256];    /* 0x456b20: a colour rounded do
 extern unsigned char title_rem_456c20[256];     /* 0x456c20: what is left of it */
 extern unsigned char title_ready_456d20;        /* 0x456d20 */
 
-/* 0x42bbb0: make the picture of the title bar, for an inactive and an active window */
+/* 0x42bbb0: make the picture of the title bar, for an inactive and an active window
+ * differs: 16 rows: the stack slots -0x18/-0x1c are exchanged (loop counter, fore[i] spill, dither r).
+ * Tried, none swaps the slots (nearmiss.txt): int decl order, light/scale hoisted, dither decls, file order, flags. */
 void window_update_title(HWND wnd, TitleBar *t)
 {
     char text[256];
