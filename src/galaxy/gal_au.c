@@ -1,5 +1,6 @@
 /* GALAXY: samples from Sun and NeXT .au files */
 #include "galaxy.h"
+#include "gal_au.h"
 
 #define SWAP32(x) ((((x) & 0xff00) | ((x) << 16)) << 8 | (((x) & 0xff0000) | ((x) >> 16)) >> 8)
 

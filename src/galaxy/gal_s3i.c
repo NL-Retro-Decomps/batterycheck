@@ -1,5 +1,6 @@
 /* GALAXY: samples from Scream Tracker 3 */
 #include "galaxy.h"
+#include "gal_s3m.h"
 
 /* 0x433bd0: a sample from a Scream Tracker 3 instrument file */
 Sample *gal_load_s3i(Sample *s, void *f)

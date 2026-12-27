@@ -33,26 +33,26 @@ int galaxy_434c70(void *f, int flags)
     gal_read_44e5d8(h, 1, 0x30, f);
     gal_seek_44e5d4(f, -0x30, SEEK_CUR);
     if (!memcmp(h, "MTM", 3))
-        return gal_load_mtm_432370(f);
+        return gal_load_mtm(f);
     if (!memcmp(h, "FAR\xfe", 4))
-        return gal_load_far_431460(f);
+        return gal_load_far(f);
     if (!memcmp(h, "IMPM", 4))
-        return gal_load_it_42f0c0(f);
+        return gal_load_it(f);
     if (!memcmp(h + 8, "AMFF", 4))
-        return gal_load_amff_42e9e0(f);
+        return gal_load_amff(f);
     if (!memcmp(h + 0x2c, "SCRM", 4))
         return gal_load_s3m(f);
     if (!memcmp(h + 0x2c, "PTMF", 4))
         return gal_load_ptm(f);
     if (!memcmp(h, "MAS_UTrack_V00", 14))
-        return gal_load_ult_434190(f);
+        return gal_load_ult(f);
     if (!memcmp(h, "Extended Module: ", 17))
-        return gal_load_xm_430200(f);
+        return gal_load_xm(f);
     if (!memcmp(h, "if", 2) || !memcmp(h, "JN", 2))
-        return gal_load_669_42e4b0(f);
+        return gal_load_669(f);
     if (!memcmp(h + 20, "!Scream!", 8) || !memcmp(h + 20, "BMOD2STM", 8))
-        return gal_load_stm_433c60(f);
-    return gal_load_mod_431990(f);
+        return gal_load_stm(f);
+    return gal_load_mod(f);
 }
 
 /* 0x434ee0: load a sample. flags: as for music, and 8: do not read all of it, but play it from the file */

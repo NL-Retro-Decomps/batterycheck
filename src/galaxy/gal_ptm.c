@@ -1,5 +1,6 @@
 /* GALAXY: music from PolyTracker (.ptm) */
 #include "galaxy.h"
+#include "gal_ptm.h"
 
 /* 0x4329a0: differs: 38 rows: the size of a pattern (the original multiplies by 0x0fffffff), two registers there, places of three bytes on the stack */
 int gal_load_ptm(void *f)

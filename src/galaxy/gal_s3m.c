@@ -1,5 +1,6 @@
 /* GALAXY: music from Scream Tracker 3 (.s3m) */
 #include "galaxy.h"
+#include "gal_s3m.h"
 
 /* 0x4330d0: differs: 1 row: base and index register the other way round in the compare with 7 */
 int gal_load_s3m(void *f)

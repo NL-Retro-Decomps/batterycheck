@@ -370,7 +370,7 @@ game's own strings (in Dutch) are the best evidence for one.
 
 ## 8. What is left
 
-- The GALAXY music library: nine of the loaders, three near misses, and its assembler half ([research/sound.md](research/sound.md)).
+- The GALAXY music library: eight loaders that do not match yet, and its assembler half ([research/sound.md](research/sound.md)).
 - The parts of the linked exe that `tools/relink.py` still copies from the
   original ([research/linking.md](research/linking.md)).
 
@@ -449,8 +449,13 @@ with an experiment, because it describes Visual C++ 6.
 - **`flags &= 4; flags |= a; flags |= b;`** is not `flags = (flags & 4) | a | b`: one store in both, but another order inside.
 - **Bytes on the stack show the variables.** A byte that is kept at two places in the original is two variables in the source, even if one
   would do (the note's two bytes and the effect's two bytes in `src/galaxy/gal_s3m.c`: from 144 rows to 5).
-- **The number of declarations is a range, and the ranges of all files together find the header's size.** Four files of GALAXY had 110 to 200 more
-  in common. The real structures and variables of the library filled it; nothing had to be made up.
+- **The number of declarations is a range, and the ranges of all files together find the header's size.** Measured with `gal_far.c` and
+  `gal_au.c`, which flip at the same number: a variable or a typedef counts 1, a function 1 and 1 for each parameter, a structure 2, and fields
+  and macros nothing. When two files want opposite sides of one number, they did not see the same declarations: here each file format has
+  its own header, and with 80 to 83 more names every file that has no other difference matches.
+- **`a = b = c = 0;`** is not three statements, and the defaults before `c = *src++;` are not those after it (`gal_xm.c`: from 30 rows to 0).
+- **An address past the end of an array is a loop bound.** The bytes match with any bound, since the address is masked. `objmatch.py` reports it
+  as a wrong reference (`gal_far.c` stops at 255 patterns, not at 256).
 
 ### `window_update_title`: what was tried (2026-12-27)
 
