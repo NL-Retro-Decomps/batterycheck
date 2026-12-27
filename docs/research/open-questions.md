@@ -12,9 +12,8 @@ pointer to the finding, and leave it here so the number stays valid.
    CRT at least is unchanged. What would settle it: compile zlib 1.0.4's
    `adler32.c` with candidate options under 7022 and compare with its copy
    in `Battery.exe`; if nothing matches, try VS97 SP3's compiler.
-2. What are the two MASM objects (Rich `Cvtomf510` x2)? Blitters, the
-   GALAXY mixer, or CRT assembler? Settle: find code with no VC prologue
-   shape and non-VC register use; compare with the CRT's own .asm modules.
+2. What are the two MASM objects (Rich `Cvtomf510` x2)? LIKELY the two assembler parts of GALAXY ([sound.md](sound.md)): 0x4361d0 to 0x439160 and
+   0x43cb60 to 0x43e760 stand apart. But the game's `src/unpack4.s` is assembler too, which makes three. Settle: the linker's order.
 3. **ANSWERED 2026-12-26: does the menu take the mouse?** No. The window queues the clicks and nothing reads that queue ([input.md](input.md)).
 4. How much of retail JJ2's code is in here, and how close? Settle: compare
    function lists with a JJ2 1.20 `Jazz2.exe` (if one is available) by

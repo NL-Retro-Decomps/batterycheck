@@ -14428,7 +14428,7 @@ static __inline void reg_set_data2_in(const char *subkey, const char *name, cons
 }
 
 extern DWORD main_thread_id_4db26c;     /* 0x4db26c */
-extern void fn_435b10(void);            /* 0x435b10 */
+extern void galaxy_435b10(void);            /* 0x435b10 */
 extern void fn_42c920(void);            /* 0x42c920 */
 extern void fn_42d290(void);            /* 0x42d290 */
 extern void fn_42d130(void);            /* 0x42d130 */
@@ -14454,7 +14454,7 @@ void fn_41fde0(void)
         log_printf("SND: Closing sound system");
         galaxy_4387c2();
         galaxy_436110();
-        fn_435b10();
+        galaxy_435b10();
         galaxy_435100();
     }
     fn_42c920();

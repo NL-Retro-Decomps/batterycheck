@@ -28,7 +28,7 @@ a debugger and the notes. Layout of `.text` (`docs/research/executables.md`):
 |---|---|---|
 | 0x401000-0x42AF2F and 0x42BA30-0x42E00F | **the game's own code**, 413 functions | `src/*.c` (this file's subject) |
 | 0x42AF30-0x42BA2F, 0x439160-0x43CB5F, 0x43E760-0x4406AF | zlib 1.0.4, changed, 40 functions | [`src/zlib/`](../src/zlib/README.md) |
-| 0x42E010-0x43915F, 0x43CB60-0x43E75F | the GALAXY Music System 4.00b; the second part is its assembler | not rebuilt |
+| 0x42E010-0x43915F, 0x43CB60-0x43E75F | the GALAXY Music System 4.00b; the second part is its assembler | [`src/galaxy/`](research/sound.md), partly |
 | 0x440720-0x445C2B | the C runtime, VC5 SP3 `LIBC.LIB` | the library itself |
 
 ## 1. The toolchain
@@ -42,7 +42,7 @@ evidence, the options and how to install it.
 of a static library, relocated fields masked. LIBC (SP3) and zlib 1.0.4
 (compiled from its source with the game's options) match as they are; their
 names are in `data/battery_names.txt` and they need no rewriting. GALAXY
-has no source available, so its code is named by role only.
+has no source available: its C half is decompiled like the game itself.
 
 ## 3. The list of work
 
@@ -370,8 +370,7 @@ game's own strings (in Dutch) are the best evidence for one.
 
 ## 8. What is left
 
-- The GALAXY music library: no source; port it by behaviour or keep the
-  original's code in the hybrid.
+- The GALAXY music library: nine of the loaders, three near misses, and its assembler half ([research/sound.md](research/sound.md)).
 - The parts of the linked exe that `tools/relink.py` still copies from the
   original ([research/linking.md](research/linking.md)).
 
@@ -441,6 +440,17 @@ with an experiment, because it describes Visual C++ 6.
 - **A statement after an `if`/`else`** can have been in both branches. The compiler merges the copies, but late, so it does not move the
   store past what follows (`fn_42cb90`). `permute.py` has this as the rule `tail`.
 - **`min(255, x * scale >> 8)`** gives `and cl, 0; cmp ecx, 0xff00`: the shift is folded into the comparison.
+
+### Levers from GALAXY (2026-12-27)
+
+- **A sum or product of two globals: the one declared later comes first.** `rate * ms` and `ms * rate` give the same code; the order of the two
+  `extern` lines decides. So a file's own variables stand after the shared header, as in the original.
+- **`x /= 2` is not `x >>= 1`** for an unsigned `x`, and `x *= 2` is not `x <<= 1`: the instruction can be the same, the registers around it are not.
+- **`flags &= 4; flags |= a; flags |= b;`** is not `flags = (flags & 4) | a | b`: one store in both, but another order inside.
+- **Bytes on the stack show the variables.** A byte that is kept at two places in the original is two variables in the source, even if one
+  would do (the note's two bytes and the effect's two bytes in `src/galaxy/gal_s3m.c`: from 144 rows to 5).
+- **The number of declarations is a range, and the ranges of all files together find the header's size.** Four files of GALAXY had 110 to 200 more
+  in common. The real structures and variables of the library filled it; nothing had to be made up.
 
 ### `window_update_title`: what was tried (2026-12-27)
 

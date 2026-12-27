@@ -3,7 +3,7 @@
 
     tools/vc5/permute.py [--minutes N] [--slice N] [--helpers] ADDR...
 
-The function is looked up in every src/*.c, and compiled with that file's own options. Each function runs in its own process (JOBS=N at a time, default 5, niced) in turns of
+The function is looked up in every C file of src/ and its folders, and compiled with that file's own options. Each function runs in its own process (JOBS=N at a time, default 5, niced) in turns of
 --slice minutes: a turn takes the best spelling so far, applies one to four random rewrites
 to make K=16 copies, compiles them in a file with everything that stands before the function
 (VC5's code depends on that), and goes on from copies that are not worse. The rewrites
@@ -36,10 +36,10 @@ INTS = {'int', 'long', 'unsigned int', 'unsigned', 'short', 'unsigned short', 'c
 def source(a):
     """the file of src/ with the function at address a (0xADDR, 0xADDR+N, 0xADDR@NAME)"""
     a = re.match(r'0x[0-9a-f]+', a)[0]
-    for f in sorted((R / 'src').glob('*.c')):
+    for f in sorted((R / 'src').rglob('*.c')):
         if re.search(r'^/\* %s[: ]' % a, f.read_text(), re.M):
             return f
-    raise SystemExit(f'{a} is not in src/*.c')
+    raise SystemExit(f'{a} is not in src')
 
 
 def options(src):
@@ -49,7 +49,7 @@ def options(src):
 
 
 def headers():
-    return sorted((R / 'src').glob('*.h'))
+    return sorted((R / 'src').rglob('*.h'))
 
 
 def span(src, a):
@@ -2037,7 +2037,7 @@ def size_of(va, most):
     """bytes of the game's function: up to the next known start, without the padding"""
     if va not in SIZES:
         exe = objmatch.Exe(R / 'original/game/Battery.exe')
-        known = {int(x, 16) for f in (R / 'src').glob('*.c') for x in re.findall(r'^/\* (0x4[0-9a-f]{5})[: ]', f.read_text(), re.M)}
+        known = {int(x, 16) for f in (R / 'src').rglob('*.c') for x in re.findall(r'^/\* (0x4[0-9a-f]{5})[: ]', f.read_text(), re.M)}
         nxt = min((x for x in known | set(objmatch.ghidra_starts()) if x > va), default=va + 9000)
         t = exe.read(va, nxt - va)
         n = len(t)
@@ -2085,7 +2085,7 @@ def callers(src, helper):
 
 def shift(pre, n):
     """n declarations at the top: they move the numbers of all later symbols, which VC5's operand order follows"""
-    at = pre.index('\nextern ') + 1
+    at = pre.index('\nextern ') + 1 if '\nextern ' in pre else pre.index('\n', pre.rindex('#include')) + 1
     return pre[:at] + ''.join(f'extern int zz_{k};\n' for k in range(n)) + pre[at:]
 
 
