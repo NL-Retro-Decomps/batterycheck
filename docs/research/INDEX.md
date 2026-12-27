@@ -14,7 +14,7 @@ check, do not re-derive; **OPEN** = work remains (say what).
 | Tile cache: layer sections in video memory | `tile-cache.md` | OPEN (code only) |
 | Camera: following, look-ahead, shake, limits | `camera.md` | OPEN (code only, not measured) |
 | Particles: slots, kinds, gravity | `particles.md` | OPEN (code only, not measured) |
-| Sound: GALAXY, DirectSound, XM, samples | `sound.md` | mostly CONFIRMED; eight loaders do not match yet |
+| Sound: GALAXY, DirectSound, XM, samples | `sound.md` | mostly CONFIRMED; six loaders do not match yet |
 | How the exe was linked: options, order, libraries | `linking.md` | COMPLETE for code and data; the header's object list OPEN |
 | Network, spy window, splash screen, title bar | `network.md` | OPEN (code only, not run) |
 | Objects: the actor array, behaviours, fields | `objects.md` | OPEN (behaviour table, field meanings) |

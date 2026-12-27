@@ -1,8 +1,11 @@
 /* GALAXY: music from Scream Tracker 2 (.stm) */
 #include "galaxy.h"
+#include <windows.h>
+#include <mmsystem.h>
+#include <dsound.h>
 #include "gal_stm.h"
 
-/* 0x433c60: differs: 2 rows: the order of the two values in the position of a sample */
+/* 0x433c60: load it; the notes go into the library's own form */
 int gal_load_stm(void *f)
 {
     StmHeader *h;

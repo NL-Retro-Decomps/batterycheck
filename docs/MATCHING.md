@@ -370,7 +370,7 @@ game's own strings (in Dutch) are the best evidence for one.
 
 ## 8. What is left
 
-- The GALAXY music library: eight loaders that do not match yet ([research/sound.md](research/sound.md)).
+- The GALAXY music library: six loaders that do not match yet ([research/sound.md](research/sound.md)).
 - The parts of the linked exe that `tools/relink.py` still copies from the
   original ([research/linking.md](research/linking.md)).
 
@@ -457,10 +457,12 @@ with an experiment, because it describes Visual C++ 6.
 - **`flags &= 4; flags |= a; flags |= b;`** is not `flags = (flags & 4) | a | b`: one store in both, but another order inside.
 - **Bytes on the stack show the variables.** A byte that is kept at two places in the original is two variables in the source, even if one
   would do (the note's two bytes and the effect's two bytes in `src/galaxy/gal_s3m.c`: from 144 rows to 5).
-- **The number of declarations is a range, and the ranges of all files together find the header's size.** Measured with `gal_far.c` and
-  `gal_au.c`, which flip at the same number: a variable or a typedef counts 1, a function 1 and 1 for each parameter, a structure 2, and fields
-  and macros nothing. When two files want opposite sides of one number, they did not see the same declarations: here each file format has
-  its own header, and with 80 to 83 more names every file that has no other difference matches.
+- **Two operands in the other order, and nothing in the source changes it: the headers are wrong.** For `a + b` with equal costs the compiler decides
+  by an internal number that depends on how many names were declared before the function. A variable or typedef counts 1, a function 1 and 1 for each
+  parameter, a structure 2, fields and macros nothing; it repeats about every 512. So scan 0 to 1,100 in steps of 25: 0 to 200 is not enough.
+- **Then look for the real header, do not fill up with names.** `gal_s3m.c`, `gal_stm.c` and `gal_far.c` match with the includes of `gal_out.c`
+  (`windows.h`, `mmsystem.h`, `dsound.h`), the others without. zlib had 31 made-up names; `#include <time.h>` does the same for all 40 functions.
+  The number of names a header brings is as good as a fingerprint: of 27 sets tried for zlib, one fits.
 - **`a = b = c = 0;`** is not three statements, and the defaults before `c = *src++;` are not those after it (`gal_xm.c`: from 30 rows to 0).
 - **An address past the end of an array is a loop bound.** The bytes match with any bound, since the address is masked. `objmatch.py` reports it
   as a wrong reference (`gal_far.c` stops at 255 patterns, not at 256).
@@ -472,4 +474,5 @@ The source as it stands has 16 differing rows. Two stack slots are swapped (-0x1
 - `buttons = 0;` in both branches of `if (t->dc)` puts the slots right, but then the compiler keeps the zero in edi. With about 6 unused
   variables as well, 12 rows are left.
 - The best result of `permute.py` has 5 rows, in a form nobody would write. About 28 minutes more from there, with seven symbol counts, gave nothing better.
+- The number of declarations before it, 0 to 1,075 in steps of 25: 16 rows at best.
 - No effect: helpers for the brightness, other forms of the button count, a second variable for the font.

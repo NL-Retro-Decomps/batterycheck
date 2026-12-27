@@ -1,5 +1,8 @@
 /* GALAXY: music from Farandole Composer (.far) */
 #include "galaxy.h"
+#include <windows.h>
+#include <mmsystem.h>
+#include <dsound.h>
 #include "gal_far.h"
 
 /* 0x431460: load it; the notes go into the library's own form */

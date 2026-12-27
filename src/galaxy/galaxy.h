@@ -6,18 +6,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* 81 names that nothing uses. The compiler's choice of registers depends on how many names it has seen: with 80 to 83 more than the ones below
- * gal_far.c and gal_au.c both match, with fewer gal_far.c does not and with more gal_au.c does not. The original's header had about that many: probably the
- * functions for the game and their parameters. What they were called is not known. */
-extern int
-    gal_x01, gal_x02, gal_x03, gal_x04, gal_x05, gal_x06, gal_x07, gal_x08, gal_x09, gal_x10, gal_x11, gal_x12,
-    gal_x13, gal_x14, gal_x15, gal_x16, gal_x17, gal_x18, gal_x19, gal_x20, gal_x21, gal_x22, gal_x23, gal_x24,
-    gal_x25, gal_x26, gal_x27, gal_x28, gal_x29, gal_x30, gal_x31, gal_x32, gal_x33, gal_x34, gal_x35, gal_x36,
-    gal_x37, gal_x38, gal_x39, gal_x40, gal_x41, gal_x42, gal_x43, gal_x44, gal_x45, gal_x46, gal_x47, gal_x48,
-    gal_x49, gal_x50, gal_x51, gal_x52, gal_x53, gal_x54, gal_x55, gal_x56, gal_x57, gal_x58, gal_x59, gal_x60,
-    gal_x61, gal_x62, gal_x63, gal_x64, gal_x65, gal_x66, gal_x67, gal_x68, gal_x69, gal_x70, gal_x71, gal_x72,
-    gal_x73, gal_x74, gal_x75, gal_x76, gal_x77, gal_x78, gal_x79, gal_x80, gal_x81;
-
 #pragma pack(1)
 typedef struct Sample {
     char id[4];                 /* 0x00: SAMP */

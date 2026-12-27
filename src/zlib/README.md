@@ -16,7 +16,7 @@ there are byte for byte the same. The license and the original copyright notice 
 | `adler32.c` | the two halves are cut to 16 bits before they are combined, as Windows' `MAKELONG` does |
 | `infblock.c` | the files `infcodes.c`, `infblock.c`, `infutil.c`, `inffast.c` and `inftrees.c` as one file; `inflate_fast` and `inflate_trees_bits` are `static` |
 
-`zutil.h` declares 31 names that are not used. The original's headers had about that many declarations more: the compiler's choice of registers
-in `trees.c`, `deflate.c` and `infblock.c` depends on the number, and 31 is right for all three. What the names were is not known.
+`zutil.h` includes `<time.h>`, which zlib 1.0.4 does not. The compiler's choice of registers depends on how many names were declared before a
+function. Of 27 sets of standard headers tried, only this one gives the original's code for all 40 functions. LIKELY, not certain, that it was this one.
 
 The game does not have all functions of these files: the linker dropped what was not used, or the developers had taken it out.

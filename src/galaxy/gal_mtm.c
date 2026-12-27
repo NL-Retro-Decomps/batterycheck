@@ -1,8 +1,11 @@
 /* GALAXY: music from MultiTracker (.mtm) */
 #include "galaxy.h"
+#include <windows.h>
+#include <mmsystem.h>
+#include <dsound.h>
 #include "gal_mtm.h"
 
-/* 0x432370: differs: 99 rows: registers from the table of tracks on */
+/* 0x432370: differs: 8 rows: the pointer in the tracks is one byte further, and is moved after the count */
 int gal_load_mtm(void *f)
 {
     unsigned short rates[16] = {

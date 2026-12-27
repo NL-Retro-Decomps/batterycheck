@@ -15,6 +15,8 @@
 #define _Z_UTIL_H
 
 #include "zlib.h"
+#include <time.h>   /* not in zlib 1.0.4. LIKELY: how trees.c, deflate.c and infblock.c compile depends on the number of names declared before
+                       them, and of 27 sets of standard headers tried, only this one gives the original's code for all 40 functions */
 
 #if defined(MSDOS)||defined(VMS)||defined(CRAY)||defined(WIN32)||defined(RISCOS)
 #   include <stddef.h>
@@ -190,12 +192,6 @@ extern const char *z_errmsg[10]; /* indexed by 2-zlib_error */
 #  define Tracecv(c,x)
 #endif
 
-
-/* The game's zutil.h or zlib.h declared about 31 names more than zlib 1.0.4 does. Which ones is not known, but the compiler's choices in
- * trees.c, deflate.c and infblock.c depend on the number (31 fits all three). */
-extern int unknown_00, unknown_01, unknown_02, unknown_03, unknown_04, unknown_05, unknown_06, unknown_07, unknown_08, unknown_09,
-    unknown_10, unknown_11, unknown_12, unknown_13, unknown_14, unknown_15, unknown_16, unknown_17, unknown_18, unknown_19,
-    unknown_20, unknown_21, unknown_22, unknown_23, unknown_24, unknown_25, unknown_26, unknown_27, unknown_28, unknown_29, unknown_30;
 
 typedef uLong (*check_func) OF((uLong check, const Bytef *buf, uInt len));
 
