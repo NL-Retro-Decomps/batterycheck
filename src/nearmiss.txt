@@ -76,6 +76,11 @@
 0    0x42a620 mem_realloc            MATCH
 0    0x42cb90 fn_42cb90              MATCH
 1    0x4330d0 gal_load_s3m
+2    0x433c60 gal_load_stm
 9    0x434a30 gal_load_wav
 16   0x42bbb0 window_update_title
 38   0x4329a0 gal_load_ptm
+48   0x431990 gal_load_mod
+99   0x432370 gal_load_mtm
+231  0x42f0c0 gal_load_it
+325  0x434190 gal_load_ult

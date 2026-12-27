@@ -6,6 +6,18 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* 81 names that nothing uses. The compiler's choice of registers depends on how many names it has seen: with 80 to 83 more than the ones below
+ * gal_far.c and gal_au.c both match, with fewer gal_far.c does not and with more gal_au.c does not. The original's header had about that many: probably the
+ * functions for the game and their parameters. What they were called is not known. */
+extern int
+    gal_x01, gal_x02, gal_x03, gal_x04, gal_x05, gal_x06, gal_x07, gal_x08, gal_x09, gal_x10, gal_x11, gal_x12,
+    gal_x13, gal_x14, gal_x15, gal_x16, gal_x17, gal_x18, gal_x19, gal_x20, gal_x21, gal_x22, gal_x23, gal_x24,
+    gal_x25, gal_x26, gal_x27, gal_x28, gal_x29, gal_x30, gal_x31, gal_x32, gal_x33, gal_x34, gal_x35, gal_x36,
+    gal_x37, gal_x38, gal_x39, gal_x40, gal_x41, gal_x42, gal_x43, gal_x44, gal_x45, gal_x46, gal_x47, gal_x48,
+    gal_x49, gal_x50, gal_x51, gal_x52, gal_x53, gal_x54, gal_x55, gal_x56, gal_x57, gal_x58, gal_x59, gal_x60,
+    gal_x61, gal_x62, gal_x63, gal_x64, gal_x65, gal_x66, gal_x67, gal_x68, gal_x69, gal_x70, gal_x71, gal_x72,
+    gal_x73, gal_x74, gal_x75, gal_x76, gal_x77, gal_x78, gal_x79, gal_x80, gal_x81;
+
 #pragma pack(1)
 typedef struct Sample {
     char id[4];                 /* 0x00: SAMP */
@@ -31,6 +43,11 @@ typedef struct Sample {
 #define SF_DELTA16 0x20         /* with SF_DELTA: differences of 16 bits */
 #define SF_STEREO 0x40
 
+typedef struct EnvPoint {
+    unsigned short time;        /* in 1/16 of a tick */
+    unsigned char value;
+} EnvPoint;
+
 typedef struct Instrument {
     char id[4];                 /* 0x00: INST */
     unsigned int size;          /* 0x04: what follows in a file */
@@ -39,7 +56,18 @@ typedef struct Instrument {
     char name[28];              /* 0x0a */
     unsigned char nsamples;     /* 0x26 */
     unsigned char map[120];     /* 0x27: the sample for each note */
-    char x9f[0xe9 - 0x9f];
+    unsigned char vib_type;     /* 0x9f */
+    unsigned short vib_sweep;   /* 0xa0 */
+    short vib_depth;
+    short vib_rate;
+    unsigned char env_flags;    /* 0xa6: in this and the next four: volume in the low half, pan in the high half */
+    unsigned char env_last;     /* 0xa7: the last point */
+    unsigned char env_sustain;
+    unsigned char env_loop_start;
+    unsigned char env_loop_end; /* 0xaa */
+    EnvPoint vol_env[10];       /* 0xab */
+    EnvPoint pan_env[10];       /* 0xc9 */
+    unsigned short fade;        /* 0xe7 */
     Sample samples[1];          /* 0xe9 */
 } Instrument;
 
@@ -126,119 +154,6 @@ typedef struct Riff {
     char type[4];
 } Riff;
 
-typedef struct WavFormat {
-    short tag;                  /* 1: PCM */
-    unsigned short channels;
-    unsigned int rate;
-    unsigned int bytes;         /* in a second */
-    unsigned short align;
-    unsigned short bits;
-} WavFormat;
-
-typedef struct WavLoop {
-    unsigned int id;
-    unsigned int type;          /* 1: ping-pong */
-    unsigned int start;
-    unsigned int end;
-    unsigned int fraction;
-    unsigned int count;
-} WavLoop;
-
-typedef struct WavSampler {
-    unsigned int maker;
-    unsigned int product;
-    unsigned int period;
-    unsigned int note;
-    unsigned int fraction;
-    unsigned int smpte;
-    unsigned int offset;
-    unsigned int loops;
-    unsigned int extra;
-    WavLoop loop;
-} WavSampler;
-
-typedef struct AuHeader {       /* the high byte first */
-    char id[4];                 /* .snd */
-    unsigned int offset;
-    unsigned int size;
-    unsigned int coding;
-    unsigned int rate;
-    unsigned int channels;
-} AuHeader;
-
-typedef struct S3iHeader {
-    unsigned char type;         /* 1: a sample */
-    char dos_name[12];
-    char x0d;
-    unsigned short segment;     /* 0x0e: where the data is, in 16 bytes */
-    unsigned int length;
-    unsigned int loop_start;
-    unsigned int loop_end;
-    unsigned char volume;
-    unsigned char x1d;
-    unsigned char packed;
-    unsigned char flags;        /* 1 loop, 2 stereo, 4 16 bits */
-    unsigned int rate;
-    char pad24[12];
-    char name[28];
-    char id[4];                 /* SCRS */
-} S3iHeader;
-
-typedef struct S3mHeader {      /* Scream Tracker 3 */
-    char name[28];
-    char x1c;
-    unsigned char type;         /* 0x1d: 16 */
-    short x1e;
-    unsigned short norders;     /* 0x20 */
-    unsigned short nsamples;    /* 0x22 */
-    unsigned short npatterns;   /* 0x24 */
-    unsigned short flags;       /* 0x26: 0x10: the periods of the Amiga */
-    unsigned short tracker;
-    unsigned short version;     /* 0x2a: 2: unsigned samples */
-    char id[4];                 /* 0x2c: SCRM */
-    unsigned char volume;       /* 0x30 */
-    unsigned char speed;
-    unsigned char tempo;
-    unsigned char master;       /* 0x33: 0x80: stereo */
-    unsigned char clicks;
-    unsigned char panning;      /* 0x35: 0xfc: the file has pan positions */
-    char x36[8];
-    unsigned short special;
-    unsigned char channels[32]; /* 0x40: 0 to 7 left, 8 to 15 right, 255 the end */
-} S3mHeader;
-
-typedef struct PtmHeader {      /* PolyTracker */
-    char name[28];
-    char x1c;
-    unsigned short version;     /* 0x1d: 0x203 */
-    char x1f;
-    unsigned short norders;     /* 0x20 */
-    unsigned short nsamples;    /* 0x22 */
-    unsigned short npatterns;   /* 0x24 */
-    unsigned short nchannels;   /* 0x26 */
-    unsigned short flags;
-    short x2a;
-    char id[4];                 /* 0x2c: PTMF */
-    char x30[16];
-    unsigned char pan[32];      /* 0x40 */
-    unsigned char orders[256];  /* 0x60 */
-    unsigned short patterns[128];       /* 0x160: where they are, in 16 bytes */
-} PtmHeader;
-
-typedef struct PtmSample {
-    unsigned char type;         /* 1 a sample, 4 loop, 8 ping-pong, 0x10 16 bits */
-    char dos_name[12];
-    unsigned char volume;       /* 0x0d */
-    unsigned short rate;        /* 0x0e */
-    unsigned short segment;
-    unsigned int offset;        /* 0x12: in the file */
-    unsigned int length;        /* 0x16: in bytes */
-    unsigned int loop_start;    /* 0x1a */
-    unsigned int loop_end;      /* 0x1e */
-    char x22[14];
-    char name[28];              /* 0x30 */
-    char id[4];                 /* 0x4c: PTMS */
-} PtmSample;
 #pragma pack()
 
 /* the variables, in the order of their addresses */
@@ -291,6 +206,7 @@ extern unsigned char gal_45b2f8;
 extern Channel gal_channels_45b2fc[64];
 extern Instrument *gal_insts_45c6fc[128];
 extern unsigned char gal_orders_45c8fc[256];
+extern unsigned int gal_offsets_4dad80[256];     /* gal_stm.c, gal_it.c: where each sample is */
 extern void *gal_patterns_45c9fc[256];
 extern void *gal_45cdfc;
 extern unsigned short gal_45ce00;
@@ -303,6 +219,7 @@ extern unsigned char gal_45ce09;
 extern unsigned char gal_45ce0a;
 extern unsigned char gal_45ce0b;
 extern unsigned char gal_45ce0c;
+extern char gal_45ce0d[32];             /* in an AMFF file after the name: the author? */
 extern char gal_name_45ce2d[32];        /* of the music */
 extern unsigned char gal_last_45ce4d;   /* the number of the last order */
 extern unsigned char gal_45ce4e;
@@ -375,17 +292,17 @@ extern int fpu_id(void);
 extern void memcpy_fpu(void *, void *, int);
 
 /* the loaders, one for each kind of music */
-extern int gal_load_669_42e4b0(void *);
-extern int gal_load_amff_42e9e0(void *);
-extern int gal_load_it_42f0c0(void *);
-extern int gal_load_xm_430200(void *);
-extern int gal_load_far_431460(void *);
-extern int gal_load_mod_431990(void *);
-extern int gal_load_mtm_432370(void *);
+extern int gal_load_669(void *);
+extern int gal_load_amff(void *);
+extern int gal_load_it(void *);
+extern int gal_load_xm(void *);
+extern int gal_load_far(void *);
+extern int gal_load_mod(void *);
+extern int gal_load_mtm(void *);
 extern int gal_load_ptm(void *);
 extern int gal_load_s3m(void *);
-extern int gal_load_stm_433c60(void *);
-extern int gal_load_ult_434190(void *);
+extern int gal_load_stm(void *);
+extern int gal_load_ult(void *);
 
 /* gal_file.c, gal_sample.c */
 extern void *gal_malloc(unsigned int);

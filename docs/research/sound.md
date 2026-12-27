@@ -41,7 +41,18 @@ output. The assembler half, 0x4361d0 to 0x439160 and 0x43cb60 to 0x43e760, plays
   `galaxy_437eea` mix up to `ms` ahead of the place that is playing.
 - CONFIRMED (byte match): the functions that free something first wait until the timer is not busy (`gal_busy_45b2c4`), in a loop without a pause.
 
+### The formats of music
+
+- CONFIRMED (byte match, `gal_xm.c`): FastTracker 2 needs version 0x104. Per instrument it takes 10 of the 12 points of each envelope, and an effect in the
+  volume column only when the effect column is empty.
+- CONFIRMED (byte match, `gal_far.c`): Farandole Composer: 255 patterns at most. Only its effect 15 (speed) is kept.
+- CONFIRMED (byte match, `gal_amff.c`): GALAXY's own format is a RIFF file of type AMFF with the blocks MAIN, ORDR, PATT, NOTE and INST.
+- STRONGLY SUPPORTED (code only, near miss): Scream Tracker 2: the tempo in the header is not used.
+
 ## Traps
 
+- 669 (CONFIRMED, byte match): `gal_load_669` clears each instrument a second time after writing its id. `galaxy_435100` only frees instruments with
+  the id `INST`, so those of a 669 file are never freed.
+- IT (STRONGLY SUPPORTED, near miss): the sustain point of the pan envelope is read from its end, that of the volume envelope from its start.
 - `galaxy_436110` (stop) returns 0 even when the player refused to stop.
 - PTM (STRONGLY SUPPORTED: `gal_load_ptm` does not match yet): after each sample the loader goes back to `position + start` and not to `position`. That is only right when the music starts at 0 in its file.
