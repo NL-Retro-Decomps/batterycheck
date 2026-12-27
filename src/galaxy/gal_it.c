@@ -2,7 +2,8 @@
 #include "galaxy.h"
 #include "gal_it.h"
 
-/* 0x42f0c0: differs: 231 rows: registers from the renumbering of the samples on; one slot on the stack */
+/* 0x42f0c0: differs: 50 rows: the instructions are nearly all right, some variables have each other's stack slots.
+ * One more distinct constant that leaves no code moves many registers in the note parser (MATCHING.md); where the original has it is not known. */
 int gal_load_it(void *f)
 {
     unsigned char parmem[64], volmem[64], fxmem[64], notemem[64], maskmem[64], insmem[64];
@@ -14,7 +15,7 @@ int gal_load_it(void *f)
     ItSample *smp;
     ItPattern *data;
     unsigned char *src, *dst, *p;
-    unsigned char c, mask, inst, vol, fx, param;
+    unsigned char c, mask, inst, vol, fx, param, x;
     int start, note, i, j, k, pat, row, ch, err;
 
     h = gal_malloc_44e5c8(sizeof(ItHeader));
@@ -71,8 +72,8 @@ int gal_load_it(void *f)
             memcpy(gal_insts_45c6fc[i]->name, ins->name, 26);
             if (!memcmp(ins->id, "IMPI", 4)) {
                 /* give the samples it uses new numbers, from 1 on */
-                memset(used, 0, sizeof(used));
                 ins->nsamples = 0;
+                memset(used, 0, sizeof(used));
                 for (j = 0; j < 120; j++) {
                     if (ins->map[j].sample) {
                         if (!used[ins->map[j].sample - 1]) {
@@ -220,9 +221,10 @@ int gal_load_it(void *f)
                         insmem[ch] = inst;
                     }
                     if (mask & 4) {
-                        volmem[ch] = *src++;
-                        if (volmem[ch] <= 0x40)
-                            vol &= volmem[ch];
+                        x = *src++;
+                        volmem[ch] = x;
+                        if (x <= 0x40)
+                            vol &= x;
                     }
                     if (mask & 8) {
                         fx = *src++;
@@ -407,9 +409,9 @@ int gal_load_it(void *f)
             gal_patterns_45c9fc[pat] = gal_realloc_44e5cc(gal_patterns_45c9fc[pat], dst - (unsigned char *)gal_patterns_45c9fc[pat]);
         }
     }
+    gal_45ce9e = (~(h->flags >> 3) & 1) | 2;
     gal_45cea8 = 0x1c5;
     gal_45ceaa = 0xff00;
-    gal_45ce9e = (~(h->flags >> 3) & 1) | 2;
     gal_loaded_45ce57++;
     gal_free_44e5d0(h);
     gal_free_44e5d0(ins);

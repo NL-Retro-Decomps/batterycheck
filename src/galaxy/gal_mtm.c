@@ -5,7 +5,8 @@
 #include <dsound.h>
 #include "gal_mtm.h"
 
-/* 0x432370: differs: 8 rows: the pointer in the tracks is one byte further, and is moved after the count */
+/* 0x432370: differs: 8 rows: the pointer in the tracks is one byte further, and is moved after the count.
+ * Tried, none moves the IV base (nearmiss.txt): expression spellings, pointer locals, array-cast view, symbol sweep, flags. */
 int gal_load_mtm(void *f)
 {
     unsigned short rates[16] = {

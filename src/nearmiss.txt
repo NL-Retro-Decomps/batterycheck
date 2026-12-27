@@ -75,12 +75,12 @@
 0    0x42a230 mem_init               MATCH
 0    0x42a620 mem_realloc            MATCH
 0    0x42cb90 fn_42cb90              MATCH
+0    0x431990 gal_load_mod           MATCH
 0    0x4330d0 gal_load_s3m           MATCH
 0    0x433c60 gal_load_stm           MATCH
-8    0x432370 gal_load_mtm
-9    0x434a30 gal_load_wav
-16   0x42bbb0 window_update_title
-37   0x4329a0 gal_load_ptm
-43   0x431990 gal_load_mod
-231  0x42f0c0 gal_load_it
+0    0x434a30 gal_load_wav           MATCH
+8    0x432370 gal_load_mtm           SKIP: row-pointer IV base is data+1 here (reads -1/0/+1), data in the game (0/1/2); expression spellings, pointer locals, array-cast view, symbol sweep k=0..48, includes on/off, /O1 /Od /Ob2 all fail; permute.py 5300 rewrites stuck at 7 = budget spent, take the next
+16   0x42bbb0 window_update_title    SKIP: stack slot pair -0x18/-0x1c exchanged (loop counter i, fore[i] spill, dither r) and pointer roles in the dither loop; int decl order all 7 spots, light/scale hoisted, dither decls reordered, function file order, flags all fail = budget spent, take the next
+37   0x4329a0 gal_load_ptm           SKIP: pattern size is p0*0x0FFFFFFF in the game (shl 0x1c/sub/add), plain shl4/shl4/sub here, plus load order and stack-byte slots; no-cast, (p1-p0)<<4, *16, flags all fail = budget spent, take the next
+50   0x42f0c0 gal_load_it
 325  0x434190 gal_load_ult

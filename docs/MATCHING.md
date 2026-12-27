@@ -370,7 +370,7 @@ game's own strings (in Dutch) are the best evidence for one.
 
 ## 8. What is left
 
-- The GALAXY music library: six loaders that do not match yet ([research/sound.md](research/sound.md)).
+- The GALAXY music library: four loaders that do not match yet ([research/sound.md](research/sound.md)).
 - The parts of the linked exe that `tools/relink.py` still copies from the
   original ([research/linking.md](research/linking.md)).
 
@@ -466,6 +466,14 @@ with an experiment, because it describes Visual C++ 6.
 - **`a = b = c = 0;`** is not three statements, and the defaults before `c = *src++;` are not those after it (`gal_xm.c`: from 30 rows to 0).
 - **An address past the end of an array is a loop bound.** The bytes match with any bound, since the address is masked. `objmatch.py` reports it
   as a wrong reference (`gal_far.c` stops at 255 patterns, not at 256).
+- **`<mmreg.h>` is a header to try too.** `gal_wav.c` and `gal_mod.c` match with `windows.h`, `mmsystem.h`, `mmreg.h`, and not with `dsound.h` in its
+  place. With the wrong headers the right source of `gal_wav.c` scored 63 rows and a wrong one 9, so the row count led away from it.
+- **A 16-bit shift where only the low byte is used:** the shifted value is in an `unsigned short` local, and the mask comes later, where it is used
+  (`bits = fmt.bits >> 2; ... | (bits & 6)`). With the mask in the same expression the compiler shifts 8 bits.
+- **`hi * 256 + lo` is not `(hi << 8) + lo`:** the order of the two loads differs (`gal_mod.c`).
+- **The number of different constants in a function counts**, also when the code stays the same (`gal_it.c`: `i <= 31` for `i < 32` gives 100 rows less,
+  and a `case` that does the same as `default` does so too). A constant that the game does not compare with is not the answer, only the sign.
+- PTM, the size of a pattern: about 10,000 forms of `(p1 - p0) * 16`, compiled apart, never gave the game's `p0 * 0x0fffffff`. Do not repeat that.
 
 ### `window_update_title`: what was tried (2026-12-27)
 
