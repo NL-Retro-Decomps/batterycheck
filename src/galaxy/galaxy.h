@@ -71,54 +71,54 @@ typedef struct Instrument {
     Sample samples[1];          /* 0xe9 */
 } Instrument;
 
-typedef struct Channel {        /* xNN: not known yet; the assembler uses it */
+typedef struct Channel {
     Sample *sample;             /* 0x00 */
-    int x04;
-    int x08;
-    int x0c;
-    int x10;
-    short x14;
+    int start;                  /* 0x04: where the data starts */
+    int loop_start;             /* 0x08: the part that repeats, to `end` */
+    int end;                    /* 0x0c: where it ends */
+    int pos;                    /* 0x10: now */
+    short pos_frac;             /* 0x14 */
     unsigned short step_frac;   /* 0x16: rate / the rate of the output */
     unsigned char step;         /* 0x18 */
     unsigned char pan;          /* 0x19 */
     unsigned char volume;       /* 0x1a */
     unsigned char volume2;      /* 0x1b: set together with volume */
-    short x1c;
-    short x1e;
+    short period;               /* 0x1c: as it sounds, with vibrato and the like */
+    short period2;              /* 0x1e: of the note */
     unsigned int rate;          /* 0x20 */
-    unsigned char x24;
-    unsigned char x25;
-    unsigned char x26;
-    unsigned char x27;
-    unsigned char x28;
-    unsigned char x29;
-    unsigned char x2a;
-    unsigned char x2b;
-    unsigned char x2c;
-    unsigned char x2d;
-    unsigned char x2e;
-    unsigned char x2f;
-    unsigned char x30;
-    unsigned char x31;
-    short x32;
-    unsigned char x34;
-    unsigned char x35;
-    unsigned char x36;
-    unsigned char x37;
-    unsigned char x38;
+    unsigned char flags;        /* 0x24: SF_, of the sample */
+    unsigned char inst;         /* 0x25: number of the instrument; 0x80 none */
+    unsigned char inst_sample;  /* 0x26 */
+    unsigned char fx;           /* 0x27: effect */
+    unsigned char param;        /* 0x28 */
+    unsigned char vib_pos;      /* 0x29 */
+    unsigned char vib_param;    /* 0x2a */
+    unsigned char vib_wave;     /* 0x2b */
+    unsigned char vib_keep;     /* 0x2c */
+    unsigned char trem_pos;     /* 0x2d */
+    unsigned char trem_param;   /* 0x2e */
+    unsigned char trem_wave;    /* 0x2f */
+    unsigned char trem_keep;    /* 0x30 */
+    unsigned char slide_param;  /* 0x31 */
+    short slide_to;             /* 0x32: period to slide to */
+    unsigned char offset_param; /* 0x34: of effect 9 */
+    unsigned char main_volume;  /* 0x35: half of the main volume that counts for it */
+    unsigned char loop_row;     /* 0x36: effect E6 */
+    unsigned char loop_count;   /* 0x37 */
+    unsigned char note;         /* 0x38: 0x7f: let go */
     unsigned char playing;      /* 0x39 */
     char muted;                 /* 0x3a: negative: free for the game's own samples */
-    unsigned char x3b;
-    short x3c;
-    short x3e;
-    short x40;
-    unsigned char x42;
-    unsigned char x43;
-    short x44;
-    short x46;
-    short x48;
-    short x4a;
-    int x4c;
+    unsigned char started;      /* 0x3b: only written */
+    short vol_env;              /* 0x3c: volume from the envelope, * 256 */
+    short vol_env_step;         /* 0x3e */
+    short vol_env_time;         /* 0x40 */
+    unsigned char vol_env_point;/* 0x42 */
+    unsigned char pan_env_point;/* 0x43 */
+    short pan_env_time;         /* 0x44 */
+    short pan_env_step;         /* 0x46 */
+    short pan_env;              /* 0x48: pan from the envelope, * 256 */
+    short fade;                 /* 0x4a: goes down after the note is let go */
+    int since;                  /* 0x4c: 0 music; a sample of the game: the tick it began, -1 not whole in memory, -2 not to be replaced */
 } Channel;
 
 typedef struct Card {           /* the sound output */
@@ -277,7 +277,7 @@ extern int galaxy_43861d(void);
 extern int galaxy_438642(void);
 extern int galaxy_4386f3(void);
 extern int galaxy_4387c2(void);
-extern int galaxy_438a5c(void);
+extern int galaxy_438a5c(int, Sample *, int, int, int, int);    /* play a sample */
 extern int galaxy_438c7d(Channel *, int, int, int);     /* rate, volume, pan; -1 leaves it */
 extern int galaxy_438cfd(Channel *);                    /* stop it */
 extern int galaxy_438d27(int, int);

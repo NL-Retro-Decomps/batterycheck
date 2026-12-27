@@ -28,7 +28,7 @@ a debugger and the notes. Layout of `.text` (`docs/research/executables.md`):
 |---|---|---|
 | 0x401000-0x42AF2F and 0x42BA30-0x42E00F | **the game's own code**, 413 functions | `src/*.c` (this file's subject) |
 | 0x42AF30-0x42BA2F, 0x439160-0x43CB5F, 0x43E760-0x4406AF | zlib 1.0.4, changed, 40 functions | [`src/zlib/`](../src/zlib/README.md) |
-| 0x42E010-0x43915F, 0x43CB60-0x43E75F | the GALAXY Music System 4.00b; the second part is its assembler | [`src/galaxy/`](research/sound.md), partly |
+| 0x42E010-0x43915F, 0x43CB60-0x43E75F | the GALAXY Music System 4.00b; from 0x4361D0 on its assembler | [`src/galaxy/`](research/sound.md), partly |
 | 0x440720-0x445C2B | the C runtime, VC5 SP3 `LIBC.LIB` | the library itself |
 
 ## 1. The toolchain
@@ -370,7 +370,7 @@ game's own strings (in Dutch) are the best evidence for one.
 
 ## 8. What is left
 
-- The GALAXY music library: eight loaders that do not match yet, and its assembler half ([research/sound.md](research/sound.md)).
+- The GALAXY music library: eight loaders that do not match yet ([research/sound.md](research/sound.md)).
 - The parts of the linked exe that `tools/relink.py` still copies from the
   original ([research/linking.md](research/linking.md)).
 
@@ -400,6 +400,14 @@ their long form where the short one fits, and `__asm` always takes the short one
   these two wrong. Which assembler it was is not known.
 - So the routine is `src/unpack4.s`, for GNU as: `.d32` asks for the long jump, `{load}` for the original's one of two equal register encodings. A
   `.s` file is only for a routine that was in an assembler file in the original, with a rule like this one to explain what `__asm` cannot say.
+
+The assembler half of GALAXY (0x4361d0 to 0x439150, 0x43cb60 to 0x43e757, 88 routines) went the same way: 76 as `__asm`, 12 in `src/galaxy/gal_gas.s`.
+
+- Two of its routines have one jump that is long by the same rule, so it is LIKELY the same assembler.
+- `__asm` also cannot say: `cpuid` and `rdtsc`; `mov es, ax` without a size prefix; `rep` before the size prefix of `stosw`.
+- **A code address looks like a number.** `mov esi, 43cb60h` in code that copies code matches as a plain number, and then nothing moves with the function.
+  Write `offset name`, and `name[ebx+5dh]` for a place in it.
+- **A row of small routines behind a table is not one function.** Ghidra had the 29 effects as a few functions of up to 1,186 bytes; the table gives the starts.
 
 ## The ordering window
 
