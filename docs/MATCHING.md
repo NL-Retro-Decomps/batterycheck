@@ -440,3 +440,12 @@ with an experiment, because it describes Visual C++ 6.
 - **A statement after an `if`/`else`** can have been in both branches. The compiler merges the copies, but late, so it does not move the
   store past what follows (`fn_42cb90`). `permute.py` has this as the rule `tail`.
 - **`min(255, x * scale >> 8)`** gives `and cl, 0; cmp ecx, 0xff00`: the shift is folded into the comparison.
+
+### `window_update_title`: what was tried (2026-12-27)
+
+The source as it stands has 16 differing rows. Two stack slots are swapped (-0x18 and -0x1c), and one sum loads its terms in the other order.
+
+- `buttons = 0;` in both branches of `if (t->dc)` puts the slots right, but then the compiler keeps the zero in edi. With about 6 unused
+  variables as well, 12 rows are left.
+- The best result of `permute.py` has 5 rows, in a form nobody would write. About 28 minutes more from there, with seven symbol counts, gave nothing better.
+- No effect: helpers for the brightness, other forms of the button count, a second variable for the font.
