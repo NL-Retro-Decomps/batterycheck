@@ -2,7 +2,7 @@
 #include "galaxy.h"
 #include "gal_mod.h"
 
-/* 0x431990: differs: 48 rows: which register gets the note and the effect */
+/* 0x431990: differs: 43 rows: which register gets the note and the effect */
 int gal_load_mod(void *f)
 {
     unsigned short periods[97] = {
@@ -22,7 +22,7 @@ int gal_load_mod(void *f)
     unsigned char pans[4] = { 0xd, 0x33, 0x33, 0xd };
     char *title;
     ModOrders *h;
-    ModSample *smp, *s;
+    ModSample *smp;
     unsigned char *data, *src, *dst, *p;
     unsigned char note, ins, fx, param;
     unsigned short period;
@@ -89,16 +89,15 @@ int gal_load_mod(void *f)
         gal_insts_45c6fc[i]->id[3] = 'T';
         gal_insts_45c6fc[i]->size = 0x121;
         gal_insts_45c6fc[i]->number = i;
-        s = &smp[i];
-        memcpy(gal_insts_45c6fc[i]->name, s->name, 22);
+        memcpy(gal_insts_45c6fc[i]->name, smp[i].name, 22);
         memset(gal_insts_45c6fc[i]->map, 0, 120);
         gal_insts_45c6fc[i]->nsamples = 1;
-        gal_insts_45c6fc[i]->samples[0].length = ((s->length[0] << 8) + s->length[1]) << 1;
-        gal_insts_45c6fc[i]->samples[0].rate = rates[s->tune & 0xf];
-        gal_insts_45c6fc[i]->samples[0].volume = s->volume;
-        gal_insts_45c6fc[i]->samples[0].loop_end = ((s->loop_start[0] << 8) + s->loop_start[1]) << 1;
+        gal_insts_45c6fc[i]->samples[0].length = ((smp[i].length[0] << 8) + smp[i].length[1]) << 1;
+        gal_insts_45c6fc[i]->samples[0].rate = rates[smp[i].tune & 0xf];
+        gal_insts_45c6fc[i]->samples[0].volume = smp[i].volume;
+        gal_insts_45c6fc[i]->samples[0].loop_end = ((smp[i].loop_start[0] << 8) + smp[i].loop_start[1]) << 1;
         gal_insts_45c6fc[i]->samples[0].loop_start = gal_insts_45c6fc[i]->samples[0].loop_end;
-        gal_insts_45c6fc[i]->samples[0].loop_end += ((s->loop_length[0] << 8) + s->loop_length[1]) << 1;
+        gal_insts_45c6fc[i]->samples[0].loop_end += ((smp[i].loop_length[0] << 8) + smp[i].loop_length[1]) << 1;
         if (gal_insts_45c6fc[i]->samples[0].loop_end > 2)
             gal_insts_45c6fc[i]->samples[0].flags = 0x80 | SF_LOOP;
         else

@@ -1,6 +1,6 @@
 # Sound: the GALAXY Music System
 
-Status: the C half is rebuilt in `src/galaxy/` but for eight loaders; the assembler half, player and mixer, matches completely
+Status: the C half is rebuilt in `src/galaxy/` but for six loaders; the assembler half, player and mixer, matches completely
 
 ## Summary
 
@@ -66,7 +66,7 @@ All CONFIRMED by a byte match of the assembler half (`gal_note.c`, `gal_fx.c`, `
   volume column only when the effect column is empty.
 - CONFIRMED (byte match, `gal_far.c`): Farandole Composer: 255 patterns at most. Only its effect 15 (speed) is kept.
 - CONFIRMED (byte match, `gal_amff.c`): GALAXY's own format is a RIFF file of type AMFF with the blocks MAIN, ORDR, PATT, NOTE and INST.
-- STRONGLY SUPPORTED (code only, near miss): Scream Tracker 2: the tempo in the header is not used.
+- CONFIRMED (byte match, `gal_stm.c`): Scream Tracker 2: the tempo in the header is not used.
 
 ## Traps
 

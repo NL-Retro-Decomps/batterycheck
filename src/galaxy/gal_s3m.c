@@ -1,8 +1,11 @@
 /* GALAXY: music from Scream Tracker 3 (.s3m) */
 #include "galaxy.h"
+#include <windows.h>
+#include <mmsystem.h>
+#include <dsound.h>
 #include "gal_s3m.h"
 
-/* 0x4330d0: differs: 1 row: base and index register the other way round in the compare with 7 */
+/* 0x4330d0: load it; the notes go into the library's own form */
 int gal_load_s3m(void *f)
 {
     unsigned char fxmem[32], parmem[32], insmem[32], volmem[32];
