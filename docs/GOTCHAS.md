@@ -220,6 +220,12 @@ it can be copied back into DREA.
   `esi`/`ebp` swapped under 1.0.4's headers and matches under 1.0.2's `zlib.h` + `deflate.h`
   (`z_stream *` vs `z_streamp`, same meaning). A near miss with only swapped registers may need
   the declarations, not the function, changed. [battery] [generic]
+  Solved 2026-12-27: with 31 extra declarations in the shared header, all of zlib matches. Scan 0 to 130 of them for each file that uses the
+  header, and take the number that is right for all. The effect repeats (31 and 63 are both right for `trees.c`).
+- **Functions of other files inlined?** VC5 cannot do that across objects, so the original had those files in one, or `/Ob2` with `static`. A
+  `static` function used once is inlined however long it is: `static` on zlib's `inflate_fast` was the last step to `inflate_codes`. [generic]
+- **The order of the tables is evidence too.** Code order alone allowed a wrong order of the pieces of `src/zlib/infblock.c`; `tools/relink.py`
+  refused it, because the original has the tables in another order. [generic]
 - **Ghidra refuses project paths with a dot-directory**: do not set TMPDIR
   under `.work/`. [generic] (DREA)
 - **`todo.py`'s size column is the distance to the next start, and switch case targets

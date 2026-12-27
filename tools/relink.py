@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Link a complete Battery.exe with the game's own linker, and compare it with the original.
 
-    tools/relink.py [--ours] [--out PATH]
+    tools/relink.py [--ours]
 
 Run src/check.sh first. The linker (VC5's LINK.EXE 5.10) gets:
-  - our objects (.work/src/*.OBJ): every function and string that matches, at the original's place (/ORDER)
+  - our objects (.work/src/*.OBJ): every function, string and table that matches, at the original's place (/ORDER)
   - LIBC.LIB and the import libraries of the compiler
   - .work/link/ORIG.OBJ: the ranges that have no source yet, copied from your own original/game/Battery.exe
 The report counts what came from where. A function that does not match is taken from the original,
@@ -153,6 +153,68 @@ def split(p, o):
     return q
 
 
+def rebuild(p, o, game, funcs, learn):
+    """an object with variables of its own (src/zlib): a section per function, table and string, and without the functions that the game
+    does not have. Returns the new path and {address: (symbol, size, is it zeroed)} of the variables"""
+    base, keep, out, data = {}, [], [], {}
+
+    def name(s):
+        """(symbol, what to add to the field)"""
+        sec = o.sections[s["sec"] - 1] if s["sec"] > 0 else None
+        if s["cls"] == 2 or s in o.functions:
+            return s["name"], 0
+        if sec["flags"] & 0x20:  # a label inside a function
+            f = next(f for f in o.functions if f["sec"] == s["sec"])
+            return f["name"], s["value"]
+        return f"_{p.stem}_{s['sec']}", s["value"]
+
+    def follow(n, at):
+        """the addresses of what section n (which the original has at `at`) refers to"""
+        for off, i, typ in o.sections[n - 1]["relocs"]:
+            s = o.symbols[i]
+            val, add = struct.unpack("<I", game.read(at + off, 4))[0], struct.unpack_from("<I", o.sections[n - 1]["raw"], off)[0]
+            va = (val + at + off + 4 if typ == IMAGE_REL_I386_REL32 else val - add) & 0xFFFFFFFF
+            if s["cls"] == 2:
+                learn(s["name"], va)
+            if s["sec"] > 0 and not o.sections[s["sec"] - 1]["flags"] & 0x20 and s["sec"] not in base:
+                base[s["sec"]] = va - s["value"]
+                keep.append(s["sec"])
+                follow(s["sec"], va - s["value"])
+
+    for f in o.functions:
+        va = next((v for v, (n, _) in funcs.items() if o.func(n) is f), None)
+        if va is not None:
+            if not funcs[va][1]:
+                raise SystemExit(f"{p.name}: {f['name']} does not match: not supported in a file with variables")
+            keep.append(f["sec"])
+            follow(f["sec"], va)
+    for n in sorted(keep):
+        sec = o.sections[n - 1]
+        raw, rels, labels = bytearray(sec["raw"]), [], []
+        for off, i, typ in sec["relocs"]:
+            s, add = name(o.symbols[i])
+            struct.pack_into("<I", raw, off, (struct.unpack_from("<I", raw, off)[0] + add) & 0xFFFFFFFF)
+            rels.append((off, s, typ))
+        if sec["flags"] & 0x20:
+            labels = [(f["name"], 0) for f in o.functions if f["sec"] == n]
+        else:
+            labels = [(s["name"], s["value"]) for s in o.symbols.values() if s["sec"] == n and s["cls"] == 2]
+        zeroed = bool(sec["flags"] & 0x80)
+        if not sec["flags"] & (0x20 | COMDAT):
+            labels.insert(0, (f"_{p.stem}_{n}", 0))
+            want = bytearray(game.read(base[n], len(raw)))
+            for off, _, _ in rels:
+                want[off:off + 4] = raw[off:off + 4]
+            if want != raw:
+                raise SystemExit(f"{p.name}: the variables at {base[n]:#x} differ from the original's")
+            data[base[n]] = (labels[0][0], len(raw), zeroed)
+        out.append((".text" if sec["flags"] & 0x20 else ".bss" if zeroed else ".data", CODE if sec["flags"] & 0x20 else BSS if zeroed else DATA,
+                    16 if sec["flags"] & 0x20 else 4, len(raw) if zeroed else raw, 2 if labels[0][0].startswith("??_C@") else 1, labels, rels))
+    q = OUT / p.name
+    coff(q, out)
+    return q, data
+
+
 def unalign(d, o, numbers):
     """alignment 1 for these sections (numbers from 1)"""
     for n in numbers:
@@ -187,8 +249,16 @@ def main():
             clash.append(f"{s}: {where[s]:#x} and {va:#x}")
 
     placed, objs, defined, wanted = {}, [], set(), []  # address -> (symbol, size)
+    tables, zeroed = {}, {}  # variables of our source: the same
     for p in sorted(SRC.glob("*.OBJ")):
         o = Obj(p)
+        rebuilt = None
+        spare = [f for f in o.functions if not any(o.func(n) is f for n, _ in funcs.values())]
+        if spare or any(s["name"] in (".data", ".bss") and not s["flags"] & COMDAT for s in o.sections):
+            rebuilt, data = rebuild(p, o, game, funcs, learn)
+            for va, (n, size, zero) in data.items():
+                (zeroed if zero else tables)[va] = (n, size)
+            o = Obj(rebuilt)
         for f in o.functions:
             va = next((v for v, (n, _) in funcs.items() if o.func(n) is f), None)
             if va is None:
@@ -200,6 +270,8 @@ def main():
             for f in n.functions:
                 f.update({k: o.func(f["name"])[k] for k in ("va", "ok")})
             o = n
+        elif rebuilt:
+            q = rebuilt
         else:
             q = OUT / p.name
             q.write_bytes(p.read_bytes())
@@ -251,16 +323,16 @@ def main():
         print("two addresses:", c)
     known = names()
     twice = {f["name"] for _, o in objs for f in o.functions if not f["ok"]}  # also in our object: the first one counts
-    orig = Orig(game, placed, strings, where, known, defined, wanted, twice)
+    orig = Orig(game, placed, {**strings, **tables}, zeroed, where, known, defined, wanted, twice)
     orig.size["resources"] = resources(game, OUT / "ORIG.RES")
     link(orig, objs, a)
-    return report(game, orig, placed, strings, a.ours)
+    return report(game, orig, placed, strings, tables, a.ours)
 
 
 class Orig:
     """the ranges without source, as COMDATs in one object"""
 
-    def __init__(self, game, placed, strings, where, known, defined, wanted, twice):
+    def __init__(self, game, placed, strings, zeroed, where, known, defined, wanted, twice):
         self.order, self.sections, self.size = [], [], Counter()
         self.twice, self.address = twice, {}
         labels, self.undefined = {}, []
@@ -281,11 +353,17 @@ class Orig:
         for s, va in LIBC_COMMON.items():
             if s not in labels.setdefault(va, []):
                 labels[va].append(s)
-        for lo, hi in ((BSS1, EMPTY), (EMPTY + 4, LIBC_BSS)):
-            s = f"_orig_{lo:x}"
-            self.sections.append((".bss", BSS, 4, hi - lo, 1, [(s, 0), *self.take(lo, hi)], []))
-            self.order += [s, EMPTY_NAME][:1 + (lo == BSS1)]
-            self.address[s] = lo
+        at = BSS1
+        for va, (n, size) in sorted({**zeroed, EMPTY: (EMPTY_NAME, 4), LIBC_BSS: (None, 0)}.items()):
+            if va > at:
+                s = f"_orig_{at:x}"
+                self.sections.append((".bss", BSS, 4, va - at, 1, [(s, 0), *self.take(at, va)], []))
+                self.order.append(s)
+                self.address[s] = at
+            if n:
+                self.order.append(n)
+                self.address[n] = va
+            at = va + (size + 3 & ~3)
         self.sections.append((".bss$z", BSS, 4, BSS_END - BSS2, 0, self.take(BSS2, BSS_END), []))
         for va in labels:
             if LIBC_DATA <= va < BSS1 or LIBC_BSS <= va < BSS2 or va >= BSS_END:
@@ -396,6 +474,9 @@ def link(orig, objs, a):
         for f in o.functions:
             ours |= {f["name"]} if f["ok"] else set()
             used |= {o.symbols[i]["name"] for _, i, _ in o.sections[f["sec"] - 1]["relocs"]} - {f["name"]}
+        for s in o.sections:
+            if s["name"] == ".data":
+                used |= {o.symbols[i]["name"] for _, i, _ in s["relocs"]}
     lone = [labels[0] for n, _, _, _, sel, labels, _ in orig.sections if sel and not used.intersection(s for s, _ in labels)]
     lone = [s for s, _ in lone] + sorted(ours - used)
     k = next(k for k, s in enumerate(orig.sections) if s[0] == ".rdata")
@@ -421,7 +502,7 @@ def link(orig, objs, a):
         raise SystemExit("LINK.EXE made no exe")
 
 
-def report(game, orig, placed, strings, ours):
+def report(game, orig, placed, strings, tables, ours):
     import pefile
     path = OUT / "Battery.exe"
     pe = pefile.PE(str(path))
@@ -440,7 +521,7 @@ def report(game, orig, placed, strings, ours):
     text = game.sec[".text"][1]
     libc = BASE + game.pe.sections[0].VirtualAddress + text - THUNKS
     print(f"code: {code} bytes from src/, {libc} from the compiler's libraries, {orig.size['.text']} copied from the original, of {text}")
-    print(f"strings from src/: {sum(n for _, n in strings.values())} bytes; copied from the original: {orig.size['.data']} of .data, "
+    print(f"from src/: {sum(n for _, n in strings.values())} bytes of strings, {sum(n for _, n in tables.values())} of tables; copied from the original: {orig.size['.data']} of .data, "
           f"{orig.size['.rdata']} of .rdata, {orig.size['resources']} of resources")
     # LINK writes the date, and (between the DOS part and "PE") how many objects of which tools it got: neither can come from source
     new, old = bytearray(path.read_bytes()), EXE.read_bytes()

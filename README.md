@@ -45,17 +45,19 @@ src/check.sh && .work/venv/bin/python tools/vc5/hybrid.py                    # b
 
 ## Matching decompilation
 
-<a href="https://nl-retro-decomps.github.io/batterycheck/progress/BATTERYPROGRESS.HTML"><img src="docs/progress/BATTERYPROGRESS.SVG" width="40%" alt="Battery.exe: the share of the game's functions that compile to the original's bytes"></a>
+<a href="https://nl-retro-decomps.github.io/batterycheck/progress/BATTERYPROGRESS.HTML"><img src="docs/progress/BATTERYPROGRESS.SVG" width="40%" alt="Battery.exe: the share of the program's functions that compile to the original's bytes"></a>
 
 `src/` is compiled with the compiler and options the game was built with: Visual C++ 5.0 with Service Pack 3, `/O2`, under Wine. Each
 function is compared byte for byte with the original at the same address, and counts only when the bytes are the same and every address it
 uses is the right one.
 
 <!-- progress: written by tools/progress.py -->
-1 more are near misses and 0 are not written. By size, 97% of the game's own code is done.
+Of the game's own 413 functions 412 match. 1 more are near misses and 0 are not written. By size, 97% of the game's own code is done.
+The libraries in the program: zlib 40 of 40, GALAXY 0 of 93. The picture counts all 546 functions.
 <!-- /progress -->
 
-The C runtime and zlib inside the program match their libraries and are outside that count.
+The picture also counts the two libraries inside the program that need rebuilding: zlib, which the developers had changed, and the GALAXY
+music player. The C runtime comes straight from the compiler.
 
 The [progress page](https://nl-retro-decomps.github.io/batterycheck/progress/BATTERYPROGRESS.HTML) lists every function: search it, filter
 it by status or subsystem, and click a near miss to see its instruction diff against the game. [`PROGRESS.md`](docs/progress/PROGRESS.md)
@@ -72,7 +74,7 @@ src/check.sh                                    # the result of every function
 ### The whole program
 
 `tools/relink.py` links these objects with the game's own linker into a complete `Battery.exe`, byte for byte the original. Not everything in it
-comes from source yet: the tool copies what is missing from your own `original/game/Battery.exe` (the GALAXY music library, zlib, most of the data
+comes from source yet: the tool copies what is missing from your own `original/game/Battery.exe` (the GALAXY music library, most of the data
 and the icons and dialogs) and prints how much that is.
 
 ```sh
@@ -97,6 +99,7 @@ files the notes were made with, and `tools/setup.sh` compares yours with it.
 | Path | Contents |
 |---|---|
 | `src/` | The decompiled game. Each near miss has a `differs:` note, and `src/nearmiss.txt` ranks them |
+| `src/zlib/` | The program's changed copy of zlib 1.0.4, under [zlib's own license](src/zlib/README.md) |
 | `tools/` | Setup and checks, readers for the game's file formats, running the original; [`tools/README.md`](tools/README.md) lists them |
 | `tools/vc5/` | Compiler driver, function comparison, library matching, variants, the hybrid build |
 | `tools/ghidra/` | Ghidra headless dump of every function, with the names applied |
@@ -124,6 +127,8 @@ matching function proves that the C does what the game's code does. A near miss 
 ## License
 
 Our code and notes are under the [MIT license](LICENSE). Versions before 26 December 2026 were published under the GPL, version 3 or later.
+
+`src/zlib/` is under zlib's license ([`zlib.h`](src/zlib/zlib.h)).
 
 The license does not cover the game. Battery Check, its program, its data and its artwork are the property of their rights holders. This
 repository contains no game data and is meant for people who own the game. It is a fan project, not affiliated with Orange Games, Stibat or

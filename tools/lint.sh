@@ -6,10 +6,11 @@ fail=0
 bad() { echo "$1"; fail=1; }
 
 # The game has some hand-written assembly, so __asm is allowed where it does (CONTRIBUTING.md). Pasted bytes never are.
-bytes=$(git grep -niE '\b_?_?emit_?_?\b' -- 'src/*.c' 'src/*.h')
+# "emit" alone is also a word in zlib's comments: there it counts only before a number. --untracked: new files too, before git add.
+bytes=$(git grep --untracked -niE '\b_+emit(_*\b)|\bemit(__)?[[:space:](]+(0x)?[0-9]' -- 'src/*.c' 'src/*.h')
 [ -z "$bytes" ] || bad "machine code pasted into src/: $bytes"
 
-game=$(git ls-files | grep -iE '\.(exe|dll|iso|bin|cue|img|obj|lib|j2[a-z]|xm|state|dmp)$')
+game=$(git ls-files --cached --others --exclude-standard | grep -iE '\.(exe|dll|iso|bin|cue|img|obj|lib|j2[a-z]|xm|state|dmp)$')
 [ -z "$game" ] || bad "game or compiler files: $game"
 big=$(git ls-files -z -- ':!docs/media' | xargs -0 du -k | awk '$1 > 4096 { print $2 }')
 [ -z "$big" ] || bad "files over 4 MB: $big"

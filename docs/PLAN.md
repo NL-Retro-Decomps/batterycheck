@@ -18,7 +18,8 @@ session diary here.
   SP3 compiler, SP3 LIBC), installed under Wine by `tools/vc5-install.sh`
   and run by `tools/vc5/cl.sh`. `tools/vc5/objmatch.py` (match, search, diff,
   near) and `tools/vc5/libmatch.py` compare .obj/.lib code with the game.
-  Named by byte match: 107 CRT functions, 17 zlib functions.
+  Named by byte match: 107 CRT functions.
+- zlib: all 40 functions match, from a changed copy of 1.0.4 ([src/zlib](../src/zlib/README.md)).
 - Decompilation: `src/*.c` (and one routine in `src/unpack4.s`), each file one translation unit, types in
   `src/battery.h`, options per file in a `/* cflags: */` line. The counts are in
   [progress/PROGRESS.md](progress/PROGRESS.md). Every function is
@@ -36,7 +37,9 @@ session diary here.
   pointers to a skipped function (the behaviour table) to the original.
 
 - The whole exe: `tools/relink.py` links `src/`, LIBC and the import libraries with the game's linker. 2026-12-27: byte for byte
-  the original (sha1 1362d99e...). Of the 281,644 bytes of code 178,827 come from `src/`, 21,884 from the libraries and 80,933 from the original.
+  the original (sha1 1362d99e...). Of the 281,644 bytes of code 204,507 come from `src/`, 21,884 from the libraries and 55,253 from the original.
+
+- Hybrid, 2026-12-27: builds with 452 matched functions, zlib among them. The scripts `walk` (240 ticks) and `rain` (2,661 ticks) are the same in state and picture.
 
 ## Checks
 
@@ -60,5 +63,5 @@ scripts do not play; which functions they reach was not measured.
    not started: sound and the memory map among them.
 3. The questions in [research/open-questions.md](research/open-questions.md).
 4. The parts of the linked exe that are still copied from the original ([research/linking.md](research/linking.md)): the data tables as C, the
-   resources as a script, zlib from its source, the padding of the assembler files.
+   resources as a script, the padding of the assembler files, and GALAXY (93 functions, no source).
 5. A port ([port/README.md](../port/README.md)).

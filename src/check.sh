@@ -1,5 +1,5 @@
 #!/bin/sh
-# Compile each src/*.c with the game's compiler and compare every function
+# Compile each src/*.c and src/zlib/*.c with the game's compiler and compare every function
 # with Battery.exe at the address in the comment above it.
 #
 #   src/check.sh            MATCH / DIFFER per function, then the count
@@ -16,11 +16,11 @@ cd "$OUT"
 : > check.txt
 # each src/*.c is one translation unit, as the game's own files were: VC5's
 # code for a function can depend on what came before it in the same file
-for SRC in "$ROOT"/src/*.c; do
+for SRC in "$ROOT"/src/*.c "$ROOT"/src/zlib/*.c; do
     base=$(basename "$SRC" .c)
     OBJ=$(echo "$base" | tr a-z A-Z).OBJ
     cp "$SRC" "$base.c"
-    cp "$ROOT"/src/*.h . 2>/dev/null || true
+    cp "$ROOT"/src/*.h "$ROOT"/src/zlib/*.h . 2>/dev/null || true
     # a file can pin its own options: a line "/* cflags: /Od /Oi */"
     FLAGS=$(sed -n 's|^/\* cflags: \(.*\) \*/$|\1|p' "$SRC" | head -1)
     "$ROOT/tools/vc5/cl.sh" /nologo /c /W3 ${FLAGS:-${CFLAGS:-/O2}} /Fo$OBJ "$base.c" > "$base.log" 2>&1 || true
@@ -32,8 +32,8 @@ for SRC in "$ROOT"/src/*.c; do
     # "/* 0xADDR: ..." followed (after more comment lines) by "type name(" -> name addr
     awk '
         /^\/\* 0x[0-9a-f]+[: ]/ { addr = $2; sub(":", "", addr); next }
-        addr != "" && /^[A-Za-z_].*[A-Za-z_][A-Za-z0-9_]*\(/ {
-            line = $0; sub(/\(.*/, "", line); n = split(line, w, /[ *]+/)
+        addr != "" && /^[A-Za-z_].*[A-Za-z_][A-Za-z0-9_]* ?\(/ {
+            line = $0; sub(/ ?\(.*/, "", line); n = split(line, w, /[ *]+/)
             print w[n], addr; addr = ""
         }
     ' "$SRC" | "$ROOT/.work/venv/bin/python" "$ROOT/tools/vc5/objmatch.py" --list "$OBJ" | grep -v '^#' >> check.txt || true

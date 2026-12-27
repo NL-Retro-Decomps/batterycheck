@@ -27,7 +27,7 @@ Status: COMPLETE for code and data; the header's list of objects OPEN
 
 ## What is still copied from the original
 
-GALAXY and zlib (code), `window_update_title`, the padding around the assembler files, the variables with a value, the read-only tables,
+GALAXY (code), `window_update_title`, the padding around the assembler files, the variables with a value, the read-only tables,
 the icons, dialogs and version info. In the header: the date, and the list that says how many objects of which tool version went in.
 
 ## Traps
