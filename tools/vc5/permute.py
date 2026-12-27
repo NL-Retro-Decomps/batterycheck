@@ -16,7 +16,9 @@ State is in .work/permute/ADDR/: best.c (the function's text), log.txt, and MATC
 spelling gives the game's bytes. 0xADDR@NAME rewrites the inline helper NAME instead and scores the
 function at 0xADDR, which must call it (from that function's own best.c). --helpers adds one such
 search for every helper that each ADDR calls (not those with more than 10 callers: these confirm its spelling). When a helper matches, all its callers are compiled: the ones that would no
-longer match are printed (LOSES) and in lost.txt, and --apply refuses. A quarter of the batches is compiled with 64, 128 or 192 more
+longer match are printed (LOSES) and in lost.txt, and --apply refuses. Each search starts with a scan of the function as it is with 25 to
+550 more symbols: a better score there (HEADERS in the log) says that the file lacks a header, and which spelling is right cannot be seen before
+that is solved (MATCHING.md, "the headers are wrong"). A quarter of the batches is compiled with 64 to 448 more
 symbols before the function; a better score there is kept in bandN.c and in the log (0 rows: the
 spelling is right, move the function). tools/vc5/permute_test.py checks that the rewrites keep the meaning. ADDR+N searches with N declarations added at the top of the
 file (see MATCHING.md on symbol numbers), in .work/permute/ADDR+N/. Nothing in src/ is written: apply with --apply ADDR...,
@@ -2090,7 +2092,8 @@ def shift(pre, n):
 
 
 # ---- the search
-BANDS = (64, 128, 192)  # extra symbols that a quarter of the batches are tried with
+BANDS = (64, 128, 192, 320, 448)  # extra symbols that a quarter of the batches are tried with
+SCAN = range(25, 551, 25)  # tried once, before the search: the effect repeats about every 512
 
 
 class Search:
@@ -2255,6 +2258,15 @@ class Search:
             return s0, 0
         log = open(self.d / 'log.txt', 'a')
         print(time.strftime('%H:%M:%S'), 'start', s0, file=log, flush=True)
+        if not (self.d / 'scan.txt').exists():
+            body = self.show(self.root)
+            found = {k: x for k in SCAN if (x := self.build([body], True, k)[0])}
+            (self.d / 'scan.txt').write_text(''.join(f'{k} {x[0]} {x[1]:.1f}\n' for k, x in found.items()))
+            k = min(found, key=lambda k: found[k][0], default=0)
+            if k and found[k][0] < s0[0]:
+                text = f'HEADERS {self.a}: {found[k][0]} rows with {k} more symbols, {s0[0]} as it is: look for a missing #include'
+                print(text, flush=True)
+                print(time.strftime('%H:%M:%S'), text, file=log, flush=True)
         n = stale = 0
         far = {b: s0[1] for b in BANDS}
         while time.time() < until and best[0][0]:
