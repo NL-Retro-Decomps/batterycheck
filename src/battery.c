@@ -5812,7 +5812,7 @@ typedef struct DdCaps {                 /* 0x16c bytes (DDCAPS) */
     unsigned int pad[0x5b - 3];
 } DdCaps;
 
-extern unsigned int crc32_42b520(unsigned int, const void *, unsigned int); /* 0x42b520 */
+extern unsigned int crc32(unsigned int, const void *, unsigned int); /* 0x42b520 */
 
 /* 0x410170: compute CRC32 over len bytes of File* in 32KB chunks, restoring pos */
 unsigned int fn_410170(File *f, unsigned int len)
@@ -5828,7 +5828,7 @@ unsigned int fn_410170(File *f, unsigned int len)
     while (len != 0) {
         chunk = (len > 0x8000) ? 0x8000 : len;
         file_read(f, buf, chunk);
-        crc = crc32_42b520(crc, buf, chunk);
+        crc = crc32(crc, buf, chunk);
         len -= chunk;
     }
     mem_free1(buf);

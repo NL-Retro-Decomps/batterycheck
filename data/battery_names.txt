@@ -2,21 +2,21 @@
 0x440d50 WinMainCRTStartup   # STRONGLY SUPPORTED: PE entry; VC5 CRT start shape (SEH frame, GetVersion, GetStartupInfoA, GetModuleHandleA(0) -> 0x41cfb0)
 0x41cfb0 WinMain             # STRONGLY SUPPORTED: called by the CRT start with GetModuleHandleA(0) and the command line; its result goes to exit
 0x4412c0 exit                # LIKELY: CRT exit; takes WinMain's result
-0x42af30 inflateEnd                   # CONFIRMED (byte match): zlib 1.0.4, cl VS97 SP3 /Ox, 77 bytes
-0x42b0f0 inflate                      # CONFIRMED (byte match): zlib 1.0.4, cl VS97 SP3 /Ox, 1064 bytes
-0x42ba00 zcalloc                      # CONFIRMED (byte match): zlib 1.0.4, cl VS97 SP3 /Ox, 19 bytes
-0x42ba20 zcfree                       # CONFIRMED (byte match): zlib 1.0.4, cl VS97 SP3 /Ox, 14 bytes
-0x439ea0 inflate_blocks_new           # CONFIRMED (byte match): zlib 1.0.4, cl VS97 SP3 /Ox, 110 bytes
-0x439f10 inflate_flush                # CONFIRMED (byte match): zlib 1.0.4, cl VS97 SP3 /Ox, 306 bytes
-0x43af00 inflate_blocks_free          # CONFIRMED (byte match): zlib 1.0.4, cl VS97 SP3 /Ox, 55 bytes
-0x43b580 inflate_trees_fixed          # CONFIRMED (byte match): zlib 1.0.4, cl VS97 SP3 /Ox, 321 bytes
-0x43b6d0 falloc                       # CONFIRMED (byte match): zlib 1.0.4, cl VS97 SP3 /Ox, 24 bytes
-0x43be60 deflateEnd                   # CONFIRMED (byte match): zlib 1.0.4, cl VS97 SP3 /Ox, 144 bytes
-0x43fa60 scan_tree                    # CONFIRMED (byte match): zlib 1.0.4, cl VS97 SP3 /Ox, 231 bytes
-0x43fb50 send_tree                    # CONFIRMED (byte match): zlib 1.0.4, cl VS97 SP3 /Ox, 1397 bytes
-0x4400d0 tr_tally                     # CONFIRMED (byte match): zlib 1.0.4, cl VS97 SP3 /Ox, 287 bytes
-0x4401f0 compress_block               # CONFIRMED (byte match): zlib 1.0.4, cl VS97 SP3 /Ox, 1090 bytes
-0x440640 bi_windup                    # CONFIRMED (byte match): zlib 1.0.4, cl VS97 SP3 /Ox, 101 bytes
+0x42af30 inflateEnd                   # CONFIRMED (byte match): src/zlib, 77 bytes
+0x42b0f0 inflate                      # CONFIRMED (byte match): src/zlib, 1064 bytes
+0x42ba00 zcalloc                      # CONFIRMED (byte match): src/zlib, 19 bytes
+0x42ba20 zcfree                       # CONFIRMED (byte match): src/zlib, 14 bytes
+0x439ea0 inflate_blocks_new           # CONFIRMED (byte match): src/zlib, 110 bytes
+0x439f10 inflate_flush                # CONFIRMED (byte match): src/zlib, 306 bytes
+0x43af00 inflate_blocks_free          # CONFIRMED (byte match): src/zlib, 55 bytes
+0x43b580 inflate_trees_fixed          # CONFIRMED (byte match): src/zlib, 321 bytes
+0x43b6d0 falloc                       # CONFIRMED (byte match): src/zlib, 24 bytes
+0x43be60 deflateEnd                   # CONFIRMED (byte match): src/zlib, 144 bytes
+0x43fa60 scan_tree                    # CONFIRMED (byte match): src/zlib, 231 bytes
+0x43fb50 send_tree                    # CONFIRMED (byte match): src/zlib, 1397 bytes
+0x4400d0 _tr_tally                    # CONFIRMED (byte match): src/zlib, 287 bytes
+0x4401f0 compress_block               # CONFIRMED (byte match): src/zlib, 1090 bytes
+0x440640 bi_windup                    # CONFIRMED (byte match): src/zlib, 101 bytes
 0x440720 vsprintf                     # CONFIRMED (byte match): VC5 SP3 LIBC.LIB vsprintf.obj, 104 bytes
 0x440790 strstr                       # CONFIRMED (byte match): VC5 SP3 LIBC.LIB strstr.obj, 128 bytes
 0x440810 sprintf                      # CONFIRMED (byte match): VC5 SP3 LIBC.LIB sprintf.obj, 104 bytes
@@ -122,9 +122,9 @@
 0x445a90 __freebuf                    # CONFIRMED (byte match): VC5 SP3 LIBC.LIB _freebuf.obj, 51 bytes
 0x445ae0 _strupr                      # CONFIRMED (byte match): VC5 SP3 LIBC.LIB strupr.obj, 186 bytes
 0x445ba0 _stricmp                     # CONFIRMED (byte match; _strcmpi is its alias): VC5 SP3 LIBC.LIB stricmp.obj, 140 bytes
-0x43f9a0 pqdownheap                   # CONFIRMED (byte match): zlib trees.c built with 1.0.2's zlib.h + deflate.h (1.0.4's headers give swapped registers), cl VS97 SP3 /Ox, 178 bytes
-0x42b0e0 inflateInit                  # LIKELY: 16 bytes match zlib 1.0-pre's inflateInit(strm) function, just before inflate 0x42b0f0; 1.0.x has only the inflateInit_ macro target
-0x43b6f0 deflateInit                  # LIKELY: 27 bytes match zlib 1.0-pre's deflateInit(strm, level), in the deflate.c block; same caveat as inflateInit
+0x43f9a0 pqdownheap                   # CONFIRMED (byte match): src/zlib, 178 bytes
+0x42b0e0 inflateInit                  # CONFIRMED (byte match): src/zlib, 16 bytes
+0x43b6f0 deflateInit                  # CONFIRMED (byte match): src/zlib, 27 bytes
 0x4d82ec event_map_width              # LIKELY: bound for x in the event map accessors 0x408910..0x408a00; JJ2's event map layout (outside knowledge)
 0x4d82f0 event_map_height             # LIKELY: bound for y in the same accessors
 0x470f74 event_map_rows               # LIKELY: row pointer table indexed by y in the same accessors
@@ -413,9 +413,9 @@
 0x429930 fn_429930                    # CONFIRMED: __fastcall DirectDraw Blt (DDBLT_WAIT, ddbltfx_454100[1]) with inlined ddraw_check (byte-matched in src/battery.c)
 0x4299c0 fn_4299c0                    # CONFIRMED: __fastcall DirectDraw Blt (DDBLT_WAIT | DDBLT_KEYSRC, ddbltfx_454100[2]) with inlined ddraw_check (byte-matched in src/battery.c)
 0x429a50 fn_429a50                    # CONFIRMED: __fastcall DirectDraw Blt (DDBLT_WAIT | DDBLT_ALPHA, ddbltfx_454100[3]) with inlined ddraw_check (byte-matched in src/battery.c)
-0x42b970 uncompress                   # CONFIRMED: zlib 1.0.4 uncompress(dest, destLen, source, sourceLen)
+0x42b970 uncompress                   # CONFIRMED (byte match): src/zlib, 134 bytes
 0x41b1e0 fn_41b1e0                    # CONFIRMED: reads 4-byte length + compressed block from File and calls zlib uncompress (byte-matched in src/battery.c)
-0x42b8d0 compress                     # CONFIRMED: zlib 1.0.4 compress(dest, destLen, source, sourceLen)
+0x42b8d0 compress                     # CONFIRMED (byte match): src/zlib, 159 bytes
 0x41b170 fn_41b170                    # CONFIRMED: compresses buffer via zlib and writes 4-byte length + payload to File (byte-matched in src/battery.c)
 0x4db268 str_4db268                   # LIKELY: command-line or option string searched/stripped by fn_409440
 0x409440 fn_409440                    # CONFIRMED: finds and strips substring from str_4db268, returns nonzero if found (byte-matched in src/battery.c)
@@ -621,7 +621,7 @@
 0x45ae40 net_pending_45ae40           # CONFIRMED: pending network callback flag polled by fn_42d050
 0x45ae44 net_mutex_45ae44             # CONFIRMED: mutex protecting net_list_44df14 (fn_42d050)
 0x44df14 net_list_44df14              # CONFIRMED: linked list of sockets, the next field of net_head_44df10 dispatched by fn_42d050
-0x42b520 crc32_42b520                 # LIKELY: zlib crc32 called by fn_410170
+0x42b520 crc32                        # CONFIRMED (byte match): src/zlib, 624 bytes
 0x410170 fn_410170                    # CONFIRMED: computes CRC32 over len bytes of File* in 32KB chunks (byte-matched in src/battery.c)
 0x4218b0 dlg_crash_proc               # CONFIRMED: dialog of the exception filter 0x41d8e0, its texts; matched in src/battery.c
 0x41d8e0 fn_41d8e0                    # CONFIRMED: SEH exception filter showing crash dialog 0x93 (byte-matched in src/battery.c)
@@ -1145,3 +1145,22 @@
 0x45b2ac splash_window_45b2ac         # CONFIRMED: used as such by the matched code of src/splash.c
 0x45b2b0 splash_bmp_45b2b0            # CONFIRMED: used as such by the matched code of src/splash.c
 0x45b2b4 splash_hpal_45b2b4           # CONFIRMED: used as such by the matched code of src/splash.c
+0x42af80 inflateInit2                 # CONFIRMED (byte match): src/zlib, 346 bytes
+0x42b790 adler32                      # CONFIRMED (byte match): src/zlib, 307 bytes
+0x439160 inflate_codes                # CONFIRMED (byte match): src/zlib, 3140 bytes
+0x439db0 inflate_blocks_reset         # CONFIRMED (byte match): src/zlib, 229 bytes
+0x43a050 inflate_blocks               # CONFIRMED (byte match): src/zlib, 3756 bytes
+0x43af40 huft_build                   # CONFIRMED (byte match): src/zlib, 1245 bytes
+0x43b420 inflate_trees_dynamic        # CONFIRMED (byte match): src/zlib, 347 bytes
+0x43b710 deflateInit2                 # CONFIRMED (byte match): src/zlib, 736 bytes
+0x43b9f0 deflate                      # CONFIRMED (byte match): src/zlib, 1121 bytes
+0x43bef0 deflate_stored               # CONFIRMED (byte match): src/zlib, 482 bytes
+0x43c0e0 fill_window                  # CONFIRMED (byte match): src/zlib, 414 bytes
+0x43c280 deflate_fast                 # CONFIRMED (byte match): src/zlib, 805 bytes
+0x43c5b0 longest_match                # CONFIRMED (byte match): src/zlib, 331 bytes
+0x43c700 deflate_slow                 # CONFIRMED (byte match): src/zlib, 1107 bytes
+0x43e760 _tr_init                     # CONFIRMED (byte match): src/zlib, 761 bytes
+0x43ea60 _tr_stored_block             # CONFIRMED (byte match): src/zlib, 366 bytes
+0x43ebd0 _tr_align                    # CONFIRMED (byte match): src/zlib, 884 bytes
+0x43ef50 _tr_flush_block              # CONFIRMED (byte match): src/zlib, 1441 bytes
+0x43f500 build_tree                   # CONFIRMED (byte match): src/zlib, 1179 bytes

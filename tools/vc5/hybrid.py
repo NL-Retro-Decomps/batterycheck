@@ -62,6 +62,9 @@ def imports(pe):
     return out
 
 
+THUNKS = 0x4406B0
+
+
 def checked():
     """{symbol: (address, MATCH|DIFFER)} from the last src/check.sh run"""
     out = {}
@@ -122,6 +125,16 @@ def main(argv):
         for s in o.symbols.values():
             if s["cls"] == 2 and s["sec"] > 0 and (oi, s["sec"] - 1) in place:
                 glob[s["name"]] = place[oi, s["sec"] - 1] + s["value"]
+        for f in o.functions:  # static ones too: check.txt names them
+            if f["name"] in funcs:
+                glob.setdefault(f["name"], place[oi, f["sec"] - 1] + f["value"])
+
+    # imported functions declared without __declspec(dllimport): the original has a `jmp [import]` for each
+    jumps, slot = {}, {v: k for k, v in iat.items()}
+    text = Exe(EXE).read(THUNKS, 0x440720 - THUNKS)
+    for i in range(0, len(text) - 5, 6):
+        if text[i:i + 2] == b"\xff\x25" and struct.unpack_from("<I", text, i + 2)[0] in slot:
+            jumps[slot[struct.unpack_from("<I", text, i + 2)[0]]] = THUNKS + i
 
     # functions we wrote but do not redirect (--skip/--only): every reference
     # from our code (calls, and pointers such as the behaviour table that our
@@ -149,6 +162,8 @@ def main(argv):
             return known[plain(n)]
         if n in known:
             return known[n]
+        if "@" in n and plain(n) in jumps:
+            return jumps[plain(n)]
         # placeholder names carry their address: fn_401000, galaxy_435050
         m = re.search(r"_([0-9a-f]{6})$", plain(n))
         return int(m[1], 16) if m else None
@@ -196,6 +211,16 @@ def main(argv):
     text = next(x for x in pe.sections if x.Name.startswith(b".text"))
     tdata, tva = text.get_data(), base + text.VirtualAddress
     bad = []
+
+    def variable(o, s):
+        """a variable or table of our own (src/zlib)? tools/relink.py compares their contents and places with the original's"""
+        if s["name"].startswith(("$SG", "??_C@")):
+            return False
+        if s["sec"] <= 0:
+            return s["name"] in tables
+        return not o.sections[s["sec"] - 1]["flags"] & 0x20
+
+    tables = {s["name"] for o in objs for s in o.symbols.values() if s["cls"] == 2 and s["sec"] > 0 and variable(o, s)}
     for oi, o in enumerate(objs):
         for f in o.functions:
             if f["name"] not in funcs or funcs[f["name"]][1] != "MATCH":
@@ -207,6 +232,8 @@ def main(argv):
                     continue
                 off = va - f["value"]
                 p = place[oi, si] + va - base - sect_rva
+                if variable(o, o.symbols[symidx]):
+                    continue
                 mine = struct.unpack_from("<I", blob, p)[0]
                 theirs = struct.unpack_from("<I", tdata, orig - tva + off)[0]
                 if typ == IMAGE_REL_I386_REL32:

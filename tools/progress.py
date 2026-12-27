@@ -8,11 +8,12 @@ and counts the same way: a function is done only when our compiled bytes equal
 the game's at its address (relocated fields masked, their targets checked).
 Near misses get their instruction rows aligned against the game, with the
 relocated fields of our side shown as addresses, as `objmatch.py --diff` does.
-The game functions src/ does not have yet are the starts Ghidra found or a
-call or stored pointer reaches (tools/vc5/todo.py) in the game's own code,
-named from data/battery_names.txt. Subsystems come from
-data/battery_subsystems.txt. The library rows count the names the byte
-matches gave (tools/vc5/libmatch.py, docs/research/executables.md).
+The functions src/ does not have yet are the starts Ghidra found or a
+call or stored pointer reaches (tools/vc5/todo.py), named from
+data/battery_names.txt. Subsystems come from data/battery_subsystems.txt.
+The game's own code, zlib and GALAXY are counted apart and together. The C
+runtime is linked from the compiler's library: that row counts the names the
+byte matches gave (tools/vc5/libmatch.py, docs/research/executables.md).
 
 It also writes docs/progress/BATTERYPROGRESS.HTML (every function, searchable and
 filterable, with each near miss's instruction diff; template
@@ -36,12 +37,34 @@ import objmatch as M  # noqa: E402
 EXE = os.path.join(ROOT, 'original', 'game', 'Battery.exe')
 # Battery.exe's .text, docs/research/executables.md "Layout of .text"
 GAME = [(0x401000, 0x42AF30), (0x42BA30, 0x42E010)]  # the second part stands between zlib and GALAXY: title bar, network, splash screen
-GAME_BYTES = sum(b - a for a, b in GAME)
-PARTS = [  # (what, ranges)
-    ('zlib 1.0.4', [(0x42AF30, 0x42BA30), (0x439160, 0x440710)]),
-    ('GALAXY Music System 4.00b', [(0x42E010, 0x439160)]),
-    ('C runtime (Visual C++ 5.0 SP3 `LIBC.LIB`)', [(0x440720, 0x445C2C)]),
+PARTS = [  # what is counted: (what, short, ranges)
+    ("The game's own code, `src/`", 'game', GAME),
+    ('zlib 1.0.4, changed, `src/zlib/`', 'zlib', [(0x42AF30, 0x42BA30), (0x439160, 0x43CB60), (0x43E760, 0x4406B0)]),
+    ('GALAXY Music System 4.00b (Carlo Vogelsang)', 'GALAXY', [(0x42E010, 0x439160), (0x43CB60, 0x43E760)]),  # the second part is its assembler
 ]
+RUNTIME = ('C runtime (Visual C++ 5.0 SP3 `LIBC.LIB`)', 0x440720, 0x445C2C)
+
+
+def part_of(a):
+    return next((k for _, k, ranges in PARTS if any(lo <= a < hi for lo, hi in ranges)), None)
+
+
+def size(ranges):
+    return sum(b - a for a, b in ranges)
+
+
+def jump_label(exe, a):
+    """is the address only known from tables of addresses inside code (the cases of a switch)?"""
+    text, at, seen = exe.read(0x401000, 0x44C2C), -1, 0
+    for i in range(len(text) - 4):
+        if text[i] == 0xE8 and 0x401000 + i + 5 + struct.unpack_from('<i', text, i + 1)[0] == a:
+            return False
+    while (at := text.find(struct.pack('<I', a), at + 1)) >= 0:
+        near = [struct.unpack_from('<I', text, k)[0] for k in (at - 4, at + 4) if 0 <= k <= len(text) - 4]
+        if not any(abs(v - a) < 0x1000 for v in near):
+            return False
+        seen += 1
+    return seen > 0
 
 
 def run(args, **kw):
@@ -137,7 +160,7 @@ def logo_png():
     return base64.b64encode(buf.getvalue()).decode()
 
 
-def write_html(path, allf, sub_of, order, al, head):
+def write_html(path, allf, sub_of, order, al, head, parts):
     fs = []
     for a, n, s in allf:
         f = {'a': a, 'n': n, 's': s, 'sub': sub_of.get(n, 'unsorted')}
@@ -146,7 +169,7 @@ def write_html(path, allf, sub_of, order, al, head):
         fs.append(f)
     subs = [g for g in order if any(f['sub'] == g for f in fs)]
     subs += ['unsorted'] if any(f['sub'] == 'unsorted' for f in fs) else []
-    data = json.dumps({'commit': head, 'subsystems': subs, 'functions': fs}, separators=(',', ':'))
+    data = json.dumps({'commit': head, 'parts': parts, 'subsystems': subs, 'functions': fs}, separators=(',', ':'))
     t = open(os.path.join(ROOT, 'tools', 'progress.html')).read()
     t = t.replace('/*ICON*/', logo_png()).replace('/*DATA*/', data.replace('</', '<\\/'))
     open(path, 'w').write(t)
@@ -193,7 +216,7 @@ def main():
     rev = {}
     for n, v in known.items():
         rev.setdefault(v, n)
-    starts = sorted(v for v in set(M.ghidra_starts()) | referenced(exe) if any(a <= v < b for a, b in GAME))
+    starts = sorted(v for v in set(M.ghidra_starts()) | referenced(exe) if part_of(v))
     objs = [M.Obj(os.path.join(ROOT, '.work', 'src', f))
             for f in sorted(os.listdir(os.path.join(ROOT, '.work', 'src'))) if f.endswith('.OBJ')]
     for o, f in zip(objs, sorted(f for f in os.listdir(os.path.join(ROOT, '.work', 'src')) if f.endswith('.OBJ'))):
@@ -207,18 +230,24 @@ def main():
                 break
     spans = [(a, a + sizes.get(a, 1)) for a in funcs]
     missing = {a: rev.get(a, 'fn_%06x' % a) for a in starts
-               if a not in funcs and not any(s <= a < e for s, e in spans)}
+               if a not in funcs and not any(s <= a < e for s, e in spans)
+               and not (a not in M.ghidra_starts() and jump_label(exe, a))}
 
     al = {a: align(a, sym, objs, exe) for a, (n, s, sym) in funcs.items() if s == 'near'}
     order, sub_of = subsystems()
+    libs = {'zlib': 'zlib', 'GALAXY': 'GALAXY Music System'}
+    order = order + list(libs.values())
     allf = sorted([(a, n, s) for a, (n, s, _) in funcs.items()] + [(a, n, 'none') for a, n in missing.items()])
+    sub_of.update({n: libs[part_of(a)] for a, n, _ in allf if part_of(a) in libs})
+    count = {k: [s for a, _, s in allf if part_of(a) == k] for _, k, _ in PARTS}
     total = len(allf)
     done = sum(1 for _, _, s in allf if s == 'match')
     near = sum(1 for _, _, s in allf if s == 'near')
     head = run(['git', 'rev-parse', '--short', 'HEAD']).strip()
-    ends = sorted(starts + [b for _, b in GAME])
+    ends = sorted(starts + [b for _, _, r in PARTS for _, b in r])
     size_of = {a: ends[ends.index(a) + 1] - a for a in starts}
-    done_bytes = sum(sizes.get(a, 0) for a, _, s in allf if s == 'match')
+    done_bytes = {k: sum(sizes.get(a, 0) for a, _, s in allf if s == 'match' and part_of(a) == k) for k in count}
+    all_bytes = sum(size(r) for _, _, r in PARTS)
 
     def pct(a, b):
         return '%.1f%%' % (100.0 * a / b) if b else '-'
@@ -233,14 +262,16 @@ def main():
     w('How much of `Battery.exe` is rebuilt from C. Generated by `tools/progress.py` (do not edit by hand),')
     w('measured at commit `%s`.' % head)
     w('')
-    w('**%d of the game\'s %d functions compile to the original\'s exact bytes (%s; %s of its %s bytes of code).**'
-      % (done, total, pct(done, total), pct(done_bytes, GAME_BYTES), num(GAME_BYTES)))
+    w('**%d of %d functions compile to the original\'s exact bytes (%s; %s of %s bytes of code): the game\'s own code and the two'
+      % (done, total, pct(done, total), pct(sum(done_bytes.values()), all_bytes), num(all_bytes)))
+    w('libraries in it, zlib and GALAXY. Of the game\'s own functions it is %d of %d (%s).**'
+      % (count['game'].count('match'), len(count['game']), pct(count['game'].count('match'), len(count['game']))))
     w('')
-    w('A function counts only when our build of `src/` (Visual C++ 5.0 with Service Pack 3, `/O2`, one')
-    w('file `/Od /Oi`) gives the same bytes as the game at the same address, with every address it refers')
+    w('A function counts only when our build of `src/` (Visual C++ 5.0 with Service Pack 3, `/O2`; a few')
+    w('files have other options) gives the same bytes as the game at the same address, with every address it refers')
     w('to checked as well. A near miss behaves the same as far as we know, but its code still differs: the')
     w('number is how many instruction rows differ (`tools/vc5/objmatch.py --diff`). The function list is')
-    w('every start Ghidra found or a call or stored pointer reaches; it may still miss a few.')
+    w('every start Ghidra found or a call or stored pointer reaches; it may still miss a few, most of all in GALAXY.')
     w('')
     w('To search and filter the functions and see each near miss\'s diff, open')
     w('[the progress page](https://nl-retro-decomps.github.io/batterycheck/progress/BATTERYPROGRESS.HTML) in a browser.')
@@ -249,21 +280,16 @@ def main():
     w('')
     w('| Part | Code | Status |')
     w('|---|---|---|')
-    w('| The game\'s own code, `src/` | %s, %s bytes | %d of %d functions byte-identical (%s), %d near misses, %d not written yet |'
-      % (', '.join('0x%06X-0x%06X' % (a, b - 1) for a, b in GAME), num(GAME_BYTES), done, total, pct(done, total), near, total - done - near))
-    for what, ranges in PARTS:
-        n = sum(1 for v in known.values() if any(lo <= v < hi for lo, hi in ranges))
-        b = sum(hi - lo for lo, hi in ranges)
-        where = ', '.join('0x%06X-0x%06X' % (lo, hi - 1) for lo, hi in ranges)
-        if what.startswith('GALAXY'):
-            st = 'third-party (Carlo Vogelsang), no source to match against: not rebuilt'
-        elif what.startswith('zlib'):
-            st = '%d functions identified byte for byte; the others differ from every zlib release' % n
-        else:
-            st = '%d functions identified byte for byte; linked from the library, nothing to rewrite' % n
-        w('| %s | %s, %s bytes | %s |' % (what, where, num(b), st))
+    for what, k, ranges in PARTS:
+        m_, n_ = count[k].count('match'), count[k].count('near')
+        w('| %s | %s, %s bytes | %d of %d functions byte-identical (%s), %d near misses, %d not written yet |'
+          % (what, ', '.join('0x%06X-0x%06X' % (a, b - 1) for a, b in ranges), num(size(ranges)), m_, len(count[k]), pct(m_, len(count[k])), n_,
+             len(count[k]) - m_ - n_))
+    what, lo, hi = RUNTIME
+    w('| %s | 0x%06X-0x%06X, %s bytes | %d functions identified byte for byte; linked from the library, nothing to rewrite |'
+      % (what, lo, hi - 1, num(hi - lo), sum(1 for v in known.values() if lo <= v < hi)))
     w('')
-    w('## The game\'s code by subsystem')
+    w('## By subsystem')
     w('')
     w('The grouping is ours, from what each function does: `data/battery_subsystems.txt`. Functions')
     w('without a known role yet are "unsorted".')
@@ -297,20 +323,26 @@ def main():
     open(out, 'w').write('\n'.join(L))
     readme = os.path.join(ROOT, 'README.md')
     r = open(readme).read()
+    game, all_, all_done = count['game'], total, done
+    total, done, near = len(game), game.count('match'), game.count('near')  # the README's sentence is about the game's own code
     # the count in the README's status block, and the sentence under "Matching decompilation"
     r, n = re.subn(r"\d+ of \d+ functions \([\d.]+%\)", '%d of %d functions (%s)' % (done, total, pct(done, total)), r, count=1)
-    text = ('%d more are near misses and %d are not written. By size, %s of the game\'s own code is done.\n') % (near, total - done - near, '%.0f%%' % (100.0 * done_bytes / GAME_BYTES))
+    text = ('%d more are near misses and %d are not written. By size, %s of the game\'s own code is done.\n') % (near, total - done - near, '%.0f%%' % (100.0 * done_bytes['game'] / size(GAME)))
     if done == total:
         text = 'All of the game\'s own code matches. What lies between the functions is filler (bytes 0x90 and 0xCC).\n'
+    left = [(k, c.count('match'), len(c)) for k, c in count.items() if k != 'game']
+    text = 'Of the game\'s own %d functions %d match. ' % (total, done) + text
+    text += 'The libraries in the program: ' + ', '.join('%s %d of %d' % x for x in left) + '. The picture counts all %d functions.\n' % all_
     r, k = re.subn(r'(<!-- progress: written by tools/progress.py -->\n).*?(<!-- /progress -->)', lambda m: m[1] + text + m[2], r, flags=re.S)
     if n != 1 or k != 1:
         sys.exit('README.md: the status block or the progress block is missing')
     open(readme, 'w').write(r)
     os.makedirs(os.path.join(ROOT, 'docs', 'progress'), exist_ok=True)
-    write_html(os.path.join(ROOT, 'docs', 'progress', 'BATTERYPROGRESS.HTML'), allf, sub_of, order, al, head)
-    write_svg(os.path.join(ROOT, 'docs', 'progress', 'BATTERYPROGRESS.SVG'), done, total)
-    print('%s: %d of %d byte-identical (%s), %d near misses, %d not written'
-          % (os.path.relpath(out, ROOT), done, total, pct(done, total), near, total - done - near))
+    write_html(os.path.join(ROOT, 'docs', 'progress', 'BATTERYPROGRESS.HTML'), allf, sub_of, order, al, head,
+               [[{'game': "The game's own code"}.get(k, k), c.count('match'), len(c)] for k, c in count.items()])
+    write_svg(os.path.join(ROOT, 'docs', 'progress', 'BATTERYPROGRESS.SVG'), all_done, all_)
+    print('%s: %s; together %d of %d byte-identical (%s)' % (
+        os.path.relpath(out, ROOT), ', '.join('%s %d of %d' % (k, c.count('match'), len(c)) for k, c in count.items()), all_done, all_, pct(all_done, all_)))
 
 
 if __name__ == '__main__':

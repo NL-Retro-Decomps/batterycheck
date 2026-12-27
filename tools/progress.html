@@ -229,7 +229,8 @@ function init() {
   const fs = REPORT.functions, done = fs.filter(f => f.s === 'match').length;
   const near = fs.filter(f => f.s === 'near').length, pct = (100 * done / fs.length).toFixed(1);
   $('headline').textContent = done + ' of ' + fs.length + ' functions byte-identical (' + pct + '%)';
-  $('sub').textContent = near + ' near misses, ' + (fs.length - done - near) + ' not written';
+  $('sub').textContent = near + ' near misses, ' + (fs.length - done - near) + ' not written. ' +
+    REPORT.parts.map(p => p[0] + ': ' + p[1] + ' of ' + p[2]).join(', ') + '.';
   $('bar').style.width = pct + '%';
   $('barwrap').setAttribute('aria-label', pct + '% byte-identical');
   $('commit').textContent = REPORT.commit;

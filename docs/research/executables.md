@@ -28,30 +28,19 @@ sha256 `67772fe8…5912`. Everything below from `tools/pe.py` unless noted.
 | Range | What | Level |
 |---|---|---|
 | 0x401000 .. 0x42af30 | the game's own code (not yet split by source file) | |
-| 0x42af30 .. 0x42ba30 | zlib: `inflate.c` (`inflateEnd` 0x42af30, `inflate` 0x42b0f0), `adler32` 0x42b790, `zcalloc`/`zcfree` 0x42ba00 | CONFIRMED (byte matches; adler32 near miss) |
+| 0x42af30 .. 0x42ba30 | zlib: `inflate.c` (`inflateEnd` 0x42af30, `inflate` 0x42b0f0), `adler32` 0x42b790, `zcalloc`/`zcfree` 0x42ba00 | CONFIRMED (byte matches) |
 | 0x42ba30 .. 0x42e010 | the game's own code again: title bar, network (`NET:` log lines), debug window, splash screen (`DDSplashClass`). It calls the game's `log_printf` and memory manager and uses the game's resources. Counted under GALAXY until 2026-12-27, which was wrong | CONFIRMED (calls and strings) |
 | 0x42e010 .. 0x439160 | GALAXY Music System, from its default malloc and file functions on | STRONGLY SUPPORTED (0x435203 to 0x435298 point to them) |
-| 0x439160 .. 0x439db0 | zlib: `inflate_fast` and what is inlined in it (`invalid distance code`) | STRONGLY SUPPORTED (strings, calls `inflate_flush`) |
+| 0x439160 .. 0x439db0 | zlib: `inflate_codes`, with `inflate_fast` inlined in it | CONFIRMED (byte match) |
 | 0x439db0 .. 0x43b6f0 | zlib inflate internals (infblock, infutil, inftrees) | CONFIRMED (byte matches) |
-| 0x43be60 .. 0x440710 | zlib deflate.c and trees.c | CONFIRMED (byte matches) |
+| 0x43b6f0 .. 0x43cb60 | zlib deflate.c | CONFIRMED (byte matches) |
+| 0x43cb60 .. 0x43e760 | GALAXY's assembler: mixer code that changes itself (0x43cb60 holds the placeholder 0xc0dec0de). Counted under zlib until 2026-12-27, which was wrong | STRONGLY SUPPORTED (GALAXY calls it at 0x43786b and 0x43789e) |
+| 0x43e760 .. 0x4406b0 | zlib trees.c | CONFIRMED (byte matches) |
+| 0x4406b0 .. 0x440720 | jumps to WSOCK32 and VERSION | CONFIRMED (disassembly) |
 | 0x440720 .. 0x445c2c | VC5 SP3 LIBC | CONFIRMED (byte matches) |
 
-The game's zlib is 1.0.4 code (its `inflate_trees_free` list walk, removed
-in 1.1) but built differently from the plain 1.0.4 sources: functions from
-other files are inlined (`inflate_codes_free` and `inflate_trees_free` inside
-`inflate_blocks_reset` 0x439db0), the order differs from the files' order,
-and `adler32` masks both halves with 0xffff before combining them. 15 of its
-functions match as compiled from zlib-1.0.4.tar.gz (docs/research/open-questions.md 6).
-
-No public release matches better (sweep of zlib.net's fossils 1.0-pre to
-1.1.4, VS97 SP3 `/Ox`, 2026-11-17): 1.0.1, 1.0.2, 1.0.4 and 1.0.5 match the
-same 15-16 functions; from 1.0.6 on almost nothing matches. Across all
-releases 17 functions match: those, `pqdownheap` 0x43f9a0 (only with
-1.0.2's `zlib.h` + `deflate.h`: header declarations change VC5's register
-choice), and two 1.0-pre-style wrappers, `inflateInit` 0x42b0e0 and
-`deflateInit` 0x43b6f0 (LIKELY, 16 and 27 bytes). So the game's zlib is a
-locally edited 1.0.x (CONFIRMED that no release is it; which base, LIKELY
-1.0.2 to 1.0.4). Matching it means editing a copy, not finding one.
+The game's zlib is a changed copy of 1.0.4, and all its 40 functions match (CONFIRMED, 2026-12-27):
+[src/zlib/README.md](../../src/zlib/README.md) lists what the developers changed. No public release from 1.0-pre to 1.1.4 matches better.
 
 ### Engine
 

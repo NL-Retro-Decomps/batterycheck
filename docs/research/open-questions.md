@@ -22,13 +22,8 @@ pointer to the finding, and leave it here so the number stays valid.
 5. What compression does the installer's `DiDi` overlay use? Not needed
    for the game (the installer was run), only for documenting the CD.
 
-6. How was the game's zlib 1.0.4 built? (No public release matches: `docs/research/executables.md`; it is a locally edited 1.0.x.) Functions of other files are
-   inlined (VC5 has no cross-object inlining), so several files were
-   compiled as one unit with automatic inlining (`/Ob2`), but 1.0.4's files
-   cannot be included together unchanged (no include guards, `infcodes.c`
-   redefines `inflate_codes_state`). Settle: edit a copy until one unit
-   compiles and see whether `inflate_blocks_reset` 0x439db0 then matches;
-   compare `adler32` 0x42b790's `& 0xffff` with other 1.0.x releases.
+6. **ANSWERED 2026-12-27: how was the game's zlib built?** From a changed copy of 1.0.4, with `/O2 /Ob2` ([src/zlib](../../src/zlib/README.md)).
+   Still open: which 31 or so names its headers declared besides zlib's.
 
 7. Why do some behaviours keep 0 in a callee-saved register (`xor ebx, ebx`
    at the top, then `push ebx`, `cmp ..., ebx`, `mov [..], ebx` for every
