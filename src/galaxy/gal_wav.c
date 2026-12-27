@@ -1,10 +1,11 @@
 /* GALAXY: samples from .wav files */
 #include "galaxy.h"
+#include <windows.h>
+#include <mmsystem.h>
+#include <mmreg.h>
 #include "gal_wav.h"
 
-/* 0x434a30: a sample from a .wav file
- * differs: 9 rows: the original shifts fmt.bits as 16 bits, not as 8.
- * Tried, none changes the load width (nearmiss.txt): no-var, mask-first, int/char bits, casts, decl order, flags. */
+/* 0x434a30: a sample from a .wav file */
 Sample *gal_load_wav(Sample *s, void *f)
 {
     Sample *result = NULL;
@@ -33,8 +34,8 @@ Sample *gal_load_wav(Sample *s, void *f)
                 s->loop_start = 0;
                 s->loop_end = 0;
                 s->rate = fmt.rate;
-                bits = (fmt.bits >> 2) & 6;         /* 16 bits: SF_16BIT, 8 bits: SF_UNSIGNED */
-                s->flags = (fmt.channels & 2) << 5 | bits;
+                bits = fmt.bits >> 2;               /* 16 bits: SF_16BIT, 8 bits: SF_UNSIGNED */
+                s->flags = (fmt.channels & 2) << 5 | (bits & 6);
                 if (!gal_read_sample(s, f)) {
                     result = s;
                     done = 1;

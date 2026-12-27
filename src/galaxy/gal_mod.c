@@ -1,8 +1,11 @@
 /* GALAXY: music from ProTracker and its relatives (.mod) */
 #include "galaxy.h"
+#include <windows.h>
+#include <mmsystem.h>
+#include <mmreg.h>
 #include "gal_mod.h"
 
-/* 0x431990: differs: 43 rows: which register gets the note and the effect */
+/* 0x431990: music from a .mod file */
 int gal_load_mod(void *f)
 {
     unsigned short periods[97] = {
@@ -73,8 +76,7 @@ int gal_load_mod(void *f)
     memcpy(gal_name_45ce2d, title, 20);
     gal_last_45ce4d = h->norders - 1;
     memcpy(gal_orders_45c8fc, h->orders, 128);
-    npat = 0;
-    for (i = 0; i < 128; i++)
+    for (i = 0, npat = 0; i < 128; i++)
         if (npat < gal_orders_45c8fc[i])
             npat = gal_orders_45c8fc[i];
     npat++;
@@ -92,12 +94,12 @@ int gal_load_mod(void *f)
         memcpy(gal_insts_45c6fc[i]->name, smp[i].name, 22);
         memset(gal_insts_45c6fc[i]->map, 0, 120);
         gal_insts_45c6fc[i]->nsamples = 1;
-        gal_insts_45c6fc[i]->samples[0].length = ((smp[i].length[0] << 8) + smp[i].length[1]) << 1;
+        gal_insts_45c6fc[i]->samples[0].length = (smp[i].length[0] * 256 + smp[i].length[1]) * 2;
         gal_insts_45c6fc[i]->samples[0].rate = rates[smp[i].tune & 0xf];
         gal_insts_45c6fc[i]->samples[0].volume = smp[i].volume;
-        gal_insts_45c6fc[i]->samples[0].loop_end = ((smp[i].loop_start[0] << 8) + smp[i].loop_start[1]) << 1;
+        gal_insts_45c6fc[i]->samples[0].loop_end = (smp[i].loop_start[0] * 256 + smp[i].loop_start[1]) * 2;
         gal_insts_45c6fc[i]->samples[0].loop_start = gal_insts_45c6fc[i]->samples[0].loop_end;
-        gal_insts_45c6fc[i]->samples[0].loop_end += ((smp[i].loop_length[0] << 8) + smp[i].loop_length[1]) << 1;
+        gal_insts_45c6fc[i]->samples[0].loop_end += (smp[i].loop_length[0] * 256 + smp[i].loop_length[1]) * 2;
         if (gal_insts_45c6fc[i]->samples[0].loop_end > 2)
             gal_insts_45c6fc[i]->samples[0].flags = 0x80 | SF_LOOP;
         else
@@ -114,9 +116,9 @@ int gal_load_mod(void *f)
         for (row = 0; row < 64; row++) {
             for (ch = 0; ch < nch; ch++) {
                 period = ((src[0] & 0xf) << 8) + src[1];
-                param = src[3];
-                fx = src[2] & 0xf;
                 ins = (src[0] & 0x10) + (src[2] >> 4);
+                fx = src[2] & 0xf;
+                param = src[3];
                 note = 0;
                 if (period) {
                     while (period < periods[note])
