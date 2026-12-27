@@ -248,7 +248,9 @@ def main(argv):
                     mine = orig + mine - (place[oi, si] + f["value"])
                 elif mine in back or o.symbols[symidx]["name"] in funcs:
                     # a pointer to one of our functions (event_info_setup)
-                    mine = back.get(mine) or funcs[o.symbols[symidx]["name"]][0]
+                    # or to a place in it (gal_make_mmx_echo_43e6a5 fills in numbers there)
+                    n = o.symbols[symidx]["name"]
+                    mine = back.get(mine) or funcs[n][0] + (mine - glob[n] if n in glob else 0)
                 elif o.symbols[symidx]["name"].startswith(("$SG", "??_C@")):
                     # our own copy of a string literal: compare the text
                     ours_s = bytes(blob[mine - base - sect_rva:]).split(b"\0")[0]
@@ -281,7 +283,8 @@ def main(argv):
     data += blob + bytes(rsize - vsize)
     small = []
     for name, (orig, mine, status) in sorted(ours.items(), key=lambda x: x[1][0]):
-        if orig in st and size_of(st, orig) < 5:
+        after = min((o for o, _, _ in ours.values() if o > orig), default=orig + 5)
+        if orig in st and size_of(st, orig) < 5 or after - orig < 5:
             small.append(name)
             continue
         off = orig - tva + text.PointerToRawData
