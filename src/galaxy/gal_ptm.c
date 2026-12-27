@@ -5,8 +5,8 @@
 #include <dsound.h>
 #include "gal_ptm.h"
 
-/* 0x4329a0: differs: 37 rows: the size of a pattern (the original multiplies by 0x0fffffff), two registers there, places of three bytes on the stack.
- * Tried, none gives the 0x0fffffff form (nearmiss.txt): no-cast, (p1-p0)<<4, *16, flags. */
+/* 0x4329a0: differs: 27 rows: one shift down and up again that the original does not have, the load of c at the top of the note loop, places of three bytes on the stack.
+ * SPECULATIVE: `/ 16 * 16` in the size of a pattern. It does nothing, but only with it does the compiler make the original's p0 * 0x0fffffff (MATCHING.md). */
 int gal_load_ptm(void *f)
 {
     PtmHeader *h;
@@ -90,16 +90,16 @@ int gal_load_ptm(void *f)
                 return 10;
             *dst++ = 63;
             gal_seek_44e5d4(f, (h->patterns[pat] << 4) + start, SEEK_SET);
-            gal_read_44e5d8(data, 1, ((unsigned int)h->patterns[pat + 1] << 4) - ((unsigned int)h->patterns[pat] << 4), f);
+            gal_read_44e5d8(data, 1, (h->patterns[pat + 1] * 16u - h->patterns[pat] * 16u) / 16 * 16, f);
             for (rows = 0; rows < 64; rows++) {
                 while ((c = *src) != 0) {
                     param = 0;
                     fx = 0;
                     src++;
-                    ch = c & 0x1f;
-                    vol = 0xff;
                     ins = 0;
                     note = 0;
+                    ch = c & 0x1f;
+                    vol = 0xff;
                     if (c & 0x20) {
                         n1 = *src++;
                         n2 = *src++;

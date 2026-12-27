@@ -1,6 +1,6 @@
 # Sound: the GALAXY Music System
 
-Status: the C half is rebuilt in `src/galaxy/` but for four loaders; the assembler half, player and mixer, matches completely
+Status: the C half is rebuilt in `src/galaxy/` but for three loaders; the assembler half, player and mixer, matches completely
 
 ## Summary
 

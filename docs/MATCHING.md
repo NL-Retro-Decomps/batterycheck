@@ -370,7 +370,7 @@ game's own strings (in Dutch) are the best evidence for one.
 
 ## 8. What is left
 
-- The GALAXY music library: four loaders that do not match yet ([research/sound.md](research/sound.md)).
+- The GALAXY music library: three loaders that do not match yet ([research/sound.md](research/sound.md)).
 - The parts of the linked exe that `tools/relink.py` still copies from the
   original ([research/linking.md](research/linking.md)).
 
@@ -473,7 +473,15 @@ with an experiment, because it describes Visual C++ 6.
 - **`hi * 256 + lo` is not `(hi << 8) + lo`:** the order of the two loads differs (`gal_mod.c`).
 - **The number of different constants in a function counts**, also when the code stays the same (`gal_it.c`: `i <= 31` for `i < 32` gives 100 rows less,
   and a `case` that does the same as `default` does so too). A constant that the game does not compare with is not the answer, only the sign.
-- PTM, the size of a pattern: about 10,000 forms of `(p1 - p0) * 16`, compiled apart, never gave the game's `p0 * 0x0fffffff`. Do not repeat that.
+- **`add ptr, step` before the `inc` of the loop counter is a pointer that the source moves by hand** at the end of the body. A pointer that the compiler
+  makes from `data[ch * 320 + ...]` is moved after the `inc`, and may point some bytes further in (`gal_ult.c`: 27 rows to 22).
+- **Two variables set to 0 before a call, not after it,** decide which registers survive the call (`gal_ult.c`: 325 rows to 55 with `n = 0; row = 0;` above the read).
+- **`[ebx + edi]` for `[edi + ebx]` can be the order of the declarations:** in `gal_ult.c` `n` has to be declared before `data`. That was the last of its rows.
+- **Many swapped stack slots and nothing else: another loop has another counter.** In `gal_it.c` the loop over the orders counts with a variable of its own
+  (`j`, not `i`): 50 rows to 13. Try each counter in each loop first; it is a small grid.
+- PTM, the size of a pattern: the game's `p0 * 0x0fffffff` is `p0 * -16` with the 16 taken out by an unsigned division (0xfffffff0 / 16). About 10,000 forms of
+  `(p1 - p0) * 16` never gave it. `(p1 * 16u - p0 * 16u) / 16 * 16` does, with one shift down and up too many; through a helper with a test (`num_in`) it does
+  without them, but with other registers. What the original had there is not known.
 
 ### `window_update_title`: what was tried (2026-12-27)
 
