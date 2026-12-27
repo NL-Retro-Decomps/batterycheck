@@ -371,9 +371,8 @@ game's own strings (in Dutch) are the best evidence for one.
 
 - The GALAXY music library: no source; port it by behaviour or keep the
   original's code in the hybrid.
-- A link of `src/`, zlib and LIBC that reproduces `Battery.exe`'s layout:
-  the step that turns per-function matches into a shipped file. Until then
-  the hybrid is the playable build.
+- The parts of the linked exe that `tools/relink.py` still copies from the
+  original ([research/linking.md](research/linking.md)).
 
 ## Twins, and functions without optimization
 

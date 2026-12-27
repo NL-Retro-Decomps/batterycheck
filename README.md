@@ -69,6 +69,16 @@ src/check.sh                                    # the result of every function
 .work/venv/bin/python tools/vc5/objmatch.py --diff .work/src/BATTERY.OBJ NAME 0xADDR    # where one function differs
 ```
 
+### The whole program
+
+`tools/relink.py` links these objects with the game's own linker into a complete `Battery.exe`, byte for byte the original. Not everything in it
+comes from source yet: the tool copies what is missing from your own `original/game/Battery.exe` (the GALAXY music library, zlib, most of the data
+and the icons and dialogs) and prints how much that is.
+
+```sh
+src/check.sh && .work/venv/bin/python tools/relink.py     # .work/link/Battery.exe, compared with the original
+```
+
 ## Setup
 
 You need Linux with Wine (including its 32-bit part), Python 3, your own CD, and Visual C++ 5.0 Professional with the Visual Studio 97

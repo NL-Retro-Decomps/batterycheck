@@ -3795,7 +3795,7 @@ int fn_40fa90(const char *name)
     if (!flag_4522ac)
         fn_40faf0();
     for (i = 0; i < count_4522a4; i++)
-        if (_stricmp(entries_4522b0[i].name, name) == 0)
+        if (stricmp(entries_4522b0[i].name, name) == 0)
             break;
     if (i == count_4522a4)
         return -1;
@@ -5311,7 +5311,7 @@ static __inline void reg_open_inline(const char *subkey)
     extern char reg_cur_453c18[];           /* 0x453c18 */
     extern HKEY reg_root_44b878;            /* 0x44b878 */
     extern char reg_path_453298[];          /* 0x453298 */
-    extern char reg_class_4522bc[];         /* 0x4522bc */
+    extern char unused_decl_4522bc[];       /* not used (0x4522bc is the string ""), but the code of fn_4110b0 depends on the number of declarations */
     extern const char *app_company_449ad4;  /* 0x449ad4 */
     extern const char *app_name_449ad8;     /* 0x449ad8 */
     extern const char *app_ver_449adc;      /* 0x449adc */
@@ -5334,7 +5334,7 @@ static __inline void reg_open_inline(const char *subkey)
     else
         sprintf(reg_path_453298, "Software\\%s\\%s\\%s\\%s",
                 app_company_449ad4, app_name_449ad8, app_ver_449adc, subkey);
-    RegCreateKeyExA(reg_root_44b878, reg_path_453298, 0, reg_class_4522bc,
+    RegCreateKeyExA(reg_root_44b878, reg_path_453298, 0, "",
                     0, KEY_ALL_ACCESS, 0, &reg_key, &disp);
 }
 
@@ -5517,7 +5517,7 @@ extern char reg_default_453c14[];       /* 0x453c14 */
 extern char reg_cur_453c18[];           /* 0x453c18 */
 extern HKEY reg_root_44b878;            /* 0x44b878 */
 extern char reg_path_453298[];          /* 0x453298 */
-extern char reg_class_4522bc[];         /* 0x4522bc */
+extern char unused_decl_4522bc[];       /* not used (0x4522bc is the string ""), but the code of fn_4110b0 depends on the number of declarations */
 extern const char *app_company_449ad4;  /* 0x449ad4 */
 extern const char *app_name_449ad8;     /* 0x449ad8 */
 extern const char *app_ver_449adc;      /* 0x449adc */
@@ -5544,7 +5544,7 @@ void fn_4248a0(const char *subkey)
     else
         sprintf(reg_path_453298, "Software\\%s\\%s\\%s\\%s",
                 app_company_449ad4, app_name_449ad8, app_ver_449adc, subkey);
-    RegCreateKeyExA(reg_root_44b878, reg_path_453298, 0, reg_class_4522bc,
+    RegCreateKeyExA(reg_root_44b878, reg_path_453298, 0, "",
                     0, KEY_ALL_ACCESS, 0, &reg_key, &disp);
 }
 
@@ -6118,9 +6118,9 @@ void fn_41b010(void)
     int y;
 
     memcpy(pal_save_4afce0, pal_4d7900, 1024);
-    if (strstr(_strupr(level_4d82e0.name), "BINNEN"))
+    if (strstr(strupr(level_4d82e0.name), "BINNEN"))
         pic = (unsigned char *)fn_40fa70((int)"Picture.Level1b", 10);
-    else if (strstr(_strupr(level_4d82e0.name), "RAIN"))
+    else if (strstr(strupr(level_4d82e0.name), "RAIN"))
         pic = (unsigned char *)fn_40fa70((int)"Picture.Level2b", 10);
     else
         pic = (unsigned char *)fn_40fa70((int)"Picture.Level3b", 10);
@@ -11443,7 +11443,7 @@ void fn_4091c0(void)
 
     dword_4c5424 = 0;
     if (str_4db268 && strlen(str_4db268)) {
-        _strupr(str_4db268);
+        strupr(str_4db268);
         record_4dac44 = 0;
         if (fn_409440("-RECORD"))
             record_4dac44 = 1;
@@ -11462,7 +11462,7 @@ void fn_4091c0(void)
         if (fn_409440("-MAXCACHE2"))
             max_cache_44ae98 = 2;
         strcpy(level_4d82e0.name, str_4db268);
-        _strupr(level_4d82e0.name);
+        strupr(level_4d82e0.name);
         i = strlen(level_4d82e0.name);
         while (i > 0 && level_4d82e0.name[i - 1] == ' ') {
             level_4d82e0.name[i - 1] = 0;
@@ -11481,7 +11481,7 @@ void fn_4091c0(void)
         if (val_4b00f4) {
             val_4d7da0 = 0;
             strcpy(macro_name_4b1140, str_4db268);
-            if (!strstr(_strupr(macro_name_4b1140), ".J2M"))
+            if (!strstr(strupr(macro_name_4b1140), ".J2M"))
                 strcat(macro_name_4b1140, ".J2M");
         }
     } else {
@@ -12774,7 +12774,7 @@ void fn_40f570(int n)
     cheat_len_4af540++;
     cheat_buf_4af520[cheat_len_4af540] = 0;
     for (i = 0; i < 12; i++) {
-        if (_stricmp(cheat_buf_4af520, cheat_words_44a9b8[i]) != 0)
+        if (stricmp(cheat_buf_4af520, cheat_words_44a9b8[i]) != 0)
             continue;
         players[0].cheats_used++;
         if (i == 0) {
@@ -14448,7 +14448,7 @@ void fn_41fde0(void)
     if (GetCurrentThreadId() != main_thread_id_4db26c)
         SuspendThread(main_thread_4db274);
     flag_453b74 = 1;
-    log_printf(reg_class_4522bc);
+    log_printf("");
     log_printf("---- Exiting program");
     if (byte_44c618) {
         log_printf("SND: Closing sound system");
@@ -14488,7 +14488,7 @@ void fn_41fde0(void)
         if (saved_rect_ok_4db2a8)
             reg_set_data2_in("System", "Window Position", &saved_x_4db280, 0x2c);
         sprintf(path, "Software\\%s\\%s\\%s", app_company_449ad4, app_name_449ad8, app_ver_449adc);
-        RegCreateKeyExA(HKEY_LOCAL_MACHINE, path, 0, reg_class_4522bc, 0, KEY_ALL_ACCESS, 0, &key, &disp);
+        RegCreateKeyExA(HKEY_LOCAL_MACHINE, path, 0, "", 0, KEY_ALL_ACCESS, 0, &key, &disp);
         RegCloseKey(key);
     }
     fn_4264f0();
@@ -15951,7 +15951,7 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
                 quit_flag_453bd0 = 3;
                 break;
             case 0x40:
-                if ((unsigned int)ShellExecuteA(main_window, "open", (char *)item->ptr, reg_class_4522bc, reg_class_4522bc, SW_SHOWNORMAL) <= 32)
+                if ((unsigned int)ShellExecuteA(main_window, "open", (char *)item->ptr, "", "", SW_SHOWNORMAL) <= 32)
                     info_dialog(no_browser_449af4);
                 break;
             case 0x41:
@@ -16237,7 +16237,7 @@ BOOL CALLBACK dlg_viewer_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         SendMessageA(hwnd, WM_SETTEXT, 0, (LPARAM)title);
         LoadLibraryA("RICHED32.DLL");
         GetClientRect(hwnd, &rc);
-        viewer_edit_453658 = CreateWindowExA(0, "RichEdit", reg_class_4522bc, 0x50310a84, 1, 1, rc.right - 2, rc.bottom - 2,
+        viewer_edit_453658 = CreateWindowExA(0, "RichEdit", "", 0x50310a84, 1, 1, rc.right - 2, rc.bottom - 2,
                                              hwnd, 0, hinst_453b60, 0);
         es.cookie = f;
         es.error = 0;

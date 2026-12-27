@@ -35,12 +35,16 @@ session diary here.
   screen, the tile cache. `--skip` and `--only` also send
   pointers to a skipped function (the behaviour table) to the original.
 
+- The whole exe: `tools/relink.py` links `src/`, LIBC and the import libraries with the game's linker. 2026-12-27: byte for byte
+  the original (sha1 1362d99e...). Of the 281,644 bytes of code 178,827 come from `src/`, 21,884 from the libraries and 80,933 from the original.
+
 ## Checks
 
 | check | proves |
 |---|---|
 | `tools/check.sh` | every function that was byte-identical still is, with the right addresses |
 | `tools/vc5/nearrefs.py` | a near miss uses no address or string that the game's function does not |
+| `tools/relink.py` | with the linker's own rules, every function, string and import of ours is where the original has it, and every address in it is right |
 | the hybrid | the written functions work together in the running game, as far as you play it |
 
 `tools/replay.py` makes the hybrid a behaviour test: the same keys at the same tick, a clock that does not depend on the computer, and the state
@@ -55,6 +59,6 @@ scripts do not play; which functions they reach was not measured.
 2. The subsystems that [research/INDEX.md](research/INDEX.md) lists as open or
    not started: sound and the memory map among them.
 3. The questions in [research/open-questions.md](research/open-questions.md).
-4. A link of `src/`, zlib and LIBC that reproduces `Battery.exe`'s layout
-   ([MATCHING.md](MATCHING.md), section 8).
+4. The parts of the linked exe that are still copied from the original ([research/linking.md](research/linking.md)): the data tables as C, the
+   resources as a script, zlib from its source, the padding of the assembler files.
 5. A port ([port/README.md](../port/README.md)).
