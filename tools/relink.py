@@ -254,7 +254,7 @@ def main():
         o = Obj(p)
         rebuilt = None
         spare = [f for f in o.functions if not any(o.func(n) is f for n, _ in funcs.values())]
-        if spare or any(s["name"] in (".data", ".bss") and not s["flags"] & COMDAT for s in o.sections):
+        if spare or any(s["name"] in (".data", ".bss") and s["raw"] and not s["flags"] & COMDAT for s in o.sections):  # GNU as writes empty ones
             rebuilt, data = rebuild(p, o, game, funcs, learn)
             for va, (n, size, zero) in data.items():
                 (zeroed if zero else tables)[va] = (n, size)
@@ -480,6 +480,19 @@ def link(orig, objs, a):
         for s in o.sections:
             if s["name"] == ".data":
                 used |= {o.symbols[i]["name"] for _, i, _ in s["relocs"]}
+    # tables of functions in the copied data, such as the effects of GALAXY: real references, so give them to the linker too. The bytes stay
+    at = {orig.address[s]: s for s in ours if s in orig.address}
+    for k, (n, flags, al, raw, sel, labels, rels) in enumerate(orig.sections):
+        if n == ".data" and not flags & 0x80:
+            raw, rels = bytearray(raw), list(rels)
+            taken = {off for off, _, _ in rels}
+            for off in range(-orig.address[labels[0][0]] % 4, len(raw) - 3, 4):
+                s = at.get(struct.unpack_from("<I", raw, off)[0])
+                if s and off not in taken:
+                    struct.pack_into("<I", raw, off, 0)
+                    rels.append((off, s, IMAGE_REL_I386_DIR32))
+                    used.add(s)
+            orig.sections[k] = (n, flags, al, bytes(raw), sel, labels, rels)
     lone = [labels[0] for n, _, _, _, sel, labels, _ in orig.sections if sel and not used.intersection(s for s, _ in labels)]
     lone = [s for s, _ in lone] + sorted(ours - used)
     k = next(k for k, s in enumerate(orig.sections) if s[0] == ".rdata")

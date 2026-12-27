@@ -4,7 +4,7 @@
     gas.py FILE.s FILE.OBJ
 
 GNU as on Linux writes ELF. objcopy turns that into COFF, but keeps ELF's relocation numbers, which mean something else there, and does not mark
-functions. This sets both right. Only the absolute 32-bit relocation is supported: another one is an error, not a guess.
+functions. This sets both right, for the absolute 32-bit relocation and for that of a call: another one is an error, not a guess.
 """
 import os
 import struct
@@ -13,6 +13,7 @@ import sys
 import tempfile
 
 R_386_32, DIR32 = 1, 6
+R_386_PC32, R_386_PLT32, REL32 = 2, 4, 0x14
 CODE, EXTERNAL, FUNCTION = 0x20, 2, 0x20
 
 
@@ -25,15 +26,20 @@ def main(src, out):
     _, nsec, _, symptr, nsym, optsz, _ = struct.unpack_from("<HHIIIHH", data, 0)
     code = set()
     for i in range(nsec):
-        relptr, _, nrel, _, flags = struct.unpack_from("<IIHHI", data, 20 + optsz + 40 * i + 24)
+        rawptr, relptr, _, nrel, _, flags = struct.unpack_from("<IIIHHI", data, 20 + optsz + 40 * i + 20)
         if flags & CODE:
             code.add(i + 1)
         for r in range(nrel):
             at = relptr + 10 * r + 8
             typ = struct.unpack_from("<H", data, at)[0]
-            if typ != R_386_32:
+            if typ == R_386_32:
+                struct.pack_into("<H", data, at, DIR32)
+            elif typ in (R_386_PC32, R_386_PLT32):  # ELF counts from the field and keeps -4 in it, COFF counts from behind it
+                struct.pack_into("<H", data, at, REL32)
+                field = rawptr + struct.unpack_from("<I", data, relptr + 10 * r)[0]
+                struct.pack_into("<i", data, field, struct.unpack_from("<i", data, field)[0] + 4)
+            else:
                 sys.exit(f"{src}: relocation type {typ} is not supported")
-            struct.pack_into("<H", data, at, DIR32)
     i = 0
     while i < nsym:
         at = symptr + 18 * i + 8

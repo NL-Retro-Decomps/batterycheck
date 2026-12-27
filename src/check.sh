@@ -39,7 +39,7 @@ for SRC in "$ROOT"/src/*.c "$ROOT"/src/*/*.c; do
     ' "$SRC" | "$ROOT/.work/venv/bin/python" "$ROOT/tools/vc5/objmatch.py" --list "$OBJ" | grep -v '^#' >> check.txt || true
 done
 # src/*.s: what was assembler in the original and needs an instruction size that __asm cannot ask for; GNU as, from binutils
-for SRC in "$ROOT"/src/*.s; do
+for SRC in "$ROOT"/src/*.s "$ROOT"/src/*/*.s; do
     [ -f "$SRC" ] || continue
     base=$(basename "$SRC" .s)
     OBJ=$(echo "$base" | tr a-z A-Z).OBJ
