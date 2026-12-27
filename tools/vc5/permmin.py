@@ -3,7 +3,7 @@
 
     tools/vc5/permmin.py 0xADDR [--file best.c] [--apply]
 
-Compares .work/permute/0xADDR/best.c (or MATCH) with src/battery.c hunk by hunk, puts back each hunk
+Compares .work/permute/0xADDR/best.c (or MATCH) with the source, hunk by hunk, puts back each hunk
 that does not make the score worse, and prints the score and what is left as a diff (--apply writes it
 to the source). Read what is left for its meaning: a better score is not proof of the same behaviour.
 """
@@ -15,7 +15,6 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import cart  # noqa: E402
 import cparse  # noqa: E402
 import permute as p  # noqa: E402
 
@@ -30,7 +29,9 @@ def search(src, addr, tag):
     s.a, s.pre, s.head = addr, p.shift(src[:i], int(n or 0)), f[:k]
     s.d = p.R / ".work/permute" / (addr + ("+" + n if n else "")) / tag
     s.d.mkdir(parents=True, exist_ok=True)
-    shutil.copy(p.R / "src/battery.h", s.d)
+    for h in p.headers():
+        shutil.copy(h, s.d)
+    s.opt, s.post = p.options(src), src[j:]
     s.exe = p.objmatch.Exe(p.R / "original/game/Battery.exe")
     s.name = re.search(r"(\w+)\(", s.head[s.head.index("*/"):])[1]
     return i, i + k, i + f.rindex("}"), s
@@ -42,12 +43,13 @@ def main():
     ap.add_argument("--file")
     ap.add_argument("--apply", action="store_true")
     a = ap.parse_args()
-    src = cart.SRC.read_text()
+    path = p.source(a.addr)
+    src = path.read_text()
     _, k, e, s = search(src, a.addr, "min")
     d = p.R / ".work/permute" / a.addr
     g = Path(a.file or (d / "MATCH" if (d / "MATCH").exists() else d / "best.c")).read_text()
     g = g[g.index("\n{\n") + 3:g.rindex("}")]
-    names = p.Types(src + (p.R / "src/battery.h").read_text()).names
+    names = p.Types(src + "".join(h.read_text() for h in p.headers())).names
 
     def lines(t):
         return "".join(cparse.st(q) for q in cparse.P(t, names).stmts()).splitlines(True)
@@ -76,9 +78,9 @@ def main():
     print("reduced", final)
     print("".join(difflib.unified_diff(base, cur, n=1)))
     if a.apply and final and final <= score:
-        if cart.SRC.read_text() != src:
-            sys.exit("src/battery.c changed meanwhile: not written")
-        cart.SRC.write_text(src[:k] + "".join(cur) + src[e:])
+        if path.read_text() != src:
+            sys.exit(f"{path.name} changed meanwhile: not written")
+        path.write_text(src[:k] + "".join(cur) + src[e:])
 
 
 if __name__ == "__main__":
