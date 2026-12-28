@@ -164,7 +164,7 @@ def main(argv):
             return known[n]
         if "@" in n and plain(n) in jumps:
             return jumps[plain(n)]
-        # placeholder names carry their address: fn_401000, galaxy_435050
+        # placeholder names carry their address: camera_move, galaxy_435050
         m = re.search(r"_([0-9a-f]{6})$", plain(n))
         return int(m[1], 16) if m else None
 

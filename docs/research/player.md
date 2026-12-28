@@ -4,12 +4,12 @@ Status: OPEN (the energy and the keys were measured, the movement was not; `play
 
 ## Summary
 
-`fn_40af90` moves a player each tick against the level's masks, `fn_40b800` makes an object solid
+`player_move` moves a player each tick against the level's masks, `object_make_solid` makes an object solid
 for player 0, and `player_input_anim` 0x409f00 turns keys into states and draws the state's
 animation. `players` is at 0x4c55e0, 0x1e0 bytes each. Speeds are 16.16 pixels per tick (0x10000 =
 1 pixel).
 
-`fn_40af90`, `fn_40b800` and `player_input_anim` (0x409f00) match byte for byte.
+`player_move`, `object_make_solid` and `player_input_anim` (0x409f00) match byte for byte.
 
 ## Findings
 
@@ -51,7 +51,7 @@ animation. `players` is at 0x4c55e0, 0x1e0 bytes each. Speeds are 16.16 pixels p
 ### States (0x409f00)
 
 - CONFIRMED (code: `p->anim = anim_sets[13] + p->field_041`): `field_041` is the state and also the
-  number of the animation in set 13. `fn_409880(p, state, how)` asks for a new state in `field_058`,
+  number of the animation in set 13. `player_anim_set(p, state, how)` asks for a new state in `field_058`,
   which is taken over at the next pass.
 - STRONGLY SUPPORTED (code, the names are ours): 0 walking, 1 and 5 kicking a battery holder, 7 charging at a
   station, 9 to 11 crushed, 0xc and 0xd out of energy on land, 0xe and 0xf in water, 0x28 to 0x2c a
@@ -60,7 +60,7 @@ animation. `players` is at 0x4c55e0, 0x1e0 bytes each. Speeds are 16.16 pixels p
 - STRONGLY SUPPORTED: a jump needs energy, ground below and room above. It starts at -8 px a tick
   (-10 from a moving `obj_405aa0`), 1 px less when straight up, and 2 px less in water.
 - STRONGLY SUPPORTED: a swap needs a battery (`full_batteries`, or `super_batteries` when 0x4c1408, the boss, is set) and a
-  battery holder found by `fn_408c60` on the side the robot faces; it raises `empty_batteries` by 1.
+  battery holder found by `object_find_nearest` on the side the robot faces; it raises `empty_batteries` by 1.
 
 ## Open
 

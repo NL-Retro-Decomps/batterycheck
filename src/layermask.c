@@ -40,7 +40,7 @@ extern unsigned int *tile_alt_4ab3e4[]; /* 0x4ab3e4 */
  * tile is not drawn there. `any` loses the columns that a wholly solid tile has closed, so that later layers skip them.
  * LIKELY: a mistake in the original: the last byte of `full` is shifted by the width & 3, not & 7. It shows only at a width that is not a
  * multiple of 8. */
-void fn_412f70(void)
+void layer_masks_make(void)
 {
     unsigned char flip = byte_452748 == 0;
     int ymax;

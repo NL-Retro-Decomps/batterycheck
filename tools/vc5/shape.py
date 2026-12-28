@@ -4,8 +4,8 @@
 Aligns our code with the game's after masking register names and stack slots, and prints what is
 still different: a missing copy, another evaluation order, a merged branch. The last line is the
 count. A right change to the C can raise objmatch's row count (every register after it moves) while
-this count falls (fn_416fa0, fn_407cc0, 2026-12-26). Run from the repository root:
-  tools/vc5/shape.py .work/src/BATTERY.OBJ fn_407cc0 0x407cc0
+this count falls (particles_update, player_object_overlap, 2026-12-26). Run from the repository root:
+  tools/vc5/shape.py .work/src/BATTERY.OBJ player_object_overlap 0x407cc0
 """
 import sys,subprocess,re,difflib
 o=subprocess.run([sys.executable,'tools/vc5/objmatch.py','--diff',*sys.argv[1:4]],capture_output=True,text=True).stdout.split('\n')

@@ -1,5 +1,5 @@
 /* cflags: /Od */
-/* The tile routines of the software renderer (fn_411960) and of the MMX one (fn_412520), hand-written __asm in the original.
+/* The tile routines of the software renderer (tile_block_draw) and of the MMX one (tile_block_draw_mmx), hand-written __asm in the original.
  *
  * STRONGLY SUPPORTED: that it was __asm in C functions compiled without optimization. A mask is shifted out through the carry flag and
  * registers are only half set before use, which the compiler never does; every function saves ebx, esi and edi and keeps stack slots for
@@ -18,7 +18,7 @@ extern unsigned char tile_flag_4a8be4[]; /* 0x4a8be4 */
 extern void *tile_alt_4ab3e4[];         /* 0x4ab3e4 */
 
 /* 0x411b60: draw a tile: the whole tile */
-void fn_411b60(int tile, char *dst, int mask)
+void tile_draw(int tile, char *dst, int mask)
 {
     int b;
     int run;
@@ -133,7 +133,7 @@ void fn_411b60(int tile, char *dst, int mask)
 }
 
 /* 0x411c80: draw a tile: without its first skip lines */
-void fn_411c80(int skip, int tile, char *dst, int mask)
+void tile_draw_clip_top(int skip, int tile, char *dst, int mask)
 {
     int b;
     int num_rows = 32 - skip;
@@ -265,7 +265,7 @@ void fn_411c80(int skip, int tile, char *dst, int mask)
 }
 
 /* 0x411dc0: draw a tile: only its first lines lines */
-void fn_411dc0(int lines, int tile, char *dst, int mask)
+void tile_draw_clip_bottom(int lines, int tile, char *dst, int mask)
 {
     int b;
     int run;
@@ -380,7 +380,7 @@ void fn_411dc0(int lines, int tile, char *dst, int mask)
 }
 
 /* 0x411ee0: draw a tile: lines lines from line skip on, without the first xoff columns */
-void fn_411ee0(int skip, int lines, int xoff, int tile, char *dst, int mask)
+void tile_draw_clip_left(int skip, int lines, int xoff, int tile, char *dst, int mask)
 {
     int b;
     int run;
@@ -531,7 +531,7 @@ void fn_411ee0(int skip, int lines, int xoff, int tile, char *dst, int mask)
 }
 
 /* 0x412040: draw a tile: lines lines from line skip on, only the first cols columns */
-void fn_412040(int skip, int lines, int cols, int tile, char *dst, int mask)
+void tile_draw_clip_right(int skip, int lines, int cols, int tile, char *dst, int mask)
 {
     int b;
     int run;
@@ -657,7 +657,7 @@ void fn_412040(int skip, int lines, int cols, int tile, char *dst, int mask)
 }
 
 /* 0x412720: draw a tile with MMX: the whole tile */
-void fn_412720(int tile, char *dst, int mask)
+void tile_draw_mmx(int tile, char *dst, int mask)
 {
     int b;
     int run;
@@ -779,7 +779,7 @@ void fn_412720(int tile, char *dst, int mask)
 }
 
 /* 0x412880: draw a tile with MMX: without its first skip lines */
-void fn_412880(int skip, int tile, char *dst, int mask)
+void tile_draw_mmx_clip_top(int skip, int tile, char *dst, int mask)
 {
     int b;
     int num_rows = 32 - skip;
@@ -918,7 +918,7 @@ void fn_412880(int skip, int tile, char *dst, int mask)
 }
 
 /* 0x412a10: draw a tile with MMX: only its first lines lines */
-void fn_412a10(int lines, int tile, char *dst, int mask)
+void tile_draw_mmx_clip_bottom(int lines, int tile, char *dst, int mask)
 {
     int b;
     int run;
@@ -1040,7 +1040,7 @@ void fn_412a10(int lines, int tile, char *dst, int mask)
 }
 
 /* 0x412b70: draw a tile with MMX: lines lines from line skip on, without the first xoff columns */
-void fn_412b70(int skip, int lines, int xoff, int tile, char *dst, int mask)
+void tile_draw_mmx_clip_left(int skip, int lines, int xoff, int tile, char *dst, int mask)
 {
     int b;
     int run;
@@ -1199,7 +1199,7 @@ void fn_412b70(int skip, int lines, int xoff, int tile, char *dst, int mask)
 }
 
 /* 0x412cd0: draw a tile with MMX: lines lines from line skip on, only the first cols columns */
-void fn_412cd0(int skip, int lines, int cols, int tile, char *dst, int mask)
+void tile_draw_mmx_clip_right(int skip, int lines, int cols, int tile, char *dst, int mask)
 {
     int b;
     int run;

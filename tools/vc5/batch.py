@@ -2,8 +2,8 @@
 """Score many source forms of a function quickly: one compile for many forms, compared in memory.
 
     from batch import Batch
-    b = Batch(head, [("fn_4115a0", 0x4115a0), ...])
-    b.scores([text, ...])    each text is C with the functions of the list, spelled fn_4115a0 and so on -> [(rows, rows), ...]
+    b = Batch(head, [("layers_draw_soft", 0x4115a0), ...])
+    b.scores([text, ...])    each text is C with the functions of the list, spelled layers_draw_soft and so on -> [(rows, rows), ...]
 
 Each form's functions get a suffix (__0, __1, ...) and go into one file after head, so the compiler and Python start once for a whole batch.
 The rows are those of objmatch.py --diff, but with the real addresses in place of the relocated fields: a reference to the wrong global counts

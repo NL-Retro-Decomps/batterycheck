@@ -48,7 +48,7 @@ has no source available: its C half is decompiled like the game itself.
 
 - `data/battery_names.txt`: every function and global by address,
   `0xADDR name  # LEVEL: why`. Placeholder names carry the address
-  (`fn_40fa70`).
+  (`library_load`).
 - `tools/vc5/todo.py [MAXSIZE]` lists the game functions without a name,
   smallest first; `todo.py -d 0xADDR` disassembles one with names and strings
   annotated. A start counts when Ghidra found it or a call or stored pointer
@@ -176,41 +176,41 @@ Levers found on 2026-12-26 (each one moved a function here to a match, or most o
 
 Levers found later on 2026-12-26 (the evidence is the match or the drop in rows named):
 - **Judge a big near miss by structure first**: `tools/vc5/shape.py` masks registers and stack
-  slots. fn_407cc0 had 340 rows but 80 structural ones, and those named the cause.
+  slots. player_object_overlap had 340 rows but 80 structural ones, and those named the cause.
 - **Copy the tail into each branch.** An early `clamp; return;` or `y += vy;` that looks shared may
   be written once per branch: VC5 merges the copies, but each one counts as a use and moves a
-  register. fn_401000 lost its `goto` and went from 65 rows to 21, fn_416fa0 from 128 to 108. The
-  same with `a += c ? x : y` written as an if/else (fn_416fa0, 46 to 33 structural rows).
+  register. camera_move lost its `goto` and went from 65 rows to 21, particles_update from 128 to 108. The
+  same with `a += c ? x : y` written as an if/else (particles_update, 46 to 33 structural rows).
 - **Stores that do not mix with the loads after them** mean an inlined helper with a pointer
   parameter: `any_key(&input bits)` in player_input_anim (43 rows to 29).
 - A value compared at the end from the register it was loaded in at the start is a local
   (`k = p->field_060`, player_input_anim, 29 to 13).
 - A loop count that goes down before the call that uses it: `f(i--, ...)` with an empty third part
-  in the `for` (fn_4115a0).
-- `jg` against `ja` on a counter: the counter is unsigned (fn_407cc0).
+  in the `for` (layers_draw_soft).
+- `jg` against `ja` on a counter: the counter is unsigned (player_object_overlap).
 - One more jump table entry than ours: two cases with the same text, written twice
   (player_input_anim, cases 0x20 and 0x21).
-- An argument that is changed at the top may be a new local (fn_40b800) or an expression repeated
-  at each use (fn_41aa50). A compare against the global itself, not a saved copy, frees a register
-  (fn_41ad70).
-- An inlined helper called with `min(...)` arguments: they are evaluated right to left (fn_411180).
-- A caller that uses eax after the call: the function returns a value (fn_4110b0).
+- An argument that is changed at the top may be a new local (object_make_solid) or an expression repeated
+  at each use (text_draw). A compare against the global itself, not a saved copy, frees a register
+  (water_tint).
+- An inlined helper called with `min(...)` arguments: they are evaluated right to left (colour_tables_make).
+- A caller that uses eax after the call: the function returns a value (colour_nearest).
 - **A sum whose terms come out in another order than written**: VC5 sorts the terms of one `+`/`-`
   tree, also across locals. `x - w * 0x8000 - v` in the game's order came only with a volatile read
-  of `v` (fn_401000, a match). That is a stand-in: what stopped the sort in the original is not known.
+  of `v` (camera_move, a match). That is a stand-in: what stopped the sort in the original is not known.
 - A field set to 0 right before a sum may still be in the sum: the 0 is folded away, but the order
-  of the store shows it (fn_401000, `field_19c`).
+  of the store shows it (camera_move, `field_19c`).
 - Statement order can be read from the listing when the stores are to globals (WinMain 0x41cfb0).
 - **Try the plainest source before copying the compiler's pointers.** Row and column pointers in the
   listing can be strength reduction: `buf[k * 32 + x + y * stride]` with no pointer locals took
-  fn_4150c0 from 29 rows to 5. Not always: fn_4110b0 and fn_414f80 got worse by it.
+  tile_strip_upload from 29 rows to 5. Not always: colour_nearest and layers_setup got worse by it.
 - The same for values: no local copy of what is read. `buf[i]` three times in one expression matched
-  fn_4150c0 where a local `c` and a byte pointer left 5 rows; `surfaces_454910[i]` written out in
-  every line matched fn_429c40; `m >>= 1` and `1 << bits` again matched event_param after a month.
+  tile_strip_upload where a local `c` and a byte pointer left 5 rows; `surfaces_454910[i]` written out in
+  every line matched gdi_open; `m >>= 1` and `1 << bits` again matched event_param after a month.
   `tools/vc5/aliasclimb.py` flips single references between `o->` and `objects[n].`.
 - `tools/vc5/permute.py` knows these moves since 2026-12-26 (`inline`, `reuse`, `split`, `oneblock`,
   `tofor`, `countdown`, `unstep`, `byte`, and other symbol bands). On the sources from before the hand
-  matches it found fn_429c40, fn_4150c0 and tile_draw_quarter again in about 10 seconds each, and
+  matches it found gdi_open, tile_strip_upload and tile_draw_quarter again in about 10 seconds each, and
   took event_param from 9 rows to 1. Rules `cache`, `alias` and `chain` came with mem_init, which it
   did not find again within 50 seconds. When a hand match uses a move it lacks: add the rule, run
   `permute_test.py`, then try it on the old source.
@@ -224,16 +224,16 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
   its 12 rows (about 270 builds, 2026-12-26). Do not repeat that sweep. A local copy of one term did
   (`border`, 12 rows to 6), and with it the rows depend on the symbol count.
 - **Name the result of a call before testing it**: `int hit = f(x); if (hit)` against `if (f(x))` moves
-  register priority. fn_407870 went from 15 rows to a match. So did obj_402db0 (7 rows, two registers
+  register priority. bullet_collide went from 15 rows to a match. So did obj_402db0 (7 rows, two registers
   swapped): `e = event_get(..); if (e == 0x27 || ..)`.
-- **A low score can be a dead end.** The permuter had fn_407870 at 2 rows, by a road that does not lead
+- **A low score can be a dead end.** The permuter had bullet_collide at 2 rows, by a road that does not lead
   to the match; the match is one step from the 15-row source. Go back to the source now and then
   (`permute.py` does for a third of its restarts), and try each single step from there.
-- **Big near misses: search, read the diff, clean up, search again.** fn_4187f0 went 63, 25, 20, 9, 2
+- **Big near misses: search, read the diff, clean up, search again.** sprite_draw_rotated went 63, 25, 20, 9, 2
   rows in one afternoon: the permuter found that `ic`, `is` and `ey` change in place, the listing then
   showed the plain order of the products, and a second search the separate sum for the lower corners.
 - A value the game computes once and keeps in a slot is a local, even next to a twin that has one
-  already: `yo = vp_h - y` in the last strip of fn_4115a0 (64 rows to 54, with statement orders 47).
+  already: `yo = vp_h - y` in the last strip of layers_draw_soft (64 rows to 54, with statement orders 47).
 - `permute.py 0xADDR@NAME` rewrites an inline helper and scores the function that calls it.
 - **A shared inline helper with a slightly wrong spelling matches in most callers and holds the others
   back.** `rnd()` read `rnd_index` through a local; 15 of its 22 callers matched all the same. With both
@@ -246,12 +246,12 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
 - **One wrong statement can show as three spots.** obj_403580 had 21 rows in three places: a draw takes
   its frame from a local, and `o->field_6c--` stands before `o->anim_frame = 0`. What helps one spot
   can look useless while another is wrong: test single changes, then combine the ones that help.
-- **An odd first value may be no value.** fn_4110b0 seemed to start with `c = g`: VC5 loads an unset
+- **An odd first value may be no value.** colour_nearest seemed to start with `c = g`: VC5 loads an unset
   local from its home, and that slot was g's. With `int c;` g weighs less and r, g and b fall in place.
   The rest was the order of the first sum, which no spelling changed: VC5 sorts such terms by symbol
   number, so there the order of the `extern` lines (b, g, r) and the place of the function count.
 - **The same symptom in several near misses is one missing helper.** obj_406890, obj_403580 and
-  fn_4178a0 all loaded a frame into another register and pushed it earlier. The helper is
+  particles_draw all loaded a frame into another register and pushed it earlier. The helper is
   `r = anims[a].frames[f]; if (r == 0) return 0; return r;` (`anim_frame_in`): the test leaves no code
   but splits the block, and VC5 does not move loads across that. Which test it was, the bytes do not
   say. Rule `ghost` of `permute.py` makes such a split with an unused variable; look for the helper then.
@@ -260,10 +260,10 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
   registers were swapped (12 rows). What fixed those was a value that goes through "0 stays 0, else n" (`num_in`): the compiler merges
   the two paths late, so no code is left, but the value counts one use more. A test whose paths merge early changes nothing.
 - **The same lever moves other things too.** `if (x) k = x; else k = 0;` on an index keeps the compiler from stepping a pointer through
-  the table (`fn_414f80`, 9 rows to a match), and on a term of a sum it fixes which term is loaded first (`fn_4187f0`, 2 rows to a
+  the table (`layers_setup`, 9 rows to a match), and on a term of a sum it fixes which term is loaded first (`sprite_draw_rotated`, 2 rows to a
   match). Rule `same` of `permute.py` tries it on every value. What the original had there is unknown; mark it SPECULATIVE.
 - **A pointer the game keeps and yours folds away is set twice.** `kind = &s->kind;` once is folded into every use. Set again to the
-  same value on one path (after the call in `surf_free2_in`), it stays in a register, as in `fn_427f60` (9 rows to a match). Read
+  same value on one path (after the call in `surf_free2_in`), it stays in a register, as in `display_close` (9 rows to a match). Read
   the listing for which access goes through the pointer and which does not: here only the last one does. Rule `again` of `permute.py`.
 - **If the rows that differ come from an inlined helper, search the helper.** `permute.py --helpers 0xADDR` adds a search for each helper
   the function calls. A matching helper is compiled with all its callers; if one is lost, give the function a helper of its own.
@@ -272,22 +272,22 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
   whole function. From there one step was enough: the clamp is a `?:` value, `v < 0 ? 0 : v > 63 ? 63 : v`, not an `if` chain. When a
   near miss is stuck, write the plainest source, ignore register names, and look for the first row that differs in more than those.
   Rule `select` of `permute.py` turns `if (c) v = x;` and chains of it into `?:` and back.
-- **`lea r,[p + 9]` and then `lea r,[r + j*2]` is a pointer to the member array.** `fn_4106a0` writes `fr = level.anim[i].frames;` once and
+- **`lea r,[p + 9]` and then `lea r,[r + j*2]` is a pointer to the member array.** `level_load` writes `fr = level.anim[i].frames;` once and
   both copy loops read `fr[j]`. With `level.anim[i].frames[j]` the compiler folds the two into one address from another register. A pointer
   local in one loop only gave 31 to 166 rows: it has to be the same local in both. An unused local in our source was the hint.
   Rule `member` of `permute.py` does this step, and finds the match from the old source at once. It needed field types per struct: `frames`
   exists in several structs, and the permuter knew types by field name only.
-- **Wrong stack slots: write down which variables share a slot, in the game and in ours.** In `fn_425fa0` the game kept `value` with the
+- **Wrong stack slots: write down which variables share a slot, in the game and in ours.** In `directdraw_detect` the game kept `value` with the
   result flag and `lang` with a variable of the inlined helper; ours kept the flag and the helper's variable together. So the flag was two
   variables, one per question, and the slots of all five fell into place (11 rows to 2). The order of the declarations did nothing; their
   scope did. Rules `part` (a stretch where a variable is set before it is read gets its own) and `scope` (a declaration moves into an inner
   block or out) of `permute.py` now go from 11 to 2 rows by themselves, in 23 seconds.
 - **`imul eax,edx` where ours has `imul edx,eax`:** the compiler overwrites the operand that it need not keep. In `obj_405890` the width went
   through `num_in()` (returns n, and 0 for 0) and the product landed in the right register; a local, a ternary or another helper did not do it.
-  It is the third function that needs `num_in`, after `object_pre_update` and `fn_4187f0`. What it was in the original is unknown. Moving the
+  It is the third function that needs `num_in`, after `object_pre_update` and `sprite_draw_rotated`. What it was in the original is unknown. Moving the
   helper up shifted the symbol numbers of what lies between: four matches lost, back after five declarations moved.
 - **Compile the whole file, also what comes after the function.** `permute.py` and the hand scripts cut the file off after the function they
-  worked on. `num_in(tv >> 9)` in `fn_417cc0` scored 10 that way and 2 in the real file: what follows can change the code (why is unknown; adding
+  worked on. `num_in(tv >> 9)` in `quad_draw` scored 10 that way and 2 in the real file: what follows can change the code (why is unknown; adding
   symbols at the top or the end does not do it). A whole compile takes about a second. Forms rejected before 2026-12-26 18:00 were
   measured in the cut file, so they may deserve another try.
 - **The compiler sorts the terms of an address itself,** and no spelling changes that: 195 forms of `data[column + row]` gave the same bytes.
@@ -308,26 +308,26 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
 - **Two forms that are each 2 rows off, in different places: search from both.** `window_proc` needed the last entry read through
   `(&a[n])[-1]`, a pointer to the entry written, and a signed `i`. None of them helped alone. The permuter found it as two odd `+ -1`; testing the
   types afterwards gave the plain source.
-- **After such a fix, try the old ideas again,** and start again from the clean source. fn_416fa0 went
+- **After such a fix, try the old ideas again,** and start again from the clean source. particles_update went
   from 96 rows to 20 with 19 references written out as `slots[i].`, and stuck there. The same climb from a
   source with only `s->` and `y += vy` once after each if/else went from 41 rows to 3; the last was
   a local for the gravity. A mix of spellings that only a search explains is a sign of a dead end.
   `unalias.py` takes out what is not needed: three references are left.
 - **Test every spelling in several symbol bands** (0, 64, 128, 192 dummy declarations), not only at 0.
-  A form thrown out at 0 can be the right one: fn_407cc0 stood at 25 rows with the right source, and
+  A form thrown out at 0 can be the right one: player_object_overlap stood at 25 rows with the right source, and
   its 16 other spellings of two sums all gave the same code; 128 more symbols gave the match. In a
   test file of its own VC5 always subtracts first; only the place in battery.c turned it round.
-- Or the pointers are real, but set elsewhere: fn_415230 (236 rows to a match) takes its row pointers
+- Or the pointers are real, but set elsewhere: layers_draw_cached (236 rows to a match) takes its row pointers
   at the top of the layer loop, before the visibility test, and steps them in the `for`.
-- A stack slot that two values share is one variable: in fn_407cc0 the width lies in the slot of the
+- A stack slot that two values share is one variable: in player_object_overlap the width lies in the slot of the
   right edge, so it is `right -= left;` and not `w = right - left;` (308 rows to 62).
-- The reverse: a value that gets a register of its own is a variable of its own. fn_4187f0: separate
+- The reverse: a value that gets a register of its own is a variable of its own. sprite_draw_rotated: separate
   inverse sine and cosine, not `c = (c << 8) / scale`.
 - In an inline helper, index a table with the parameter, not with the field it was just stored in.
 - **Rank big near misses by structure, not by rows**: `tools/vc5/shape.py` compares with registers and
-  slots masked. fn_4187f0 went 127, 133, 91, 82 rows while its structure went 104, 50, 45, 26; by rows
+  slots masked. sprite_draw_rotated went 127, 133, 91, 82 rows while its structure went 104, 50, 45, 26; by rows
   the first right step looked worse.
-- A changed number of locals can lose a match further down the file (fn_40fc80, twice). Move as many
+- A changed number of locals can lose a match further down the file (anim_set_load, twice). Move as many
   `extern`s past that function, or before the change, and check that their first use is still after them.
 
 ## 6. A near miss is not a proof: the hybrid
@@ -348,7 +348,7 @@ game frame: two runs of the original with wall-clock key holds already differ.
 
 **The diff masks addresses, so a near miss can use a wrong global and show nothing.** Run
 `tools/vc5/nearrefs.py` after writing or changing one: it lists the addresses and strings the
-game's function does not use (fn_4106a0, 2026-12-26: every level "damaged" in the hybrid).
+game's function does not use (level_load, 2026-12-26: every level "damaged" in the hybrid).
 What it lists for a strength-reduced loop (an end address) is not an error.
 
 **A last row that no spelling moves can be two causes at once.** `tools/vc5/symshift.py` shows which
@@ -375,15 +375,15 @@ game's own strings (in Dutch) are the best evidence for one.
 
 ## Twins, and functions without optimization
 
-- **Look for a twin first.** `fn_4115a0` stayed at 54 rows for days. Its MMX copy `fn_412160` is the same text with one `emms`; `__asm` gives it a
+- **Look for a twin first.** `layers_draw_soft` stayed at 54 rows for days. Its MMX copy `layers_draw_mmx` is the same text with one `emms`; `__asm` gives it a
   frame pointer, so its variables stand in the stack at fixed offsets and the order of the statements can be read. Scored together
   (`tools/vc5/batch.py`), one text gave 0 rows in both. A form that is right for one twin only is not the source.
-- **Reused variables.** Two variables that never live at the same time may be one in the source. In `fn_410cf0` one pointer walks the
+- **Reused variables.** Two variables that never live at the same time may be one in the source. In `tiles_mirror` one pointer walks the
   pixels and later the masks; with two pointers 10 rows stay.
 - **`/Od`: gaps in the stack.** A function that saves ebx, esi and edi for nothing and keeps stack slots it does not use was compiled without
   optimization. There the order of the locals follows a hash of their names, and the order of declaration within one hash value: other names,
   other offsets (`src/tiles.c`).
-- **Two variables fight for one register.** In `fn_412f70` ebx had to go to `l`, not to `x`. Reading a field again (`l->col`) where the copy `x`
+- **Two variables fight for one register.** In `layer_masks_make` ebx had to go to `l`, not to `x`. Reading a field again (`l->col`) where the copy `x`
   could be used takes uses away from `x`; that, with the assignments in the order of the game's loads, turned 30 rows into 4.
 - **Score only what is open.** A long `__asm` part that already matches makes every try slow: leave it out, but keep its lines that use the
   function's variables, because the stack slots follow the number of uses. A form that does not compile splits its batch again and again, so
@@ -391,7 +391,7 @@ game's own strings (in Dutch) are the best evidence for one.
 
 ## An assembler file of the original
 
-The nine routines at 0x41b680 to 0x41c009 come from an assembler file. Eight match as `__asm` in `src/unpack.c`. `fn_41b9f3` needs two jumps in
+The nine routines at 0x41b680 to 0x41c009 come from an assembler file. Eight match as `__asm` in `src/unpack.c`. `picture_unpack_nibbles` needs two jumps in
 their long form where the short one fits, and `__asm` always takes the short one, whatever the options.
 
 - STRONGLY SUPPORTED: that assembler started with every jump long and shortened one when the distance fitted, without counting that the jump itself
@@ -410,7 +410,7 @@ The assembler half of GALAXY (0x4361d0 to 0x439150, 0x43cb60 to 0x43e757, 88 rou
 
 ## The ordering window
 
-CONFIRMED by experiment (2026-12-26, VC5 SP3, `/O2`, on `fn_425fa0`): the compiler orders the instructions of a long block in pieces of about
+CONFIRMED by experiment (2026-12-26, VC5 SP3, `/O2`, on `directdraw_detect`): the compiler orders the instructions of a long block in pieces of about
 80, counted from the start of the block. With volatile stores inserted one at a time, the order at one spot changed at 55 to 59 stores and
 again at 136 to 139; with calls of three instructions, at 20 and again at 47. Instructions before the last branch do not count, and
 statements that leave no code do not either. The notes on Visual C++ 6 (see below) give 81.
@@ -421,10 +421,10 @@ earlier in the same block: one too many or too few there moves the edge.
 ## The calling convention of a function without arguments
 
 `__cdecl`, `__stdcall` and `__fastcall` give a function without arguments the same entry and the same `ret`, but not always the same code
-(CONFIRMED by experiment, 2026-12-26, VC5 SP3, `/O2`, `fn_425fa0`). When the function itself is `__stdcall` or `__fastcall`, a load of a stack
+(CONFIRMED by experiment, 2026-12-26, VC5 SP3, `/O2`, `directdraw_detect`). When the function itself is `__stdcall` or `__fastcall`, a load of a stack
 variable right after a call to a `__stdcall` function comes later: other instructions that do not need it go first.
 
-| `fn_425fa0` declared as | After the call at 0x426052 |
+| `directdraw_detect` declared as | After the call at 0x426052 |
 |---|---|
 | `__cdecl` | `mov edx,[esp+0x14]`, `xor ecx,ecx`, `lea eax,[esp+0x1ec]` |
 | `__stdcall` or `__fastcall` | `xor ecx,ecx`, `lea eax,[esp+0x1ec]`, `mov edx,[esp+0x14]` (the game) |
@@ -438,14 +438,14 @@ with an experiment, because it describes Visual C++ 6.
 
 ## More levers, from 0x42BA30 to 0x42E00F
 
-- **A function that is folded into its callers and also stands on its own** (`fn_42d130`, `fn_42d290`): the file was compiled with
+- **A function that is folded into its callers and also stands on its own** (`spy_close`, `spy_save_position`): the file was compiled with
   `/Ob2`. `src/spy.c` has it in its `cflags` line. The other new files match with and without it.
 - **The number of variables counts.** In `window_update_title` the order of two loads (`mov al, [edi]` before or after
   `mov dl, [esi]`) changes with the number of declared variables, also unused ones. Such a difference says that the original had more or
   fewer variables, not that the expression is wrong.
-- **The order of the declarations** decided `fn_42ba30` and `fn_42dcc0`: two structures the other way round.
+- **The order of the declarations** decided `title_bar_draw` and `splash_show`: two structures the other way round.
 - **A statement after an `if`/`else`** can have been in both branches. The compiler merges the copies, but late, so it does not move the
-  store past what follows (`fn_42cb90`). `permute.py` has this as the rule `tail`.
+  store past what follows (`net_window_proc`). `permute.py` has this as the rule `tail`.
 - **`min(255, x * scale >> 8)`** gives `and cl, 0; cmp ecx, 0xff00`: the shift is folded into the comparison.
 
 ### Levers from GALAXY (2026-12-27)

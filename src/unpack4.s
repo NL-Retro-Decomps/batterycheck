@@ -7,11 +7,11 @@
         .intel_syntax noprefix
         .text
 
-/* 0x41b9f3: as fn_41b8df, then 4 bits of every pixel with 4 bits of the next one above them; no caller
+/* 0x41b9f3: as picture_unpack_holes, then 4 bits of every pixel with 4 bits of the next one above them; no caller
  *
- * void fn_41b9f3(const void *pic, void *dst) */
-        .globl _fn_41b9f3
-_fn_41b9f3:
+ * void picture_unpack_nibbles(const void *pic, void *dst) */
+        .globl _picture_unpack_nibbles
+_picture_unpack_nibbles:
         push ebp
         {load} mov ebp, esp
         pushad

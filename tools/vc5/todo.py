@@ -17,7 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from objmatch import Exe, ROOT, ghidra_starts, names, padded_starts  # noqa: E402
 
-NOT_STARTS = {0x42BB00}  # the middle of an instruction of fn_42ba30: a constant in the code looks like a pointer to it
+NOT_STARTS = {0x42BB00}  # the middle of an instruction of title_bar_draw: a constant in the code looks like a pointer to it
 GAME = [(0x401000, 0x42AF30), (0x42BA30, 0x42E010)]  # as in tools/progress.py
 
 

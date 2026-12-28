@@ -48,9 +48,9 @@ it can be copied back into DREA.
   `volatile` (music_4252b0 0x4252b0 waits on a byte another thread changes; 13 -> 0 rows).
 - A value stored and then re-read through a second pointer (`mov [ecx+edx*4+4], esi`,
   `cmp [eax], 0x20`): an inlined helper given the array element's address, not the caller's
-  own pointer local (fn_42aa40 0x42aa40: `helper(&pool[idx], slot)`, 23 -> 0 rows).
+  own pointer local (pool_end 0x42aa40: `helper(&pool[idx], slot)`, 23 -> 0 rows).
 - Reusing the parameter (`x >>= 16`) and a new local (`px = x >> 16`) pick different
-  callee-saved registers (fn_407990 0x407990, 16 -> 0 rows).
+  callee-saved registers (mask_solid_at 0x407990, 16 -> 0 rows).
 - A `push ebp` frame plus a store/reload of the result in a leaf: an `__asm` block (fixmul 0x40d290).
 - Operands of `a->k - b->k` loaded in the other order: VC5's choice depends on what
   came before the function in the same file. compare_byte_0d 0x411090 matches only
@@ -60,7 +60,7 @@ it can be copied back into DREA.
   `src/f411090.c`. A function that matches alone but not in battery.c: try it as
   the first function of its own file. That is evidence of a file boundary.
 - `push edx; push ecx; call` in a `__fastcall` function: its callees are cdecl
-  (fn_40c9a0 0x40c9a0); fastcall callees would become tail jumps.
+  (layer_draw_floor 0x40c9a0); fastcall callees would become tail jumps.
 - `cmp; sete al; inc eax` with the compare hoisted above other code: an if/else of two
   constants, not `(x == 4) + 1` or a ternary (video_set_default_mode 0x40ed70).
 - Code that reloads a local from `[ebp-4]` before every store was built with `/Od`
@@ -129,15 +129,15 @@ it can be copied back into DREA.
   file-scope count of the functions after it). Moving a function moves the
   count of every function after it: run the whole check, then fix the
   ones that broke with `tools/vc5/declsweep.py` (obj_405aa0 needed one more
-  declaration, so fn_402940's prototype moved up above it).
+  declaration, so objects_destroy_below's prototype moved up above it).
   `tools/vc5/placesweep.py FUNC 0xADDR` tries the last 20 positions;
   obj_4029f0 went from 6 rows at the end of the file to 2 after
   obj_403e40. The declaration count also matters beyond its period of 8:
   obj_406f10 gives 103 rows with 0 or 8n extra declarations, 62 with 8-10.
 - `tools/vc5/permute.py` scores one function: its best.c can ripple into the
   functions around it and the check only catches that after `--apply`. The
-  best for fn_4115a0 (a no-op `t2` temporary) moved it 54 -> 45 rows but
-  broke fn_416850 (27 rows) and fn_407cc0 (375 rows), and declsweep k=0..12
+  best for layers_draw_soft (a no-op `t2` temporary) moved it 54 -> 45 rows but
+  broke object_shatter (27 rows) and player_object_overlap (375 rows), and declsweep k=0..12
   repaired neither: reverted, see the note at 0x4115a0 (2026-12-26).
 - `xor ebx, ebx` (or ebp) at the top and that register used for every 0: VC5 does this
   past a count of zero uses. If ours stays below it, the original had more zeros
@@ -188,7 +188,7 @@ it can be copied back into DREA.
   2 -> 0 rows. The diff masks jump targets; since 2026-12-26 `objmatch.py --diff` prints a
   `# JUMP:` line for a jump that goes to another row than the game's. Read those first. A
   line can also be a side effect: a load that the game does before the test and jumps past
-  (fn_4115a0)
+  (layers_draw_soft)
 - **The rows can be equal and the globals wrong.** The listing masks addresses, so `a + b` and
   `b + a` look the same. window_proc stood at 4 rows with `win_border_h` and `screen_height`
   swapped in three sums (6 loads). `--diff` prints these as `# REF:` since 2026-12-26 and the

@@ -1,10 +1,10 @@
 # Camera
 
-Status: OPEN (`fn_401000` matches byte for byte; not measured in the running game)
+Status: OPEN (`camera_move` matches byte for byte; not measured in the running game)
 
 ## Summary
 
-`fn_401000(player)` moves the view of one player once per call. `view_x`
+`camera_move(player)` moves the view of one player once per call. `view_x`
 (player +0x188) and `view_y` (+0x18c) are 16.16 pixels of the top left corner.
 Three modes: the level is won, an authored move (+0x1c4), or normal play.
 

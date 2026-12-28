@@ -42,7 +42,7 @@ typedef struct Player {                 /* 0x1e0 bytes */
     char pad_04c[4];
     int field_050;                      /* 0x050: the platform whose side the player touches */
     char pad_054[4];
-    int field_058;                      /* 0x058: animation asked for (fn_409880) */
+    int field_058;                      /* 0x058: animation asked for (player_anim_set) */
     int field_05c;                      /* 0x05c */
     int energy;                         /* 0x060: 7000 is full; obj_403fd0 refills it */
     int energy_prev;                    /* 0x064: energy at the last tick (player_input_anim) */
@@ -53,7 +53,7 @@ typedef struct Player {                 /* 0x1e0 bytes */
     char pad_080[0xa0 - 0x80];
     int field_0a0;                      /* 0x0a0 */
     char pad_0a4[0xac - 0xa4];
-    int field_0ac;                      /* 0x0ac: free above (fn_40af90) */
+    int field_0ac;                      /* 0x0ac: free above (player_move) */
     int field_0b0;                      /* 0x0b0: free below */
     int field_0b4;                      /* 0x0b4: free to the left */
     int field_0b8;                      /* 0x0b8: free to the right */
@@ -122,7 +122,7 @@ typedef struct Player {                 /* 0x1e0 bytes */
     int field_1c4;                      /* 0x1c4 */
     int field_1c8;                      /* 0x1c8 */
     int field_1cc;                      /* 0x1cc */
-    signed char xdir : 4;               /* 0x1d0: the input of fn_40f2a0: -1 left, 1 right */
+    signed char xdir : 4;               /* 0x1d0: the input of player_input_poll: -1 left, 1 right */
     signed char ydir : 4;               /* -1 up, 1 down */
     unsigned char in_bit0 : 1;          /* 0x1d1 */
     unsigned char fire : 1;
@@ -131,7 +131,7 @@ typedef struct Player {                 /* 0x1e0 bytes */
     unsigned char in_bits4 : 4;
     char pad_1d2[0x1d4 - 0x1d2];
     int cheats_used;                    /* 0x1d4 */
-    int field_1d8;                      /* 0x1d8: levels finished (fn_40af90) */
+    int field_1d8;                      /* 0x1d8: levels finished (player_move) */
     int field_1dc;                      /* 0x1dc */
 } Player;
 
@@ -242,32 +242,32 @@ void galaxy_4387c2(void);                               /* 0x4387c2 */
 void galaxy_436110(void);                               /* 0x436110 */
 void galaxy_438d52(int a, int b);                       /* 0x438d52 */
 void galaxy_438da1(int a, int b);                       /* 0x438da1 */
-void fn_41c040(int a, int b);                           /* 0x41c040 */
-int fn_40fa00(int a, int b);                            /* 0x40fa00 */
-int fn_40fc80(int a, int b, unsigned char c);                     /* 0x40fc80 */
-int fn_40d2b0(int a, int b);                            /* 0x40d2b0 */
+void tile_strip_set(int a, int b);                           /* 0x41c040 */
+int library_entry_load(int a, int b);                            /* 0x40fa00 */
+int anim_set_load(int a, int b, unsigned char c);                     /* 0x40fc80 */
+int layer_draw_persp_mmx(int a, int b);                            /* 0x40d2b0 */
 int layer_draw_persp(int a, int b);                            /* 0x40c9d0 */
 char music_open(const char *name);                      /* 0x4250f0 */
-void fn_4194f0(void);                                   /* 0x4194f0 */
-void fn_420580(int a, int b, int c);                    /* 0x420580 */
-void fn_42a970(int a);                                  /* 0x42a970 */
+void sound_shutdown(void);                                   /* 0x4194f0 */
+void timer_callback_set(int a, int b, int c);                    /* 0x420580 */
+void pool_free_all(int a);                                  /* 0x42a970 */
 int galaxy_438e83(int a);                                /* 0x438e83 */
-void fn_401000(int n);                                  /* 0x401000 */
-void fn_40af90(int n);                                  /* 0x40af90 */
+void camera_move(int n);                                  /* 0x401000 */
+void player_move(int n);                                  /* 0x40af90 */
 void player_input_anim(int n);                                  /* 0x409f00
  *
  * differs: 43 rows: operand order of objects[k], the first random number held in edi, two store orders */
 void sound_play(int x, int y, int sample, int volume, int a); /* 0x418ea0 */
 void sprite_draw(int x, int y, int layer, int dir, int a, int b, int frame); /* 0x40e080 */
 int object_create(int x, int y, int event, int creator); /* 0x4096e0 */
-void fn_416360(int x, int y, int a);                    /* 0x416360 */
-void fn_4166b0(int x, int y);                           /* 0x4166b0 */
-unsigned int fn_41fcd0(void);                           /* 0x41fcd0 */
-void fn_409880(Player *p, int a, int b);                /* 0x409880 */
-void fn_40e210(int x, int y, int a, int b, int n, int c); /* 0x40e210 */
+void particle_spawn_9(int x, int y, int a);                    /* 0x416360 */
+void particle_spawn_7(int x, int y);                           /* 0x4166b0 */
+unsigned int time_ms(void);                           /* 0x41fcd0 */
+void player_anim_set(Player *p, int a, int b);                /* 0x409880 */
+void sprite_queue_add(int x, int y, int a, int b, int n, int c); /* 0x40e210 */
 void water_bubble(int x, int y, int id);                /* 0x416780 */
-int fn_407990(int x, int y);                            /* 0x407990 */
-void fn_40b800(int n, int x, int y, int w, int h, int a); /* 0x40b800
+int mask_solid_at(int x, int y);                            /* 0x407990 */
+void object_make_solid(int n, int x, int y, int w, int h, int a); /* 0x40b800
  *
  * differs: 161 rows: registers from the first lines on (the game keeps where on the stack) */
 void object_draw(int n);                                /* 0x40dec0 */
@@ -278,17 +278,17 @@ void obj_water(int n);                                 /* 0x404c60 */
 int sound_loop(int x, int y, int sample, int volume, int freq, int channel); /* 0x418f90 */
 int fps_get(void);                                      /* 0x4271d0 */
 void text_draw_40db00(int x, int y, const char *s);     /* 0x40db00 */
-char fn_40ef40(int a);                                  /* 0x40ef40 */
-void fn_40e2e0(int a);                                  /* 0x40e2e0 */
-unsigned char fn_40efe0(int a);                         /* 0x40efe0 */
-void fn_40f060(int a);                                  /* 0x40f060 */
+char screen_lock(int a);                                  /* 0x40ef40 */
+void screen_fill(int a);                                  /* 0x40e2e0 */
+unsigned char screen_unlock(int a);                         /* 0x40efe0 */
+void screen_present(int a);                                  /* 0x40f060 */
 const char *video_driver_name(int driver);              /* 0x426fb0 */
 unsigned char music_4255b0(void);                       /* 0x4255b0 */
 char music_start(void);                                 /* 0x425490 */
 void music_4252b0(int a);                               /* 0x4252b0 */
 char video_try_mode(VideoMode *m);                      /* 0x40edf0 */
-void fn_40e9f0(void);                                   /* 0x40e9f0 */
-void fn_412cd0(void);                                   /* 0x412cd0: hand-written; here for its symbol number, see obj_405db0 */
+void viewports_setup(void);                                   /* 0x40e9f0 */
+void tile_draw_mmx_clip_right(void);                                   /* 0x412cd0: hand-written; here for its symbol number, see obj_405db0 */
 
 /* ---- globals (addresses in Battery.exe; names: data/battery_names.txt) */
 
@@ -987,9 +987,9 @@ void object_free_404fc0(int n)
 }
 
 /* 0x415220 */
-void fn_415220(void)
+void tile_strip_free(void)
 {
-    fn_41c040(0, 0);
+    tile_strip_set(0, 0);
 }
 
 /* 0x41c1c0 */
@@ -1005,22 +1005,22 @@ void sleep_ms(DWORD ms)
 }
 
 /* 0x40fa70 */
-int fn_40fa70(int a, int b)
+int library_load(int a, int b)
 {
-    return fn_40fa00(a, b);
+    return library_entry_load(a, b);
 }
 
 /* 0x40fc60 */
-int fn_40fc60(int a, int b)
+int anim_set_load_all(int a, int b)
 {
-    return fn_40fc80(a, b, 0);
+    return anim_set_load(a, b, 0);
 }
 
 /* 0x40c9a0: two arguments in ecx/edx; one routine when both flags are set */
-int __fastcall fn_40c9a0(int a, int b)
+int __fastcall layer_draw_floor(int a, int b)
 {
     if (flag_44ae8c && flag_453b58)
-        return fn_40d2b0(a, b);
+        return layer_draw_persp_mmx(a, b);
     return layer_draw_persp(a, b);
 }
 
@@ -1083,7 +1083,7 @@ void music_load_level(void)
 {
     if (music_on) {
         log_printf("LoadLevelMusic \"%s\"", level_music);
-        fn_4194f0();
+        sound_shutdown();
         music_load(level_music);
     }
 }
@@ -1101,11 +1101,11 @@ void sound_stop_all(void)
 }
 
 /* 0x41b140 */
-void fn_41b140(void)
+void loading_screen_end(void)
 {
     if (!flag_453bc8)
-        fn_420580(200, 0, 1);
-    fn_42a970(10);
+        timer_callback_set(200, 0, 1);
+    pool_free_all(10);
     value_4c5434 = 0;
 }
 
@@ -1119,14 +1119,14 @@ void music_425460(int a)
 }
 
 /* 0x401570 */
-void fn_401570(int n)
+void player_tick(int n)
 {
     if (flag_4b1120)
-        fn_401000(n);
-    fn_40af90(n);
+        camera_move(n);
+    player_move(n);
     player_input_anim(n);
     nothing_401560(n);
-    fn_401000(n);
+    camera_move(n);
 }
 
 /* ---- object behaviours */
@@ -1171,12 +1171,12 @@ void fps_draw(void)
 }
 
 /* 0x40e390 */
-void fn_40e390(void)
+void screen_clear(void)
 {
-    if (fn_40ef40(0)) {
-        fn_40e2e0(value_4c5434);
-        fn_40efe0(0);
-        fn_40f060(0);
+    if (screen_lock(0)) {
+        screen_fill(value_4c5434);
+        screen_unlock(0);
+        screen_present(0);
     }
 }
 
@@ -1234,7 +1234,7 @@ int video_set_mode(VideoMode *m)
             video_mode_error(m);
     }
     if (!flag_452210)
-        fn_40e9f0();
+        viewports_setup();
     return 1;
 }
 
@@ -1278,8 +1278,8 @@ void obj_sound_near(int n)
         o->sound_channel = sound_loop(o->x, o->y, 0x38, 16, 0, o->sound_channel);
 }
 
-void fn_416850(int n, int a);                           /* 0x416850 */
-void fn_4083b0(int n);                                  /* 0x4083b0 */
+void object_shatter(int n, int a);                           /* 0x416850 */
+void object_drop_to_ground(int n);                                  /* 0x4083b0 */
 extern int anim_next_4a7798;            /* 0x4a7798 */
 
 /* 0x401f50 (event 51): walks (state 5) while its tile bit (event_param 0,1)
@@ -1306,7 +1306,7 @@ void obj_401f50(int n)
         o->anim_frame = 0;
         o->anim = (unsigned short)(anim_next_4a7798 + 6);
         o->frame = anims[o->anim].frames[0];
-        fn_4083b0(n);
+        object_drop_to_ground(n);
         o->state = 5;
         o->vy = 0;
         o->direction = 1;
@@ -1349,9 +1349,9 @@ void obj_401f50(int n)
             o->y += o->vy;
             if (o->vy > 0x60000)
                 o->vy = 0x60000;
-            if (fn_407990(o->x, o->y + 0x140000) != 0) {
+            if (mask_solid_at(o->x, o->y + 0x140000) != 0) {
                 o->anim = (unsigned short)(anim_next_4a7798 + 6);
-                fn_4083b0(n);
+                object_drop_to_ground(n);
                 o->state = 5;
                 o->vy = 0;
                 o->anim_frame = 0;
@@ -1383,8 +1383,8 @@ void obj_401f50(int n)
                 o->frame = anims[o->anim].frames[0];
             }
         }
-        ahead = fn_407990(o->x + (o->direction * 3 << 20), o->y);
-        below = fn_407990(o->x + (o->direction << 21),
+        ahead = mask_solid_at(o->x + (o->direction * 3 << 20), o->y);
+        below = mask_solid_at(o->x + (o->direction << 21),
                           o->y + ((frames_481f80[o->frame].field_0a
                                     - frames_481f80[o->frame].field_06) << 16));
         if (below == 0 || ahead != 0)
@@ -1421,7 +1421,7 @@ void obj_401f50(int n)
             o->counter = 0;
             o->anim_frame++;
         }
-        if (fn_407990(o->x + (o->direction << 20), o->y) != 0)
+        if (mask_solid_at(o->x + (o->direction << 20), o->y) != 0)
             o->vx = 0;
         o->x += o->vx;
         o->y += o->vy;
@@ -1451,7 +1451,7 @@ void obj_401f50(int n)
         players[0].yspeed = 0;
         players[0].field_10c = 0;
         players[0].energy -= 700;
-        fn_409880(&players[0], 0x17, 0);
+        player_anim_set(&players[0], 0x17, 0);
         o->frame = 0;
         return;
     case 0x1d:                                      /* 0x40251a: holding the player */
@@ -1484,9 +1484,9 @@ void obj_401f50(int n)
             o->y += o->vy;
             if (o->vy > 0x60000)
                 o->vy = 0x60000;
-            if (fn_407990(o->x, o->y + 0x140000) != 0) {
+            if (mask_solid_at(o->x, o->y + 0x140000) != 0) {
                 o->anim = (unsigned short)(anim_next_4a7798 + 5);
-                fn_4083b0(n);
+                object_drop_to_ground(n);
                 o->state = 0x1c;
                 o->vy = 0;
                 o->anim_frame = 0;
@@ -1520,7 +1520,7 @@ void obj_401f50(int n)
         sprite_draw(o->x, o->y, 3, -o->direction, 0, 0, o->frame);
         break;
     case 0x14:                                      /* 0x4026e2: falling to the player */
-        if (fn_407990(o->x + (o->direction * 3 << 20), o->y) != 0)
+        if (mask_solid_at(o->x + (o->direction * 3 << 20), o->y) != 0)
             o->vx = 0;
         o->x += o->vx;
         o->y += o->vy;
@@ -1534,9 +1534,9 @@ void obj_401f50(int n)
             o->anim_frame = 0;
             o->counter = 0;
             o->frame = anims[o->anim].frames[0];
-        } else if (fn_407990(o->x + (o->direction * 5 << 18), o->y + 0x140000) != 0) {
+        } else if (mask_solid_at(o->x + (o->direction * 5 << 18), o->y + 0x140000) != 0) {
             o->anim = (unsigned short)(anim_next_4a7798 + 6);
-            fn_4083b0(n);
+            object_drop_to_ground(n);
             o->state = 5;
             o->vy = 0;
             o->anim_frame = 0;
@@ -1561,7 +1561,7 @@ void obj_401f50(int n)
         if (o->anim_frame >= anims[o->anim].count) {
             o->anim_frame = (char)((unsigned char)anims[o->anim].count - 1);
             o->frame = anims[o->anim].frames[o->anim_frame];
-            fn_416850(n, 2);
+            object_shatter(n, 2);
             object_free(n);
             return;
         }
@@ -1674,7 +1674,7 @@ void obj_401e10(int n)
     {
         k = (rnd() & 7) + 1;
         do
-            fn_416360(o->x, o->y, 1);
+            particle_spawn_9(o->x, o->y, 1);
         while (--k > 0);
     }
 }
@@ -1699,7 +1699,7 @@ void obj_4059f0(int n)
     }
     if (++o->counter >= o->field_50) {
         o->counter = 0;
-        fn_4166b0(o->x, o->y);
+        particle_spawn_7(o->x, o->y);
     }
 }
 
@@ -1740,7 +1740,7 @@ void obj_403090(int n)
             }
         break;
     case 0x1f:
-        o->anim_frame = (fn_41fcd0() >> 7) & 1;
+        o->anim_frame = (time_ms() >> 7) & 1;
         o->anim = anim_sets[0] + 9;
         o->frame = anims[o->anim].frames[o->anim_frame];
         sprite_draw(o->x, o->y, 3, 0, 10, 0, o->frame);
@@ -1801,7 +1801,7 @@ void obj_403fd0(int n)
             if (players[0].station != n)
                 sound_play(o->x, o->y, 0x1e, 0, 0);
             players[0].station = n;
-            fn_409880(&players[0], 7, 0);
+            player_anim_set(&players[0], 7, 0);
         } else
             players[0].energy = 7000;
     }
@@ -1868,7 +1868,7 @@ void obj_405310(int n)
         && players[0].y > o->y - (o->xspeed << 16) && players[0].y < o->y + 64*65536
         && flags_4b11e0[o->field_50] > 0 && players[0].y > o->y - 32*65536
         && players[0].field_10c != n) {
-        fn_409880(&players[0], 0x3b, 0);
+        player_anim_set(&players[0], 0x3b, 0);
         players[0].field_10c = n;
         players[0].field_178 = 0;
         players[0].field_174 = 0;
@@ -1916,7 +1916,7 @@ void obj_water(int n)
         o->field_68 = o->field_6c - wave;
         if (o->field_68 > 0) {
             if (level_4d82e0.skip_frame == 0)
-                fn_40e210(o->x, o->y, 4, 4, n, 0);
+                sprite_queue_add(o->x, o->y, 4, 4, n, 0);
             if ((game_ticks & 7) == 0
                 && players[0].x > o->x - 320*65536
                 && players[0].x < o->x + ((o->xspeed + 320) << 16)
@@ -2014,7 +2014,7 @@ void obj_4061c0(int n)
             else
                 x = o->x + 80*65536;
             y0 = o->y0;
-            if (event_get(x >> 21, y0 >> 21) == 0x27 || fn_407990(x, y0)) {
+            if (event_get(x >> 21, y0 >> 21) == 0x27 || mask_solid_at(x, y0)) {
                 if (o->vx > 0)
                     o->accel = -abs(o->accel);
                 else
@@ -2047,7 +2047,7 @@ void obj_4061c0(int n)
     o->frame = anims[o->anim].frames[o->field_68 / 4 - 9];
     sprite_draw(o->x, o->y, 3, 0, 0, 0, o->frame);
     sprite_draw(o->x, o->y, 3, 0, 9, 0, anims[o->anim].frames[o->field_68 / 4]);
-    fn_40b800(n, o->x - 24*65536, o->y, 0x2c, 0x10, 2);
+    object_make_solid(n, o->x - 24*65536, o->y, 0x2c, 0x10, 2);
 }
 
 /* 0x404fd0 (event 35): a raft on the water whose id is its tile parameter;
@@ -2100,12 +2100,12 @@ void obj_405db0(int n);
  * 50 x 120 px platform at (x - 22, y - 20).
  * Placed here, after obj_404fd0, not at the end of the file: its code
  * depends on the symbols before it, with a period of 8 (one more gave 3 rows
- * instead of 94, see fn_412cd0's declaration). fn_402940 is declared inside
+ * instead of 94, see tile_draw_mmx_clip_right's declaration). objects_destroy_below is declared inside
  * it so that the functions after it keep their count. */
 void obj_405db0(int n)
 {
     long ty;
-    void fn_402940(int n);
+    void objects_destroy_below(int n);
     int k;
     int tx;
     Object *o = &objects[n];
@@ -2147,9 +2147,9 @@ void obj_405db0(int n)
             players[0].y -= 4 * 65536;
             if (players[0].field_10c == 0 && players[0].field_150 == 0)
                 if (players[0].xdir)
-                    fn_409880(&players[0], 0x2b, 0);
+                    player_anim_set(&players[0], 0x2b, 0);
                 else
-                    fn_409880(&players[0], 0x49, 0);
+                    player_anim_set(&players[0], 0x49, 0);
         }
         if (o->counter > 0x1ff) {
             o->vy = -4 * 65536;
@@ -2160,7 +2160,7 @@ void obj_405db0(int n)
                 o->field_64 = -1;
             if (o->counter > 200) {
                 o->vy = 4 * 65536;
-                fn_402940(n);
+                objects_destroy_below(n);
             } else
                 o->vy = 0;
         }
@@ -2195,7 +2195,7 @@ void obj_405db0(int n)
     sprite_draw(o->x0, o->y0, 3, 0, 9, 0, anims[o->anim].frames[6]);
     if ((unsigned)(game_ticks & 0x1f) < 0xf)
         sprite_draw(o->x0, o->y0, 3, 0, 9, 0, anims[o->anim].frames[7]);
-    fn_40b800(n, o->x - 22 * 65536, o->y - 20 * 65536, 50, 120, 1);
+    object_make_solid(n, o->x - 22 * 65536, o->y - 20 * 65536, 50, 120, 1);
 }
 
 
@@ -2301,7 +2301,7 @@ void obj_406530(int n)
                 y = o->y - 80*65536;
             else
                 y = o->y + 80*65536;
-            if (event_get(x >> 21, y >> 21) == 0x27 || fn_407990(x, y)) {
+            if (event_get(x >> 21, y >> 21) == 0x27 || mask_solid_at(x, y)) {
                 if (o->vy > 0)
                     o->accel_y = -abs(o->accel_y);
                 else
@@ -2332,7 +2332,7 @@ void obj_406530(int n)
         sprite_draw(o->x, o->y, 3, 0, 0, 0, o->frame);
     }
     sprite_draw(o->x, o->y, 3, 0, 9, 0, anims[o->anim].frames[2]);
-    fn_40b800(n, o->x - 20*65536, o->y, 0x28, 0x10, 2);
+    object_make_solid(n, o->x - 20*65536, o->y, 0x28, 0x10, 2);
 }
 
 /* 0x4056e0 (event 53): a collection point. Idle (0x1c): animates; when
@@ -2575,7 +2575,7 @@ void obj_402db0(int n)
                 x = o->x + 80*65536;
             y0 = o->y0;
             e = event_get(x >> 21, y0 >> 21);
-            if (e == 0x27 || fn_407990(x, y0)) {
+            if (e == 0x27 || mask_solid_at(x, y0)) {
                 if (o->vx > 0)
                     o->accel = -abs(o->accel);
                 else
@@ -2605,7 +2605,7 @@ void obj_402db0(int n)
 /* 0x403310 (event 68): something thrown at the player. Sound 2, then it
  * plays anim set 0 + 15 once (a frame every 4 ticks), then flies at where
  * player 0 was (1/64 of the distance a tick, anim 0 + 16) until it hits a
- * solid point (0x407990), then 16 fn_416360 at random offsets of up to 16
+ * solid point (0x407990), then 16 particle_spawn_9 at random offsets of up to 16
  * pixels and it is freed. */
 void obj_403310(int n)
 {
@@ -2634,7 +2634,7 @@ void obj_403310(int n)
     case 7:
         o->x += o->xspeed;
         o->y += o->yspeed;
-        if (fn_407990(o->x, o->y))
+        if (mask_solid_at(o->x, o->y))
             o->state = 0xa;
         o->counter++;
         o->anim = anim_sets[0] + 16;
@@ -2644,7 +2644,7 @@ void obj_403310(int n)
         break;
     case 0xa:
         for (i = 0; i < 16; i++)
-            fn_416360(o->x + (((rnd() & 0x1f) - 15) << 16), o->y + (((rnd() & 0x1f) - 15) << 16), -1);
+            particle_spawn_9(o->x + (((rnd() & 0x1f) - 15) << 16), o->y + (((rnd() & 0x1f) - 15) << 16), -1);
         object_free(n);
         break;
     }
@@ -2753,7 +2753,7 @@ void obj_406f10(int n)
     }
 }
 
-void fn_402940(int n);                  /* 0x402940 */
+void objects_destroy_below(int n);                  /* 0x402940 */
 
 /* 0x405aa0: event 47, a conveyor belt. Parameters: trigger id (+ the
  * difficulty), speed (signed 5 bits), length in middle pieces (4 bits),
@@ -2763,7 +2763,7 @@ void fn_402940(int n);                  /* 0x402940 */
  * the sound's pitch (22050 at full speed, at the listener when player 0
  * stands on it), and player 0 standing on it gets speed << 16 in
  * field_174. It is drawn as an end, the middle pieces and the other end
- * (anim set 2 + 0, 1, 2) and is a platform (fn_40b800) as wide as that.
+ * (anim set 2 + 0, 1, 2) and is a platform (object_make_solid) as wide as that.
  * Matching: field_5c - t written twice, not kept in a local (36 rows with
  * one: the local takes a register of its own and moves t and speed). */
 void obj_405aa0(int n)
@@ -2833,13 +2833,13 @@ void obj_405aa0(int n)
     o->anim = anim_sets[2] + 2;
     o->frame = anims[o->anim].frames[o->anim_frame];
     sprite_draw(x, y, 3, 0, 0, 0, o->frame);
-    fn_40b800(n, o->x, o->y, o->field_60 - 16, 14, 1);
+    object_make_solid(n, o->x, o->y, o->field_60 - 16, 14, 1);
     if (players[0].standing_on == n && o->field_68 > 0)
         players[0].field_174 = speed << 16;
 }
 
 /* frame f of animation a; LIKELY a helper of the original: three functions need its test, which leaves no code
- * (obj_406890, obj_403580, fn_4178a0) */
+ * (obj_406890, obj_403580, particles_draw) */
 static __inline int anim_frame_in(int a, int f)
 {
     int r = anims[a].frames[f];
@@ -3167,7 +3167,7 @@ void obj_403580(int n)
             if (++o->anim_frame == 4 && o->field_70 == 0) {
                 o->field_70 = 1;
                 for (i = 0; i < 64; i++)
-                    fn_416360(o->x + (((rnd() & 0xff) - 0x7f) << 16), o->y + ((rnd() & 0x1f) << 16), -1);
+                    particle_spawn_9(o->x + (((rnd() & 0xff) - 0x7f) << 16), o->y + ((rnd() & 0x1f) << 16), -1);
             } else if (o->anim_frame >= anims[o->anim].count)
                 o->anim_frame = anims[o->anim].count - 1;
         }
@@ -3192,7 +3192,7 @@ void obj_403580(int n)
  * to state 0x1b, a slower walk (vx 0xe0000, a step every 4 ticks) with
  * looping sound 9. No water test while walking. The lunge (state 6, anim +3)
  * takes 1400 off players[0].energy (event 51: 700) and calls
- * fn_409880(players, 0x18, 0) (event 51: 0x17); its sounds are 9 and
+ * player_anim_set(players, 0x18, 0) (event 51: 0x17); its sounds are 9 and
  * 0xa/0xb (event 51: 0x3f, 0x40/0x41). Same case order as event 51 (jump
  * table 0x404c08, byte index 0x404c38). */
 void obj_404250(int n)
@@ -3214,7 +3214,7 @@ void obj_404250(int n)
         o->anim_frame = 0;
         o->anim = (unsigned short)(anim_base_4a7750 + 7);
         o->frame = anims[o->anim].frames[0];
-        fn_4083b0(n);
+        object_drop_to_ground(n);
         o->state = 5;
         o->vy = 0;
         o->direction = 1;
@@ -3257,9 +3257,9 @@ void obj_404250(int n)
             o->y += o->vy;
             if (o->vy > 0x60000)
                 o->vy = 0x60000;
-            if (fn_407990(o->x, o->y + 0x140000) != 0) {
+            if (mask_solid_at(o->x, o->y + 0x140000) != 0) {
                 o->anim = (unsigned short)(anim_base_4a7750 + 7);
-                fn_4083b0(n);
+                object_drop_to_ground(n);
                 o->state = 5;
                 o->vy = 0;
                 o->anim_frame = 0;
@@ -3291,8 +3291,8 @@ void obj_404250(int n)
             o->counter = 0;
             o->x += o->direction * o->vx;
         }
-        ahead = fn_407990(o->x + (o->direction * 3 << 20), o->y);
-        every = fn_407990(o->x + (o->direction << 21),
+        ahead = mask_solid_at(o->x + (o->direction * 3 << 20), o->y);
+        every = mask_solid_at(o->x + (o->direction << 21),
                           o->y + ((frames_481f80[o->frame].field_0a
                                     - frames_481f80[o->frame].field_06) << 16));
         if (every == 0 || ahead != 0)
@@ -3335,7 +3335,7 @@ void obj_404250(int n)
             o->counter = 0;
             o->anim_frame++;
         }
-        if (fn_407990(o->x + (o->direction * 3 << 20), o->y) != 0)
+        if (mask_solid_at(o->x + (o->direction * 3 << 20), o->y) != 0)
             o->vx = 0;
         o->x += o->vx;
         o->y += o->vy;
@@ -3365,7 +3365,7 @@ void obj_404250(int n)
         players[0].yspeed = 0;
         players[0].field_10c = 0;
         players[0].energy -= 1400;
-        fn_409880(&players[0], 0x18, 0);
+        player_anim_set(&players[0], 0x18, 0);
         o->frame = 0;
         return;
     case 0x1d:                                      /* 0x404842: holding the player */
@@ -3398,9 +3398,9 @@ void obj_404250(int n)
             o->y += o->vy;
             if (o->vy > 0x60000)
                 o->vy = 0x60000;
-            if (fn_407990(o->x, o->y + 0x140000) != 0) {
+            if (mask_solid_at(o->x, o->y + 0x140000) != 0) {
                 o->anim = (unsigned short)(anim_base_4a7750 + 5);
-                fn_4083b0(n);
+                object_drop_to_ground(n);
                 o->state = 0x1c;
                 o->vy = 0;
                 o->anim_frame = 0;
@@ -3434,7 +3434,7 @@ void obj_404250(int n)
         sprite_draw(o->x, o->y, 3, -o->direction, 0, 0, o->frame);
         break;
     case 0x14:                                      /* 0x404a0a: falling to the player */
-        if (fn_407990(o->x + (o->direction * 3 << 20), o->y) != 0)
+        if (mask_solid_at(o->x + (o->direction * 3 << 20), o->y) != 0)
             o->vx = 0;
         o->x += o->vx;
         o->y += o->vy;
@@ -3448,9 +3448,9 @@ void obj_404250(int n)
             o->anim_frame = 0;
             o->counter = 0;
             o->frame = anims[o->anim].frames[0];
-        } else if (fn_407990(o->x + (o->direction * 5 << 18), o->y + 0x140000) != 0) {
+        } else if (mask_solid_at(o->x + (o->direction * 5 << 18), o->y + 0x140000) != 0) {
             o->anim = (unsigned short)(anim_base_4a7750 + 7);
-            fn_4083b0(n);
+            object_drop_to_ground(n);
             o->state = 5;
             o->vy = 0;
             o->anim_frame = 0;
@@ -3475,7 +3475,7 @@ void obj_404250(int n)
         if (o->anim_frame >= anims[o->anim].count) {
             o->anim_frame = (char)((unsigned char)anims[o->anim].count - 1);
             o->frame = anims[o->anim].frames[o->anim_frame];
-            fn_416850(n, 2);
+            object_shatter(n, 2);
             object_free(n);
             return;
         }
@@ -3510,7 +3510,7 @@ const char *video_driver_name(int driver)
 }
 
 /* 0x4161b0: spawn a type-3 particle in slots near (x, y) */
-void fn_4161b0(int x, int y)
+void particle_spawn_3(int x, int y)
 {
     int i;
     Slot *s;
@@ -3527,16 +3527,16 @@ void fn_4161b0(int x, int y)
     }
 }
 
-int __fastcall fn_427b80(void *p, unsigned char flag);  /* 0x427b80 */
+int __fastcall surface_create(void *p, unsigned char flag);  /* 0x427b80 */
 
-/* 0x427b60: calls fn_427b80(p, video_system == 5) */
-int fn_427b60(void *p)
+/* 0x427b60: calls surface_create(p, video_system == 5) */
+int surface_create_default(void *p)
 {
-    return fn_427b80(p, video_system == 5);
+    return surface_create(p, video_system == 5);
 }
 
-int fn_407cc0(Player *p, Object *o);                    /* 0x407cc0 */
-int fn_40bd00(int n, int a, int b);                     /* 0x40bd00 */
+int player_object_overlap(Player *p, Object *o);                    /* 0x407cc0 */
+int player_touch_object(int n, int a, int b);                     /* 0x40bd00 */
 
 /* 0x4029f0: event 44, a lift. Parameters: trigger id (+ the difficulty),
  * start and end phase (bits 6 and 8, 0 or 512), speed (bits 9-11, * 2),
@@ -3592,9 +3592,9 @@ void obj_4029f0(int n)
             players[0].y -= 4*65536;
             if (players[0].field_10c == 0 && players[0].field_150 == 0)
                 if (players[0].xdir)
-                    fn_409880(&players[0], 0x2b, 0);
+                    player_anim_set(&players[0], 0x2b, 0);
                 else
-                    fn_409880(&players[0], 0x49, 0);
+                    player_anim_set(&players[0], 0x49, 0);
         }
         if (o->counter > 0x1ff) {
             o->vy = -4*65536;
@@ -3606,7 +3606,7 @@ void obj_4029f0(int n)
                 o->field_64 = -1;
             if (o->counter > 200) {
                 o->vy = 4*65536;
-                fn_402940(n);
+                objects_destroy_below(n);
             } else
                 o->vy = 0;
         }
@@ -3639,13 +3639,13 @@ void obj_4029f0(int n)
         o->frame = anims[o->anim].frames[2];
     sprite_draw(o->x, o->y, 3, 0, 0, 0, o->frame);
     sprite_draw(o->x0, o->y0 - 10*65536, 3, 0, 9, 0, anims[o->anim].frames[7]);
-    fn_40b800(n, o->x - 25*65536, o->y - 37*65536, 50, 100, 1);
+    object_make_solid(n, o->x - 25*65536, o->y - 37*65536, 50, 100, 1);
 }
 /* 0x40be70: if player 0 overlaps objects[n] (> 7), trigger touch 0x40bd00 */
-void fn_40be70(int n)
+void player_check_touch(int n)
 {
-    if (fn_407cc0(&players[0], &objects[n]) > 7)
-        fn_40bd00(n, 0, 0);
+    if (player_object_overlap(&players[0], &objects[n]) > 7)
+        player_touch_object(n, 0, 0);
 }
 
 extern unsigned char rnd_seed_table[];                  /* 0x44b8b0 */
@@ -3664,7 +3664,7 @@ extern int win_border_h;                                /* 0x452c64 */
 extern char flag_4548b0;                                /* 0x4548b0 */
 
 /* 0x41fc90: compute window border/chrome width and height via GetSystemMetrics */
-void fn_41fc90(void)
+void window_border_measure(void)
 {
     extern int win_border_w;            /* 0x452c60 */
     win_border_w = GetSystemMetrics(SM_CXFRAME) * 2 + 5;
@@ -3702,7 +3702,7 @@ DWORD file_size(File *f)
 }
 
 /* 0x424260: __stdcall clamped file read (reads min(len, remaining), writes *out) */
-int __stdcall fn_424260(File *f, void *buf, int len, int *out)
+int __stdcall memory_file_read(File *f, void *buf, int len, int *out)
 {
     int rem;
 
@@ -3721,7 +3721,7 @@ extern char byte_44b898;                                /* 0x44b898 */
 extern char byte_44b8a4;                                /* 0x44b8a4 */
 
 /* 0x425420: apply music and SFX volumes to GALAXY */
-void fn_425420(void)
+void volumes_apply(void)
 {
     galaxy_438d52((unsigned char)(byte_44b89c * byte_44b8a8), 0x2f);
     galaxy_438da1((unsigned char)(byte_44b898 * byte_44b8a4), 0x2f);
@@ -3731,7 +3731,7 @@ void galaxy_435240(void *r, void *s, void *t, void *w); /* 0x435240 */
 int galaxy_434ee0(void *a, int flags);                  /* 0x434ee0 */
 
 /* 0x425d30: install music file callbacks and call GALAXY loader 0x434ee0 */
-int fn_425d30(void *a, int mode)
+int music_load_file(void *a, int mode)
 {
     unsigned char flags[2];
 
@@ -3754,24 +3754,24 @@ typedef struct VideoCfg {               /* 0x20 bytes */
     void *fn_1c;
 } VideoCfg;
 
-int fn_40ec40(void *m);                 /* 0x40ec40 */
-unsigned char fn_426ce0(VideoCfg *cfg); /* 0x426ce0 */
-void fn_4265b0(void);                   /* 0x4265b0 */
+int video_mode_wanted(void *m);                 /* 0x40ec40 */
+unsigned char video_configure(VideoCfg *cfg); /* 0x426ce0 */
+void video_modes_list(void);                   /* 0x4265b0 */
 
 /* 0x40ed10: register video callbacks and initialize video subsystem */
-void fn_40ed10(void)
+void video_init(void)
 {
     VideoCfg cfg;
 
     memset(&cfg, 0, sizeof(cfg));
     cfg.field_08 = 0;
     cfg.field_0c = 1;
-    cfg.fn_18 = fn_40ec40;
+    cfg.fn_18 = video_mode_wanted;
     cfg.fn_1c = video_set_mode;
     cfg.field_10 = 3;
     cfg.fn_14 = video_set_default_mode;
-    fn_426ce0(&cfg);
-    fn_4265b0();
+    video_configure(&cfg);
+    video_modes_list();
 }
 
 typedef struct Entry34 {                /* 0x34 bytes */
@@ -3785,15 +3785,15 @@ typedef struct Entry34 {                /* 0x34 bytes */
 extern char flag_4522ac;                /* 0x4522ac */
 extern int count_4522a4;                /* 0x4522a4 */
 extern Entry34 *entries_4522b0;         /* 0x4522b0 */
-void fn_40faf0(void);                   /* 0x40faf0 */
+void library_open(void);                   /* 0x40faf0 */
 
 /* 0x40fa90: find entry by name (case-insensitive) in entries_4522b0; -1 if not found */
-int fn_40fa90(const char *name)
+int library_find(const char *name)
 {
     int i;
 
     if (!flag_4522ac)
-        fn_40faf0();
+        library_open();
     for (i = 0; i < count_4522a4; i++)
         if (stricmp(entries_4522b0[i].name, name) == 0)
             break;
@@ -3802,9 +3802,9 @@ int fn_40fa90(const char *name)
     return i;
 }
 
-void fn_42ded0(void);                   /* 0x42ded0 */
+void splash_close(void);                   /* 0x42ded0 */
 
-/* 0x41fd80: format message, log it, call fn_42ded0, show Information MessageBox */
+/* 0x41fd80: format message, log it, call splash_close, show Information MessageBox */
 void info_dialog(const char *fmt, ...)
 {
     char buf[512];
@@ -3814,7 +3814,7 @@ void info_dialog(const char *fmt, ...)
     vsprintf(buf, fmt, ap);
     va_end(ap);
     log_printf("WIN: Application notified message: %s", buf);
-    fn_42ded0();
+    splash_close();
     MessageBoxA(main_window, buf, "Information", MB_SETFOREGROUND | MB_ICONINFORMATION);
 }
 
@@ -3867,7 +3867,7 @@ extern void *ddraw_454934;              /* 0x454934 */
 extern SurfaceWrap *surface_454900;     /* 0x454900 */
 
 /* 0x428e20: call IDirectDrawSurface::IsLost (vtable +0x60) if DD surface active */
-unsigned char fn_428e20(void)
+unsigned char surface_is_lost(void)
 {
     void *s;
 
@@ -3906,12 +3906,12 @@ typedef struct BltArgs {                /* 0x18 bytes */
     int field_14;                       /* 0x14 */
 } BltArgs;
 
-unsigned char __fastcall fn_429930(BltArgs *b); /* 0x429930 */
-unsigned char __fastcall fn_4299c0(BltArgs *b); /* 0x4299c0 */
-unsigned char __fastcall fn_429a50(BltArgs *b); /* 0x429a50 */
+unsigned char __fastcall dd_blt_opaque(BltArgs *b); /* 0x429930 */
+unsigned char __fastcall dd_blt_colorkey(BltArgs *b); /* 0x4299c0 */
+unsigned char __fastcall dd_blt_alpha(BltArgs *b); /* 0x429a50 */
 
 /* 0x4298e0: init 6 DDBLTFX structs and DirectDraw blitter callback pointers */
-void fn_4298e0(void)
+void dd_blitters_init(void)
 {
     unsigned int i;
 
@@ -3920,9 +3920,9 @@ void fn_4298e0(void)
         ddbltfx_454100[i].dwSize = sizeof(DdBltFx);
     }
     val_4db240 = 0;
-    fn_ptr_4db244 = fn_429930;
-    fn_ptr_4db248 = fn_4299c0;
-    fn_ptr_4db24c = fn_429a50;
+    fn_ptr_4db244 = dd_blt_opaque;
+    fn_ptr_4db248 = dd_blt_colorkey;
+    fn_ptr_4db24c = dd_blt_alpha;
     val_4db254 = 0;
 }
 
@@ -3930,11 +3930,11 @@ extern char flag_452828;                /* 0x452828 */
 extern int count_4527f0;                /* 0x4527f0 */
 extern void **surfaces_4527ec;          /* 0x4527ec */
 extern void *surface_4527e4;            /* 0x4527e4 */
-unsigned char fn_427cd0(void *s);       /* 0x427cd0 */
-void fn_42a970(int pool);               /* 0x42a970 */
+unsigned char surface_free(void *s);       /* 0x427cd0 */
+void pool_free_all(int pool);               /* 0x42a970 */
 
 /* 0x415c50: free loaded surfaces in surfaces_4527ec and surface_4527e4, release pool 3 */
-void fn_415c50(void)
+void tile_cache_free(void)
 {
     int i;
 
@@ -3942,10 +3942,10 @@ void fn_415c50(void)
         return;
     for (i = 0; i < count_4527f0; i++)
         if (surfaces_4527ec[i])
-            fn_427cd0(surfaces_4527ec[i]);
+            surface_free(surfaces_4527ec[i]);
     if (surface_4527e4)
-        fn_427cd0(surface_4527e4);
-    fn_42a970(3);
+        surface_free(surface_4527e4);
+    pool_free_all(3);
     flag_452828 = 0;
 }
 
@@ -3954,7 +3954,7 @@ extern unsigned char count_44c8d6;      /* 0x44c8d6 */
 extern void *surfaces_454910[];         /* 0x454910 */
 
 /* 0x4278e0: get surface pointer for kind 3 (0x454910) or kind 1 (0x454900) */
-void *fn_4278e0(int kind, int idx)
+void *surface_get(int kind, int idx)
 {
     if (kind == 3) {
         if (idx < count_44c8d7)
@@ -3972,7 +3972,7 @@ extern int key_binds_4c5440[];          /* 0x4c5440 */
 extern char keys_4db2c0[0x400];         /* 0x4db2c0 */
 
 /* 0x40f210: nonzero if either bound key for (flag_4b11d4 - 1, ctrl) is pressed */
-int fn_40f210(int unused, int ctrl)
+int action_held(int unused, int ctrl)
 {
     int s;
     int k;
@@ -3993,22 +3993,22 @@ extern char flag_45ce9b;                /* 0x45ce9b */
 extern char flag_453bd4;                /* 0x453bd4 */
 extern char flag_4548f4;                /* 0x4548f4 */
 extern unsigned int timer_pause_453b80; /* 0x453b80 */
-void fn_420bc0(int a, int b, int c, int d, int e, int f); /* 0x420bc0 */
+void message_wait(int a, int b, int c, int d, int e, int f); /* 0x420bc0 */
 
-/* 0x4285f0: pause audio/timer while running fn_420bc0(0xf, ...), accumulate elapsed */
-void fn_4285f0(void)
+/* 0x4285f0: pause audio/timer while running message_wait(0xf, ...), accumulate elapsed */
+void pause_until_active(void)
 {
     unsigned int t0;
 
-    t0 = fn_41fcd0();
+    t0 = time_ms();
     flag_453bd4 = 1;
     if (flag_45ce9b)
         galaxy_436110();
-    fn_420bc0(0xf, 0, 0, 0, 0, 0);
+    message_wait(0xf, 0, 0, 0, 0, 0);
     if (flag_4548f4)
         music_4255b0();
     flag_453bd4 = 0;
-    timer_pause_453b80 += fn_41fcd0() - t0;
+    timer_pause_453b80 += time_ms() - t0;
 }
 
 typedef struct DdErrorEntry {           /* 8 bytes, 96 entries at 0x44cdb8 */
@@ -4043,7 +4043,7 @@ unsigned char ddraw_check(int hr)
 }
 
 /* 0x4277a0: DirectDraw WaitForVerticalBlank (vtable +0x58) */
-void fn_4277a0(void)
+void vblank_wait(void)
 {
     int hr;
     unsigned int i;
@@ -4065,7 +4065,7 @@ void fn_4277a0(void)
 }
 
 /* 0x429930: __fastcall DirectDraw Blt (DDBLT_WAIT, ddbltfx_454100[1]) */
-unsigned char __fastcall fn_429930(BltArgs *b)
+unsigned char __fastcall dd_blt_opaque(BltArgs *b)
 {
     void *dst = b->dst->ddsurf;
     int hr;
@@ -4090,7 +4090,7 @@ unsigned char __fastcall fn_429930(BltArgs *b)
 }
 
 /* 0x4299c0: __fastcall DirectDraw Blt (DDBLT_WAIT | DDBLT_KEYSRC, ddbltfx_454100[2]) */
-unsigned char __fastcall fn_4299c0(BltArgs *b)
+unsigned char __fastcall dd_blt_colorkey(BltArgs *b)
 {
     void *dst = b->dst->ddsurf;
     int hr;
@@ -4115,7 +4115,7 @@ unsigned char __fastcall fn_4299c0(BltArgs *b)
 }
 
 /* 0x429a50: __fastcall DirectDraw Blt (DDBLT_WAIT | DDBLT_ALPHA, ddbltfx_454100[3]) */
-unsigned char __fastcall fn_429a50(BltArgs *b)
+unsigned char __fastcall dd_blt_alpha(BltArgs *b)
 {
     void *dst = b->dst->ddsurf;
     int hr;
@@ -4145,7 +4145,7 @@ extern int uncompress(void *dst, unsigned long *dst_len,
                       void *src, unsigned long src_len); /* 0x42b970 */
 
 /* 0x41b1e0: reads 4-byte compressed size, allocates buffer, reads and uncompresses via zlib */
-int fn_41b1e0(File *f, void *dst, unsigned long dst_len)
+int packed_read(File *f, void *dst, unsigned long dst_len)
 {
     unsigned long comp_size;
     void *buf;
@@ -4163,7 +4163,7 @@ extern int compress(void *dst, unsigned long *dst_len,
                     const void *src, unsigned long src_len); /* 0x42b8d0 */
 
 /* 0x41b170: compresses buffer via zlib and writes 4-byte length + compressed payload to File */
-int fn_41b170(File *f, const void *src, unsigned long src_len)
+int packed_write(File *f, const void *src, unsigned long src_len)
 {
     unsigned long comp_size = src_len + 0x2000;
     void *buf;
@@ -4180,7 +4180,7 @@ int fn_41b170(File *f, const void *src, unsigned long src_len)
 extern char *str_4db268;                /* 0x4db268 */
 
 /* 0x409440: finds and removes substring from str_4db268, returns nonzero if found */
-unsigned char fn_409440(const char *sub)
+unsigned char option_take(const char *sub)
 {
     char *p = strstr(str_4db268, sub);
     unsigned int len = strlen(sub);
@@ -4195,7 +4195,7 @@ unsigned char fn_409440(const char *sub)
 }
 
 /* 0x429310: call IDirectDrawSurface::Release (vtable +0x08) with inlined ddraw_check */
-unsigned char fn_429310(SurfaceWrap *s)
+unsigned char dd_surface_release(SurfaceWrap *s)
 {
     void *surf = s->ddsurf;
     int hr;
@@ -4218,14 +4218,14 @@ unsigned char fn_429310(SurfaceWrap *s)
     return 0;
 }
 
-extern void __fastcall fn_427f60(unsigned char); /* 0x427f60 */
+extern void __fastcall display_close(unsigned char); /* 0x427f60 */
 extern void *ddobj_454930;              /* 0x454930 */
 extern HMODULE hmod_ddraw_454360;       /* 0x454360 */
 
 /* 0x4264f0: DirectDraw shutdown (releases ddobj_454930, ddraw_454934, FreeLibrary(ddraw.dll)) */
-void fn_4264f0(void)
+void directdraw_shutdown(void)
 {
-    fn_427f60(0);
+    display_close(0);
     if (ddobj_454930) {
         ((int (__stdcall **)(void *))(*(void ***)ddobj_454930))[2](ddobj_454930);
         ddobj_454930 = 0;
@@ -4242,7 +4242,7 @@ void fn_4264f0(void)
 }
 
 /* 0x4296e0: call IDirectDrawSurface::Unlock (vtable +0x80) with inlined ddraw_check */
-unsigned char fn_4296e0(SurfaceWrap *s)
+unsigned char dd_surface_unlock(SurfaceWrap *s)
 {
     int hr;
     unsigned int i;
@@ -4269,19 +4269,19 @@ extern unsigned char byte_45488d;       /* 0x45488d */
 extern int dword_452238;                /* 0x452238 */
 extern int dword_4db264;                /* 0x4db264 */
 extern int dword_4db260;                /* 0x4db260 */
-extern unsigned char fn_427a80(void *); /* 0x427a80 */
+extern unsigned char surface_unlock(void *); /* 0x427a80 */
 
 /* 0x40efe0: unlock backbuffer surface */
-unsigned char fn_40efe0(int unused)
+unsigned char screen_unlock(int unused)
 {
     void *surf;
 
     if (byte_45488d == 1) {
         if (dword_452238 == 1)
-            surf = fn_4278e0(1, 1);
+            surf = surface_get(1, 1);
         else if (dword_452238 == 2)
-            surf = fn_4278e0(3, 0);
-        if (!fn_427a80(surf)) {
+            surf = surface_get(3, 0);
+        if (!surface_unlock(surf)) {
             log_printf("Could not unlock backbuffer");
             return 0;
         }
@@ -4289,7 +4289,7 @@ unsigned char fn_40efe0(int unused)
         dword_4db260 = 0;
         return 1;
     }
-    return fn_427a80(0);
+    return surface_unlock(0);
 }
 
 typedef struct Pool454970 {             /* 0x184 bytes */
@@ -4300,32 +4300,32 @@ typedef struct Pool454970 {             /* 0x184 bytes */
 } Pool454970;
 
 extern Pool454970 pool_454970[];        /* 0x454970 */
-extern int fn_42a530(void *, int, int); /* 0x42a530 */
+extern int mem_resize_block(void *, int, int); /* 0x42a530 */
 
 /* 0x42aab0: shrink all blocks in pool_454970[idx] to used size and reset count */
-void fn_42aab0(unsigned char idx)
+void pool_trim(unsigned char idx)
 {
     int i;
     Pool454970 *p = &pool_454970[idx];
 
     for (i = 0; i < p->count; i++) {
         int used = p->total_size[i] - p->free_size[i];
-        fn_42a530(p->ptr[i], used, used);
+        mem_resize_block(p->ptr[i], used, used);
     }
     p->count = 0;
 }
 
-extern void *fn_42a8a0(int, int);       /* 0x42a8a0 */
+extern void *pool_take(int, int);       /* 0x42a8a0 */
 extern int dword_454958;                /* 0x454958 */
 extern int dword_454960;                /* 0x454960 */
 extern int pool_slot_4db1e0[];          /* 0x4db1e0 */
 extern int pool_off_4db1a0[];           /* 0x4db1a0 */
 
 /* 0x42a9e0: begin pool allocation in pool_454970[idx], saving slot and offset */
-void *fn_42a9e0(unsigned char idx, int size)
+void *pool_begin(unsigned char idx, int size)
 {
     Pool454970 *p = &pool_454970[idx];
-    void *ret = fn_42a8a0(idx, size);
+    void *ret = pool_take(idx, size);
     int slot = dword_454958;
     int off = dword_454960;
 
@@ -4336,9 +4336,9 @@ void *fn_42a9e0(unsigned char idx, int size)
 }
 
 /* 0x42a830: allocate from pool_454970[idx] and compact slot if < 32 bytes remain */
-void *fn_42a830(unsigned char idx, int size)
+void *pool_alloc(unsigned char idx, int size)
 {
-    void *ret = fn_42a8a0(idx, size);
+    void *ret = pool_take(idx, size);
     int slot = dword_454958;
     Pool454970 *p = &pool_454970[idx];
 
@@ -4355,7 +4355,7 @@ void *fn_42a830(unsigned char idx, int size)
 }
 
 /* 0x42a970: free all tagged blocks for pool idx and reset pool_454970[idx].count */
-void fn_42a970(int idx)
+void pool_free_all(int idx)
 {
     MemBlock *b = mem_blocks;
     unsigned char tag = (unsigned char)(idx | 0x80);
@@ -4378,30 +4378,30 @@ extern void *fnptr_46ed98;              /* 0x46ed98 */
 extern void *fnptr_46ed9c;              /* 0x46ed9c */
 extern void *fnptr_46eda0;              /* 0x46eda0 */
 extern void *fnptr_46eda4;              /* 0x46eda4 */
-extern void fn_419640(void);            /* 0x419640 */
-extern void fn_419820(void);            /* 0x419820 */
-extern void fn_419a50(void);            /* 0x419a50 */
-extern void fn_419c40(void);            /* 0x419c40 */
-extern void fn_419e30(void);            /* 0x419e30 */
-extern void fn_41a030(void);            /* 0x41a030 */
-extern void fn_41a230(void);            /* 0x41a230 */
-extern void fn_41a430(void);            /* 0x41a430 */
-extern void fn_41a650(void);            /* 0x41a650 */
-extern void fn_41a850(void);            /* 0x41a850 */
+extern void spr_plain(void);            /* 0x419640 */
+extern void spr_plain_mirror(void);            /* 0x419820 */
+extern void spr_shift(void);            /* 0x419a50 */
+extern void spr_shift_mirror(void);            /* 0x419c40 */
+extern void spr_translucent(void);            /* 0x419e30 */
+extern void spr_translucent_mirror(void);            /* 0x41a030 */
+extern void spr_silhouette(void);            /* 0x41a230 */
+extern void spr_silhouette_mirror(void);            /* 0x41a430 */
+extern void spr_tint(void);            /* 0x41a650 */
+extern void spr_tint_mirror(void);            /* 0x41a850 */
 
 /* 0x4195d0: install blitter/renderer function pointers */
-void fn_4195d0(int bpp)
+void sprite_drawers_install(int bpp)
 {
-    fnptr_46ed90 = (void *)fn_419640;
-    fnptr_46ed84 = (void *)fn_419820;
-    fnptr_46ed80 = (void *)fn_419a50;
-    fnptr_46eda0 = (void *)fn_419c40;
-    fnptr_46ed9c = (void *)fn_419e30;
-    fnptr_46ed8c = (void *)fn_41a030;
-    fnptr_46ed98 = (void *)fn_41a230;
-    fnptr_46eda4 = (void *)fn_41a430;
-    fnptr_46ed88 = (void *)fn_41a650;
-    fnptr_46ed94 = (void *)fn_41a850;
+    fnptr_46ed90 = (void *)spr_plain;
+    fnptr_46ed84 = (void *)spr_plain_mirror;
+    fnptr_46ed80 = (void *)spr_shift;
+    fnptr_46eda0 = (void *)spr_shift_mirror;
+    fnptr_46ed9c = (void *)spr_translucent;
+    fnptr_46ed8c = (void *)spr_translucent_mirror;
+    fnptr_46ed98 = (void *)spr_silhouette;
+    fnptr_46eda4 = (void *)spr_silhouette_mirror;
+    fnptr_46ed88 = (void *)spr_tint;
+    fnptr_46ed94 = (void *)spr_tint_mirror;
 }
 
 typedef struct SoundChanFull {          /* 0x20 bytes, 32 of them at 0x452850 */
@@ -4418,7 +4418,7 @@ typedef struct SoundChanFull {          /* 0x20 bytes, 32 of them at 0x452850 */
 extern SoundChanFull sound_channels_base[32]; /* 0x452850 */
 
 /* 0x4194f0: audio shutdown (reap, stop music, stop channels, free samples) */
-void fn_4194f0(void)
+void sound_shutdown(void)
 {
     int i;
 
@@ -4439,16 +4439,16 @@ void fn_4194f0(void)
 }
 
 extern File *file_4522a8;               /* 0x4522a8 */
-extern int fn_410200(File *, void *, int, int); /* 0x410200 */
+extern int file_read_packed(File *, void *, int, int); /* 0x410200 */
 
 /* 0x40fa00: load named entry from entries_4522b0 into pool */
-int fn_40fa00(int name, int pool)
+int library_entry_load(int name, int pool)
 {
-    int idx = fn_40fa90((const char *)name);
-    void *buf = fn_42a830((unsigned char)pool, entries_4522b0[idx].uncomp_size);
+    int idx = library_find((const char *)name);
+    void *buf = pool_alloc((unsigned char)pool, entries_4522b0[idx].uncomp_size);
 
     file_seek(file_4522a8, entries_4522b0[idx].offset);
-    fn_410200(file_4522a8, buf, entries_4522b0[idx].uncomp_size, entries_4522b0[idx].comp_size);
+    file_read_packed(file_4522a8, buf, entries_4522b0[idx].uncomp_size, entries_4522b0[idx].comp_size);
     return (int)buf;
 }
 
@@ -4457,7 +4457,7 @@ extern int file_magic_44dd04;           /* 0x44dd04: 'FHND' */
 extern char file_err_buf_456508[512];   /* 0x456508 */
 
 /* 0x42ab10: open file for reading */
-File *fn_42ab10(const char *path)
+File *file_open_read(const char *path)
 {
     HANDLE h = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ, 0,
                            OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, 0);
@@ -4474,7 +4474,7 @@ File *fn_42ab10(const char *path)
 }
 
 /* 0x42ab90: open file for writing */
-File *fn_42ab90(const char *path)
+File *file_open_write(const char *path)
 {
     HANDLE h = CreateFileA(path, GENERIC_WRITE, FILE_SHARE_READ, 0,
                            CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, 0);
@@ -4586,7 +4586,7 @@ extern int mode_count_454928;           /* 0x454928 */
 extern VideoMode38 *modes_45492c;       /* 0x45492c */
 
 /* 0x429760: DirectDraw EnumDisplayModes callback */
-int __stdcall fn_429760(DdSurfaceDesc *desc, void *ctx)
+int __stdcall dd_mode_callback(DdSurfaceDesc *desc, void *ctx)
 {
     VideoMode38 *m;
 
@@ -4610,7 +4610,7 @@ int __stdcall fn_429760(DdSurfaceDesc *desc, void *ctx)
 extern unsigned char byte_44c90c;       /* 0x44c90c */
 
 /* 0x429800: query DirectDraw display mode and available video memory */
-unsigned char fn_429800(unsigned int *out)
+unsigned char dd_memory_query(unsigned int *out)
 {
     DdSurfaceDesc ddsd;
     unsigned int caps;
@@ -4636,7 +4636,7 @@ unsigned char fn_429800(unsigned int *out)
 }
 
 /* 0x409510: reset per-player state fields */
-void fn_409510(int n)
+void player_level_reset(int n)
 {
     Player *p = &players[n];
 
@@ -4666,7 +4666,7 @@ extern char byte_452278;                /* 0x452278 */
 extern int dword_4db224;                /* 0x4db224 */
 
 /* 0x40ec40: video mode filter callback */
-int fn_40ec40(void *arg)
+int video_mode_wanted(void *arg)
 {
     VideoMode38 *m = (VideoMode38 *)arg;
     extern int screen_height;           /* 0x4db258 */
@@ -4694,7 +4694,7 @@ extern int timer_period_453b9c;         /* 0x453b9c */
 extern unsigned char timer_flag_453ba0; /* 0x453ba0 */
 
 /* 0x420580: configure periodic timer callback */
-void fn_420580(int period, int cb, int flag)
+void timer_callback_set(int period, int cb, int flag)
 {
     LARGE_INTEGER cnt;
     unsigned int now;
@@ -4727,46 +4727,46 @@ extern char byte_453bcc;                /* 0x453bcc */
 extern int dword_4d58e4;                /* 0x4d58e4 */
 extern int dword_4dac48;                /* 0x4dac48 */
 extern int dword_4daba0;                /* 0x4daba0 */
-extern void fn_40f570(int);             /* 0x40f570 */
-extern void fn_4097f0(int);             /* 0x4097f0 */
-extern void fn_414e50(void);            /* 0x414e50 */
-extern void fn_416fa0(void);            /* 0x416fa0 */
-extern void fn_419100(void);            /* 0x419100 */
+extern void level_keys(int);             /* 0x40f570 */
+extern void player_draw(int);             /* 0x4097f0 */
+extern void animated_tiles_update(void);            /* 0x414e50 */
+extern void particles_update(void);            /* 0x416fa0 */
+extern void sounds_update(void);            /* 0x419100 */
 
 /* 0x4015b0: per-tick game update */
-void fn_4015b0(void)
+void game_tick(void)
 {
     if (!level_4d82e0.skip_frame) {
         sound_reap();
         table_452218_clear();
     }
     if (!byte_453bcc && !dword_4d58e4 && !dword_4dac48 && !dword_4daba0)
-        fn_40f570(0);
-    fn_401570(0);
+        level_keys(0);
+    player_tick(0);
     if (level_4d82e0.won_ticks == 1 && music_on)
         music_425e80();
     if (level_4d82e0.won_ticks)
         level_4d82e0.won_ticks++;
     objects_update();
     if (!level_4d82e0.skip_frame)
-        fn_4097f0(0);
-    fn_414e50();
-    fn_416fa0();
-    fn_419100();
+        player_draw(0);
+    animated_tiles_update();
+    particles_update();
+    sounds_update();
 }
 
-extern int fn_427810(void);             /* 0x427810 */
-extern unsigned char fn_428ca0(BltArgs *);       /* 0x428ca0 */
+extern int screen_flip(void);             /* 0x427810 */
+extern unsigned char display_blit(BltArgs *);       /* 0x428ca0 */
 
 /* 0x40f060: present/flip backbuffer */
-void fn_40f060(int unused)
+void screen_present(int unused)
 {
     BltArgs blt;
 
     if (byte_45488d == 1) {
         if (dword_452238 == 2) {
-            SurfaceWrap *src = (SurfaceWrap *)fn_4278e0(3, 0);
-            SurfaceWrap *dst = (SurfaceWrap *)fn_4278e0(1, 1);
+            SurfaceWrap *src = (SurfaceWrap *)surface_get(3, 0);
+            SurfaceWrap *dst = (SurfaceWrap *)surface_get(1, 1);
             blt.dst = dst;
             blt.dst_rect = 0;
             blt.src = src;
@@ -4776,32 +4776,32 @@ void fn_40f060(int unused)
             if (video_system == 5)
                 ((void (__fastcall *)(BltArgs *))fn_ptr_4db244)(&blt);
             else
-                fn_428ca0(&blt);
+                display_blit(&blt);
         }
-        fn_427810();
+        screen_flip();
     } else {
-        fn_428ca0(0);
+        display_blit(0);
     }
 }
 
 extern char byte_45274c;                /* 0x45274c */
 extern char byte_452748;                /* 0x452748 */
 extern int dword_4b00fc;                /* 0x4b00fc */
-extern unsigned char fn_427940(void *); /* 0x427940 */
+extern unsigned char surface_lock(void *); /* 0x427940 */
 
 /* 0x40ef40: lock backbuffer surface and store pixels/pitch */
-char fn_40ef40(int unused)
+char screen_lock(int unused)
 {
     if (byte_45488d == 1) {
         SurfaceWrap *surf;
         if (byte_45274c && byte_452748 && !dword_4b00fc) {
             dword_452238 = 1;
-            surf = (SurfaceWrap *)fn_4278e0(1, 1);
+            surf = (SurfaceWrap *)surface_get(1, 1);
         } else {
             dword_452238 = 2;
-            surf = (SurfaceWrap *)fn_4278e0(3, 0);
+            surf = (SurfaceWrap *)surface_get(3, 0);
         }
-        if (fn_427940(surf)) {
+        if (surface_lock(surf)) {
             dword_4db264 = (int)surf->pixels;
             dword_4db260 = surf->pitch;
             return 1;
@@ -4810,14 +4810,14 @@ char fn_40ef40(int unused)
     }
     if (byte_45488d == 0) {
         dword_452238 = 3;
-        return (char)fn_427940(0);
+        return (char)surface_lock(0);
     }
     dword_452238 = 0;
     return 0;
 }
 
 /* 0x416120: spawn particle slot of kind 2, 3, or 4 */
-void fn_416120(int x, int y, int kind)
+void particle_spawn_kind(int x, int y, int kind)
 {
     int idx = slots_advance();
     Slot *s;
@@ -4844,7 +4844,7 @@ void fn_416120(int x, int y, int kind)
 }
 
 /* 0x419070: duplicate sound channel into a free slot with attenuated volume */
-void fn_419070(int src, int divisor)
+void sound_echo(int src, int divisor)
 {
     int i;
 
@@ -4877,7 +4877,7 @@ extern unsigned char byte_45ce06;       /* 0x45ce06 */
 extern int dword_45cea0;                /* 0x45cea0 */
 
 /* 0x425350: step music fade interpolation */
-void fn_425350(void)
+void music_fade_step(void)
 {
     if (dword_44c628 != -1) {
         if (dword_44c63c != byte_45ce0b) {
@@ -4896,34 +4896,34 @@ extern int dword_4af3e4;                /* 0x4af3e4 */
 extern const char *title_449ac4;        /* 0x449ac4 */
 
 /* 0x4100c0: reset frames, anim sets, pools, objects, slots, and window title */
-void fn_4100c0(void)
+void anims_reset(void)
 {
     int i;
     short *p;
 
-    fn_415c50();
+    tile_cache_free();
     for (i = 0; i < 5000; i++)
         frames_481f80[i].data = 0;
     memset(anim_sets, 0, 27 * sizeof(int));
-    fn_42a970(0);
-    fn_42a970(1);
-    fn_42a970(3);
+    pool_free_all(0);
+    pool_free_all(1);
+    pool_free_all(3);
     objects = 0;
     anims[0].count = 1;
     *(unsigned char *)&anims[0].pad_2 = 1;
-    p = (short *)fn_42a830(0, 2);
+    p = (short *)pool_alloc(0, 2);
     anims[0].frames = (unsigned short *)p;
     *p = 0;
     frames_481f80[0].data = 0;
     dword_4a77ac = 1;
     dword_4af3e4 = 1;
     slots_clear();
-    fn_41c040(0, 0);
+    tile_strip_set(0, 0);
     window_set_title(title_449ac4);
 }
 
 /* 0x4097f0: draw player sprite */
-void fn_4097f0(int n)
+void player_draw(int n)
 {
     Player *p = &players[n];
     int y;
@@ -4933,12 +4933,12 @@ void fn_4097f0(int n)
     y = p->y;
     if (p->field_070 == -1)
         y += sine[(game_ticks * 12) & 0x3ff] * 8 - 0x80000;
-    if ((p->field_124 ? ((fn_41fcd0() >> 7) & 1) : 1))
+    if ((p->field_124 ? ((time_ms() >> 7) & 1) : 1))
         sprite_draw(p->x, y, 3, p->field_045, 0, 0, p->frame);
 }
 
 /* 0x40e2e0: fill backbuffer with byte color */
-void fn_40e2e0(int color)
+void screen_fill(int color)
 {
     extern int screen_height;           /* 0x4db258 */
 
@@ -4960,7 +4960,7 @@ extern HHOOK kbd_hook_453788;           /* 0x453788 */
 extern LRESULT CALLBACK keyboard_hook(int, WPARAM, LPARAM); /* 0x41f810 */
 
 /* 0x41f770: install WH_KEYBOARD hook and initialize key state table */
-void fn_41f770(void)
+void keyboard_hook_install(void)
 {
     int i;
 
@@ -4976,7 +4976,7 @@ void fn_41f770(void)
 }
 
 /* 0x4162a0: spawn type-5 particle slot */
-void fn_4162a0(int x, int y, int unused)
+void particle_spawn_5(int x, int y, int unused)
 {
     int idx = slots_advance();
     Slot *s;
@@ -4995,7 +4995,7 @@ void fn_4162a0(int x, int y, int unused)
 }
 
 /* 0x429610: IDirectDrawSurface::Lock (vtable +0x64) with DDLOCK_NOSYSLOCK fallback and inlined ddraw_check */
-unsigned char fn_429610(SurfaceWrap *s)
+unsigned char dd_surface_lock(SurfaceWrap *s)
 {
     void *surf = s->ddsurf;
     DdSurfaceDesc ddsd;
@@ -5031,7 +5031,7 @@ unsigned char fn_429610(SurfaceWrap *s)
 extern int dword_4daba8;                /* 0x4daba8 */
 
 /* 0x409e30: handle player 0 death / respawn */
-void fn_409e30(int flag)
+void player_death(int flag)
 {
     players[0].xspeed = 0;
     players[0].yspeed = 0;
@@ -5043,11 +5043,11 @@ void fn_409e30(int flag)
             return;
         }
         if (players[0].field_041 == 0xe) {
-            fn_409880(&players[0], 0xf, 0);
+            player_anim_set(&players[0], 0xf, 0);
             return;
         }
         if (players[0].field_041 == 0xc) {
-            fn_409880(&players[0], 0xd, 0);
+            player_anim_set(&players[0], 0xd, 0);
             return;
         }
         players[0].x = players[0].start_x;
@@ -5055,34 +5055,34 @@ void fn_409e30(int flag)
         players[0].field_150 = 0;
         players[0].energy = 7000;
         players[0].in_water = 0;
-        fn_409880(&players[0], 0x3e, 0);
+        player_anim_set(&players[0], 0x3e, 0);
     }
 }
 
 extern unsigned char *img_452204;       /* 0x452204 */
-extern void fn_40c2f0(int, int, int);   /* 0x40c2f0 */
+extern void menu_row_draw(int, int, int);   /* 0x40c2f0 */
 
 /* 0x40c430: blit 640-wide background image + 4 overlay layers to backbuffer and present */
-void fn_40c430(int a, int b)
+void menu_background_draw(int a, int b)
 {
     extern int screen_height;           /* 0x4db258 */
     int y;
 
-    if (fn_40ef40(0)) {
+    if (screen_lock(0)) {
         for (y = 0; y < screen_height; y++)
             memcpy((unsigned char *)dword_4db264 + y * dword_4db260,
                    img_452204 + y * 640 + 0x40c, screen_width);
-        fn_40c2f0(a, 0, b);
-        fn_40c2f0(a, 1, b);
-        fn_40c2f0(a, 2, b);
-        fn_40c2f0(a, 3, b);
-        fn_40efe0(0);
-        fn_40f060(0);
+        menu_row_draw(a, 0, b);
+        menu_row_draw(a, 1, b);
+        menu_row_draw(a, 2, b);
+        menu_row_draw(a, 3, b);
+        screen_unlock(0);
+        screen_present(0);
     }
 }
 
 /* 0x4164f0: spawn type-6 score popup particle slot */
-void fn_4164f0(int x, int y, unsigned int score)
+void particle_spawn_score(int x, int y, unsigned int score)
 {
     int idx = slots_advance();
     Slot *s;
@@ -5107,7 +5107,7 @@ extern unsigned int ss_next_453760;     /* 0x453760 */
 extern unsigned int pwr_next_452c6c;    /* 0x452c6c */
 
 /* 0x424cd0: query screensaver and power-off timeouts and schedule next deadlines */
-void fn_424cd0(void)
+void screensaver_deadlines(void)
 {
     LARGE_INTEGER cnt;
     unsigned int now;
@@ -5137,11 +5137,11 @@ void fn_424cd0(void)
 }
 
 extern HINSTANCE hinst_453b60;          /* 0x453b60 */
-extern void __fastcall fn_428650(unsigned char); /* 0x428650 */
-extern void fn_4289c0(void);            /* 0x4289c0 */
+extern void __fastcall display_suspend(unsigned char); /* 0x428650 */
+extern void display_resume(void);            /* 0x4289c0 */
 
 /* 0x424f00: show modal dialog, suspending DirectDraw and pausing game timer */
-int fn_424f00(unsigned short res_id, DLGPROC proc, LPARAM param)
+int dialog_show(unsigned short res_id, DLGPROC proc, LPARAM param)
 {
     LARGE_INTEGER cnt;
     int ret;
@@ -5163,10 +5163,10 @@ int fn_424f00(unsigned short res_id, DLGPROC proc, LPARAM param)
     t0 = now - timer_base_4539d0;
     was_dd = (unsigned char)(video_system == 5);
     if (was_dd)
-        fn_428650(0);
+        display_suspend(0);
     ret = DialogBoxParamA(hinst_453b60, MAKEINTRESOURCEA(res_id), main_window, proc, param);
     if (was_dd)
-        fn_4289c0();
+        display_resume();
     if (timer_qpc_ok) {
         QueryPerformanceCounter(&cnt);
         __asm {
@@ -5184,30 +5184,30 @@ int fn_424f00(unsigned short res_id, DLGPROC proc, LPARAM param)
 }
 
 extern unsigned char pal_4d7900[256][4]; /* 0x4d7900 */
-extern void fn_427000(void *, char);     /* 0x427000 */
+extern void palette_set(void *, char);     /* 0x427000 */
 extern unsigned int fade_tick_4c57c0;   /* 0x4c57c0 */
-extern void fn_420420(void);            /* 0x420420 */
+extern void idle(void);            /* 0x420420 */
 
 /* 0x40c200: fade palette in (dir > 0) or out (dir < 0) over 32 steps */
-void fn_40c200(int dir)
+void palette_fade(int dir)
 {
     unsigned char tmp[256][4];
     int step = (dir > 0) ? 0 : 32;
     int i;
 
     for (;;) {
-        fn_420420();
+        idle();
         fade_tick_4c57c0 = timer_get();
         for (i = 0; i < 256; i++) {
             tmp[i][0] = (unsigned char)((pal_4d7900[i][0] * step) / 32);
             tmp[i][1] = (unsigned char)((pal_4d7900[i][1] * step) / 32);
             tmp[i][2] = (unsigned char)((pal_4d7900[i][2] * step) / 32);
         }
-        fn_4277a0();
-        fn_427000(tmp, 1);
-        fn_40f060(0);
+        vblank_wait();
+        palette_set(tmp, 1);
+        screen_present(0);
         while (fade_tick_4c57c0 == timer_get())
-            fn_420420();
+            idle();
         if (dir > 0) {
             step++;
             if (step > 32)
@@ -5231,7 +5231,7 @@ extern unsigned int scale_count_453bd8; /* 0x453bd8 */
 extern ScaleEntry scales_453660[];      /* 0x453660 */
 
 /* 0x41fb80: resize main_window to match screen_width/screen_height and scale table */
-void fn_41fb80(void)
+void window_resize(void)
 {
     extern int win_border_w;            /* 0x452c60 */
     extern int screen_height;           /* 0x4db258 */
@@ -5274,7 +5274,7 @@ extern void galaxy_438df0(void *);      /* 0x438df0 */
 extern void galaxy_4383a0(int);         /* 0x4383a0 */
 
 /* 0x424fe0: initialize GALAXY sound system */
-void fn_424fe0(void)
+void sound_init(void)
 {
     int info[2];
 
@@ -5311,7 +5311,7 @@ static __inline void reg_open_inline(const char *subkey)
     extern char reg_cur_453c18[];           /* 0x453c18 */
     extern HKEY reg_root_44b878;            /* 0x44b878 */
     extern char reg_path_453298[];          /* 0x453298 */
-    extern char unused_decl_4522bc[];       /* not used (0x4522bc is the string ""), but the code of fn_4110b0 depends on the number of declarations */
+    extern char unused_decl_4522bc[];       /* not used (0x4522bc is the string ""), but the code of colour_nearest depends on the number of declarations */
     extern const char *app_company_449ad4;  /* 0x449ad4 */
     extern const char *app_name_449ad8;     /* 0x449ad8 */
     extern const char *app_ver_449adc;      /* 0x449adc */
@@ -5339,7 +5339,7 @@ static __inline void reg_open_inline(const char *subkey)
 }
 
 /* 0x424b80: write 4-byte REG_BINARY value to registry subkey */
-void fn_424b80(const char *subkey, const char *name, int val)
+void reg_write_int(const char *subkey, const char *name, int val)
 {
     reg_open_inline(subkey);
     RegSetValueExA(reg_key, name, 0, REG_BINARY, (const BYTE *)&val, 4);
@@ -5348,7 +5348,7 @@ void fn_424b80(const char *subkey, const char *name, int val)
 extern unsigned char reg_enabled_44b880; /* 0x44b880 */
 
 /* 0x4249f0: read 4-byte REG_BINARY value from registry subkey, or return defval */
-int fn_4249f0(const char *subkey, const char *name, int defval)
+int reg_read_int(const char *subkey, const char *name, int defval)
 {
     DWORD cb = 4;
     int val;
@@ -5377,7 +5377,7 @@ extern unsigned int bbits_44c894;       /* 0x44c894 */
 extern unsigned int rgb_mode_44c890;    /* 0x44c890 */
 
 /* 0x427640: compute RGB shift/bit-width fields from r/g/b masks */
-void fn_427640(void)
+void pixel_format_shifts(void)
 {
     if (dword_4db224 == 8) {
         rmask_44c8b0 = 0;
@@ -5442,10 +5442,10 @@ void fn_427640(void)
 extern HMENU hmenu_453b94;              /* 0x453b94 */
 extern HICON hicon_453b68;              /* 0x453b68 */
 extern LRESULT CALLBACK window_proc(HWND, UINT, WPARAM, LPARAM); /* 0x41e610 */
-extern LRESULT CALLBACK fn_42cb90(HWND, UINT, WPARAM, LPARAM); /* 0x42cb90 */
+extern LRESULT CALLBACK net_window_proc(HWND, UINT, WPARAM, LPARAM); /* 0x42cb90 */
 
 /* 0x41d9f0: register DDWndClass and DDWinSock window classes */
-void fn_41d9f0(void)
+void window_classes_register(void)
 {
     WNDCLASSA wc;
 
@@ -5460,7 +5460,7 @@ void fn_41d9f0(void)
     if (!RegisterClassA(&wc))
         error_dialog("Could not register window class");
     memset(&wc, 0, sizeof(wc));
-    wc.lpfnWndProc = fn_42cb90;
+    wc.lpfnWndProc = net_window_proc;
     wc.hInstance = hinst_453b60;
     wc.lpszClassName = "DDWinSock";
     if (!RegisterClassA(&wc))
@@ -5468,7 +5468,7 @@ void fn_41d9f0(void)
 }
 
 /* 0x429380: attach DirectDraw backbuffer surfaces (1 and 2) to primary surface */
-void fn_429380(VideoMode38 *m)
+void dd_backbuffers_attach(VideoMode38 *m)
 {
     void *primary = surface_454900->ddsurf;
     void *back1 = 0;
@@ -5517,13 +5517,13 @@ extern char reg_default_453c14[];       /* 0x453c14 */
 extern char reg_cur_453c18[];           /* 0x453c18 */
 extern HKEY reg_root_44b878;            /* 0x44b878 */
 extern char reg_path_453298[];          /* 0x453298 */
-extern char unused_decl_4522bc[];       /* not used (0x4522bc is the string ""), but the code of fn_4110b0 depends on the number of declarations */
+extern char unused_decl_4522bc[];       /* not used (0x4522bc is the string ""), but the code of colour_nearest depends on the number of declarations */
 extern const char *app_company_449ad4;  /* 0x449ad4 */
 extern const char *app_name_449ad8;     /* 0x449ad8 */
 extern const char *app_ver_449adc;      /* 0x449adc */
 
 /* 0x4248a0: open/create registry subkey (cached by path) */
-void fn_4248a0(const char *subkey)
+void reg_subkey_open(const char *subkey)
 {
     DWORD disp;
 
@@ -5549,7 +5549,7 @@ void fn_4248a0(const char *subkey)
 }
 
 /* 0x427cd0: unlock, release, unlink, zero, and free a SurfaceWrap */
-unsigned char fn_427cd0(void *arg)
+unsigned char surface_free(void *arg)
 {
     SurfaceWrap *s = (SurfaceWrap *)arg;
     int hr;
@@ -5614,17 +5614,17 @@ unsigned char fn_427cd0(void *arg)
     return 1;
 }
 
-extern void fn_42d050(void);            /* 0x42d050 */
+extern void net_dispatch(void);            /* 0x42d050 */
 
 /* 0x420bc0: pump messages, music fade, and periodic timer callback until matching msg arrives */
-void fn_420bc0(int msg_id, int wval, int wmask, int lval, int lmask, int stop_if_not_iconic)
+void message_wait(int msg_id, int wval, int wmask, int lval, int lmask, int stop_if_not_iconic)
 {
     MSG msg;
     LARGE_INTEGER cnt;
 
     for (;;) {
-        fn_425350();
-        fn_42d050();
+        music_fade_step();
+        net_dispatch();
         if (timer_cb_453b98) {
             for (;;) {
                 unsigned int raw, now;
@@ -5669,7 +5669,7 @@ extern HANDLE heap_mutex_4561b0;        /* 0x4561b0 */
 extern void *heap_end_45495c;           /* 0x45495c */
 
 /* 0x42a0c0: dump memory pools and linked list of heap blocks to battery.log */
-void fn_42a0c0(void)
+void mem_dump(void)
 {
     MemBlock *b = mem_blocks;
     MemBlock *prev = 0;
@@ -5723,7 +5723,7 @@ extern void menu_build(void);            /* 0x41dc90.
  * merges them, but it decides the registers); which one is a guess */
 
 /* 0x41dab0: switch main_window between fullscreen (1) and windowed (0) */
-void fn_41dab0(unsigned char fullscreen, unsigned char show)
+void window_set_fullscreen(unsigned char fullscreen, unsigned char show)
 {
     RECT rc;
 
@@ -5751,7 +5751,7 @@ void fn_41dab0(unsigned char fullscreen, unsigned char show)
     if (win_mode_453bc4 == 2 && saved_rect_ok_4db2a8) {
         ShowWindow(main_window, SW_HIDE);
         MoveWindow(main_window, saved_x_4db280, saved_y_4db284, saved_w_4db288, saved_h_4db28c, 1);
-        fn_41fb80();
+        window_resize();
         window_update_title(main_window, window_state);
     }
     SetWindowLongA(main_window, GWL_STYLE, WS_OVERLAPPEDWINDOW);
@@ -5780,7 +5780,7 @@ extern NetNode *net_list_44df14;        /* 0x44df14 */
 
 /* 0x42d050: dispatch pending state-4 network node callbacks under mutex. It belongs to net.c (NetNode is NetSock there): taking its
    declarations out of this file changes the code of six functions further down */
-void fn_42d050(void)
+void net_dispatch(void)
 {
     if (!net_pending_45ae40)
         return;
@@ -5815,7 +5815,7 @@ typedef struct DdCaps {                 /* 0x16c bytes (DDCAPS) */
 extern unsigned int crc32(unsigned int, const void *, unsigned int); /* 0x42b520 */
 
 /* 0x410170: compute CRC32 over len bytes of File* in 32KB chunks, restoring pos */
-unsigned int fn_410170(File *f, unsigned int len)
+unsigned int file_crc32(File *f, unsigned int len)
 {
     unsigned int pos;
     unsigned int crc;
@@ -5839,7 +5839,7 @@ unsigned int fn_410170(File *f, unsigned int len)
 extern int __stdcall dlg_crash_proc(HWND, UINT, WPARAM, LPARAM); /* 0x4218b0 */
 
 /* 0x41d8e0: SEH exception filter showing crash dialog 0x93 */
-int fn_41d8e0(void **ep)
+int crash_filter(void **ep)
 {
     unsigned int code;
     LARGE_INTEGER cnt1, cnt2;
@@ -5865,7 +5865,7 @@ int fn_41d8e0(void **ep)
         raw = timeGetTime();
     }
     t0 = raw - timer_base_4539d0;
-    fn_427f60(0);
+    display_close(0);
     ShowWindow(main_window, 0);
     ret = DialogBoxParamA(hinst_453b60, MAKEINTRESOURCEA(0x93), NULL, dlg_crash_proc, (LPARAM)ep);
     if (timer_qpc_ok) {
@@ -5885,7 +5885,7 @@ int fn_41d8e0(void **ep)
 }
 
 /* 0x417810: draw 1x1, 2x1, 2x2, or 3x3+wings solid particle on locked surface */
-void fn_417810(int x, int y, int size, unsigned char color)
+void particle_draw_solid(int x, int y, int size, unsigned char color)
 {
     unsigned char *p = (unsigned char *)dword_4db264 + y * dword_4db260 + x;
 
@@ -5923,7 +5923,7 @@ void fn_417810(int x, int y, int size, unsigned char color)
 }
 
 /* 0x40e800: draw sprite frame with viewport culling and flip/mode dispatch */
-void fn_40e800(int x, int y, int dir, int mode, int frame)
+void frame_draw(int x, int y, int dir, int mode, int frame)
 {
     extern int screen_height;           /* 0x4db258 */
     Frame *fr;
@@ -5961,31 +5961,31 @@ void fn_40e800(int x, int y, int dir, int mode, int frame)
     }
 }
 
-extern int fn_4104c0(File *, int);      /* 0x4104c0 */
+extern int tileset_load(File *, int);      /* 0x4104c0 */
 
 /* 0x410410: open and load .j2t tileset file */
-int fn_410410(char *path)
+int tileset_open(char *path)
 {
     File *f;
 
     if (strrchr(path, '.') && strrchr(path, '.') > strrchr(path, '\\'))
         *strrchr(path, '.') = '\0';
     strcat(path, ".j2t");
-    f = fn_42ab10(path);
+    f = file_open_read(path);
     if (!f)
         return -1;
-    fn_4104c0(f, file_size(f));
+    tileset_load(f, file_size(f));
     file_close(f);
     return 0;
 }
 
 extern unsigned int shot_num_452848;    /* 0x452848 */
 extern int dword_4c1404;                /* 0x4c1404 */
-extern void fn_418a00(char *, void *, int, int, int, void *); /* 0x418a00 */
-extern void fn_418ba0(char *, void *, int, int, int);         /* 0x418ba0 */
+extern void pcx_write(char *, void *, int, int, int, void *); /* 0x418a00 */
+extern void tga_write(char *, void *, int, int, int);         /* 0x418ba0 */
 
 /* 0x418d00: capture screenshot to Batt%04u.pcx (8bpp) or .tga (16bpp) */
-void fn_418d00(void)
+void screenshot_save(void)
 {
     extern int screen_height;           /* 0x4db258 */
     char name[32];
@@ -5997,17 +5997,17 @@ void fn_418d00(void)
     if (dword_4db224 == 8) {
         strcat(name, ".pcx");
         if (locked)
-            fn_40ef40(0);
-        fn_418a00(name, (void *)dword_4db264, screen_width, screen_height, dword_4db260, pal_4d7900);
+            screen_lock(0);
+        pcx_write(name, (void *)dword_4db264, screen_width, screen_height, dword_4db260, pal_4d7900);
         if (locked)
-            fn_40efe0(0);
+            screen_unlock(0);
     } else {
         strcat(name, ".tga");
         if (locked)
-            fn_40ef40(0);
-        fn_418ba0(name, (void *)dword_4db264, screen_width, screen_height, dword_4db260);
+            screen_lock(0);
+        tga_write(name, (void *)dword_4db264, screen_width, screen_height, dword_4db260);
         if (locked)
-            fn_40efe0(0);
+            screen_unlock(0);
     }
     dword_4c1404 = 0;
 }
@@ -6015,7 +6015,7 @@ void fn_418d00(void)
 extern void (__cdecl *fnptr_44b860)(void *, const void *, unsigned int); /* 0x44b860 */
 
 /* 0x429fc0: software surface-to-surface blit (BltArgs) */
-unsigned char __fastcall fn_429fc0(BltArgs *a)
+unsigned char __fastcall soft_blt(BltArgs *a)
 {
     SurfaceWrap *dst = a->dst;
     SurfaceWrap *src = a->src;
@@ -6076,17 +6076,17 @@ extern File *anims_file_4522b8;         /* 0x4522b8 */
 extern AnimsHdr *anims_hdr_4522b4;      /* 0x4522b4 */
 
 /* 0x40ff60: open and validate Anims.j2a animation library header and CRC */
-int fn_40ff60(void)
+int anims_open(void)
 {
     AnimsHdr hdr;
     unsigned int payload_len = anims_info_446408.size - 0x1c;
 
     log_printf("Reading animation library");
-    anims_file_4522b8 = fn_42ab10(anims_info_446408.name);
+    anims_file_4522b8 = file_open_read(anims_info_446408.name);
     if (!anims_file_4522b8)
         error_reinstall("Could not find the Animation library file '%s'.", anims_info_446408.name);
     file_read(anims_file_4522b8, &hdr, 12);
-    fn_420420();
+    idle();
     if (memcmp(hdr.magic, "ALIB\x00\xba\xbe\x00", 8) != 0)
         return -3;
     anims_hdr_4522b4 = (AnimsHdr *)mem_alloc1(hdr.hdr_size);
@@ -6100,7 +6100,7 @@ int fn_40ff60(void)
         anims_hdr_4522b4->file_len != anims_info_446408.size ||
         anims_hdr_4522b4->crc != anims_info_446408.crc ||
         (unsigned int)file_size(anims_file_4522b8) != anims_info_446408.size ||
-        (flag_453bc8 && fn_410170(anims_file_4522b8, payload_len) != anims_info_446408.crc)) {
+        (flag_453bc8 && file_crc32(anims_file_4522b8, payload_len) != anims_info_446408.crc)) {
         error_reinstall("The Animation library file '%s' is incomplete, corrupt or of an unknown version.", anims_info_446408.name);
     }
     return 0;
@@ -6108,10 +6108,10 @@ int fn_40ff60(void)
 
 extern unsigned char pal_save_4afce0[256][4]; /* 0x4afce0 */
 extern unsigned char *pic_452c54;             /* 0x452c54 */
-extern void fn_40e8f0(void);                  /* 0x40e8f0 */
+extern void palette_apply(void);                  /* 0x40e8f0 */
 
 /* 0x41b010: load and display level loading screen picture */
-void fn_41b010(void)
+void loading_screen_show(void)
 {
     extern int screen_height;           /* 0x4db258 */
     unsigned char *pic;
@@ -6119,24 +6119,24 @@ void fn_41b010(void)
 
     memcpy(pal_save_4afce0, pal_4d7900, 1024);
     if (strstr(strupr(level_4d82e0.name), "BINNEN"))
-        pic = (unsigned char *)fn_40fa70((int)"Picture.Level1b", 10);
+        pic = (unsigned char *)library_load((int)"Picture.Level1b", 10);
     else if (strstr(strupr(level_4d82e0.name), "RAIN"))
-        pic = (unsigned char *)fn_40fa70((int)"Picture.Level2b", 10);
+        pic = (unsigned char *)library_load((int)"Picture.Level2b", 10);
     else
-        pic = (unsigned char *)fn_40fa70((int)"Picture.Level3b", 10);
+        pic = (unsigned char *)library_load((int)"Picture.Level3b", 10);
     pic_452c54 = pic;
     memcpy(pal_4d7900, pic + 12, 1024);
-    fn_40e8f0();
-    fn_420420();
-    if (fn_40ef40(0)) {
+    palette_apply();
+    idle();
+    if (screen_lock(0)) {
         for (y = 0; y < screen_height; y++)
             memcpy((unsigned char *)dword_4db264 + y * dword_4db260,
                    pic_452c54 + 0x40c + y * screen_width, screen_width);
-        fn_40efe0(0);
-        fn_40f060(0);
+        screen_unlock(0);
+        screen_present(0);
     }
     if (!flag_453bc8)
-        fn_420580(200, (int)one_41b130, 1);
+        timer_callback_set(200, (int)one_41b130, 1);
 }
 
 typedef struct StartPos {
@@ -6145,13 +6145,13 @@ typedef struct StartPos {
 } StartPos;
 
 /* 0x408b50: scan event map for start positions (0x1d) and place player */
-void fn_408b50(int player_idx)
+void player_find_start(int player_idx)
 {
     StartPos *positions;
     int count;
     int y, x;
 
-    positions = (StartPos *)fn_42a9e0(0, 0x4000);
+    positions = (StartPos *)pool_begin(0, 0x4000);
     players[player_idx].start_y = 0xffe00000;
     players[player_idx].y = 0xffe00000;
     players[player_idx].start_x = 0xa00000;
@@ -6179,7 +6179,7 @@ void fn_408b50(int player_idx)
 }
 
 /* 0x408c60: find nearest active object matching event (and optional state >= 0) */
-int fn_408c60(int x, int y, int max_dist_sq, int event_id, int state)
+int object_find_nearest(int x, int y, int max_dist_sq, int event_id, int state)
 {
     int best_dist = max_dist_sq;
     int best = -1;
@@ -6217,10 +6217,10 @@ extern unsigned char *tile_gfx_4a93e4[];      /* 0x4a93e4 */
 extern RECT tile_rect_4527d0;           /* 0x4527d0 */
 extern int tile_cache_452808[8];        /* 0x452808 */
 extern int tile_cache_idx_45283c;       /* 0x45283c */
-extern unsigned char fn_427e30(void *, int);     /* 0x427e30 */
+extern unsigned char surface_set_colorkey(void *, int);     /* 0x427e30 */
 
 /* 0x415f80: look up or upload 32x32 tile into 8-slot surface_4527e4 cache */
-RECT * __fastcall fn_415f80(int tile_id)
+RECT * __fastcall tile_cache_get_tile(int tile_id)
 {
     int i;
     int slot;
@@ -6244,7 +6244,7 @@ RECT * __fastcall fn_415f80(int tile_id)
     tile_cache_452808[slot] = tile_id;
     tile_rect_4527d0.left = slot << 5;
     tile_rect_4527d0.right = (slot + 1) << 5;
-    fn_427940(surface_4527e4);
+    surface_lock(surface_4527e4);
     dst = (unsigned char *)((SurfaceWrap *)surface_4527e4)->pixels + (tile_cache_idx_45283c << 5);
     src = tile_gfx_4a93e4[tile_id];
     for (i = 0; i < 32; i++) {
@@ -6252,13 +6252,13 @@ RECT * __fastcall fn_415f80(int tile_id)
         dst += ((SurfaceWrap *)surface_4527e4)->pitch;
         src += 32;
     }
-    fn_427a80(surface_4527e4);
-    fn_427e30(surface_4527e4, 0);
+    surface_unlock(surface_4527e4);
+    surface_set_colorkey(surface_4527e4, 0);
     tile_cache_idx_45283c = (tile_cache_idx_45283c + 1) & 7;
     return &tile_rect_4527d0;
 }
 
-extern void fn_408460(void);            /* 0x408460 */
+extern void config_defaults(void);            /* 0x408460 */
 extern char *version_449ac8;            /* 0x449ac8 */
 extern int cfg_4b11d0[3];               /* 0x4b11d0 */
 extern int dword_44c61c;                /* 0x44c61c */
@@ -6266,13 +6266,13 @@ extern char flag_44ae94;                /* 0x44ae94 */
 extern char flag_44ae90;                /* 0x44ae90 */
 
 /* 0x4085c0: load BATTERY.CFG and registry graphics preferences */
-void fn_4085c0(void)
+void config_load(void)
 {
     File *f;
     unsigned int ver;
 
-    fn_408460();
-    f = fn_42ab10("BATTERY.CFG");
+    config_defaults();
+    f = file_open_read("BATTERY.CFG");
     if (f) {
         unsigned int expected = *(unsigned int *)(version_449ac8 + 2);
         file_set_flag5(f);
@@ -6287,22 +6287,22 @@ void fn_4085c0(void)
             file_read(f, &dword_44c620, 4);
         }
         if (file_take_flag6(f))
-            fn_408460();
+            config_defaults();
         file_close(f);
     }
-    flag_44ae8c = (char)fn_4249f0(0, "MMX Support", 1);
-    byte_452748 = (char)fn_4249f0(0, "Hardware Acceleration", 1);
-    flag_44ae94 = (char)fn_4249f0(0, "Textured Background", 1);
-    flag_44ae90 = (char)fn_4249f0(0, "Ambient Lighting", 1);
+    flag_44ae8c = (char)reg_read_int(0, "MMX Support", 1);
+    byte_452748 = (char)reg_read_int(0, "Hardware Acceleration", 1);
+    flag_44ae94 = (char)reg_read_int(0, "Textured Background", 1);
+    flag_44ae90 = (char)reg_read_int(0, "Ambient Lighting", 1);
 }
 
 /* 0x408700: save BATTERY.CFG and registry graphics preferences */
-void fn_408700(void)
+void config_save(void)
 {
     File *f;
     unsigned int ver;
 
-    f = ((File *(*)(const char *, int))fn_42ab90)("BATTERY.CFG", 1);
+    f = ((File *(*)(const char *, int))file_open_write)("BATTERY.CFG", 1);
     if (f) {
         file_set_flag5(f);
         ver = *(unsigned int *)(version_449ac8 + 2);
@@ -6320,10 +6320,10 @@ void fn_408700(void)
     } else {
         log_printf("Warning: Could not save config!");
     }
-    fn_424b80(0, "MMX Support", (unsigned char)flag_44ae8c);
-    fn_424b80(0, "Hardware Acceleration", (unsigned char)byte_452748);
-    fn_424b80(0, "Textured Background", (unsigned char)flag_44ae94);
-    fn_424b80(0, "Ambient Lighting", (unsigned char)flag_44ae90);
+    reg_write_int(0, "MMX Support", (unsigned char)flag_44ae8c);
+    reg_write_int(0, "Hardware Acceleration", (unsigned char)byte_452748);
+    reg_write_int(0, "Textured Background", (unsigned char)flag_44ae94);
+    reg_write_int(0, "Ambient Lighting", (unsigned char)flag_44ae90);
 }
 
 typedef struct PlibHdr {                /* 0x1c bytes, at 0x452288 */
@@ -6339,23 +6339,23 @@ extern char *plib_name_44aadc;          /* 0x44aadc */
 extern PlibHdr plib_hdr_452288;         /* 0x452288 */
 
 /* 0x40faf0: open and validate PLIB archive and decompress entry directory */
-void fn_40faf0(void)
+void library_open(void)
 {
     int base_off;
     int i;
 
-    file_4522a8 = fn_42ab10(plib_name_44aadc);
+    file_4522a8 = file_open_read(plib_name_44aadc);
     if (!file_4522a8)
         error_reinstall("Could not find the library file '%s'.", plib_name_44aadc);
     file_read(file_4522a8, &plib_hdr_452288, sizeof(PlibHdr));
     if (memcmp(plib_hdr_452288.magic, "PLIB\xde\xad\xba\xbe", 8) != 0 ||
         plib_hdr_452288.version != 0x100 ||
         plib_hdr_452288.file_len != (unsigned int)file_size(file_4522a8) ||
-        plib_hdr_452288.crc != fn_410170(file_4522a8, plib_hdr_452288.file_len - 0x1c)) {
+        plib_hdr_452288.crc != file_crc32(file_4522a8, plib_hdr_452288.file_len - 0x1c)) {
         error_reinstall("The library file '%s' is incomplete, corrupt or of an unknown version.", plib_name_44aadc);
     }
     entries_4522b0 = (Entry34 *)mem_alloc1(plib_hdr_452288.dir_uncomp);
-    fn_410200(file_4522a8, entries_4522b0, plib_hdr_452288.dir_uncomp, plib_hdr_452288.dir_comp);
+    file_read_packed(file_4522a8, entries_4522b0, plib_hdr_452288.dir_uncomp, plib_hdr_452288.dir_comp);
     base_off = file_tell(file_4522a8);
     count_4522a4 = plib_hdr_452288.dir_uncomp / sizeof(Entry34);
     for (i = 0; i < count_4522a4; i++)
@@ -6366,7 +6366,7 @@ void fn_40faf0(void)
 extern int joy_ok_4dabc0[4][8];         /* 0x4dabc0 */
 
 /* 0x408460: initialize default config, joystick presence, audio, and keybinds */
-void fn_408460(void)
+void config_defaults(void)
 {
     int i;
 
@@ -6410,24 +6410,24 @@ void fn_408460(void)
     }
 }
 
-extern void fn_40ed10(int);             /* 0x40ed10 */
-extern void fn_40e980(void);            /* 0x40e980 */
-extern void fn_4091c0(void);            /* 0x4091c0 */
-extern void fn_40c4f0(int);             /* 0x40c4f0 */
-extern void fn_401ad0(void);            /* 0x401ad0 */
-extern void fn_41fde0(void);            /* 0x41fde0 */
+extern void video_init(int);             /* 0x40ed10 */
+extern void game_init(void);            /* 0x40e980 */
+extern void command_line_parse(void);            /* 0x4091c0 */
+extern void menu_main(int);             /* 0x40c4f0 */
+extern void levels_run(void);            /* 0x401ad0 */
+extern void program_exit(void);            /* 0x41fde0 */
 extern unsigned char byte_45488c;       /* 0x45488c */
 extern int dword_4c5424;                /* 0x4c5424 */
 extern int dword_4daba8;                /* 0x4daba8 */
 extern unsigned char quit_flag_453bd0;  /* 0x453bd0 */
 
 /* 0x401c80: top-level game entry (video init, menu/level loop, shutdown) */
-int fn_401c80(void)
+int game_main(void)
 {
     VideoMode mode;
 
-    fn_420420();
-    fn_40ed10(-1);
+    idle();
+    video_init(-1);
     memset(&mode, 0, sizeof(mode));
     mode.width = 640;
     mode.height = 480;
@@ -6440,24 +6440,24 @@ int fn_401c80(void)
         if (!video_try_mode(&mode))
             video_mode_error(&mode);
     }
-    fn_40e980();
-    fn_4085c0();
-    fn_4091c0();
+    game_init();
+    config_load();
+    command_line_parse();
     flag_452210 = 0;
     do {
         if (!dword_4c5424)
-            fn_40c4f0(1);
+            menu_main(1);
         if (dword_4daba8 != 4) {
             if (!quit_flag_453bd0)
-                fn_401ad0();
+                levels_run();
         }
     } while (dword_4daba8 != 4 && !quit_flag_453bd0);
     reg_flush();
     log_printf("total memory %u, largest block %u", mem_free_largest(), mem_free_total());
     log_printf("Normally exiting program");
-    fn_408700();
-    fn_40e390();
-    fn_41fde0();
+    config_save();
+    screen_clear();
+    program_exit();
     return 0;
 }
 
@@ -6466,15 +6466,15 @@ extern int dword_4b12e8;                /* 0x4b12e8 */
 extern int dword_4b00f8;                /* 0x4b00f8 */
 extern int dword_4dabac;                /* 0x4dabac */
 extern unsigned char byte_44c618;       /* 0x44c618 */
-extern int fn_410290(char *);           /* 0x410290 */
-extern void fn_40e9f0(void);            /* 0x40e9f0 */
-extern void fn_407670(void);            /* 0x407670 */
-extern int fn_41b450(int);              /* 0x41b450 */
-extern void fn_401860(void);            /* 0x401860 */
-extern void fn_415220(void);            /* 0x415220 */
+extern int level_open(char *);           /* 0x410290 */
+extern void viewports_setup(void);            /* 0x40e9f0 */
+extern void objects_init(void);            /* 0x407670 */
+extern int savegame_read(int);              /* 0x41b450 */
+extern void level_loop(void);            /* 0x401860 */
+extern void tile_strip_free(void);            /* 0x415220 */
 
 /* 0x401ad0: load and run levels until exit or quit */
-void fn_401ad0(void)
+void levels_run(void)
 {
     int err;
 
@@ -6484,9 +6484,9 @@ void fn_401ad0(void)
     dword_4c5424 = 0;
     do {
         dword_4daba8 = 0;
-        ((void (*)(int))fn_41b010)(0);
-        fn_4100c0();
-        err = fn_410290(level_4d82e0.name);
+        ((void (*)(int))loading_screen_show)(0);
+        anims_reset();
+        err = level_open(level_4d82e0.name);
         if (err != 0) {
             switch (err) {
             case -1:
@@ -6510,42 +6510,42 @@ void fn_401ad0(void)
                 break;
             }
         }
-        fn_41b140();
+        loading_screen_end();
         music_load_level();
-        fn_40e9f0();
-        fn_407670();
-        fn_420420();
-        fn_408b50(0);
-        fn_409510(0);
+        viewports_setup();
+        objects_init();
+        idle();
+        player_find_start(0);
+        player_level_reset(0);
         if (dword_4b00f8 >= 256) {
             log_printf("load events");
-            fn_41b450(dword_4b00f8);
+            savegame_read(dword_4b00f8);
         } else {
             events_init(0);
         }
         dword_4b00f8 = 0;
         dword_4dabac = 0;
         music_play_level();
-        fn_40e390();
-        fn_40e8f0();
-        fn_401860();
-        fn_40e390();
+        screen_clear();
+        palette_apply();
+        level_loop();
+        screen_clear();
         if (byte_44c618)
-            fn_4194f0();
-        fn_4100c0();
+            sound_shutdown();
+        anims_reset();
         if (dword_4daba8 == 6)
             dword_4daba8 = 0;
     } while (dword_4daba8 == 0 && !quit_flag_453bd0);
     level_4d82e0.in_level = 0;
     if (!quit_flag_453bd0)
         dword_4daba8 = 0;
-    fn_415220();
+    tile_strip_free();
 }
 
-extern int fn_4106a0(File *, char *, int); /* 0x4106a0 */
+extern int level_load(File *, char *, int); /* 0x4106a0 */
 
-/* 0x410290: open .j2l level file, parse via fn_4106a0, and log any error */
-int fn_410290(char *name)
+/* 0x410290: open .j2l level file, parse via level_load, and log any error */
+int level_open(char *name)
 {
     char path[260];
     File *f;
@@ -6555,10 +6555,10 @@ int fn_410290(char *name)
     if (strrchr(path, '.') && strrchr(path, '.') > strrchr(path, '\\'))
         *strrchr(path, '.') = '\0';
     strcat(path, ".j2l");
-    f = fn_42ab10(path);
+    f = file_open_read(path);
     if (!f)
         error_reinstall("Could not find the level file %s.", path);
-    err = fn_4106a0(f, path, file_size(f));
+    err = level_load(f, path, file_size(f));
     file_close(f);
     switch (err) {
     case -1:
@@ -6590,7 +6590,7 @@ int fn_410290(char *name)
 }
 
 /* 0x40bbe0: check solid floor ahead of player 0 and no nearby platform objects */
-int fn_40bbe0(void)
+int player_floor_ahead(void)
 {
     int ok = 0;
     int px, py, step, i;
@@ -6600,7 +6600,7 @@ int fn_40bbe0(void)
         py = (players[0].y / 65536 + 46) << 16;
         step = (-players[0].field_045) << 16;
         for (i = 0; i < 88; i++) {
-            if (!fn_407990(px, py))
+            if (!mask_solid_at(px, py))
                 goto done;
             px += step;
         }
@@ -6624,38 +6624,38 @@ done:
 extern int dword_4af440;                /* 0x4af440 */
 
 /* 0x40c840: display Picture.credits screen for up to 8s or until keypress */
-void fn_40c840(void)
+void credits_show(void)
 {
     extern int screen_height;           /* 0x4db258 */
     int faded = 0;
     unsigned int deadline;
 
-    fn_40e390();
-    img_452204 = (unsigned char *)fn_40fa70((int)"Picture.credits", 10);
+    screen_clear();
+    img_452204 = (unsigned char *)library_load((int)"Picture.credits", 10);
     memcpy(pal_4d7900, img_452204 + 12, 1024);
     while (key2_queue_pop())
-        fn_420420();
+        idle();
     while (key_queue_pop())
-        fn_420420();
-    deadline = fn_41fcd0() + 8000;
+        idle();
+    deadline = time_ms() + 8000;
     if (byte_44c618)
         sound_425da0(dword_4af440, -1, 0xff, 32, 0);
     do {
-        fn_420420();
-        if (fn_40ef40(0)) {
+        idle();
+        if (screen_lock(0)) {
             int y;
             for (y = 0; y < screen_height; y++)
                 memcpy((unsigned char *)dword_4db264 + y * dword_4db260,
                        img_452204 + y * 640 + 0x40c, screen_width);
-            fn_40efe0(0);
-            fn_40f060(0);
+            screen_unlock(0);
+            screen_present(0);
         }
         if (!faded) {
-            fn_40c200(1);
+            palette_fade(1);
             faded = 1;
         }
-    } while (!key_queue_pop() && fn_41fcd0() <= deadline && !quit_flag_453bd0);
-    fn_42a970(10);
+    } while (!key_queue_pop() && time_ms() <= deadline && !quit_flag_453bd0);
+    pool_free_all(10);
     dword_4daba0 = 0;
 }
 
@@ -6686,7 +6686,7 @@ typedef struct CacheState1c {           /* 0x1c bytes, at 0x4527e8 */
 } CacheState1c;
 
 extern CacheState1c tile_cache_4527e8;  /* 0x4527e8 */
-extern void __fastcall fn_415840(int, int); /* 0x415840 */
+extern void __fastcall tile_cache_update(int, int); /* 0x415840 */
 
 extern unsigned int dword_4a87c8;       /* 0x4a87c8 */
 extern int max_cache_44ae98;            /* 0x44ae98 */
@@ -6704,7 +6704,7 @@ typedef struct SurfDescInit {           /* 0x1c bytes */
 } SurfDescInit;
 
 /* 0x415a30: allocate hardware tile-cache and section-cache surfaces in VRAM */
-void fn_415a30(void)
+void tile_cache_create(void)
 {
     extern int screen_height;           /* 0x4db258 */
     CacheState1c *st = &tile_cache_4527e8;
@@ -6735,7 +6735,7 @@ void fn_415a30(void)
     sections = dword_4a87c8 >> 3;
     rows_per_surf = screen_height / 32;
 
-    surface_4527e4 = (void *)fn_427b60(&tile_desc);
+    surface_4527e4 = (void *)surface_create_default(&tile_desc);
     if (!surface_4527e4)
         error_fixable("Cannot create a tiles cache surface sized 256x32 in the video memory");
     for (i = 0; i < 8; i++)
@@ -6744,15 +6744,15 @@ void fn_415a30(void)
     st->count = sections;
     st->total = 0;
     st->surf_count = 0;
-    st->tbl = (TileCache1c *)(((unsigned int)fn_42a830(3, sections * sizeof(TileCache1c) + 0x3c) + 0x1f) & ~0x1f);
-    st->free_slots = (TileFree8 *)fn_42a830(3, max_cache_44ae98 * sizeof(TileFree8));
-    st->surfaces = (void **)fn_42a830(3, max_cache_44ae98 * sizeof(void *));
+    st->tbl = (TileCache1c *)(((unsigned int)pool_alloc(3, sections * sizeof(TileCache1c) + 0x3c) + 0x1f) & ~0x1f);
+    st->free_slots = (TileFree8 *)pool_alloc(3, max_cache_44ae98 * sizeof(TileFree8));
+    st->surfaces = (void **)pool_alloc(3, max_cache_44ae98 * sizeof(void *));
     for (i = 0; i < sections; i++)
         st->tbl[i].slot_b = -1;
     ddraw_err_silent = 1;
     sect_desc.height = rows_per_surf << 5;
     while (st->total < max_cache_44ae98) {
-        void *surf = (void *)fn_427b60(&sect_desc);
+        void *surf = (void *)surface_create_default(&sect_desc);
         if (!surf)
             break;
         st->surfaces[st->surf_count] = surf;
@@ -6764,7 +6764,7 @@ void fn_415a30(void)
             if (st->total == max_cache_44ae98)
                 break;
         }
-        fn_427e30(surf, 0);
+        surface_set_colorkey(surf, 0);
     }
     ddraw_err_silent = 0;
     flag_452828 = 1;
@@ -6780,7 +6780,7 @@ extern int vp_w_4b0104;                 /* 0x4b0104 */
 extern int vp_h_4b0100;                 /* 0x4b0100 */
 
 /* 0x40e9f0: configure 1/2/3/4-player splitscreen viewport rectangles */
-void fn_40e9f0(void)
+void viewports_setup(void)
 {
     extern int screen_height;           /* 0x4db258 */
     int p;
@@ -6860,7 +6860,7 @@ extern int dd_alt_44c8fc;               /* 0x44c8fc */
 extern int gdi_ok_44c900;               /* 0x44c900 */
 extern unsigned char flag_4548ac;       /* 0x4548ac */
 extern unsigned int gdi_res_44cd20[];   /* 0x44cd20 */
-extern int __cdecl fn_426560(const void *, const void *); /* 0x426560 */
+extern int __cdecl video_mode_compare(const void *, const void *); /* 0x426560 */
 
 static __inline void enum_video_modes_inline(int (__cdecl *filter)(VideoMode38 *))
 {
@@ -6879,7 +6879,7 @@ static __inline void enum_video_modes_inline(int (__cdecl *filter)(VideoMode38 *
         if (!modes_45492c) {
             mode_count_454928 = 0;
             ((void (__stdcall **)(void *, int, void *, void *, void *))(*(void ***)ddraw_454934))[8](
-                ddraw_454934, 0, 0, 0, fn_429760);
+                ddraw_454934, 0, 0, 0, dd_mode_callback);
         }
         for (i = 0; i < mode_count_454928; i++) {
             if (fn(&modes_45492c[i])) {
@@ -6914,11 +6914,11 @@ static __inline void enum_video_modes_inline(int (__cdecl *filter)(VideoMode38 *
             }
         }
     }
-    qsort(modes_4548e4, mode_cnt_4548e8, sizeof(VideoMode38), fn_426560);
+    qsort(modes_4548e4, mode_cnt_4548e8, sizeof(VideoMode38), video_mode_compare);
 }
 
 /* 0x4265b0: enumerate, filter, and sort available DirectDraw and GDI video modes */
-void fn_4265b0(void)
+void video_modes_list(void)
 {
     enum_video_modes_inline(fnptr_4548d0);
 }
@@ -6933,7 +6933,7 @@ extern void *fnptr_4548d4;              /* 0x4548d4 */
 extern void *fnptr_4548cc;              /* 0x4548cc */
 
 /* 0x426ce0: apply VideoCfg settings and enumerate video modes */
-unsigned char fn_426ce0(VideoCfg *cfg)
+unsigned char video_configure(VideoCfg *cfg)
 {
     unsigned char *b = (unsigned char *)cfg;
 
@@ -6954,8 +6954,8 @@ unsigned char fn_426ce0(VideoCfg *cfg)
         dword_4548c0 = 1;
     enum_video_modes_inline(fnptr_4548d0);
     menu_build();
-    fn_41fc90();
-    fn_41fb80();
+    window_border_measure();
+    window_resize();
     return 1;
 }
 
@@ -6967,14 +6967,14 @@ extern int dword_4c1408;                /* 0x4c1408 */
 extern void event_info_setup(void);     /* 0x407170 */
 
 /* 0x407670: allocate objects array, compute level bounds, preload needed anim sets */
-void fn_407670(void)
+void objects_init(void)
 {
     int x, y, total;
     int lw, lh;
     int i;
 
     object_cap_4b00e4 = 512;
-    objects = (Object *)fn_42a830(0, 0x10000);
+    objects = (Object *)pool_alloc(0, 0x10000);
     memset(objects, 0, object_cap_4b00e4 * sizeof(Object));
     level_4d82e0.field_00 = 0x2000;
     dword_4b00e8 = 1;
@@ -6987,13 +6987,13 @@ void fn_407670(void)
     level_4d82e0.map_h = lh - 1;
     level_4d82e0.fx_w = (lw << 21) - 0x10000;
     level_4d82e0.fx_h = (lh << 21) - 0x10000;
-    fn_40fc60(9, 0);
-    fn_40fc60(0xd, 0);
-    fn_40fc60(0x10, 0);
-    fn_40fc60(5, 0);
-    fn_40fc60(0x17, 0);
+    anim_set_load_all(9, 0);
+    anim_set_load_all(0xd, 0);
+    anim_set_load_all(0x10, 0);
+    anim_set_load_all(5, 0);
+    anim_set_load_all(0x17, 0);
     if (byte_44c618)
-        fn_40fc60(0x14, 0);
+        anim_set_load_all(0x14, 0);
     total = 0;
     for (y = 0; y <= level_4d82e0.map_h; y++) {
         for (x = 0; x <= level_4d82e0.map_w; x++) {
@@ -7004,14 +7004,14 @@ void fn_407670(void)
                 if ((unsigned char)raw == 0x42 || (unsigned char)raw == 0x38 || (unsigned char)raw == 0x44)
                     log_printf("BAAS found at %i,%i", x, y);
                 if (!anim_sets[event_info[(unsigned char)raw].anim_set])
-                    fn_40fc60(event_info[(unsigned char)raw].anim_set, 0);
+                    anim_set_load_all(event_info[(unsigned char)raw].anim_set, 0);
             }
         }
     }
     log_printf("Total objects in level %i", total);
-    fn_420420();
+    idle();
     dword_4c1408 = 0;
-    fn_42aab0(0);
+    pool_trim(0);
     event_info_setup();
     for (i = 0; i < 80; i++) {
         event_info[i].event = (unsigned char)i;
@@ -7024,18 +7024,18 @@ extern int dword_4dac48;                /* 0x4dac48 */
 extern int frame_count;                 /* 0x4d58e8 */
 extern int dword_4d58e4;                /* 0x4d58e4 */
 extern int dword_4521f0;                /* 0x4521f0 */
-extern void fn_401650(int);             /* 0x401650 */
-extern void fn_41abf0(int, int, int, int, const char *, int); /* 0x41abf0 */
+extern void player_view_draw(int);             /* 0x401650 */
+extern void text_draw_wavy(int, int, int, int, const char *, int); /* 0x41abf0 */
 
 /* 0x401860: main in-level gameplay loop (fixed 70Hz logic + render + pause/menu) */
-void fn_401860(void)
+void level_loop(void)
 {
     extern int screen_height;           /* 0x4db258 */
     int arr1[5], arr2[5];
     int i;
     int ticks;
 
-    fn_41fcd0();
+    time_ms();
     for (i = 0; i < 5; i++) {
         arr1[i] = 0;
         arr2[i] = 0;
@@ -7049,43 +7049,43 @@ void fn_401860(void)
     rnd_seed(0);
     nothing_401560(0);
     fade_tick_4c57c0 = timer_get() - 1;
-    fn_414e50();
+    animated_tiles_update();
     log_printf("***gameloop started***");
     do {
-        fn_420420();
+        idle();
         ticks = timer_get() - fade_tick_4c57c0;
         if (ticks > 35) {
             log_printf("Timer SYNC: AIFrames %d RenderFrame %d", ticks, fade_tick_4c57c0);
             ticks = 1;
         }
         while (ticks > 0) {
-            fn_420420();
+            idle();
             ticks--;
             if ((!byte_453bcc && !dword_4d58e4 && !dword_4dac48 && !dword_4daba0) || dword_4b12e8 > 0) {
                 game_ticks++;
                 level_4d82e0.skip_frame = (ticks > 0) ? 1 : 0;
-                fn_4015b0();
+                game_tick();
             }
             if (dword_4d58e4)
-                fn_40f570(0);
+                level_keys(0);
         }
         if (dword_4daba0) {
             if (byte_44c618) {
                 music_425e80();
                 sound_stop_all();
             }
-            fn_40c4f0(0);
+            menu_main(0);
             if (dword_4daba8)
                 break;
             if (byte_44c618)
                 music_start();
         }
         fade_tick_4c57c0 = timer_get();
-        if (fn_40ef40(0)) {
+        if (screen_lock(0)) {
             frame_count++;
-            fn_401650(0);
+            player_view_draw(0);
             if ((dword_4d58e4 || byte_453bcc) && !dword_4b12e8) {
-                fn_41abf0(0x8000, screen_height / 2, fade_tick_4c57c0 << 3, 0x2000, "PAUZE", anim_sets[9] + 1);
+                text_draw_wavy(0x8000, screen_height / 2, fade_tick_4c57c0 << 3, 0x2000, "PAUZE", anim_sets[9] + 1);
                 if (!dword_4521f0) {
                     music_425e80();
                     sound_425400();
@@ -7097,9 +7097,9 @@ void fn_401860(void)
                 dword_4521f0 = 0;
             }
             if (dword_4c1404)
-                fn_418d00();
-            fn_40efe0(0);
-            fn_40f060(0);
+                screenshot_save();
+            screen_unlock(0);
+            screen_present(0);
         }
     } while ((dword_4daba8 == 0 || (dword_4daba8 & 0x8000)) && !quit_flag_453bd0);
     log_printf("***gameloop ended after %u gameticks", game_ticks);
@@ -7110,7 +7110,7 @@ extern int count_4533ec;                /* 0x4533ec */
 extern BOOL CALLBACK dlg_memory_proc(HWND, UINT, WPARAM, LPARAM); /* 0x41c1d0 */
 
 /* 0x41c040: allocate tile/data buffer with OOM dialog retry and copy via fnptr_44b860 */
-void fn_41c040(int a, int b)
+void tile_strip_set(int a, int b)
 {
     unsigned int size;
     void *ptr;
@@ -7144,10 +7144,10 @@ void fn_41c040(int a, int b)
             t0 = now - timer_base_4539d0;
             was_dd = (unsigned char)(video_system == 5);
             if (was_dd)
-                fn_428650(0);
+                display_suspend(0);
             ret = DialogBoxParamA(hinst_453b60, MAKEINTRESOURCEA(0x8f), main_window, dlg_memory_proc, size);
             if (was_dd)
-                fn_4289c0();
+                display_resume();
             if (timer_qpc_ok) {
                 QueryPerformanceCounter(&cnt2);
                 __asm {
@@ -7166,7 +7166,7 @@ void fn_41c040(int a, int b)
                 ptr = (void *)ret;
             } else {
                 log_printf("WIN: Amnesia Error: Out of memory, user canceled memory request");
-                fn_41fde0();
+                program_exit();
                 ptr = 0;
             }
         }
@@ -7178,7 +7178,7 @@ void fn_41c040(int a, int b)
 }
 
 /* 0x41abf0: draw sine-waving sprite-font text string */
-void fn_41abf0(int x, int y, int phase, int amp, const char *str, int anim)
+void text_draw_wavy(int x, int y, int phase, int amp, const char *str, int anim)
 {
     int len = strlen(str);
     int i;
@@ -7237,7 +7237,7 @@ typedef struct PcxHdr {                 /* 128 bytes */
 } PcxHdr;
 
 /* 0x418a00: write 8-bit RLE-compressed PCX image with optional 256-color palette */
-void fn_418a00(char *name, void *pixels, int width, int height, int pitch, void *pal)
+void pcx_write(char *name, void *pixels, int width, int height, int pitch, void *pal)
 {
     File *f;
     unsigned char *row_ptr;
@@ -7252,7 +7252,7 @@ void fn_418a00(char *name, void *pixels, int width, int height, int pitch, void 
     int i;
 
     out = buf;
-    f = ((File *(*)(const char *, int))fn_42ab90)(name, 0);
+    f = ((File *(*)(const char *, int))file_open_write)(name, 0);
     memset(&hdr, 0, sizeof(hdr));
     hdr.manuf = 10;
     hdr.version = 5;
@@ -7302,11 +7302,11 @@ void fn_418a00(char *name, void *pixels, int width, int height, int pitch, void 
 }
 
 extern unsigned int flags_4548e0;       /* 0x4548e0 */
-extern unsigned char fn_427240(VideoMode *);     /* 0x427240 */
-extern void fn_428e60(char);             /* 0x428e60 */
+extern unsigned char display_open(VideoMode *);     /* 0x427240 */
+extern void display_restore_lost(char);             /* 0x428e60 */
 
 /* 0x4283d0: handle alt-tab / minimize suspend and restore of DirectDraw + audio */
-void fn_4283d0(void)
+void display_switch_away(void)
 {
     unsigned int t0;
 
@@ -7324,12 +7324,12 @@ void fn_4283d0(void)
             if (fnptr_4548cc)
                 ((void (*)(VideoMode *))fnptr_4548cc)(&m);
             else
-                fn_427240(&m);
+                display_open(&m);
         }
         return;
     }
     flags_4548e0 |= 1;
-    t0 = fn_41fcd0();
+    t0 = time_ms();
     flag_453bd4 = 1;
     if (ddraw_454934 && video_system == 5) {
         int hr;
@@ -7355,18 +7355,18 @@ void fn_4283d0(void)
     flag_4548f4 = flag_45ce9b;
     if (flag_4548f4)
         galaxy_436110();
-    fn_420bc0(0x112, 0xf120, 0xfff0, 0, 0, 1);
+    message_wait(0x112, 0xf120, 0xfff0, 0, 0, 1);
     flags_4548e0 |= 2;
     if (video_system == 5) {
         SetWindowLongA(main_window, GWL_EXSTYLE, 8);
         ShowWindow(main_window, SW_RESTORE);
     }
-    fn_428e60(1);
+    display_restore_lost(1);
     if (flag_4548f4)
         music_4255b0();
     flag_453bd4 = 0;
     flags_4548e0 &= ~2;
-    timer_pause_453b80 += fn_41fcd0() - t0;
+    timer_pause_453b80 += time_ms() - t0;
 }
 
 typedef struct TitleState {             /* 0x28 bytes (e.g. 0x4533d0, 0x4533f8, 0x453a28) */
@@ -7384,15 +7384,15 @@ extern int cursor_cnt_453b88;           /* 0x453b88 */
 extern HDC hdc_453b64;                  /* 0x453b64 */
 extern int bpp_453b7c;                  /* 0x453b7c */
 extern HICON icon_452c68;               /* 0x452c68 */
-extern void fn_42ba30(HWND, void *, int, HRGN); /* 0x42ba30 */
+extern void title_bar_draw(HWND, void *, int, HRGN); /* 0x42ba30 */
 
 /* 0x4242b0: DialogProc for message/exclamation dialog with custom title bar */
-BOOL CALLBACK fn_4242b0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+BOOL CALLBACK dlg_message(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     switch (msg) {
     case WM_ACTIVATE:
         if (dlg_state_4533f8.active_flag) {
-            fn_42ba30(hwnd, &dlg_state_4533f8, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
+            title_bar_draw(hwnd, &dlg_state_4533f8, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
             return 1;
         }
         break;
@@ -7429,7 +7429,7 @@ BOOL CALLBACK fn_4242b0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         return 1;
     case WM_NCACTIVATE:
         if (dlg_state_4533f8.active_flag) {
-            fn_42ba30(hwnd, &dlg_state_4533f8, wParam, 0);
+            title_bar_draw(hwnd, &dlg_state_4533f8, wParam, 0);
             return wParam;
         }
         break;
@@ -7443,12 +7443,12 @@ BOOL CALLBACK fn_4242b0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             }
             if (wParam <= 1) {
                 HRGN rgn = CreateRectRgnIndirect(&rc);
-                fn_42ba30(hwnd, &dlg_state_4533f8, GetActiveWindow() == hwnd, rgn);
+                title_bar_draw(hwnd, &dlg_state_4533f8, GetActiveWindow() == hwnd, rgn);
                 DefWindowProcA(hwnd, WM_NCPAINT, (WPARAM)rgn, lParam);
                 DeleteObject(rgn);
                 return 1;
             } else {
-                fn_42ba30(hwnd, &dlg_state_4533f8, GetActiveWindow() == hwnd, (HRGN)wParam);
+                title_bar_draw(hwnd, &dlg_state_4533f8, GetActiveWindow() == hwnd, (HRGN)wParam);
                 DefWindowProcA(hwnd, WM_NCPAINT, wParam, lParam);
                 return 1;
             }
@@ -7457,7 +7457,7 @@ BOOL CALLBACK fn_4242b0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_NCLBUTTONDOWN:
         if (dlg_state_4533f8.active_flag) {
             DefWindowProcA(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
-            fn_42ba30(hwnd, &dlg_state_4533f8, GetActiveWindow() == hwnd, 0);
+            title_bar_draw(hwnd, &dlg_state_4533f8, GetActiveWindow() == hwnd, 0);
             return 1;
         }
         break;
@@ -7486,12 +7486,12 @@ extern const char *str_449acc;          /* 0x449acc */
 extern const char *str_449aec;          /* 0x449aec */
 
 /* 0x4229f0: DialogProc for simple info/about dialog with custom title bar */
-BOOL CALLBACK fn_4229f0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+BOOL CALLBACK dlg_about(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     switch (msg) {
     case WM_ACTIVATE:
         if (dlg_state_453a28.active_flag) {
-            fn_42ba30(hwnd, &dlg_state_453a28, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
+            title_bar_draw(hwnd, &dlg_state_453a28, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
             return 1;
         }
         break;
@@ -7533,7 +7533,7 @@ BOOL CALLBACK fn_4229f0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         return 1;
     case WM_NCACTIVATE:
         if (dlg_state_453a28.active_flag) {
-            fn_42ba30(hwnd, &dlg_state_453a28, wParam, 0);
+            title_bar_draw(hwnd, &dlg_state_453a28, wParam, 0);
             return wParam;
         }
         break;
@@ -7547,12 +7547,12 @@ BOOL CALLBACK fn_4229f0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             }
             if (wParam <= 1) {
                 HRGN rgn = CreateRectRgnIndirect(&rc);
-                fn_42ba30(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, rgn);
+                title_bar_draw(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, rgn);
                 DefWindowProcA(hwnd, WM_NCPAINT, (WPARAM)rgn, lParam);
                 DeleteObject(rgn);
                 return 1;
             } else {
-                fn_42ba30(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, (HRGN)wParam);
+                title_bar_draw(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, (HRGN)wParam);
                 DefWindowProcA(hwnd, WM_NCPAINT, wParam, lParam);
                 return 1;
             }
@@ -7561,7 +7561,7 @@ BOOL CALLBACK fn_4229f0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_NCLBUTTONDOWN:
         if (dlg_state_453a28.active_flag) {
             DefWindowProcA(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
-            fn_42ba30(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, 0);
+            title_bar_draw(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, 0);
             return 1;
         }
         break;
@@ -7585,12 +7585,12 @@ BOOL CALLBACK fn_4229f0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 }
 
 /* 0x422ea0: DialogProc for command-line options help dialog */
-BOOL CALLBACK fn_422ea0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+BOOL CALLBACK dlg_options_help(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     switch (msg) {
     case WM_ACTIVATE:
         if (dlg_state_453a28.active_flag) {
-            fn_42ba30(hwnd, &dlg_state_453a28, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
+            title_bar_draw(hwnd, &dlg_state_453a28, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
             return 1;
         }
         break;
@@ -7632,7 +7632,7 @@ BOOL CALLBACK fn_422ea0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         return 1;
     case WM_NCACTIVATE:
         if (dlg_state_453a28.active_flag) {
-            fn_42ba30(hwnd, &dlg_state_453a28, wParam, 0);
+            title_bar_draw(hwnd, &dlg_state_453a28, wParam, 0);
             return wParam;
         }
         break;
@@ -7646,12 +7646,12 @@ BOOL CALLBACK fn_422ea0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             }
             if (wParam <= 1) {
                 HRGN rgn = CreateRectRgnIndirect(&rc);
-                fn_42ba30(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, rgn);
+                title_bar_draw(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, rgn);
                 DefWindowProcA(hwnd, WM_NCPAINT, (WPARAM)rgn, lParam);
                 DeleteObject(rgn);
                 return 1;
             } else {
-                fn_42ba30(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, (HRGN)wParam);
+                title_bar_draw(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, (HRGN)wParam);
                 DefWindowProcA(hwnd, WM_NCPAINT, wParam, lParam);
                 return 1;
             }
@@ -7660,7 +7660,7 @@ BOOL CALLBACK fn_422ea0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_NCLBUTTONDOWN:
         if (dlg_state_453a28.active_flag) {
             DefWindowProcA(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
-            fn_42ba30(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, 0);
+            title_bar_draw(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, 0);
             return 1;
         }
         break;
@@ -7686,12 +7686,12 @@ BOOL CALLBACK fn_422ea0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 extern char str_44b9d8[];               /* 0x44b9d8: "Fatal Application Error" */
 
 /* 0x422430: DialogProc for Fatal Application Error dialog */
-BOOL CALLBACK fn_422430(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+BOOL CALLBACK dlg_fatal_error(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     switch (msg) {
     case WM_ACTIVATE:
         if (dlg_state_453790.active_flag) {
-            fn_42ba30(hwnd, &dlg_state_453790, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
+            title_bar_draw(hwnd, &dlg_state_453790, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
             return 1;
         }
         break;
@@ -7741,7 +7741,7 @@ BOOL CALLBACK fn_422430(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         return 1;
     case WM_NCACTIVATE:
         if (dlg_state_453790.active_flag) {
-            fn_42ba30(hwnd, &dlg_state_453790, wParam, 0);
+            title_bar_draw(hwnd, &dlg_state_453790, wParam, 0);
             return wParam;
         }
         break;
@@ -7755,12 +7755,12 @@ BOOL CALLBACK fn_422430(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             }
             if (wParam <= 1) {
                 HRGN rgn = CreateRectRgnIndirect(&rc);
-                fn_42ba30(hwnd, &dlg_state_453790, GetActiveWindow() == hwnd, rgn);
+                title_bar_draw(hwnd, &dlg_state_453790, GetActiveWindow() == hwnd, rgn);
                 DefWindowProcA(hwnd, WM_NCPAINT, (WPARAM)rgn, lParam);
                 DeleteObject(rgn);
                 return 1;
             } else {
-                fn_42ba30(hwnd, &dlg_state_453790, GetActiveWindow() == hwnd, (HRGN)wParam);
+                title_bar_draw(hwnd, &dlg_state_453790, GetActiveWindow() == hwnd, (HRGN)wParam);
                 DefWindowProcA(hwnd, WM_NCPAINT, wParam, lParam);
                 return 1;
             }
@@ -7769,7 +7769,7 @@ BOOL CALLBACK fn_422430(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_NCLBUTTONDOWN:
         if (dlg_state_453790.active_flag) {
             DefWindowProcA(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
-            fn_42ba30(hwnd, &dlg_state_453790, GetActiveWindow() == hwnd, 0);
+            title_bar_draw(hwnd, &dlg_state_453790, GetActiveWindow() == hwnd, 0);
             return 1;
         }
         break;
@@ -7803,7 +7803,7 @@ typedef struct JoyState {               /* 20 bytes, array at 0x453018 */
 extern JoyState joy_prev_453018[];      /* 0x453018 */
 
 /* 0x423a80: poll joystick via joyGetPosEx, reset idle timers on movement/buttons */
-unsigned char fn_423a80(int joy_id, JoyState *out)
+unsigned char joystick_poll(int joy_id, JoyState *out)
 {
     LARGE_INTEGER cnt;
     JOYINFOEX ji;
@@ -7845,7 +7845,7 @@ unsigned char fn_423a80(int joy_id, JoyState *out)
 }
 
 /* 0x424da0: show modal dialog (param=0), suspending DirectDraw and pausing game timer */
-int fn_424da0(unsigned short res_id, DLGPROC proc)
+int dialog_show_param(unsigned short res_id, DLGPROC proc)
 {
     LARGE_INTEGER cnt2;
     unsigned int now, t0, t1;
@@ -7882,10 +7882,10 @@ int fn_424da0(unsigned short res_id, DLGPROC proc)
     t1 = now - timer_base_4539d0;
     was_dd = (unsigned char)(video_system == 5);
     if (was_dd)
-        fn_428650(0);
+        display_suspend(0);
     ret = DialogBoxParamA(hinst_453b60, MAKEINTRESOURCEA(res_id), main_window, proc, 0);
     if (was_dd)
-        fn_4289c0();
+        display_resume();
     if (timer_qpc_ok) {
         QueryPerformanceCounter(&cnt2);
         __asm {
@@ -7922,12 +7922,12 @@ extern int dword_44c624;                /* 0x44c624 */
 extern int galaxy_435b90(HWND, int, int); /* 0x435b90 */
 
 /* 0x425830: DialogProc for "Sound Device Busy" retry dialog */
-BOOL CALLBACK fn_425830(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+BOOL CALLBACK dlg_sound_busy(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     switch (msg) {
     case WM_ACTIVATE:
         if (dlg_state_453c58.active_flag) {
-            fn_42ba30(hwnd, &dlg_state_453c58, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
+            title_bar_draw(hwnd, &dlg_state_453c58, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
             return 1;
         }
         break;
@@ -7968,7 +7968,7 @@ BOOL CALLBACK fn_425830(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         return 1;
     case WM_NCACTIVATE:
         if (dlg_state_453c58.active_flag) {
-            fn_42ba30(hwnd, &dlg_state_453c58, wParam, 0);
+            title_bar_draw(hwnd, &dlg_state_453c58, wParam, 0);
             return wParam;
         }
         break;
@@ -7982,12 +7982,12 @@ BOOL CALLBACK fn_425830(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             }
             if (wParam <= 1) {
                 HRGN rgn = CreateRectRgnIndirect(&rc);
-                fn_42ba30(hwnd, &dlg_state_453c58, GetActiveWindow() == hwnd, rgn);
+                title_bar_draw(hwnd, &dlg_state_453c58, GetActiveWindow() == hwnd, rgn);
                 DefWindowProcA(hwnd, WM_NCPAINT, (WPARAM)rgn, lParam);
                 DeleteObject(rgn);
                 return 1;
             } else {
-                fn_42ba30(hwnd, &dlg_state_453c58, GetActiveWindow() == hwnd, (HRGN)wParam);
+                title_bar_draw(hwnd, &dlg_state_453c58, GetActiveWindow() == hwnd, (HRGN)wParam);
                 DefWindowProcA(hwnd, WM_NCPAINT, wParam, lParam);
                 return 1;
             }
@@ -7996,7 +7996,7 @@ BOOL CALLBACK fn_425830(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_NCLBUTTONDOWN:
         if (dlg_state_453c58.active_flag) {
             DefWindowProcA(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
-            fn_42ba30(hwnd, &dlg_state_453c58, GetActiveWindow() == hwnd, 0);
+            title_bar_draw(hwnd, &dlg_state_453c58, GetActiveWindow() == hwnd, 0);
             return 1;
         }
         break;
@@ -8060,7 +8060,7 @@ unsigned char music_4255b0(void)
         return 1;
     }
     if (err == 0xc && byte_44c614) {
-        err = fn_424da0(0x95, fn_425830);
+        err = dialog_show_param(0x95, dlg_sound_busy);
         if (err == 0) {
             sound_on = 1;
             return 1;
@@ -8073,7 +8073,7 @@ unsigned char music_4255b0(void)
 extern int game_mode_4c5430;            /* 0x4c5430 */
 
 /* 0x408e10: award object's point value to player and spawn score popup */
-void fn_408e10(int player_id, int obj_idx)
+void object_award_points(int player_id, int obj_idx)
 {
     if (player_id < 0x8000 || player_id > 0x8001)
         return;
@@ -8084,7 +8084,7 @@ void fn_408e10(int player_id, int obj_idx)
     if (game_mode_4c5430 == 2 || game_mode_4c5430 == 3 || game_mode_4c5430 == 4)
         return;
     players[player_id - 0x8000].score += objects[obj_idx].points;
-    fn_4164f0(objects[obj_idx].x, objects[obj_idx].y, objects[obj_idx].points);
+    particle_spawn_score(objects[obj_idx].x, objects[obj_idx].y, objects[obj_idx].points);
     objects[obj_idx].points = 0;
 }
 
@@ -8131,7 +8131,7 @@ static __inline unsigned char ddraw_check_in(int hr)
 }
 
 /* 0x429190: create DirectDraw primary or offscreen surface for SurfaceWrap */
-unsigned char fn_429190(SurfaceWrap *s, unsigned int back_count)
+unsigned char dd_surface_create(SurfaceWrap *s, unsigned int back_count)
 {
     DdSurfDesc108 ddsd;
     int hr;
@@ -8181,7 +8181,7 @@ extern void *ddpal_454938;              /* 0x454938 */
 extern PALETTEENTRY dd_pal_entries_44c91c[256]; /* 0x44c91c */
 
 /* 0x4294d0: update or create DirectDraw 8-bit palette and attach to primary surfaces */
-void fn_4294d0(void)
+void dd_palette_set(void)
 {
     int hr;
     SurfaceWrap **p;
@@ -8212,10 +8212,10 @@ void fn_4294d0(void)
     }
 }
 
-extern unsigned char __fastcall fn_429b50(BltArgs *); /* 0x429b50 */
+extern unsigned char __fastcall gdi_present(BltArgs *); /* 0x429b50 */
 
 /* 0x427ed0: WM_PAINT handler for main window (GDI present or black fill) */
-void __fastcall fn_427ed0(HWND hwnd)
+void __fastcall window_paint(HWND hwnd)
 {
     RECT rc;
     BltArgs blt;
@@ -8232,7 +8232,7 @@ void __fastcall fn_427ed0(HWND hwnd)
         if (video_system != 4)
             FillRect(dc, &rc, (HBRUSH)GetStockObject(BLACK_BRUSH));
         else
-            fn_429b50(&blt);
+            gdi_present(&blt);
         EndPaint(hwnd, &ps);
     }
 }
@@ -8250,11 +8250,11 @@ typedef struct PlayerInput2 {
     unsigned char pad6 : 2;
 } PlayerInput2;
 
-extern int fn_40f100(int, int);         /* 0x40f100 */
+extern int joystick_action_held(int, int);         /* 0x40f100 */
 extern int dword_452280;                /* 0x452280 */
 
 /* 0x40f2a0: poll joystick and keyboard input into player p_idx's input bitfield */
-void fn_40f2a0(int p_idx)
+void player_input_poll(int p_idx)
 {
     PlayerInput2 *in = (PlayerInput2 *)((char *)&players[p_idx] + 0x1d0);
 
@@ -8271,26 +8271,26 @@ void fn_40f2a0(int p_idx)
         if (dt > 2 || dword_4d58e4) {
             JoyState js;
             memset(&js, 0, sizeof(js));
-            fn_423a80(0, &js);
+            joystick_poll(0, &js);
             joy_ok_4dabc0[0][1] = game_ticks;
             joy_ok_4dabc0[0][5] = (js.x < -16000) ? -1 : (js.x > 16000);
             joy_ok_4dabc0[0][6] = (js.y < -16000) ? -1 : (js.y > 16000);
             joy_ok_4dabc0[0][7] = js.buttons;
         }
         in->xdir = 0;
-        if (fn_40f100(p_idx, 4))
+        if (joystick_action_held(p_idx, 4))
             in->xdir = -1;
-        if (fn_40f100(p_idx, 6))
+        if (joystick_action_held(p_idx, 6))
             in->xdir = 1;
         in->ydir = 0;
-        if (fn_40f100(p_idx, 2))
+        if (joystick_action_held(p_idx, 2))
             in->ydir = 1;
-        if (fn_40f100(p_idx, 0))
+        if (joystick_action_held(p_idx, 0))
             in->ydir = -1;
-        in->fire = fn_40f100(p_idx, 8);
-        in->jump = fn_40f100(p_idx, 12);
-        in->enter = fn_40f100(p_idx, 10);
-        in->shift = fn_40f100(p_idx, 14);
+        in->fire = joystick_action_held(p_idx, 8);
+        in->jump = joystick_action_held(p_idx, 12);
+        in->enter = joystick_action_held(p_idx, 10);
+        in->shift = joystick_action_held(p_idx, 14);
         if ((joy_ok_4dabc0[0][7] & 0x100) == 0x100) {
             if (!(joy_ok_4dabc0[0][0] & 0x100))
                 dword_4d58e4 = !dword_4d58e4;
@@ -8300,21 +8300,21 @@ void fn_40f2a0(int p_idx)
         }
     }
     if (flag_4b11d4) {
-        if (fn_40f210(p_idx, 4))
+        if (action_held(p_idx, 4))
             in->xdir = -1;
-        if (fn_40f210(p_idx, 6))
+        if (action_held(p_idx, 6))
             in->xdir = 1;
-        if (fn_40f210(p_idx, 0))
+        if (action_held(p_idx, 0))
             in->ydir = -1;
-        if (fn_40f210(p_idx, 2))
+        if (action_held(p_idx, 2))
             in->ydir = 1;
-        if (fn_40f210(p_idx, 8))
+        if (action_held(p_idx, 8))
             in->fire = 1;
-        if (fn_40f210(p_idx, 10))
+        if (action_held(p_idx, 10))
             in->enter = 1;
-        if (fn_40f210(p_idx, 12))
+        if (action_held(p_idx, 12))
             in->jump = 1;
-        if (fn_40f210(p_idx, 14))
+        if (action_held(p_idx, 14))
             in->shift = 1;
     }
     if (in->fire) {
@@ -8339,16 +8339,16 @@ extern int vp_cols_452710;              /* 0x452710 */
 extern int vp_rows_452738;              /* 0x452738 */
 extern int pitch_4526f8;                /* 0x4526f8 */
 extern int pitch32_4526f0;              /* 0x4526f0 */
-extern void fn_412df0(void);            /* 0x412df0 */
-extern void fn_412f70(void);            /* 0x412f70 */
-extern void __fastcall fn_415230(SurfaceWrap *, int); /* 0x415230
+extern void layer_sections_collect(void);            /* 0x412df0 */
+extern void layer_masks_make(void);            /* 0x412f70 */
+extern void __fastcall layers_draw_cached(SurfaceWrap *, int); /* 0x415230
  *
  * differs: 236 rows: stack slots and registers, and the mask test starts from the third word */
-extern void fn_412160(SurfaceWrap *);   /* 0x412160 */
-extern void fn_4115a0(SurfaceWrap *);   /* 0x4115a0 */
+extern void layers_draw_mmx(SurfaceWrap *);   /* 0x412160 */
+extern void layers_draw_soft(SurfaceWrap *);   /* 0x4115a0 */
 
 /* 0x411450: configure viewport bounds/grid and dispatch hardware, MMX, or software layer renderer */
-void __fastcall fn_411450(int viewport_idx, RECT *rc)
+void __fastcall layers_draw(int viewport_idx, RECT *rc)
 {
     int w, h, x0, y0;
     SurfaceWrap *s;
@@ -8368,24 +8368,24 @@ void __fastcall fn_411450(int viewport_idx, RECT *rc)
     vp_rect_471090.bottom = y0 + h;
     vp_cols_452710 = (w + 255) >> 7;
     vp_rows_452738 = (h + 63) >> 5;
-    fn_412df0();
-    fn_412f70();
+    layer_sections_collect();
+    layer_masks_make();
     if (byte_45274c && byte_452748 && byte_45488d == 1) {
-        s = (SurfaceWrap *)fn_4278e0(1, 1);
+        s = (SurfaceWrap *)surface_get(1, 1);
         if (!flag_452828)
-            fn_415a30();
-        fn_415230(s, viewport_idx);
+            tile_cache_create();
+        layers_draw_cached(s, viewport_idx);
         return;
     }
-    s = (SurfaceWrap *)fn_4278e0(3, 0);
+    s = (SurfaceWrap *)surface_get(3, 0);
     pitch_4526f8 = s->pitch;
     pitch32_4526f0 = pitch_4526f8 << 5;
     if (flag_452828)
-        fn_415c50();
+        tile_cache_free();
     if (flag_44ae8c && flag_453b58)
-        fn_412160(s);
+        layers_draw_mmx(s);
     else
-        fn_4115a0(s);
+        layers_draw_soft(s);
 }
 
 extern int layer_scrollx_46eee0[8];     /* 0x46eee0 */
@@ -8401,7 +8401,7 @@ extern unsigned short **layer_map_46ee60[8]; /* 0x46ee60 */
 extern int layer_grid_46ef40[8][32][8]; /* 0x46ef40 */
 
 /* 0x412df0: populate visible tile-section grid for all 8 layers from scroll offsets */
-void fn_412df0(void)
+void layer_sections_collect(void)
 {
     int i, r, c;
 
@@ -8450,7 +8450,7 @@ void fn_412df0(void)
 
 
 /* 0x408eb0: apply bullet/hazard damage to object n, with deflection, score, and death */
-void fn_408eb0(int n, int attacker, int bullet)
+void object_damage(int n, int attacker, int bullet)
 {
     Player *p;
     Object *b;
@@ -8498,7 +8498,7 @@ void fn_408eb0(int n, int attacker, int bullet)
                 else if (b->vy > 0x80000)
                     b->vy = 0x80000;
                 for (i = 0; i < ((rnd() & 7) + 8); i++)
-                    fn_4162a0(b->x, b->y, -b->direction);
+                    particle_spawn_5(b->x, b->y, -b->direction);
                 b->yspeed = 0;
                 b->xspeed++;
             }
@@ -8522,7 +8522,7 @@ void fn_408eb0(int n, int attacker, int bullet)
                 o->field_3e = 0;
                 o->state = 3;
                 killed = 1;
-                fn_408e10(attacker, n);
+                object_award_points(attacker, n);
             }
         }
         if (b->field_68 == 8)
@@ -8541,16 +8541,16 @@ void fn_408eb0(int n, int attacker, int bullet)
             }
         }
         if (killed) {
-            fn_408e10(attacker, n);
+            object_award_points(attacker, n);
             if (killed <= 1) {
                 if (attacker > 0)
                     ((void (*)(int, int, int))nothing_401560)(attacker, n, 10);
             }
             if (killed >= 1) {
                 if ((b->field_50 & 2) == 0)
-                    fn_416850(n, 0);
+                    object_shatter(n, 0);
                 else
-                    fn_416850(n, 1);
+                    object_shatter(n, 1);
             }
         }
         if (!deflect && bullet > 0)
@@ -8559,7 +8559,7 @@ void fn_408eb0(int n, int attacker, int bullet)
 }
 
 /* 0x409c00: select and trigger player animation based on movement, water, and input */
-void fn_409c00(Player *p)
+void player_anim_choose(Player *p)
 {
     PlayerInput2 *in = (PlayerInput2 *)((char *)p + 0x1d0);
 
@@ -8568,20 +8568,20 @@ void fn_409c00(Player *p)
 
     if (p->in_water > 0) {
         if (p->yspeed > 0x10000) {
-            fn_409880(p, 0x19, 1);
+            player_anim_set(p, 0x19, 1);
             return;
         }
         if (!in->jump) {
             if (p->xspeed == 0)
-                fn_409880(p, 0x42, 1);
+                player_anim_set(p, 0x42, 1);
             else
-                fn_409880(p, 0x41, 1);
+                player_anim_set(p, 0x41, 1);
             return;
         }
         if (in->xdir != 0)
-            fn_409880(p, 0x28, 0);
+            player_anim_set(p, 0x28, 0);
         else
-            fn_409880(p, 0x46, 0);
+            player_anim_set(p, 0x46, 0);
         return;
     } else {
         int f7c = *(int *)((char *)p + 0x7c);
@@ -8589,53 +8589,53 @@ void fn_409c00(Player *p)
             if (f7c < 0) {
                 if (!in->jump && in->xdir == 0 && in->ydir <= 0)
                     return;
-                fn_409880(p, 0x45, 0);
+                player_anim_set(p, 0x45, 0);
                 return;
             }
             if (f7c > 0) {
                 if (!in->jump && in->xdir == 0 && in->ydir >= 0)
                     return;
-                fn_409880(p, 0x12, 0);
+                player_anim_set(p, 0x12, 0);
                 return;
             }
             return;
         }
         if (in->jump) {
             if (in->xdir != 0)
-                fn_409880(p, 0x28, 0);
+                player_anim_set(p, 0x28, 0);
             else
-                fn_409880(p, 0x46, 0);
+                player_anim_set(p, 0x46, 0);
             return;
         }
         if (in->xdir != 0) {
             if (p->field_0b0 == 0) {
                 if (in->xdir > 0 && *(int *)((char *)p + 0xb8) != 0) {
                     if (p->xspeed < -0x20000) {
-                        fn_409880(p, 0, 8);
+                        player_anim_set(p, 0, 8);
                         return;
                     }
-                    fn_409880(p, 0, 6);
+                    player_anim_set(p, 0, 6);
                     return;
                 }
                 if (in->xdir < 0 && *(int *)((char *)p + 0xb4) != 0) {
                     if (p->xspeed > 0x20000) {
-                        fn_409880(p, 0, 8);
+                        player_anim_set(p, 0, 8);
                         return;
                     }
-                    fn_409880(p, 0, 6);
+                    player_anim_set(p, 0, 6);
                     return;
                 }
-                fn_409880(p, 0, 0x12);
+                player_anim_set(p, 0, 0x12);
                 return;
             }
-            fn_409880(p, 0x2b, 0);
+            player_anim_set(p, 0x2b, 0);
             return;
         }
         if (p->field_0b0 != 0) {
             if (p->xspeed != 0)
-                fn_409880(p, 0x2b, 0);
+                player_anim_set(p, 0x2b, 0);
             else
-                fn_409880(p, 0x49, 0);
+                player_anim_set(p, 0x49, 0);
             return;
         }
         {
@@ -8643,24 +8643,24 @@ void fn_409c00(Player *p)
             if (sp <= 0)
                 sp = -(p->xspeed / 0x10000);
             if (sp > 2) {
-                fn_409880(p, 0, 10);
+                player_anim_set(p, 0, 10);
                 return;
             }
         }
         if (in->ydir < 0) {
-            fn_409880(p, 0x43, 0);
+            player_anim_set(p, 0x43, 0);
             return;
         }
         if (in->ydir > 0) {
-            fn_409880(p, 0x10, 0);
+            player_anim_set(p, 0x10, 0);
             return;
         }
-        fn_409880(p, 0, 0x12);
+        player_anim_set(p, 0, 0x12);
     }
 }
 
 /* 0x4267f0: query DirectDraw hardware capability bitmask */
-unsigned int fn_4267f0(int sys)
+unsigned int directdraw_caps(int sys)
 {
     unsigned int res = 0;
 
@@ -8718,7 +8718,7 @@ typedef struct PixelFmt10 {             /* 0x10 bytes */
 extern PixelFmt10 dd_fmt_44c8c4;        /* 0x44c8c4 */
 
 /* 0x427b80: allocate and initialize a SurfaceWrap (software or DirectDraw) and push to list */
-int __fastcall fn_427b80(void *p, unsigned char use_dd)
+int __fastcall surface_create(void *p, unsigned char use_dd)
 {
     SurfDescInit *desc = (SurfDescInit *)p;
     SurfDescInit d;
@@ -8745,7 +8745,7 @@ int __fastcall fn_427b80(void *p, unsigned char use_dd)
     if (use_dd) {
         s = (SurfaceWrap *)mem_alloc_zero(sizeof(SurfaceWrap));
         *(SurfDescInit *)s = d;
-        if (!fn_429190(s, 0))
+        if (!dd_surface_create(s, 0))
             return 0;
     } else {
         if (d.mem_type != 3)
@@ -8785,7 +8785,7 @@ extern unsigned int event_map_size_470f60; /* 0x470f60 */
 extern char str_44afc8[13];             /* 0x44afc8: "SAVEGAME.TMP" */
 
 /* 0x41b240: write compressed savegame to SAVEGAME.%03u or SAVEGAME.TMP */
-int fn_41b240(int slot)
+int savegame_write(int slot)
 {
     char fname[20];
     File *f;
@@ -8796,7 +8796,7 @@ int fn_41b240(int slot)
     else
         sprintf(fname, "SAVEGAME.%03u", slot);
 
-    f = ((File *(*)(const char *, int))fn_42ab90)(fname, 1);
+    f = ((File *(*)(const char *, int))file_open_write)(fname, 1);
     if (f) {
         int i;
         slot = *(int *)(ver_str_449ac8 + 2);
@@ -8804,8 +8804,8 @@ int fn_41b240(int slot)
         file_write(f, level_4d82e0.name, 32);
         file_write(f, lvl_name_49f453, 32);
         file_write(f, &game_ticks, 4);
-        fn_41b170(f, &players[0], sizeof(Player));
-        fn_41b170(f, &level_4d82e0.field_00, 0xa0);
+        packed_write(f, &players[0], sizeof(Player));
+        packed_write(f, &level_4d82e0.field_00, 0xa0);
         file_write(f, &object_count, 4);
         for (i = 1; i < object_count; i++) {
             void (*beh)(int) = objects[i].behavior;
@@ -8817,12 +8817,12 @@ int fn_41b240(int slot)
                 file_write(f, &objects[i], 4);
             }
         }
-        fn_41b170(f, event_map_rows[0], event_map_size_470f60);
-        fn_41b170(f, layer_words, dword_4a87c8);
-        fn_41b170(f, flags_4b11e0, 0x100);
-        fn_41b170(f, triggers_4d7dc0, 0x100);
-        fn_41b170(f, id_objects, 0x400);
-        fn_41b170(f, water_ids, 0x80);
+        packed_write(f, event_map_rows[0], event_map_size_470f60);
+        packed_write(f, layer_words, dword_4a87c8);
+        packed_write(f, flags_4b11e0, 0x100);
+        packed_write(f, triggers_4d7dc0, 0x100);
+        packed_write(f, id_objects, 0x400);
+        packed_write(f, water_ids, 0x80);
         if (file_take_flag6(f)) {
             log_printf("Warning: file save error");
             ret = -2;
@@ -8847,7 +8847,7 @@ extern char in_error_453b70;            /* 0x453b70 */
 extern char *pic_452200;                /* 0x452200 */
 
 /* 0x417700: draw 1x1, 2x1, 2x2, or 3x3+wings translucent particle via trans_lut_4c58e0 */
-void fn_417700(int x, int y, int size, int color)
+void particle_draw_translucent(int x, int y, int size, int color)
 {
     unsigned char *p = (unsigned char *)dword_4db264 + y * dword_4db260 + x;
     unsigned char *lut = trans_lut_4c58e0[color];
@@ -8888,7 +8888,7 @@ void fn_417700(int x, int y, int size, int color)
 extern unsigned char tex_bg_4b1400[8][8192]; /* 0x4b1400 */
 
 /* 0x410be0: render 8x8 textured background layer into 256x256 buffer tex_bg_4b1400 */
-void fn_410be0(void)
+void texture_background_draw(void)
 {
     int layer;
 
@@ -8922,7 +8922,7 @@ extern int last_event_4b00f0;           /* 0x4b00f0 */
 extern unsigned int *tile_mask_4ad3e4[]; /* 0x4ad3e4 */
 
 /* 0x407990: test whether 16.16 point (x, y) hits a solid tile mask pixel (-2 if out of bounds) */
-int fn_407990(int x, int y)
+int mask_solid_at(int x, int y)
 {
     int px, py, tx, ty, tile;
 
@@ -8943,19 +8943,19 @@ int fn_407990(int x, int y)
 extern int dword_4daba4;                /* 0x4daba4 */
 
 /* 0x40e980: game start-up: clear 80 event templates, seed state, fill the templates, set 8 bpp */
-void fn_40e980(void)
+void game_init(void)
 {
     level_4d82e0.field_38 = 0;
     memset(event_info, 0, 80 * sizeof(Object));
-    fn_420420();
+    idle();
     dword_4daba4 = 1;
     dword_4c55c0 = 1;
-    fn_420420();
+    idle();
     set_value_453b8c((int)zero_40e970);
     event_info_setup();
     ((void (*)(void))nothing_401560)();
-    fn_4195d0(8);
-    fn_420420();
+    sprite_drawers_install(8);
+    idle();
     dword_4daba8 = 0;
 }
 
@@ -8974,7 +8974,7 @@ static __inline void pool_drop_small(Pool454970 *p, int slot)
 }
 
 /* 0x42aa40: end pool allocation in pool_454970[idx]: take size (rounded up to 8) from the saved slot */
-void fn_42aa40(unsigned char idx, int size)
+void pool_end(unsigned char idx, int size)
 {
     Pool454970 *p = &pool_454970[idx];
     int slot = pool_slot_4db1e0[idx];
@@ -9001,12 +9001,12 @@ void music_4252b0(int flags)
         galaxy_438da1(v2, 3);
         if (flags & 4)
             while (byte_45ce4f != v1 || byte_45ce52 != v2)
-                fn_420420();
+                idle();
     }
 }
 
 /* 0x407870: collide bullet n with every object: damage it, freeze it (field_3a) or push a loose item */
-void fn_407870(int n)
+void bullet_collide(int n)
 {
     int i = 1;
     Object *b = &objects[n];
@@ -9016,7 +9016,7 @@ void fn_407870(int n)
         if (o->behavior) {
             unsigned char k = o->kind & 0xf;
             if (k == 0 || k == 8) {
-                int hit = fn_407cc0((Player *)&objects[n], o);
+                int hit = player_object_overlap((Player *)&objects[n], o);
                 if (hit) {
                     if (b->field_3a && (objects[i].field_3d & 8) != 8) {
                         if (o->field_3a != -1)
@@ -9026,12 +9026,12 @@ void fn_407870(int n)
                         o->state = 0x17;
                         b->state = 0xa;
                     } else {
-                        fn_408eb0(i, b->creator, n);
+                        object_damage(i, b->creator, n);
                     }
                     return;
                 }
             } else if (k == 5) {
-                if (fn_407cc0((Player *)&objects[n], o) && o->vx == 0 && o->vy == 0) {
+                if (player_object_overlap((Player *)&objects[n], o) && o->vx == 0 && o->vy == 0) {
                     o->vx = b->vx / 2;
                     o->vy = b->vy / 2;
                     o->direction = b->direction;
@@ -9042,7 +9042,7 @@ void fn_407870(int n)
 }
 
 /* 0x407ba0: pixels from (x, y) down to the first solid one, looking h pixels far; 0 outside the level */
-int fn_407ba0(int x, int y, int h)
+int mask_floor_distance(int x, int y, int h)
 {
     int cur = y;
     int end = y + h;
@@ -9077,7 +9077,7 @@ int fn_407ba0(int x, int y, int h)
 }
 
 /* 0x407a40: is any pixel of the row (x..x+w, y) solid */
-int fn_407a40(int x, int w, int y)
+int mask_solid_row(int x, int w, int y)
 {
     int cx = x;
     int hit = 0;
@@ -9117,7 +9117,7 @@ int fn_407a40(int x, int w, int y)
 }
 
 /* 0x40bd00: player a touches object n: an enemy (class 0), a hazard (2) or an item (5); returns what happened */
-int fn_40bd00(int n, int a, int b)
+int player_touch_object(int n, int a, int b)
 {
     Object *o = &objects[n];
     int sound = 0;
@@ -9134,7 +9134,7 @@ int fn_40bd00(int n, int a, int b)
         ret = 8;
         sound_play(0, 0, 3, 0, 0);
         o->state = 0xa;
-        fn_409880(&players[0], 0x16, 1);
+        player_anim_set(&players[0], 0x16, 1);
     } else if (k == 8) {
         ret = 0;
     } else if (k == 5) {
@@ -9168,7 +9168,7 @@ int fn_40bd00(int n, int a, int b)
 }
 
 /* 0x4239a0: is word a whole option in s; with cut, remove it from s and from the same place in the saved command line */
-unsigned char fn_4239a0(char *s, char *word, char cut)
+unsigned char option_find(char *s, char *word, char cut)
 {
     char *p;
     int len;
@@ -9232,7 +9232,7 @@ extern char layer_470f68[8];            /* 0x470f68 */
 /* 0x414f80: copy the 8 layers' settings from the level header into the renderer's tables and clear its state
  *
  * SPECULATIVE: the test on i; it leaves no code, but without it the compiler steps a pointer through layer_w */
-void fn_414f80(void)
+void layers_setup(void)
 {
     int i = 0;
     int k;
@@ -9273,7 +9273,7 @@ extern unsigned char tile_type_4a2aad[1024]; /* 0x4a2aad */
 
 
 /* 0x4150c0: build one 32-bit strip of all tiles of type 4 and up and hand it to 0x41c040 */
-void fn_4150c0(void)
+void tile_strip_upload(void)
 {
     unsigned int i;
     int n = 0;
@@ -9285,10 +9285,10 @@ void fn_4150c0(void)
         if (tile_type_4a2aad[i & 0x3ff] >= 4)
             n++;
     if (n == 0) {
-        fn_41c040(0, 0);
+        tile_strip_set(0, 0);
         return;
     }
-    buf = (unsigned int *)fn_42a9e0(0, n << 12);
+    buf = (unsigned int *)pool_begin(0, n << 12);
     stride = n * 32;
     k = 0;
     for (i = 0; i < tile_count_4a8be0; i++) {
@@ -9305,7 +9305,7 @@ void fn_4150c0(void)
     for (i = 0; i < (unsigned int)k * 1024; i++) {
         buf[i] = ((buf[i] & 0xff) << 16) + (buf[i] & 0xff00) + ((buf[i] >> 16) & 0xff);
     }
-    fn_41c040((int)buf, k * 32);
+    tile_strip_set((int)buf, k * 32);
 }
 
 typedef struct MouseEvent {             /* 6 bytes */
@@ -9326,7 +9326,7 @@ extern int mouse_tail_452e88;           /* 0x452e88 */
 extern MouseEvent mouse_queue_452e8c[64]; /* 0x452e8c */
 
 /* 0x424770: mouse message: scale the position to the screen, note moves and buttons, queue an event */
-void fn_424770(unsigned int wParam, unsigned int lParam)
+void mouse_message(unsigned int wParam, unsigned int lParam)
 {
     unsigned char type = 0;
     int x = lParam & 0xffff;
@@ -9374,7 +9374,7 @@ typedef struct PalCand {                /* 0x10 bytes */
     char pad_d[3];
 } PalCand;
 
-void fn_41b680(void *, void *);                          /* 0x41b680: hand-written; keeps the symbol numbers of what follows */
+void picture_unpack(void *, void *);                          /* 0x41b680: hand-written; keeps the symbol numbers of what follows */
 extern unsigned char lut_b_452300[256]; /* 0x452300 */
 extern unsigned char lut_g_452500[256]; /* 0x452500 */
 extern unsigned char lut_r_452400[256]; /* 0x452400 */
@@ -9385,7 +9385,7 @@ extern int square_44b3f4[];             /* 0x44b3f4: squares, index -255..255 */
 extern unsigned char rgb555_lut_4790a0[]; /* 0x4790a0 */
 
 /* 0x41fcd0: milliseconds since the game's timer base, by the performance counter or timeGetTime */
-unsigned int fn_41fcd0(void)
+unsigned int time_ms(void)
 {
     if (timer_qpc_ok) {
         LARGE_INTEGER cnt;
@@ -9427,7 +9427,7 @@ extern unsigned int flip_times_454468[256]; /* 0x454468 */
  * (the counting loop is assembly in the original too: an unrolled sbb chain) */
 int fps_get(void)
 {
-    unsigned int t = fn_41fcd0() - 1000;
+    unsigned int t = time_ms() - 1000;
     unsigned int *p = flip_times_454468;
 
     __asm {
@@ -9465,7 +9465,7 @@ extern unsigned char pal_lum_4c57e0[256]; /* 0x4c57e0 */
 extern unsigned char pal_lum6_4b1300[256]; /* 0x4b1300 */
 
 /* 0x40e8f0: luminance of each palette colour, 8 and 6 bits, then set the palette */
-void fn_40e8f0(void)
+void palette_apply(void)
 {
     int i;
     unsigned char l;
@@ -9475,11 +9475,11 @@ void fn_40e8f0(void)
         pal_lum_4c57e0[i] = (p[0] * 19591 + p[1] * 38446 + p[2] * 7499) >> 16;
         pal_lum6_4b1300[i] = pal_lum_4c57e0[i] >> 2;
     }
-    fn_427000(pal_4d7900, 1);
+    palette_set(pal_4d7900, 1);
 }
 
 /* 0x426560: qsort order of video modes: by driver, then colour depth, then area, largest first */
-int __cdecl fn_426560(const void *va, const void *vb)
+int __cdecl video_mode_compare(const void *va, const void *vb)
 {
     const VideoMode *a = va;
     const VideoMode *b = vb;
@@ -9563,7 +9563,7 @@ void *mem_alloc(int tag, unsigned int size)
 extern int flip_pos_454358;             /* 0x454358 */
 
 /* 0x42a530: resize a heap block in place, up to the next used block; returns the new size */
-int fn_42a530(void *p, int size, int need)
+int mem_resize_block(void *p, int size, int need)
 {
     MemBlock *b = (MemBlock *)p - 1;
     unsigned int old = b->size;
@@ -9615,7 +9615,7 @@ int fn_42a530(void *p, int size, int need)
 }
 
 /* 0x42a8a0: take size bytes (rounded up to 8) from pool idx, adding a 128 KB block when none has room */
-void *fn_42a8a0(int idx, int size)
+void *pool_take(int idx, int size)
 {
     unsigned char tag = idx | 0x80;
     Pool454970 *p;
@@ -9649,12 +9649,12 @@ void *fn_42a8a0(int idx, int size)
 }
 
 /* 0x410200: read comp_len bytes from f and uncompress them to dst; 0, -9 read error, -6 bad data, -8 other */
-int fn_410200(File *f, void *dst, int dst_len, int comp_len)
+int file_read_packed(File *f, void *dst, int dst_len, int comp_len)
 {
     void *buf;
     int err;
 
-    fn_420420();
+    idle();
     buf = mem_alloc1(comp_len);
     file_set_flag5(f);
     file_read(f, buf, comp_len);
@@ -9664,21 +9664,21 @@ int fn_410200(File *f, void *dst, int dst_len, int comp_len)
     }
     err = uncompress(dst, (unsigned long *)&dst_len, buf, comp_len);
     mem_free1(buf);
-    fn_420420();
+    idle();
     if (err != -3)
         return err ? -8 : 0;
     return -6;
 }
 
 /* 0x427a80: unlock a surface (0: the screen) */
-unsigned char fn_427a80(void *surf)
+unsigned char surface_unlock(void *surf)
 {
     SurfaceWrap *s = surf;
 
     if (!s) {
         if (!dword_4db264)
             return 0;
-        fn_427a80(surfaces_454910[0]);
+        surface_unlock(surfaces_454910[0]);
         dword_4db264 = 0;
         dword_4db260 = 0;
         return 1;
@@ -9693,11 +9693,11 @@ unsigned char fn_427a80(void *surf)
 }
 
 /* 0x427810: note the time of this flip and flip the primary surface */
-int fn_427810(void)
+int screen_flip(void)
 {
     int hr;
     unsigned int ok;
-    flip_times_454468[flip_pos_454358] = fn_41fcd0();
+    flip_times_454468[flip_pos_454358] = time_ms();
     if (++flip_pos_454358 == 256)
         flip_pos_454358 = 0;
     hr = ((int (__stdcall **)(void *, void *, int))(*(void ***)surface_454900->ddsurf))[11](surface_454900->ddsurf, 0, 1);
@@ -9719,7 +9719,7 @@ int fn_427810(void)
 }
 
 /* 0x427e30: set a surface's source colour key */
-unsigned char fn_427e30(void *surf, int key)
+unsigned char surface_set_colorkey(void *surf, int key)
 {
     SurfaceWrap *s = surf;
     unsigned char ok = 0;
@@ -9735,7 +9735,7 @@ unsigned char fn_427e30(void *surf, int key)
 }
 
 /* 0x402940: destroy every obj_401f50 and obj_404250 in the 32 x 36 pixel box 64 pixels under object n */
-void fn_402940(int n)
+void objects_destroy_below(int n)
 {
     Object *b = &objects[n];
     Object *o = &objects[1];
@@ -9745,7 +9745,7 @@ void fn_402940(int n)
         if (o->behavior == obj_401f50 || o->behavior == obj_404250) {
             if (o->y > b->y + 0x400000 && o->y < b->y + 0x640000 && o->x > b->x - 0x100000 && o->x < b->x + 0x100000) {
                 sound_play(o->x, o->y, 0x26, 0x64, 0);
-                fn_416850(i, 2);
+                object_shatter(i, 2);
                 object_free(i);
             }
         }
@@ -9761,16 +9761,16 @@ void object_pre_update(int n)
 
     if ((o->kind & 0xf) == 1) {
         if (o->state != 0 && o->state != 0xa)
-            fn_407870(k);
+            bullet_collide(k);
     } else {
-        fn_40be70(k);
+        player_check_touch(k);
         if (event_get(o->x / 0x200000, o->y / 0x200000 + 1) == 0xa)
             o->x += event_param(o->x / 0x200000, o->y / 0x200000, 0, -8) << 16;
     }
 }
 
 /* 0x4083b0: drop object n onto the ground under it, from 15 pixels above its place */
-void fn_4083b0(int n)
+void object_drop_to_ground(int n)
 {
     Object *o = &objects[n];
     int frame, x, h;
@@ -9784,7 +9784,7 @@ void fn_4083b0(int n)
     x += o->x;
     h = frames_481f80[o->frame].field_0a - frames_481f80[o->frame].field_06;
     h <<= 16;
-    while (o->y < level_4d82e0.fx_h && !fn_407990(x, o->y + h))
+    while (o->y < level_4d82e0.fx_h && !mask_solid_at(x, o->y + h))
         o->y += 0x10000;
 }
 
@@ -9811,7 +9811,7 @@ void log_printf(const char *fmt, ...)
 }
 
 /* 0x4166b0: spawn a type-7 particle falling slowly */
-void fn_4166b0(int x, int y)
+void particle_spawn_7(int x, int y)
 {
     int idx = slots_advance();
     Slot *s;
@@ -9858,7 +9858,7 @@ void particle_spawn(int x, int y)
     int idx;
     Slot *s;
 
-    if (fn_407990(x, y))
+    if (mask_solid_at(x, y))
         return;
     idx = slots_advance();
     if (idx >= 512)
@@ -9949,7 +9949,7 @@ extern HPALETTE gdi_pal_454948;         /* 0x454948 */
 extern HDC gdi_dc_45494c;               /* 0x45494c */
 
 /* 0x429b50: GDI present: stretch the back bitmap over the window and frame it */
-unsigned char __fastcall fn_429b50(BltArgs *blt)
+unsigned char __fastcall gdi_present(BltArgs *blt)
 {
     RECT rc;
     HDC dc = GetDC(main_window);
@@ -9988,7 +9988,7 @@ typedef struct DrawEnt {                /* 0x10 bytes, 256 of them at 0x4b0120 *
 extern DrawEnt draw_ents_4b0120[256];   /* 0x4b0120 */
 
 /* 0x40e210: queue a sprite for drawing on layer a */
-void fn_40e210(int x, int y, int a, int b, int n, int c)
+void sprite_queue_add(int x, int y, int a, int b, int n, int c)
 {
     if (!level_4d82e0.skip_frame) {
         table_452218[a] = 1;
@@ -10058,7 +10058,7 @@ typedef struct JoyDev {                 /* 0x20 bytes, at 0x4daba0 */
 #define joy_devs_4daba0 ((JoyDev *)&dword_4daba0)
 
 /* 0x40f100: is one of the two joystick bindings of an action held */
-int fn_40f100(int player, int action)
+int joystick_action_held(int player, int action)
 {
     int key;
 
@@ -10154,7 +10154,7 @@ char music_open(const char *name)
     ext = strrchr(path, '.');
     if (ext <= strrchr(path, '\\'))
         strcat(path, ".am");
-    f = fn_42ab10(path);
+    f = file_open_read(path);
     if (!f)
         return 0;
     galaxy_435240(music_fread, music_fseek, music_ftell, music_fwrite);
@@ -10209,9 +10209,9 @@ typedef struct TsetInfo {               /* 0x6c04 bytes: a tileset's first part,
 extern TsetInfo tset_info_4a87e0;       /* 0x4a87e0 */
 
 /* 0x414e50: point each animated tile at the frame of this moment */
-void fn_414e50(void)
+void animated_tiles_update(void)
 {
-    unsigned int now = fn_41fcd0();
+    unsigned int now = time_ms();
     unsigned int i;
     int t = level_info_49f440.anim_first;
 
@@ -10233,7 +10233,7 @@ void fn_414e50(void)
 
 extern unsigned int cache_tick_4527e0;  /* 0x4527e0 */
 /* 0x415710: give cache entry n a free slot, taking back those of the oldest entries when none is left */
-void __fastcall fn_415710(int n)
+void __fastcall tile_cache_take_slot(int n)
 {
     TileCache1c *e = &tile_cache_4527e8.tbl[n];
 
@@ -10262,11 +10262,11 @@ void __fastcall fn_415710(int n)
     e->flag_18 = 0;
     e->field_0c = -1;
     memset(e, -1, 8);
-    fn_415840(n, 0xf);
+    tile_cache_update(n, 0xf);
 }
 
 /* 0x427940: lock a surface (0: the screen) and note its pixels and pitch */
-unsigned char fn_427940(void *surf)
+unsigned char surface_lock(void *surf)
 {
     SurfaceWrap *s = surf;
     DdSurfaceDesc sd;
@@ -10276,7 +10276,7 @@ unsigned char fn_427940(void *surf)
     if (!s) {
         if (dword_4db264)
             return 0;
-        fn_427940(surfaces_454910[0]);
+        surface_lock(surfaces_454910[0]);
         dword_4db264 = (int)((SurfaceWrap *)surfaces_454910[0])->pixels;
         dword_4db260 = ((SurfaceWrap *)surfaces_454910[0])->pitch;
         return 1;
@@ -10427,9 +10427,9 @@ typedef struct TgaHdr {                 /* 0x12 bytes */
 #pragma pack(pop)
 
 /* 0x418ba0: write 16-bit pixels as a 24-bit Targa file */
-void fn_418ba0(char *path, void *pixels, int w, int h, int pitch)
+void tga_write(char *path, void *pixels, int w, int h, int pitch)
 {
-    File *f = ((File *(*)(const char *, int))fn_42ab90)(path, 0);
+    File *f = ((File *(*)(const char *, int))file_open_write)(path, 0);
     TgaHdr hdr;
     unsigned char *line, *p;
     unsigned short *s;
@@ -10462,7 +10462,7 @@ extern int (*fnptr_453cd4)(void);       /* 0x453cd4 */
 
 static __inline void flip_note_in(void)
 {
-    flip_times_454468[flip_pos_454358] = fn_41fcd0();
+    flip_times_454468[flip_pos_454358] = time_ms();
     if (++flip_pos_454358 == 256)
         flip_pos_454358 = 0;
 }
@@ -10483,7 +10483,7 @@ static __inline SurfaceWrap *surface_get_in(int i)
 }
 
 /* 0x428ca0: do blit b; 0: bring the back buffer to the screen, flipping when the system is 5 */
-unsigned char fn_428ca0(BltArgs *b)
+unsigned char display_blit(BltArgs *b)
 {
     if (!b) {
         unsigned char flip;
@@ -10507,7 +10507,7 @@ unsigned char fn_428ca0(BltArgs *b)
 }
 
 /* 0x416360: spawn a type-9 particle: a < 0 upward and fast, else downward with a random frame */
-void fn_416360(int x, int y, int a)
+void particle_spawn_9(int x, int y, int a)
 {
     int idx = slots_advance();
     Slot *s;
@@ -10536,7 +10536,7 @@ extern int val_4db220;                  /* 0x4db220 */
 extern LOGPALETTE log_pal_44c918;       /* 0x44c918 */
 
 /* 0x427000: set the 256 colours; the 20 system colours keep their places (system 4, or with keep = 1) */
-void fn_427000(void *colours, char keep)
+void palette_set(void *colours, char keep)
 {
     unsigned char (*pal)[4] = colours;
     HDC dc;
@@ -10581,7 +10581,7 @@ void fn_427000(void *colours, char keep)
             SetDIBColorTable(gdi_dc_45494c, 0, 256, rgb);
         }
     } else if (video_system == 5) {
-        fn_4294d0();
+        dd_palette_set();
     }
 }
 
@@ -10605,7 +10605,7 @@ typedef struct TsetHdr {                /* 0x52 bytes */
 extern char tset_magic_44ae0c[8];       /* 0x44ae0c */
 
 /* 0x4104c0: load a tileset of len bytes: palette, tile pictures, masks; 0 or an error */
-int fn_4104c0(File *f, int len)
+int tileset_load(File *f, int len)
 {
     int *gfx = tset_info_4a87e0.gfx;
     int *alt = tset_info_4a87e0.alt;
@@ -10619,21 +10619,21 @@ int fn_4104c0(File *f, int len)
         return -3;
     if (hdr.file_len != len)
         return -5;
-    if (hdr.crc != fn_410170(f, len - sizeof(hdr)))
+    if (hdr.crc != file_crc32(f, len - sizeof(hdr)))
         return -6;
-    err = fn_410200(f, &tset_info_4a87e0, 0x6c04, hdr.info_comp);
+    err = file_read_packed(f, &tset_info_4a87e0, 0x6c04, hdr.info_comp);
     if (err)
         return err;
-    gfx_buf = ((int)fn_42a830(0, hdr.gfx_len + 32) + 31) & ~31;
-    alt_buf = ((int)fn_42a830(0, hdr.alt_len + 32) + 31) & ~31;
-    mask_buf = ((int)fn_42a830(0, hdr.mask_len + 32) + 31) & ~31;
-    err = fn_410200(f, (void *)gfx_buf, hdr.gfx_len, hdr.gfx_comp);
+    gfx_buf = ((int)pool_alloc(0, hdr.gfx_len + 32) + 31) & ~31;
+    alt_buf = ((int)pool_alloc(0, hdr.alt_len + 32) + 31) & ~31;
+    mask_buf = ((int)pool_alloc(0, hdr.mask_len + 32) + 31) & ~31;
+    err = file_read_packed(f, (void *)gfx_buf, hdr.gfx_len, hdr.gfx_comp);
     if (err)
         return err;
-    err = fn_410200(f, (void *)alt_buf, hdr.alt_len, hdr.alt_comp);
+    err = file_read_packed(f, (void *)alt_buf, hdr.alt_len, hdr.alt_comp);
     if (err)
         return err;
-    err = fn_410200(f, (void *)mask_buf, hdr.mask_len, hdr.mask_comp);
+    err = file_read_packed(f, (void *)mask_buf, hdr.mask_len, hdr.mask_comp);
     if (err)
         return err;
     fnptr_44b860(pal_4d7900, tset_info_4a87e0.pal, 0x400);
@@ -10646,15 +10646,15 @@ int fn_4104c0(File *f, int len)
     return 0;
 }
 
-extern void fn_414cb0(char *, int, int, int, int, int, int); /* 0x414cb0 */
-extern void fn_411c80(int, int, char *, int); /* 0x411c80 */
-extern void fn_411b60(int, char *, int); /* 0x411b60 */
-extern void fn_411dc0(int, int, char *, int); /* 0x411dc0 */
-extern void fn_411ee0(int, int, int, int, char *, int); /* 0x411ee0 */
-extern void fn_412040(int, int, int, int, char *, int); /* 0x412040 */
+extern void tile_draw_translucent(char *, int, int, int, int, int, int); /* 0x414cb0 */
+extern void tile_draw_clip_top(int, int, char *, int); /* 0x411c80 */
+extern void tile_draw(int, char *, int); /* 0x411b60 */
+extern void tile_draw_clip_bottom(int, int, char *, int); /* 0x411dc0 */
+extern void tile_draw_clip_left(int, int, int, int, char *, int); /* 0x411ee0 */
+extern void tile_draw_clip_right(int, int, int, int, char *, int); /* 0x412040 */
 
 /* 0x411960: draw the four tiles of a layer word, clipped at the top (yclip -1) or bottom (1), left (xclip -1) or right (1) */
-void fn_411960(int *word, int *masks, char *dst, int yclip, int yoff, int xclip, int xoff, int x)
+void tile_block_draw(int *word, int *masks, char *dst, int yclip, int yoff, int xclip, int xoff, int x)
 {
     unsigned short *cell;
     int i;
@@ -10676,28 +10676,28 @@ void fn_411960(int *word, int *masks, char *dst, int yclip, int yoff, int xclip,
                 int tile = *cell;
                 if (tile) {
                     if (tile_type_4a2aad[tile & 0x3ff] == 1 && byte_452748 == 0) {
-                        fn_414cb0(dst, yclip, yoff, xclip, xoff, x, tile);
+                        tile_draw_translucent(dst, yclip, yoff, xclip, xoff, x, tile);
                     } else if (xclip == 0 || (xclip == -1 && xoff <= 0) || (xclip == 1 && xoff >= 32)) {
                         if (yclip == -1)
-                            fn_411c80(yoff, tile, dst, mask);
+                            tile_draw_clip_top(yoff, tile, dst, mask);
                         else if (yclip == 0)
-                            fn_411b60(tile, dst, mask);
+                            tile_draw(tile, dst, mask);
                         else if (yclip == 1)
-                            fn_411dc0(yoff, tile, dst, mask);
+                            tile_draw_clip_bottom(yoff, tile, dst, mask);
                     } else if (xclip == -1) {
                         if (yclip == -1)
-                            fn_411ee0(yoff, 32 - yoff, xoff, tile, dst, mask);
+                            tile_draw_clip_left(yoff, 32 - yoff, xoff, tile, dst, mask);
                         else if (yclip == 0)
-                            fn_411ee0(0, 32, xoff, tile, dst, mask);
+                            tile_draw_clip_left(0, 32, xoff, tile, dst, mask);
                         else if (yclip == 1)
-                            fn_411ee0(0, yoff, xoff, tile, dst, mask);
+                            tile_draw_clip_left(0, yoff, xoff, tile, dst, mask);
                     } else if (xclip == 1) {
                         if (yclip == -1)
-                            fn_412040(yoff, 32 - yoff, xoff, tile, dst, mask);
+                            tile_draw_clip_right(yoff, 32 - yoff, xoff, tile, dst, mask);
                         else if (yclip == 0)
-                            fn_412040(0, 32, xoff, tile, dst, mask);
+                            tile_draw_clip_right(0, 32, xoff, tile, dst, mask);
                         else if (yclip == 1)
-                            fn_412040(0, yoff, xoff, tile, dst, mask);
+                            tile_draw_clip_right(0, yoff, xoff, tile, dst, mask);
                     }
                 }
             }
@@ -10763,13 +10763,13 @@ void object_draw(int n)
 extern unsigned char shade_4d5900[32][256]; /* 0x4d5900 */
 extern int cache_work_452834;           /* 0x452834 */
 extern int layer_masks_4710a0[8][32][32]; /* 0x4710a0: 4 row masks per layer word */
-extern void fn_40e3f0(int, int);        /* 0x40e3f0 */
+extern void sprite_queue_draw(int, int);        /* 0x40e3f0 */
 extern int val_4db250;                  /* 0x4db250 */
 extern int fps_on_4c542c;               /* 0x4c542c */
 extern int dword_4c1408;                /* 0x4c1408 */
 extern int slots_drawn_452840;          /* 0x452840 */
 extern void __fastcall tile_draw_quarter(int, int, int, int); /* 0x415cb0 */
-extern void fn_41ad70(int, int, int, int); /* 0x41ad70 */
+extern void water_tint(int, int, int, int); /* 0x41ad70 */
 extern char flag_454920;                /* 0x454920 */
 extern void *ddclip_45493c;             /* 0x45493c */
 extern int pause_held_45227c;           /* 0x45227c */
@@ -10784,7 +10784,7 @@ char video_try_mode(VideoMode *vm)
     int ok;
     unsigned int caps;
 
-    fn_415c50();
+    tile_cache_free();
     if (m->kind == 5 || m->kind == 2) {
         m->flag_1d = 1;
     } else {
@@ -10798,10 +10798,10 @@ char video_try_mode(VideoMode *vm)
     } else if (m->flag_1d == 1) {
         m->flag_1e = 2;
         m->flag_1f = 1;
-        if (triple_ok_44a764 && fn_429800(mem)
+        if (triple_ok_44a764 && dd_memory_query(mem)
             && ((unsigned int)(m->bpp * m->height * m->width * 3) >> 2 & ~1) < (mem[0] & ~1))
             m->flag_1e = 3;
-        if (!fn_427240(vm)) {
+        if (!display_open(vm)) {
             log_printf("Could not set Mode!");
             ok = 0;
         } else {
@@ -10809,22 +10809,22 @@ char video_try_mode(VideoMode *vm)
         }
     } else {
         m->flag_1e = 0;
-        ok = fn_427240(vm);
+        ok = display_open(vm);
     }
-    caps = fn_4267f0(5);
+    caps = directdraw_caps(5);
     byte_45274c = 1;
     if ((caps & 2) || !(caps & 1) || !(caps & 8))
         byte_45274c = 0;
     if (!flag_452210)
-        fn_40e8f0();
+        palette_apply();
     return ok;
 }
 
-extern void __fastcall fn_414b80(int, int, int, RECT *); /* 0x414b80 */
-extern void fn_40beb0(int);             /* 0x40beb0 */
+extern void __fastcall layer_positions(int, int, int, RECT *); /* 0x414b80 */
+extern void hud_draw(int);             /* 0x40beb0 */
 
 /* 0x401650: draw player n's view into the screen: layers, sprites, then what lies over them */
-void fn_401650(int n)
+void player_view_draw(int n)
 {
     Player *p = &players[n];
     RECT r;
@@ -10832,7 +10832,7 @@ void fn_401650(int n)
     save_w_4dac40 = screen_width;
     save_h_4dabb0 = screen_height;
     save_pixels_4c1400 = dword_4db264;
-    fn_4195d0(dword_4db224);
+    sprite_drawers_install(dword_4db224);
     r.left = p->vp_x0;
     r.top = p->vp_y0;
     r.right = r.left + vp_w_4b0104;
@@ -10856,9 +10856,9 @@ void fn_401650(int n)
     }
     if (level_4d82e0.won_ticks < 0x8000 && p->field_1c0 < 70) {
         dword_4db264 += (p->vp_x << val_4db220) - p->vp_x;
-        fn_414b80(n, p->view_x, p->view_y, &r);
-        fn_411450(n, &r);
-        fn_40beb0(n);
+        layer_positions(n, p->view_x, p->view_y, &r);
+        layers_draw(n, &r);
+        hud_draw(n);
         if (p->field_1a4)
             nothing_401560(n);
     }
@@ -10880,13 +10880,13 @@ typedef struct Quad {                   /* 0x50 bytes */
     QuadVert v[4];                      /* 0x10 */
 } Quad;
 
-extern void fn_418230(Quad *);          /* 0x418230 */
-extern void fn_417cc0(Quad *);          /* 0x417cc0 */
+extern void quad_draw_translucent(Quad *);          /* 0x418230 */
+extern void quad_draw(Quad *);          /* 0x417cc0 */
 
 /* 0x4187f0: draw queued sprite n turned by field_0b / 256 of a circle and scaled by field_0a / 64
  *
  * SPECULATIVE: num_in(ex); without it the game's order of ex and is does not come out */
-void fn_4187f0(int n)
+void sprite_draw_rotated(int n)
 {
     DrawEnt *e = &draw_ents_4b0120[n];
     Frame *f = &frames_481f80[e->frame];
@@ -10948,9 +10948,9 @@ void fn_4187f0(int n)
     q.data = f->data;
     if (((unsigned char *)e)[0xd] & 1) {
         q.colour = 15;
-        fn_418230(&q);
+        quad_draw_translucent(&q);
     } else {
-        fn_417cc0(&q);
+        quad_draw(&q);
     }
 }
 
@@ -10979,7 +10979,7 @@ static __inline unsigned int timer_now_in(void)
 
 /* 0x4110b0: find the palette colour nearest to (r, g, b) among those of like luminance, store it in the RGB555 table and return it
  * With no candidate at all c would be returned unset, as in the game. */
-int fn_4110b0(int r, int g, int b)
+int colour_nearest(int r, int g, int b)
 {
     int best = 0x70000000;
     int lum = (lut_b_452300[b] + lut_g_452500[g] + lut_r_452400[r]) >> 2;
@@ -11010,15 +11010,15 @@ extern char err_name_4539d8[];          /* 0x4539d8: the name of the exception *
 extern char lock_off_4521f4;            /* 0x4521f4: set when a second copy may run */
 
 /* 0x420420: idle work: sound, the periodic callback, window messages, lost surfaces */
-void fn_420420(void)
+void idle(void)
 {
     MSG msg;
 
     if (busy_453bf4)
         return;
     busy_453bf4 = 1;
-    fn_425350();
-    fn_42d050();
+    music_fade_step();
+    net_dispatch();
     if (timer_cb_453b98) for (;;) {
         unsigned int now = timer_now_in();
         if (now <= timer_last_453010 + timer_period_453b9c)
@@ -11035,9 +11035,9 @@ void fn_420420(void)
         DispatchMessageA(&msg);
     }
     if (lost_453ba8)
-        fn_4285f0();
-    else if (lost_453ba4 || fn_428e20())
-        fn_4283d0();
+        pause_until_active();
+    else if (lost_453ba4 || surface_is_lost())
+        display_switch_away();
     lost_453ba4 = 0;
     lost_453ba8 = 0;
     busy_453bf4 = 0;
@@ -11056,17 +11056,17 @@ void *mem_alloc_zero(unsigned int size)
     t = timer_now_in();
     full = video_system == 5;
     if (full)
-        fn_428650(0);
+        display_suspend(0);
     size = DialogBoxParamA(hinst_453b60, MAKEINTRESOURCE(0x8f), main_window, dlg_memory_proc, size);
     if (full)
-        fn_4289c0();
+        display_resume();
     timer_pause_453b80 += timer_now_in() - t;
     if (size) {
         log_printf("WIN: Memory block succesfully allocated");
         return (void *)size;
     }
     log_printf("WIN: Amnesia Error: Out of memory, user canceled memory request");
-    fn_41fde0();
+    program_exit();
     return 0;
 }
 
@@ -11084,22 +11084,22 @@ void error_dialog(const char *fmt, ...)
     vsprintf(text, fmt, va);
     log_printf("WIN: Application notified error: %s", text);
     if (video_system == 5)
-        fn_427f60(0);
-    fn_42ded0();
+        display_close(0);
+    splash_close();
     ShowWindow(main_window, SW_HIDE);
     t = timer_now_in();
-    fn_427f60(0);
+    display_close(0);
     ShowWindow(main_window, SW_HIDE);
-    DialogBoxParamA(hinst_453b60, MAKEINTRESOURCE(0x7b), 0, (DLGPROC)fn_422430, (LPARAM)text);
+    DialogBoxParamA(hinst_453b60, MAKEINTRESOURCE(0x7b), 0, (DLGPROC)dlg_fatal_error, (LPARAM)text);
     timer_pause_453b80 += timer_now_in() - t;
-    fn_41fde0();
+    program_exit();
 }
 
 /* 0x41aa50: write text in font anims[set]; x > 0x4000 centres it (0x8000 = middle of the screen), 0x10000 aligns it right;
  * the section sign and a digit change the letter spacing
  *
  * differs: 65 rows: the game keeps x in ebp and s on the stack, ours the other way round */
-void fn_41aa50(int x, int y, const char *s, int set)
+void text_draw(int x, int y, const char *s, int set)
 {
     int len = strlen(s);
     int spacing = 1;
@@ -11157,8 +11157,8 @@ void fn_41aa50(int x, int y, const char *s, int set)
 
 extern int __cdecl compare_byte_0d(const void *, const void *); /* 0x411090 */
 
-/* 0x410e60: make the luminance tables and the candidate lists that fn_4110b0 searches */
-void fn_410e60(void)
+/* 0x410e60: make the luminance tables and the candidate lists that colour_nearest searches */
+void colour_search_init(void)
 {
     unsigned char t[2][64];
     int i, c, n, a;
@@ -11217,7 +11217,7 @@ void fn_410e60(void)
 }
 
 /* 0x41b450: read a saved game; -1 SAVEGAME.TMP, 256 and up also the level's state; 0, or -1 when there is none */
-int fn_41b450(int slot)
+int savegame_read(int slot)
 {
     int ver = *(int *)(ver_str_449ac8 + 2);
     char fname[40];
@@ -11230,7 +11230,7 @@ int fn_41b450(int slot)
         sprintf(fname, "SAVEGAME.%03u", slot - 256);
     else
         sprintf(fname, "SAVEGAME.%03u", slot);
-    f = fn_42ab10(fname);
+    f = file_open_read(fname);
     if (!f)
         return -1;
     file_read(f, &v, 4);
@@ -11241,8 +11241,8 @@ int fn_41b450(int slot)
     file_read(f, level_4d82e0.name, 32);
     file_read(f, lvl_name_49f453, 32);
     file_read(f, &game_ticks, 4);
-    fn_41b1e0(f, &players[0], sizeof(Player));
-    fn_41b1e0(f, &level_4d82e0.field_00, 0xa0);
+    packed_read(f, &players[0], sizeof(Player));
+    packed_read(f, &level_4d82e0.field_00, 0xa0);
     if (slot >= 256 || slot < -1) {
         file_read(f, &object_count, 4);
         for (i = 1; i < object_count; i++) {
@@ -11253,12 +11253,12 @@ int fn_41b450(int slot)
                 file_read(f, (char *)&objects[i] + 4, sizeof(Object) - 4);
             }
         }
-        fn_41b1e0(f, event_map_rows[0], event_map_size_470f60);
-        fn_41b1e0(f, layer_words, dword_4a87c8);
-        fn_41b1e0(f, flags_4b11e0, 0x100);
-        fn_41b1e0(f, triggers_4d7dc0, 0x100);
-        fn_41b1e0(f, id_objects, 0x400);
-        fn_41b1e0(f, water_ids, 0x80);
+        packed_read(f, event_map_rows[0], event_map_size_470f60);
+        packed_read(f, layer_words, dword_4a87c8);
+        packed_read(f, flags_4b11e0, 0x100);
+        packed_read(f, triggers_4d7dc0, 0x100);
+        packed_read(f, id_objects, 0x400);
+        packed_read(f, water_ids, 0x80);
     }
     if (file_take_flag6(f))
         log_printf("Warning: file load error");
@@ -11280,7 +11280,7 @@ int fn_41b450(int slot)
     }
 
 /* 0x4289c0: back to full screen after 0x428650: window, mode, lost surfaces, palette, music */
-void fn_4289c0(void)
+void display_resume(void)
 {
     SurfaceWrap *s;
 
@@ -11299,7 +11299,7 @@ void fn_4289c0(void)
             ddraw_check_in(((int (__stdcall **)(void *, int, int, int, int, int))(*(void ***)ddraw_454934))[21](ddraw_454934, mode_w_44c8bc, mode_h_44c8c0, dd_fmt_44c8c4.bpp, 0, 0));
         }
         SURF_RESTORE(surface_454900, ddraw_check_in)
-        fn_4294d0();
+        dd_palette_set();
         for (; s; s = s->next)
             SURF_RESTORE(s, ddraw_check_in)
         if ((&surface_454900)[1])
@@ -11314,7 +11314,7 @@ void fn_4289c0(void)
 }
 
 /* 0x428e60: take the screen back when DirectDraw had lost it: mode (with set), surfaces, palette */
-void fn_428e60(char set)
+void display_restore_lost(char set)
 {
     SurfaceWrap *s = (SurfaceWrap *)list_4548f8;
 
@@ -11327,7 +11327,7 @@ void fn_428e60(char set)
             ddraw_check_in(((int (__stdcall **)(void *, int, int, int, int, int))(*(void ***)ddraw_454934))[21](ddraw_454934, mode_w_44c8bc, mode_h_44c8c0, dd_fmt_44c8c4.bpp, 0, 0));
         }
         SURF_RESTORE(surface_454900, ddraw_check_in)
-        fn_4294d0();
+        dd_palette_set();
         for (; s; s = s->next)
             SURF_RESTORE(s, ddraw_check_in)
         if ((&surface_454900)[1])
@@ -11338,13 +11338,13 @@ void fn_428e60(char set)
 }
 
 /* 0x428650: leave the full screen; with back, wait until the window is opened again and restore it */
-void __fastcall fn_428650(unsigned char back)
+void __fastcall display_suspend(unsigned char back)
 {
     unsigned int t0;
     SurfaceWrap *s;
 
     flags_4548e0 |= 1;
-    t0 = fn_41fcd0();
+    t0 = time_ms();
     flag_453bd4 = 1;
     if (ddraw_454934 && video_system == 5) {
         ShowWindow(main_window, SW_HIDE);
@@ -11358,7 +11358,7 @@ void __fastcall fn_428650(unsigned char back)
     if (flag_4548f4)
         galaxy_436110();
     if (back) {
-        fn_420bc0(0x112, 0xf120, 0xfff0, 0, 0, 1);
+        message_wait(0x112, 0xf120, 0xfff0, 0, 0, 1);
         flags_4548e0 |= 2;
         if (video_system == 5) {
             SetWindowLongA(main_window, GWL_EXSTYLE, 8);
@@ -11374,7 +11374,7 @@ void __fastcall fn_428650(unsigned char back)
                 ddraw_check_in(((int (__stdcall **)(void *, int, int, int, int, int))(*(void ***)ddraw_454934))[21](ddraw_454934, mode_w_44c8bc, mode_h_44c8c0, dd_fmt_44c8c4.bpp, 0, 0));
             }
             SURF_RESTORE(surface_454900, ddraw_check)
-            fn_4294d0();
+            dd_palette_set();
             for (; s; s = s->next)
                 SURF_RESTORE(s, ddraw_check)
             if ((&surface_454900)[1])
@@ -11387,7 +11387,7 @@ void __fastcall fn_428650(unsigned char back)
         flags_4548e0 &= ~2;
         flag_453bd4 = 0;
     }
-    timer_pause_453b80 += fn_41fcd0() - t0;
+    timer_pause_453b80 += time_ms() - t0;
 }
 
 /* 0x42af10: is there a file (not a directory) of this name */
@@ -11405,7 +11405,7 @@ unsigned char file_exists(const char *name)
 }
 
 /* 0x40c2f0: draw line row of a menu picture: its left part, dimmed or lit (alt), and the blinking mark when it is chosen (sel) */
-void fn_40c2f0(int alt, int row, int sel)
+void menu_row_draw(int alt, int row, int sel)
 {
     int y, src, mark, i;
 
@@ -11420,7 +11420,7 @@ void fn_40c2f0(int alt, int row, int sel)
     else
         src = row * 47;
     if (sel == row)
-        mark = ((fn_41fcd0() >> 7) & 1) * 93;
+        mark = ((time_ms() >> 7) & 1) * 93;
     else
         mark = 46;
     if (alt && row == 3) {
@@ -11436,7 +11436,7 @@ void fn_40c2f0(int alt, int row, int sel)
 }
 
 /* 0x4091c0: read the command line: options, then the level to start with (binnen.j2l when there is none) */
-void fn_4091c0(void)
+void command_line_parse(void)
 {
     int i;
     unsigned char ok;
@@ -11445,21 +11445,21 @@ void fn_4091c0(void)
     if (str_4db268 && strlen(str_4db268)) {
         strupr(str_4db268);
         record_4dac44 = 0;
-        if (fn_409440("-RECORD"))
+        if (option_take("-RECORD"))
             record_4dac44 = 1;
         val_4b00f4 = 0;
         level_4d82e0.field_40 = 2;
         game_mode_4c5430 = 0;
         dword_4daba4 = 1;
-        if (fn_409440("-NOTRIPLE"))
+        if (option_take("-NOTRIPLE"))
             triple_ok_44a764 = 0;
-        if (fn_409440("-MAXCACHE128"))
+        if (option_take("-MAXCACHE128"))
             max_cache_44ae98 = 128;
-        if (fn_409440("-MAXCACHE32"))
+        if (option_take("-MAXCACHE32"))
             max_cache_44ae98 = 32;
-        if (fn_409440("-MAXCACHE8"))
+        if (option_take("-MAXCACHE8"))
             max_cache_44ae98 = 8;
-        if (fn_409440("-MAXCACHE2"))
+        if (option_take("-MAXCACHE2"))
             max_cache_44ae98 = 2;
         strcpy(level_4d82e0.name, str_4db268);
         strupr(level_4d82e0.name);
@@ -11523,7 +11523,7 @@ extern HWND spy_window_45ae98;          /* 0x45ae98 */
 extern unsigned char flag_453b74;       /* 0x453b74 */
 extern int saved_zoomed_4db290;         /* 0x4db290 */
 /* 0x40fc80: load animation set n of the library into memory pool idx (with skip: only its samples) */
-int fn_40fc80(int n, int idx, unsigned char skip)
+int anim_set_load(int n, int idx, unsigned char skip)
 {
     AnimSetHdr h;
     unsigned short *list;
@@ -11531,7 +11531,7 @@ int fn_40fc80(int n, int idx, unsigned char skip)
     int i, end;
 
     if (!anims_file_4522b8)
-        fn_40ff60();
+        anims_open();
     file_seek(anims_file_4522b8, ((unsigned int *)(anims_hdr_4522b4 + 1))[n]);
     file_read(anims_file_4522b8, &h, sizeof(h));
     if (memcmp(h.magic, "ANIM", 4))
@@ -11542,17 +11542,17 @@ int fn_40fc80(int n, int idx, unsigned char skip)
             error_internal("Out of Tanimations");
         if ((unsigned int)(h.frames + dword_4af3e4) >= 5000)
             error_internal("Out of Tframes");
-        fn_410200(anims_file_4522b8, &anims[dword_4a77ac], h.anims_len, h.anims_comp);
-        fn_410200(anims_file_4522b8, &frames_481f80[dword_4af3e4], h.frames_len, h.frames_comp);
-        list = fn_42a830(idx, h.frames * 2);
+        file_read_packed(anims_file_4522b8, &anims[dword_4a77ac], h.anims_len, h.anims_comp);
+        file_read_packed(anims_file_4522b8, &frames_481f80[dword_4af3e4], h.frames_len, h.frames_comp);
+        list = pool_alloc(idx, h.frames * 2);
         for (i = 0; i < h.frames; i++)
             list[i] = dword_4af3e4 + i;
         for (i = dword_4a77ac; i < dword_4a77ac + h.anims; i++) {
             anims[i].frames = list;
             list += anims[i].count;
         }
-        data = fn_42a830(idx, h.data_len);
-        fn_410200(anims_file_4522b8, data, h.data_len, h.data_comp);
+        data = pool_alloc(idx, h.data_len);
+        file_read_packed(anims_file_4522b8, data, h.data_len, h.data_comp);
         end = h.frames + dword_4af3e4;
         for (i = dword_4af3e4; i < end; i++) {
             frames_481f80[i].data = (char *)frames_481f80[i].data + (int)data;
@@ -11566,10 +11566,10 @@ int fn_40fc80(int n, int idx, unsigned char skip)
     if (byte_44c618) {
         char *buf = mem_alloc1(h.samples_len);
         char *s = buf;
-        fn_410200(anims_file_4522b8, buf, h.samples_len, h.samples_comp);
+        file_read_packed(anims_file_4522b8, buf, h.samples_len, h.samples_comp);
         for (i = 0; i < h.samples; i++) {
             int size = *(int *)s;
-            sounds_loaded[h.first_sample + i] = fn_425d30(s + 4, 1);
+            sounds_loaded[h.first_sample + i] = music_load_file(s + 4, 1);
             s += size;
             sound_num_4a87c0++;
             sound_bytes_4a87c4 += size;
@@ -11591,16 +11591,16 @@ static __inline int pal_near(int r, int g, int b)
 
     if (c != 1)
         return c;
-    return fn_4110b0(r, g, b);
+    return colour_nearest(r, g, b);
 }
 
 extern char cpu_vendor_44f2e0[];        /* 0x44f2e0 */
 extern unsigned int cpu_features_44f2f0; /* 0x44f2f0 */
 
-void fn_411180(void);
+void colour_tables_make(void);
 
 /* 0x415840: bring the four tiles of cache entry n up to date in its surface */
-void __fastcall fn_415840(int n, int mask)
+void __fastcall tile_cache_update(int n, int mask)
 {
     TileCache1c *e = &tile_cache_4527e8.tbl[n];
     unsigned char *dst;
@@ -11608,7 +11608,7 @@ void __fastcall fn_415840(int n, int mask)
 
     if (e->slot_b == -1)
         return;
-    fn_427940((void *)e->slot_a);
+    surface_lock((void *)e->slot_a);
     dst = (unsigned char *)((SurfaceWrap *)e->slot_a)->pixels + ((SurfaceWrap *)e->slot_a)->pitch * e->slot_b;
     for (i = 0, bit = 1; i < 4; i++, bit += bit) {
         unsigned short tile = layer_words[n * 4 + i];
@@ -11656,11 +11656,11 @@ void __fastcall fn_415840(int n, int mask)
         }
     }
     e->pad[1] = e->pad[0] == 15 ? 1 : 2;
-    fn_427a80((void *)e->slot_a);
+    surface_unlock((void *)e->slot_a);
 }
 
 /* 0x409880: ask for animation a of player p; b: 1 play once, 2 keep the frame, 4 stop resting, 8 by speed, 0x10 resting */
-void fn_409880(Player *p, int a, int b)
+void player_anim_set(Player *p, int a, int b)
 {
     int speed, r;
 
@@ -11704,9 +11704,9 @@ void fn_409880(Player *p, int a, int b)
         speed = p->xspeed / 65536 > 0 ? p->xspeed / 65536 : -(p->xspeed / 65536);
         if (p->field_0b0) {
             if (p->xspeed)
-                fn_409880(p, 0x2b, 0);
+                player_anim_set(p, 0x2b, 0);
             else
-                fn_409880(p, 0x49, 0);
+                player_anim_set(p, 0x49, 0);
         } else if (p->field_041 != 0x35 && p->field_041 != 0x36 && p->field_041 != 0x37 && p->field_041 != 0x23) {
             if (speed >= 6) {
                 p->field_058 = 0x37;
@@ -11755,7 +11755,7 @@ void fn_409880(Player *p, int a, int b)
                     } else if (r < 20) {
                         p->field_0d8 = 0x1e;
                         sound_play(p->x, p->y, 0x15, 0, 0);
-                    } else if (r < 30 && fn_40bbe0()) {
+                    } else if (r < 30 && player_floor_ahead()) {
                         p->field_0d8 = 0x32;
                     } else {
                         p->field_0d8 = 0x24;
@@ -11772,7 +11772,7 @@ void fn_409880(Player *p, int a, int b)
 }
 
 /* 0x419100: once per tick: volume and panning of each sound channel from the players' places, start, stop and echo them */
-void fn_419100(void)
+void sounds_update(void)
 {
     int i, p, dx, dy, v, vol, pan, freq, dur, t;
 
@@ -11874,7 +11874,7 @@ void fn_419100(void)
             if (t < 0)
                 t += 256;
             if (t > dur) {
-                fn_419070(i, 2);
+                sound_echo(i, 2);
                 if (dur / 2 > 0) {
                     c->active = 10;
                     c->field_18 = game_ticks & 0xff;
@@ -11888,7 +11888,7 @@ void fn_419100(void)
             if (t < 0)
                 t += 256;
             if (t > dur / 2) {
-                fn_419070(i, 4);
+                sound_echo(i, 4);
                 if (dur / 4 > 0) {
                     c->active = 11;
                     c->field_18 = game_ticks & 0xff;
@@ -11902,7 +11902,7 @@ void fn_419100(void)
             if (t < 0)
                 t += 256;
             if (t > dur / 4) {
-                fn_419070(i, 8);
+                sound_echo(i, 8);
                 c->active = 2;
             }
             break;
@@ -11917,8 +11917,8 @@ void fn_419100(void)
 
 /* 0x4115a0: draw all layers into s in software, last one first, and after each the sprites that lie on it
  *
- * fn_412160 (tiles_mmx.c) is the same text with an emms; its frame pointer made the order of the statements visible */
-void fn_4115a0(SurfaceWrap *s)
+ * layers_draw_mmx (tiles_mmx.c) is the same text with an emms; its frame pointer made the order of the statements visible */
+void layers_draw_soft(SurfaceWrap *s)
 {
     char *d, *dst;
     int x, y, i, n;
@@ -11930,7 +11930,7 @@ void fn_4115a0(SurfaceWrap *s)
         dst = (char *)s->pixels + (layer_offy_46edc0[i] + vp_rect_471090.top) * pitch_4526f8 + layer_offx_46ede0[i] + vp_rect_471090.left;
         if (layer_vis_46eda8[i]) {
             if (layer_tex_flag_46ef28[i] && flag_44ae94) {
-                fn_40c9a0(7, vp_cur_4526f4);
+                layer_draw_floor(7, vp_cur_4526f4);
             } else {
                 y = layer_offy_46edc0[i];
                 if (y < 0) {
@@ -11942,21 +11942,21 @@ void fn_4115a0(SurfaceWrap *s)
                     if (y > -32) {
                         d = dst + yo * pitch_4526f8;
                         if (x < 0) {
-                            fn_411960(w, m, d, -1, yo, -1, -x, x);
+                            tile_block_draw(w, m, d, -1, yo, -1, -x, x);
                             x += 128;
                             w++;
                             m += 4;
                             d += 128;
                         }
                         while (x <= vp_w_m128_46ee80) {
-                            fn_411960(w, m, d, -1, yo, 0, 0, 0);
+                            tile_block_draw(w, m, d, -1, yo, 0, 0, 0);
                             x += 128;
                             w++;
                             m += 4;
                             d += 128;
                         }
                         if (x < vp_w_471080)
-                            fn_411960(w, m, d, -1, yo, 1, vp_w_471080 - x, x);
+                            tile_block_draw(w, m, d, -1, yo, 1, vp_w_471080 - x, x);
                     }
                     dst += pitch32_4526f0;
                     word += 8;
@@ -11970,21 +11970,21 @@ void fn_4115a0(SurfaceWrap *s)
                     w = word;
                     x = layer_offx_46ede0[i];
                     if (x < 0) {
-                        fn_411960(w, m, d, 0, 0, -1, -x, x);
+                        tile_block_draw(w, m, d, 0, 0, -1, -x, x);
                         x += 128;
                         w++;
                         m += 4;
                         d += 128;
                     }
                     while (x <= vp_w_m128_46ee80) {
-                        fn_411960(w, m, d, 0, 0, 0, 0, 0);
+                        tile_block_draw(w, m, d, 0, 0, 0, 0, 0);
                         x += 128;
                         w++;
                         m += 4;
                         d += 128;
                     }
                     if (x < vp_w_471080)
-                        fn_411960(w, m, d, 0, 0, 1, vp_w_471080 - x, x);
+                        tile_block_draw(w, m, d, 0, 0, 1, vp_w_471080 - x, x);
                     dst += pitch32_4526f0;
                     word += 8;
                     mask += 32;
@@ -11998,31 +11998,31 @@ void fn_4115a0(SurfaceWrap *s)
                     x = layer_offx_46ede0[i];
                     yo = vp_h_470f70 - y;
                     if (x < 0) {
-                        fn_411960(w, m, d, 1, yo, -1, -x, x);
+                        tile_block_draw(w, m, d, 1, yo, -1, -x, x);
                         x += 128;
                         w++;
                         m += 4;
                         d += 128;
                     }
                     while (x <= vp_w_m128_46ee80) {
-                        fn_411960(w, m, d, 1, yo, 0, 0, 0);
+                        tile_block_draw(w, m, d, 1, yo, 0, 0, 0);
                         w++;
                         x += 128;
                         m += 4;
                         d += 128;
                     }
                     if (x < vp_w_471080)
-                        fn_411960(w, m, d, 1, yo, 1, vp_w_471080 - x, x);
+                        tile_block_draw(w, m, d, 1, yo, 1, vp_w_471080 - x, x);
                 }
             }
         }
         n = i--;
-        fn_40e3f0(n, vp_cur_4526f4);
+        sprite_queue_draw(n, vp_cur_4526f4);
     }
 }
 
 /* 0x426960: list the video modes that fit want (all of them without one) into out, at most max; returns how many */
-int fn_426960(VideoMode38 *want, VideoMode38 *out, int max)
+int video_modes_find(VideoMode38 *want, VideoMode38 *out, int max)
 {
     enum_video_modes_inline(fnptr_4548d0);
     if (want) {
@@ -12094,7 +12094,7 @@ static __inline void surf_link_in(SurfaceWrap *s)
 }
 
 /* 0x429c40: set up video mode m on GDI: one DIB section that holds all buffers, and a surface for each */
-void fn_429c40(VideoMode38 *m)
+void gdi_open(VideoMode38 *m)
 {
     int i;
     unsigned int pitch, size;
@@ -12172,12 +12172,12 @@ void fn_429c40(VideoMode38 *m)
     surface_454900->ddsurf = (void *)0xdeadbeaf;
     surf_link_in(surface_454900);
     val_4db240 = 0;
-    fn_ptr_4db244 = fn_429fc0;
+    fn_ptr_4db244 = soft_blt;
     fn_ptr_4db248 = 0;
     val_4db254 = 0;
     fn_ptr_4db24c = 0;
     val_4db250 = 0;
-    fnptr_453cd4 = (int (*)(void))fn_429b50;
+    fnptr_453cd4 = (int (*)(void))gdi_present;
 }
 
 #define SEG16(x, y) (((unsigned short *)(p + (y) * dword_4db260))[x] = 0xffff)
@@ -12300,7 +12300,7 @@ void text_draw_40db00(int x, int y, const char *s)
  *
  * SPECULATIVE: num_in() twice in the frame at screen_width - 50. It leaves no code; without it that line has other registers in about
  * 150 forms tried. What the original had there is unknown */
-void fn_40beb0(int n)
+void hud_draw(int n)
 {
     char text[80];
     Player *p = &players[n];
@@ -12308,29 +12308,29 @@ void fn_40beb0(int n)
 
     p->field_12c = fade_tick_4c57c0;
     font = anim_sets[9] + 1;
-    fn_40e800(20, screen_height - 30, 1, 0, anims[anim_sets[16] + 1].frames[((unsigned int)game_ticks >> 3) % anims[anim_sets[16] + 1].count]);
+    frame_draw(20, screen_height - 30, 1, 0, anims[anim_sets[16] + 1].frames[((unsigned int)game_ticks >> 3) % anims[anim_sets[16] + 1].count]);
     if (p->lives <= 0)
         strcpy(text, "X 0");
     else
         sprintf(text, "X %i", p->lives);
-    fn_41aa50(40, screen_height - 30, text, font);
+    text_draw(40, screen_height - 30, text, font);
     t = (unsigned int)game_ticks >> 2;
     f = anims[anim_sets[16] + 2].frames[t % anims[anim_sets[16] + 2].count];
-    fn_40e800(frames_481f80[f].pad_08 + screen_width - 100, screen_height - 50, 1, 0, f);
+    frame_draw(frames_481f80[f].pad_08 + screen_width - 100, screen_height - 50, 1, 0, f);
     if (p->super_batteries <= 0)
         strcpy(text, "X 0");
     else
         sprintf(text, "X %i", p->super_batteries);
-    fn_41aa50(screen_width - 60, screen_height - 30, text, font);
+    text_draw(screen_width - 60, screen_height - 30, text, font);
     if (!dword_4c1408) {
-        fn_40e800(50, 30, 1, 0, anims[anim_sets[5] + 5].frames[0]);
-        fn_40e800(50, 30, 1, 0, anims[anim_sets[5] + 6].frames[p->full_batteries / 10]);
-        fn_40e800(50, 30, 1, 0, anims[anim_sets[5] + 7].frames[p->full_batteries % 10]);
-        fn_40e800(screen_width - 50, 30, 1, 0, num_in(anims[num_in(anim_sets[5])].frames[0]));
-        fn_40e800(screen_width - 50, 30, 1, 0, anims[anim_sets[5] + 1].frames[p->empty_batteries / 10]);
-        fn_40e800(screen_width - 50, 30, 1, 0, anims[anim_sets[5] + 2].frames[p->empty_batteries % 10]);
+        frame_draw(50, 30, 1, 0, anims[anim_sets[5] + 5].frames[0]);
+        frame_draw(50, 30, 1, 0, anims[anim_sets[5] + 6].frames[p->full_batteries / 10]);
+        frame_draw(50, 30, 1, 0, anims[anim_sets[5] + 7].frames[p->full_batteries % 10]);
+        frame_draw(screen_width - 50, 30, 1, 0, num_in(anims[num_in(anim_sets[5])].frames[0]));
+        frame_draw(screen_width - 50, 30, 1, 0, anims[anim_sets[5] + 1].frames[p->empty_batteries / 10]);
+        frame_draw(screen_width - 50, 30, 1, 0, anims[anim_sets[5] + 2].frames[p->empty_batteries % 10]);
     }
-    fn_40e800(screen_width / 2, 30, 1, 0, anims[anim_sets[5] + 3].frames[0]);
+    frame_draw(screen_width / 2, 30, 1, 0, anims[anim_sets[5] + 3].frames[0]);
     if (p->energy > 0) {
         int save;
         int x;
@@ -12347,7 +12347,7 @@ void fn_40beb0(int n)
 }
 
 /* 0x4178a0: draw the particles, seen from player n */
-void fn_4178a0(int n)
+void particles_draw(int n)
 {
     int i, x, y;
     Player *p = &players[n];
@@ -12370,17 +12370,17 @@ void fn_4178a0(int n)
             }
         } else if (kind == 6) {
             if (y >= 0 && x >= -64 && x <= screen_width) {
-                fn_41aa50(x, y, &s->field_17, anim_sets[9] + 1);
+                text_draw(x, y, &s->field_17, anim_sets[9] + 1);
                 s->field_16++;
             }
         } else if (kind == 5) {
             if (x >= -16 && y >= -16 && x < screen_width + 16 && y < screen_height + 16) {
-                fn_40e800(x, y, 1, 0, anims[anim_sets[13] + 61].frames[((unsigned int)(game_ticks + i) >> 2) % kind]);
+                frame_draw(x, y, 1, 0, anims[anim_sets[13] + 61].frames[((unsigned int)(game_ticks + i) >> 2) % kind]);
                 s->field_16++;
             }
         } else if (kind == 9) {
             if (x >= -16 && y >= -16 && x < screen_width + 16 && y < screen_height + 16) {
-                fn_40e800(x, y, 1, 0, anim_frame_in(anim_sets[23], s->field_17));
+                frame_draw(x, y, 1, 0, anim_frame_in(anim_sets[23], s->field_17));
                 s->field_16++;
             }
         } else if (kind == 7) {
@@ -12392,10 +12392,10 @@ void fn_4178a0(int n)
             } else {
                 a = anim_sets[8];
             }
-            fn_40e800(x, y, 1, 0, anims[a].frames[s->field_17]);
+            frame_draw(x, y, 1, 0, anims[a].frames[s->field_17]);
             s->field_16++;
         } else if (kind == 8) {
-            fn_40e800(x, y, 1, 0, anims[anim_sets[24]].frames[s->field_18]);
+            frame_draw(x, y, 1, 0, anims[anim_sets[24]].frames[s->field_18]);
             s->field_16++;
         } else if ((unsigned int)x < (unsigned int)(screen_width - 4) && (unsigned int)y < (unsigned int)(screen_height - 3)) {
             s->field_16++;
@@ -12440,9 +12440,9 @@ void fn_4178a0(int n)
                 int size = s->field_15;
                 int color = s->field_17;
 
-                fn_417810(x, y, size, color);
+                particle_draw_solid(x, y, size, color);
             } else if (kind == 3) {
-                fn_417700(x, y, s->field_15, 0xee);
+                particle_draw_translucent(x, y, s->field_15, 0xee);
             } else if (kind == 4) {
                 int dx;
                 q[0] = s->field_17;
@@ -12459,7 +12459,7 @@ void fn_4178a0(int n)
 #define MIRRORED(e) ((char)(e)->field_0b < 0)
 
 /* 0x40e3f0: draw the queued sprites that lie on this layer; on layer 3 the water, shadows and particles too */
-void fn_40e3f0(int layer, int player)
+void sprite_queue_draw(int layer, int player)
 {
     int i;
     DrawEnt *e;
@@ -12472,7 +12472,7 @@ void fn_40e3f0(int layer, int player)
         for (i = 0; i < table_452218_count; i++) {
             e = &draw_ents_4b0120[i];
             if (e->field_0c == 4) {
-                fn_41ad70(e->x, e->y, e->frame, 0);
+                water_tint(e->x, e->y, e->frame, 0);
             } else if (e->field_0c == 10) {
                 if (MIRRORED(e))
                     BLIT(fnptr_46ed84, e, e->y);
@@ -12511,7 +12511,7 @@ void fn_40e3f0(int layer, int player)
                 BLIT4(fnptr_46ed98, e);
             break;
         case 3:
-            fn_4187f0(i);
+            sprite_draw_rotated(i);
             break;
         case 8: {
             int h = screen_height;
@@ -12546,11 +12546,11 @@ void fn_40e3f0(int layer, int player)
                     BLIT(fnptr_46ed90, e, e->y);
             }
         }
-        fn_4178a0(player);
+        particles_draw(player);
         for (i = 0; i < table_452218_count; i++) {
             e = &draw_ents_4b0120[i];
             if (e->field_0c == 4)
-                fn_41ad70(e->x, e->y, e->frame, 1);
+                water_tint(e->x, e->y, e->frame, 1);
         }
     }
 }
@@ -12560,7 +12560,7 @@ static __inline unsigned char unlock_in(SurfaceWrap *s)
     if (!s) {
         if (!dword_4db264)
             return 0;
-        fn_427a80(surfaces_454910[0]);
+        surface_unlock(surfaces_454910[0]);
         dword_4db264 = 0;
         dword_4db260 = 0;
         return 1;
@@ -12580,7 +12580,7 @@ static __inline void surf_free_in(SurfaceWrap *s)
         return;
     if (s->pixels) {
         if (s->kind == 5)
-            fn_4296e0(s);
+            dd_surface_unlock(s);
         s->pixels = 0;
         s->pitch = 0;
     }
@@ -12588,7 +12588,7 @@ static __inline void surf_free_in(SurfaceWrap *s)
     case 4:
         break;
     case 5:
-        fn_429310(s);
+        dd_surface_release(s);
         break;
     }
     if (s->extra_buf)
@@ -12609,7 +12609,7 @@ static __inline void surf_free2_in(SurfaceWrap *s)
     if (!s->kind)
         return;
     if (s->pixels) {
-        fn_427a80(s);
+        surface_unlock(s);
         kind = &s->kind;
     }
     switch (*kind) {
@@ -12627,7 +12627,7 @@ static __inline void surf_free2_in(SurfaceWrap *s)
 }
 
 /* 0x427f60: close the display: free all surfaces and give the screen back (not when it is only resized) */
-void __fastcall fn_427f60(unsigned char resize)
+void __fastcall display_close(unsigned char resize)
 {
     unsigned int w;
     char text[128] = "VID: ";
@@ -12650,14 +12650,14 @@ void __fastcall fn_427f60(unsigned char resize)
             if (!s) {
                 if (dword_4db264)
                     continue;
-                fn_427940(surfaces_454910[0]);
+                surface_lock(surfaces_454910[0]);
                 dword_4db264 = (int)((SurfaceWrap *)surfaces_454910[0])->pixels;
                 dword_4db260 = ((SurfaceWrap *)surfaces_454910[0])->pitch;
             } else {
                 if (s->pixels)
                     continue;
                 if (s->kind == 5) {
-                    if (!fn_429610(s))
+                    if (!dd_surface_lock(s))
                         continue;
                 } else {
                     s->pixels = s->ddsurf;
@@ -12716,12 +12716,12 @@ void __fastcall fn_427f60(unsigned char resize)
 extern const char *cheat_words_44a9b8[12]; /* 0x44a9b8 */
 
 /* 0x40f570: the keys of a running level (pause, escape, F1, tab, F12) and the typed cheat words (docs/research/input.md) */
-void fn_40f570(int n)
+void level_keys(int n)
 {
     int key, c, i, k;
 
     key = (unsigned short)key2_queue_pop();
-    fn_40f2a0(n);
+    player_input_poll(n);
     if (keys_4db2c0[VK_PAUSE]) {
         if (!pause_held_45227c) {
             dword_4d58e4 = !dword_4d58e4;
@@ -12799,7 +12799,7 @@ void fn_40f570(int n)
                 if (objects[k].behavior == obj_4056e0) {
                     if (near_player(objects[k].x, objects[k].y)) {
                         sound_play(objects[k].x, objects[k].y, 0x26, 100, 0);
-                        fn_416850(k, 2);
+                        object_shatter(k, 2);
                     }
                     object_free(k);
                 }
@@ -12809,7 +12809,7 @@ void fn_40f570(int n)
                 if (objects[k].behavior == obj_401f50 || objects[k].behavior == obj_404250) {
                     if (near_player(objects[k].x, objects[k].y)) {
                         sound_play(objects[k].x, objects[k].y, 0x26, 100, 0);
-                        fn_416850(k, 2);
+                        object_shatter(k, 2);
                     }
                     object_free(k);
                 }
@@ -12848,11 +12848,11 @@ typedef struct LevelFileHdr {           /* 0x52 bytes at the start of a .j2l fil
 
 #pragma pack(pop)
 
-extern void fn_410cf0(void);            /* 0x410cf0 */
+extern void tiles_mirror(void);            /* 0x410cf0 */
 extern int memcmp(const void *, const void *, size_t);
 
 /* 0x4106a0: load a level of len bytes: header, events, tile words, layer maps, animated tiles and its tileset; 0 or an error */
-int fn_4106a0(File *f, char *path, int len)
+int level_load(File *f, char *path, int len)
 {
     LevelFileHdr hdr;
     char title[128];
@@ -12870,7 +12870,7 @@ int fn_4106a0(File *f, char *path, int len)
     sound_num_4a87c0 = 0;
     sound_bytes_4a87c4 = 0;
     file_read(f, &hdr, 8);
-    fn_420420();
+    idle();
     if (memcmp(hdr.magic, level_magic_44ac74, 8) != 0)
         return -3;
     file_read(f, hdr.name, sizeof(hdr) - 8);
@@ -12882,31 +12882,31 @@ int fn_4106a0(File *f, char *path, int len)
     window_set_title(title);
     if (hdr.file_len != len)
         return -5;
-    if (hdr.crc != fn_410170(f, len - sizeof(hdr)))
+    if (hdr.crc != file_crc32(f, len - sizeof(hdr)))
         return -6;
-    err = fn_410200(f, &level_info_49f440, hdr.info_len, hdr.info_comp);
+    err = file_read_packed(f, &level_info_49f440, hdr.info_len, hdr.info_comp);
     if (err)
         return err;
     level_4d82e0.field_4c = level_info_49f440.field_09;
     level_4d82e0.field_54 = level_4d82e0.field_50 = level_info_49f440.field_0a;
     level_4d82e0.split_vert = level_info_49f440.split_vert;
     level_4d82e0.field_58 = 1;
-    fn_414f80();
+    layers_setup();
     event_map_size_470f60 = hdr.events_len;
-    event_map_rows = fn_42a830(0, layer3_h_470f4c * 4);
-    event_map_rows[0] = fn_42a830(0, event_map_size_470f60);
-    err = fn_410200(f, event_map_rows[0], hdr.events_len, hdr.events_comp);
+    event_map_rows = pool_alloc(0, layer3_h_470f4c * 4);
+    event_map_rows[0] = pool_alloc(0, event_map_size_470f60);
+    err = file_read_packed(f, event_map_rows[0], hdr.events_len, hdr.events_comp);
     if (err)
         return err;
     for (i = 1; i < layer3_h_470f4c; i++)
         event_map_rows[i] = event_map_rows[i - 1] + layer3_w_46ef0c;
-    layer_words = fn_42a830(0, hdr.words_len);
+    layer_words = pool_alloc(0, hdr.words_len);
     dword_4a87c8 = hdr.words_len;
-    err = fn_410200(f, layer_words, hdr.words_len, hdr.words_comp);
+    err = file_read_packed(f, layer_words, hdr.words_len, hdr.words_comp);
     if (err)
         return err;
-    map = fn_42a830(0, hdr.map_len);
-    err = fn_410200(f, map, hdr.map_len, hdr.map_comp);
+    map = pool_alloc(0, hdr.map_len);
+    err = file_read_packed(f, map, hdr.map_len, hdr.map_comp);
     if (err)
         return err;
     for (i = 0; i < 8; i++) {
@@ -12916,18 +12916,18 @@ int fn_4106a0(File *f, char *path, int len)
         layer_46eec0[i] = (int)map;
         if (layer_vis_46eda8[i])
             map += h * w;
-        layer_map_46ee60[i] = fn_42a830(0, h * 4);
+        layer_map_46ee60[i] = pool_alloc(0, h * 4);
         for (j = 0; j < h; j++)
             layer_map_46ee60[i][j] = j * w + (unsigned short *)layer_46eec0[i];
-        fn_420420();
+        idle();
     }
     for (i = 0; i < level_info_49f440.anim_count; i++) {
         n = level_info_49f440.anim[i].wait_random ? 4 : 1;
         count = level_info_49f440.anim[i].count;
-        buf = fn_42a9e0(0, 0x1000);
+        buf = pool_begin(0, 0x1000);
         total = 0;
         if (!(i & 0xf))
-            fn_420420();
+            idle();
         for (k = 0; k < n; k++) {
             AnimDef *q = &level_info_49f440.anim[i];
 
@@ -12952,15 +12952,15 @@ int fn_4106a0(File *f, char *path, int len)
         }
         *(unsigned short **)level_info_49f440.anim[i].frames = buf;
         level_info_49f440.anim[i].count = total;
-        fn_42aa40(0, total * 2);
+        pool_end(0, total * 2);
     }
-    err = fn_410410(level_info_49f440.tileset);
+    err = tileset_open(level_info_49f440.tileset);
     if (err)
         return err;
-    fn_4150c0();
-    fn_411180();
-    fn_410cf0();
-    fn_410be0();
+    tile_strip_upload();
+    colour_tables_make();
+    tiles_mirror();
+    texture_background_draw();
     return 0;
 }
 
@@ -12998,10 +12998,10 @@ static __inline unsigned char dd_open_in(VideoMode38 *m, unsigned char same)
             (*s) = 0;
         }
     }
-    fn_429190(surface_454900, m->flag_1e);
+    dd_surface_create(surface_454900, m->flag_1e);
     list_push_4548f8((ListNode *)surface_454900);
-    fn_429380(m);
-    fn_4294d0();
+    dd_backbuffers_attach(m);
+    dd_palette_set();
     if (m->bpp > 8) {
         memset(pixfmt_453c98, 0, 32);
         pixfmt_453c98[0] = 32;
@@ -13011,13 +13011,13 @@ static __inline unsigned char dd_open_in(VideoMode38 *m, unsigned char same)
         video_mode_cur_44c8b8.g_mask = pixfmt_453c98[5];
         video_mode_cur_44c8b8.b_mask = pixfmt_453c98[6];
     }
-    fn_4298e0();
+    dd_blitters_init();
     fnptr_453cd4 = 0;
     return 1;
 }
 
 /* 0x427240: open the display in mode m; false when that fails */
-unsigned char fn_427240(VideoMode *m)
+unsigned char display_open(VideoMode *m)
 {
     VideoMode38 v;
     SurfDesc desc;
@@ -13025,12 +13025,12 @@ unsigned char fn_427240(VideoMode *m)
     int i;
 
     flags_4548e0 |= 4;
-    if (!fn_426960((VideoMode38 *)m, &v, 1)) {
+    if (!video_modes_find((VideoMode38 *)m, &v, 1)) {
         flags_4548e0 &= ~4;
         return 0;
     }
     if (dword_4db264) {
-        fn_427a80(surfaces_454910[0]);
+        surface_unlock(surfaces_454910[0]);
         dword_4db264 = 0;
         dword_4db260 = 0;
     }
@@ -13046,7 +13046,7 @@ unsigned char fn_427240(VideoMode *m)
         v.flag_1f = ((VideoMode38 *)m)->flag_1f;
     }
     if (!byte_454950) {
-        fn_42ded0();
+        splash_close();
         byte_454950 = 1;
     }
     screen_width = m->width;
@@ -13055,15 +13055,15 @@ unsigned char fn_427240(VideoMode *m)
     val_4db220 = dword_4db224 >> 4;
     video_mode_default = *m;
     video_mode_cur_44c8b8 = v;
-    fn_427f60(same);
+    display_close(same);
     switch (v.kind) {
     case 4:
-        fn_429c40(&v);
-        fn_41fb80();
-        fn_41dab0(0, 1);
+        gdi_open(&v);
+        window_resize();
+        window_set_fullscreen(0, 1);
         break;
     case 5:
-        fn_41dab0(1, 1);
+        window_set_fullscreen(1, 1);
         if (!dd_open_in(&v, same)) {
             if (same) {
                 if (ddclip_45493c) {
@@ -13080,12 +13080,12 @@ unsigned char fn_427240(VideoMode *m)
         }
         break;
     }
-    fn_427640();
+    pixel_format_shifts();
     if (v.kind != 4) {
         desc = *(SurfDesc *)&video_mode_cur_44c8b8;
         desc.mem_type = 3;
         for (i = 0; i < v.flag_1f; i++) {
-            surfaces_454910[i] = (void *)fn_427b80(&desc, v.kind == 5);
+            surfaces_454910[i] = (void *)surface_create(&desc, v.kind == 5);
             if (!surfaces_454910[i]) {
                 flags_4548e0 &= ~4;
                 return 0;
@@ -13133,7 +13133,7 @@ extern char err_trap_44b87c;            /* 0x44b87c */
 
 
 /* 0x416ce0: what does this projectile hit? An object's index, -1 for the player (who loses energy), or 0 */
-int fn_416ce0(Slot *s)
+int particle_hit_test(Slot *s)
 {
     Object it, pl;
     Object *o;
@@ -13166,14 +13166,14 @@ int fn_416ce0(Slot *s)
     it.y = s->y;
     it.frame = anims[s->field_19 ? anim_sets[8] + 1 : anim_sets[8]].frames[s->field_17];
     it.direction = 1;
-    if (fn_407cc0((Player *)&pl, &it)) {
+    if (player_object_overlap((Player *)&pl, &it)) {
         players[0].energy -= rain_rate;
         sound_play(s->x, s->y, 0x1f, 0x20, 0);
-        fn_4162a0(s->x, s->y, 0);
-        fn_4162a0(s->x, s->y, 0);
-        fn_4161b0(s->x, s->y);
-        fn_4161b0(s->x, s->y);
-        fn_4161b0(s->x, s->y);
+        particle_spawn_5(s->x, s->y, 0);
+        particle_spawn_5(s->x, s->y, 0);
+        particle_spawn_3(s->x, s->y);
+        particle_spawn_3(s->x, s->y);
+        particle_spawn_3(s->x, s->y);
         return -1;
     }
     return 0;
@@ -13197,7 +13197,7 @@ extern unsigned char pause_key_453bec;  /* 0x453bec */
 /* 0x41ad70: tint the box of water object n at (x, y), the part above y or (below set) the part under it
  *
  * differs: 106 rows: y stays in memory in the game, in ebp here */
-void fn_41ad70(int x, int y, int n, int below)
+void water_tint(int x, int y, int n, int below)
 {
     int base = dword_4db264;
     int height = screen_height;
@@ -13303,7 +13303,7 @@ void fn_41ad70(int x, int y, int n, int below)
 }
 
 
-extern void fn_41b680(void *, void *);  /* 0x41b680: unpack a picture */
+extern void picture_unpack(void *, void *);  /* 0x41b680: unpack a picture */
 
 
 
@@ -13314,13 +13314,13 @@ extern void fn_41b680(void *, void *);  /* 0x41b680: unpack a picture */
 
 extern HANDLE handle_453bac;            /* 0x453bac */
 
-void fn_401000(int n);
+void camera_move(int n);
 
 /* 0x407cc0: do the player's and the object's pictures overlap? The number of common pixels, up to 8
  *
  * Placed here: its sums come out subtraction first, as in the game, only with 116 to 176 more
  * symbols before it than it had next to its macros (docs/MATCHING.md on symbol numbers). */
-int fn_407cc0(Player *p, Object *o)
+int player_object_overlap(Player *p, Object *o)
 {
     Frame *fa, *fb;
     unsigned int hits = 0;
@@ -13415,41 +13415,41 @@ extern char num_buf_453420[];           /* 0x453420 */
 extern char cpu_detect_44b864;          /* 0x44b864: 0 when the check is switched off */
 extern char has_fpu_453b5c;             /* 0x453b5c */
 /* 0x40c4f0: the main menu; in_game leaves out one line. Sets dword_4daba8 to what was chosen */
-void fn_40c4f0(int in_game)
+void menu_main(int in_game)
 {
     int done;
     int sel, key;
 
     memcpy(pal_save_4afce0, pal_4d7900, 0x400);
     dword_4c5424 = 0;
-    fn_40e390();
-    fn_40e390();
+    screen_clear();
+    screen_clear();
     memset(pal_4d7900, 0, 0x400);
-    fn_427000(pal_4d7900, 1);
-    fn_420420();
-    pic_452200 = (char *)fn_40fa70((int)"Picture.texten", 10);
-    img_452204 = (unsigned char *)fn_40fa70((int)"Picture.basisscherm", 10);
-    fn_420420();
+    palette_set(pal_4d7900, 1);
+    idle();
+    pic_452200 = (char *)library_load((int)"Picture.texten", 10);
+    img_452204 = (unsigned char *)library_load((int)"Picture.basisscherm", 10);
+    idle();
     memcpy(pal_4d7900, pic_452200 + 12, 0x400);
     dword_4daba8 = 0;
     while (key2_queue_pop())
-        fn_420420();
+        idle();
     while (key_queue_pop())
-        fn_420420();
+        idle();
     if (in_game && byte_44c618) {
-        fn_40fc60(14, 10);
+        anim_set_load_all(14, 10);
         music_425460(8);
         music_4255b0();
         sleep_ms(dword_44c624);
         sound_425da0(val_4af43c, -1, 0xff, 0x20, 0);
     }
     sel = 0;
-    fn_40c430(in_game, 0);
-    fn_40c200(1);
+    menu_background_draw(in_game, 0);
+    palette_fade(1);
     done = 0;
     do {
-        fn_420420();
-        fn_40c430(in_game, sel);
+        idle();
+        menu_background_draw(in_game, sel);
         key = (unsigned short)key2_queue_pop();
         key_queue_pop();
         if (key == 0x126) {
@@ -13478,7 +13478,7 @@ void fn_40c4f0(int in_game)
                     strcpy(level_4d82e0.name, "binnen.j2l");
                 } else if (sel == 1) {
                     if (file_exists("SAVEGAME.000")) {
-                        fn_41b450(0);
+                        savegame_read(0);
                         dword_4b00f8 = 0x100;
                     } else {
                         done = 0;
@@ -13488,10 +13488,10 @@ void fn_40c4f0(int in_game)
                 }
             } else {
                 if (sel == 0) {
-                    fn_41b240(0);
+                    savegame_write(0);
                 } else if (sel == 1) {
                     if (file_exists("SAVEGAME.000")) {
-                        fn_41b450(0);
+                        savegame_read(0);
                         dword_4b00f8 = 0x100;
                         dword_4daba8 = 6;
                     } else {
@@ -13507,16 +13507,16 @@ void fn_40c4f0(int in_game)
         }
     } while (!done);
     if (dword_4daba8 == 4 && in_game) {
-        fn_40c200(-1);
-        fn_40c840();
+        palette_fade(-1);
+        credits_show();
     }
-    fn_42a970(10);
+    pool_free_all(10);
     dword_4daba0 = 0;
-    fn_40c200(-1);
-    fn_40e390();
-    fn_40e390();
+    palette_fade(-1);
+    screen_clear();
+    screen_clear();
     memcpy(pal_4d7900, pal_save_4afce0, 0x400);
-    fn_40e8f0();
+    palette_apply();
 }
 
 extern int (__stdcall *dd_create_45435c)(void *, void **, void *); /* 0x45435c */
@@ -13529,7 +13529,7 @@ extern const GUID iid_d3d2_446450;      /* 0x446450 */
  * thing: only with the first two does the compiler hold a load from the stack back after a __stdcall call (docs/MATCHING.md, "The calling
  * convention of a function without arguments"). That is the late load of lang at 0x426060. __fastcall is a choice: the display functions around
  * it have it (0x427b80, 0x429930). Two result variables, one for DirectDraw and one for Direct3D, put every variable in the game's stack slot */
-void __fastcall fn_425fa0(void)
+void __fastcall directdraw_detect(void)
 {
     unsigned char dd, d3d;
     unsigned int len;
@@ -13567,7 +13567,7 @@ void __fastcall fn_425fa0(void)
         if (hmod_ddraw_454360 && dd_create_45435c && !dd_create_45435c(0, &ddobj_454930, 0)
             && !((int (__stdcall **)(void *, const GUID *, void **))(*(void ***)ddobj_454930))[0](ddobj_454930, &iid_dd2_446460, &ddraw_454934)) {
             log_printf("VID:     DirectDraw%s found", version);
-            if (fn_429800(vid)) {
+            if (dd_memory_query(vid)) {
                 sprintf(text, "VID:     Video memory %uKb (%uKb Free), AGP memory", vid[0] >> 10, vid[1] > 10);
                 if (vid[2])
                     sprintf(text + strlen(text), " %uKb (%uKb Free)", vid[2] >> 10, vid[3] >> 10);
@@ -13602,7 +13602,7 @@ void __fastcall fn_425fa0(void)
  *
  * SPECULATIVE: num_in(tv >> 9) and the test on row + x. They leave no code; without the first the compiler adds the column before the row,
  * without the second the end of the flat half gets a jump more. What the original had there is unknown */
-void fn_417cc0(Quad *q)
+void quad_draw(Quad *q)
 {
     int i, first, y, y0, y1, ly, ry, left, right, k, n, x, w;
     int lx, rx, u, v, dlx, drx, du, dv, tu, tv, dx, dy;
@@ -13786,7 +13786,7 @@ void fn_417cc0(Quad *q)
 
 /* 0x401000: move player n's camera: over the level at the start and the end, behind the player otherwise.
  * The volatile reads are ours: view_x and view_y are taken last in the four / 32 sums, and only this form gives that. */
-void fn_401000(int n)
+void camera_move(int n)
 {
     int step = 0x10000;
     Player *p = &players[n];
@@ -13940,7 +13940,7 @@ void fn_401000(int n)
     p->field_190 = p->view_x;
     p->field_194 = p->view_y;
 }
-/* p again; SPECULATIVE like num_in: a test that leaves no code, for fn_418230 */
+/* p again; SPECULATIVE like num_in: a test that leaves no code, for quad_draw_translucent */
 static __inline unsigned char *ptr_in(unsigned char *p)
 {
     if (p == 0)
@@ -13950,8 +13950,8 @@ static __inline unsigned char *ptr_in(unsigned char *p)
 
 /* 0x418230: draw a textured quad (128 by 128 picture, colour 0 see-through) through the translucency table of its colour
  *
- * SPECULATIVE: num_in() and ptr_in(), tests without code as in its twin fn_417cc0; here also on dy and in both halves */
-void fn_418230(Quad *q)
+ * SPECULATIVE: num_in() and ptr_in(), tests without code as in its twin quad_draw; here also on dy and in both halves */
+void quad_draw_translucent(Quad *q)
 {
     int i, first, y, y0, y1, ly, ry, left, right, k, n, x, w;
     int lx, rx, u, v, dlx, drx, du, dv, tu, tv, dx, dy;
@@ -14131,10 +14131,10 @@ void fn_418230(Quad *q)
     }
 }
 
-extern int fn_416ce0(Slot *s);
+extern int particle_hit_test(Slot *s);
 
 /* 0x416850: break object n's picture up into flying pixels; kind 0 slow, 1 falling drops, 2 fast */
-void fn_416850(int n, int kind)
+void object_shatter(int n, int kind)
 {
     Object *o = &objects[n];
     Frame *f = &frames_481f80[o->frame];
@@ -14158,8 +14158,8 @@ void fn_416850(int n, int kind)
         return;
     w = f->width;
     size = f->height * w;
-    buf = fn_42a9e0(0, size + 0x400);
-    fn_41b680(f->data, buf);
+    buf = pool_begin(0, size + 0x400);
+    picture_unpack(f->data, buf);
     if (o->direction > 0)
         x = (f->pad_08 << 16) + o->x;
     else
@@ -14196,7 +14196,7 @@ void fn_416850(int n, int kind)
             s->field_17 = 0x28;
             m = rnd() & 7;
             if ((unsigned char)m == kind)
-                fn_416120(s->x, s->y - 0x10000, 3);
+                particle_spawn_kind(s->x, s->y - 0x10000, 3);
         } else if (kind == 2) {
             s->vx = ((rnd() & 0x7fff) - 0x3fff) * 8;
             s->vy = (-0x4000 - (rnd() & 0x7fff)) * 8;
@@ -14241,7 +14241,7 @@ void fn_416850(int n, int kind)
 }
 
 /* 0x416fa0: move all particle slots one tick; what each kind does is in the branches */
-void fn_416fa0(void)
+void particles_update(void)
 {
     int i, hit;
     Slot *s;
@@ -14262,7 +14262,7 @@ void fn_416fa0(void)
             else
                 s->vx = 0;
             s->x += s->vx;
-            if (fn_407990(s->x, s->y)) {
+            if (mask_solid_at(s->x, s->y)) {
                 s->x -= s->vx;
                 s->vx = -(s->vx * 7) / 8;
             }
@@ -14271,7 +14271,7 @@ void fn_416fa0(void)
                 s->vy += level_4d82e0.field_00 / 8;
             else
                 s->vy += level_4d82e0.field_00 / 2;
-            if (fn_407990(s->x, s->y)) {
+            if (mask_solid_at(s->x, s->y)) {
                 s->vy = -(s->vy / 2);
                 if ((s->vy > 0 ? s->vy : -s->vy) < 0x4000)
                     slot_free(i);
@@ -14282,7 +14282,7 @@ void fn_416fa0(void)
             if (!(rnd() & 7)) {
                 s->field_17++;
                 if (!(rnd() & 7))
-                    fn_416120(s->x, s->y - 0x10000, 3);
+                    particle_spawn_kind(s->x, s->y - 0x10000, 3);
             }
             if (s->field_17 > 0x2f) {
                 slot_free(i);
@@ -14293,7 +14293,7 @@ void fn_416fa0(void)
             else
                 s->vy += level_4d82e0.field_00 / 8;
             s->y += s->vy;
-            if (fn_407990(s->x, s->y)) {
+            if (mask_solid_at(s->x, s->y)) {
                 s->y -= s->vy;
                 s->vy = -(s->vy / 2);
             }
@@ -14361,14 +14361,14 @@ void fn_416fa0(void)
                 else
                     s->vy += (rnd() & 0x3ff) - 0x1ff;
                 s->field_17 = ((unsigned int)game_ticks >> 2) & 1;
-                if (fn_407990(s->x, s->y)) {
+                if (mask_solid_at(s->x, s->y)) {
                     sound_play(s->x, s->y, 0x2b, 10, 0);
                     s->field_18 = 1;
                     s->vx = 0;
                     s->vy = 0;
                     s->pad_10 = 0;
                 } else {
-                    hit = fn_416ce0(s);
+                    hit = particle_hit_test(s);
                     if (hit < 0) {
                         slot_free(i);
                     } else if (hit > 0) {
@@ -14411,13 +14411,13 @@ void fn_416fa0(void)
 
 static __inline void reg_set_in(const char *subkey, const char *name, int val)
 {
-    fn_4248a0(subkey);
+    reg_subkey_open(subkey);
     RegSetValueExA(reg_key, name, 0, REG_BINARY, (const BYTE *)&val, 4);
 }
 
 static __inline void reg_set_data_in(const char *subkey, const char *name, const void *data, int size)
 {
-    fn_4248a0(subkey);
+    reg_subkey_open(subkey);
     RegSetValueExA(reg_key, name, 0, REG_BINARY, (const BYTE *)data, size);
 }
 
@@ -14429,12 +14429,12 @@ static __inline void reg_set_data2_in(const char *subkey, const char *name, cons
 
 extern DWORD main_thread_id_4db26c;     /* 0x4db26c */
 extern void galaxy_435b10(void);            /* 0x435b10 */
-extern void fn_42c920(void);            /* 0x42c920 */
-extern void fn_42d290(void);            /* 0x42d290 */
-extern void fn_42d130(void);            /* 0x42d130 */
+extern void net_shutdown(void);            /* 0x42c920 */
+extern void spy_save_position(void);            /* 0x42d290 */
+extern void spy_close(void);            /* 0x42d130 */
 
 /* 0x41fde0: leave the program: sound, settings in the registry, display, window, memory */
-void fn_41fde0(void)
+void program_exit(void)
 {
     RECT rc;
     HKEY key;
@@ -14457,7 +14457,7 @@ void fn_41fde0(void)
         galaxy_435b10();
         galaxy_435100();
     }
-    fn_42c920();
+    net_shutdown();
     GetWindowRect(main_window, &rc);
     if (video_system == 4) {
         saved_rect_ok_4db2a8 = 1;
@@ -14469,7 +14469,7 @@ void fn_41fde0(void)
             saved_h_4db28c = rc.bottom - rc.top;
         }
     }
-    fn_42d290();
+    spy_save_position();
     mix = (-dword_44b8a0 << 31) + dword_44c61c;
     if (flag_453bbc) {
         log_printf("WIN: Writing registry");
@@ -14491,7 +14491,7 @@ void fn_41fde0(void)
         RegCreateKeyExA(HKEY_LOCAL_MACHINE, path, 0, "", 0, KEY_ALL_ACCESS, 0, &key, &disp);
         RegCloseKey(key);
     }
-    fn_4264f0();
+    directdraw_shutdown();
     UnhookWindowsHookEx(kbd_hook_453788);
     if (spy_window_45ae98) {
         log_printf("SPY: Closing spy");
@@ -14511,7 +14511,7 @@ void fn_41fde0(void)
         RegCloseKey(reg_key);
     if (handle_453bac)
         CloseHandle(handle_453bac);
-    fn_42d130();
+    spy_close();
     if (str_4db268) {
         LocalFree(str_4db268);
         str_4db268 = 0;
@@ -14530,7 +14530,7 @@ void fn_41fde0(void)
 }
 
 /* 0x40b800: make object n solid for player 0 in the box at x, y of w by h pixels: stop at its sides (kind 1), stand on top */
-void fn_40b800(int n, int x, int y, int w, int h, int kind)
+void object_make_solid(int n, int x, int y, int w, int h, int kind)
 {
     Object *o = &objects[n];
     Player *p = &players[0];
@@ -14601,7 +14601,7 @@ void fn_40b800(int n, int x, int y, int w, int h, int kind)
         if (p->field_048 < 60)
             p->field_048 = 60;
         if (p->field_150 == 0)
-            fn_409880(p, 0, 0x12);
+            player_anim_set(p, 0, 0x12);
     } else {
         p->field_170 = top - o->y;
         if (p->standing_on != n)
@@ -14629,33 +14629,33 @@ static __inline void blt_in(SurfaceWrap *dst, RECT *dr, SurfaceWrap *src, RECT *
     if (video_system == 5)
         ((unsigned char (__fastcall *)(BltArgs *))(&val_4db240)[mode])(&b);
     else
-        fn_428ca0(&b);
+        display_blit(&b);
 }
 
 /* 0x415230: draw the 8 layers, back to front, from the tile cache surfaces, with the objects of each layer after it */
-void __fastcall fn_415230(SurfaceWrap *s, int player)
+void __fastcall layers_draw_cached(SurfaceWrap *s, int player)
 {
     int i, x, y;
     int w;
     int neg;
 
     lock_off_452838 = dword_4db264 - (int)s->pixels;
-    fn_427a80(s);
+    surface_unlock(s);
     dword_4db264 = 0;
     dword_4db260 = 0;
-    cache_tick_4527e0 = fn_41fcd0();
+    cache_tick_4527e0 = time_ms();
     for (i = 7; i >= 0; i--) {
         int *mline = layer_masks_4710a0[i][0];
         int *line = layer_grid_46ef40[i][0];
 
         if (layer_vis_46eda8[i]) {
             if (layer_tex_flag_46ef28[i] && flag_44ae94) {
-                fn_427940(s);
+                surface_lock(s);
                 dword_4db264 = lock_off_452838 + (int)s->pixels;
                 dword_4db260 = s->pitch;
-                fn_40c9a0(7, player);
+                layer_draw_floor(7, player);
                 lock_off_452838 = dword_4db264 - (int)s->pixels;
-                fn_427a80(s);
+                surface_unlock(s);
                 dword_4db264 = 0;
                 dword_4db260 = 0;
             } else {
@@ -14673,18 +14673,18 @@ void __fastcall fn_415230(SurfaceWrap *s, int player)
 
                             if (e->slot_a == 0) {
                                 cache_miss_45282c++;
-                                fn_415710(k);
+                                tile_cache_take_slot(k);
                                 e = &tile_cache_4527e8.tbl[k];
                             } else {
                                 if (*(char *)&((SurfaceWrap *)e->slot_a)->pad_38) {
-                                    fn_415c50();
-                                    fn_415a30();
+                                    tile_cache_free();
+                                    tile_cache_create();
                                 }
                                 cache_hit_452830++;
                             }
                             e->timestamp = cache_tick_4527e0;
                             if (cache_tick_4527e0 > (unsigned int)e->field_0c)
-                                fn_415840(k, e->flag_18);
+                                tile_cache_update(k, e->flag_18);
                             if (!part && (unsigned int)x < (unsigned int)vp_w_m128_46ee80) {
                                 RECT dr;
 
@@ -14739,22 +14739,22 @@ void __fastcall fn_415230(SurfaceWrap *s, int player)
                 }
             }
         }
-        fn_427940(s);
+        surface_lock(s);
         dword_4db264 = lock_off_452838 + (int)s->pixels;
         dword_4db260 = s->pitch;
-        fn_40e3f0(i, player);
+        sprite_queue_draw(i, player);
         lock_off_452838 = dword_4db264 - (int)s->pixels;
-        fn_427a80(s);
+        surface_unlock(s);
         dword_4db264 = 0;
         dword_4db260 = 0;
     }
-    fn_427940(s);
+    surface_lock(s);
     dword_4db264 = lock_off_452838 + (int)s->pixels;
     dword_4db260 = s->pitch;
 }
 
 /* 0x40af90: move player n: speed limits, the water, the platform stood on, then the level's masks in 8 small steps */
-void fn_40af90(int n)
+void player_move(int n)
 {
     int dy;
     int x;
@@ -14856,7 +14856,7 @@ void fn_40af90(int n)
             ny = o->y;
         }
         if (p->energy > -350)
-            fn_4161b0(((rnd() & 0x7fff) - 0x3fff) * 96 + p->x, ny);
+            particle_spawn_3(((rnd() & 0x7fff) - 0x3fff) * 96 + p->x, ny);
     }
     if (p->field_1a8 < 0x100000)
         p->field_1a8 = 0x100000;
@@ -14881,19 +14881,19 @@ void fn_40af90(int n)
     for (i = 0; i < 8; i++) {
         tx = x / 65536 - 20;
         ty = y / 65536 - 16;
-        hit = fn_407ba0(tx - 1, ty, 0x3a);
+        hit = mask_floor_distance(tx - 1, ty, 0x3a);
         if (hit > 0x3a)
             hit = 0;
         p->field_0b4 = hit == 0;
-        hit = fn_407ba0(tx + 41, ty, 0x3a);
+        hit = mask_floor_distance(tx + 41, ty, 0x3a);
         if (hit > 0x3a)
             hit = 0;
         p->field_0b8 = hit == 0;
-        hit = fn_407a40(tx, 40, ty + 61);
+        hit = mask_solid_row(tx, 40, ty + 61);
         if (last_event_4b00f0 == 1 && hit && dy < 0)
             hit = 0;
         p->field_0b0 = hit == 0;
-        hit = fn_407a40(tx, 40, ty);
+        hit = mask_solid_row(tx, 40, ty);
         if (last_event_4b00f0 == 1 && hit && dy < 0)
             hit = 0;
         p->field_0ac = hit == 0;
@@ -14939,10 +14939,10 @@ void fn_40af90(int n)
             sound_play(0, 0, 0x30, dyt / 32768 + 10, 0);
         if (p->field_0b0 == 0 && p->field_164 <= 0) {
             if (p->field_045 < 0 && p->field_0b4) {
-                if (fn_407ba0(tx + 8, ty, 0x7c) > 0x78)
+                if (mask_floor_distance(tx + 8, ty, 0x7c) > 0x78)
                     p->field_0bc = 1;
             } else if (p->field_045 > 0 && p->field_0b8) {
-                if (fn_407ba0(tx + 32, ty, 0x7c) > 0x78)
+                if (mask_floor_distance(tx + 32, ty, 0x7c) > 0x78)
                     p->field_0bc = 1;
             }
         }
@@ -15009,14 +15009,14 @@ void player_input_anim(int n)
                 p->y = o->y + 44*65536;
                 if (p->field_104) {
                     p->yspeed = -o->field_5c << 16;
-                    fn_409880(p, 0x39, 1);
+                    player_anim_set(p, 0x39, 1);
                 }
             } else if (p->field_041 == 0x39) {
                 p->x = o->x + 23*65536;
                 k = o->y - (o->xspeed << 16);
                 p->yspeed = -o->field_5c << 16;
                 if (p->y < k) {
-                    fn_409880(p, 0x3a, 0);
+                    player_anim_set(p, 0x3a, 0);
                     p->yspeed = 0;
                 }
             } else if (p->field_041 == 0x3a) {
@@ -15028,36 +15028,36 @@ void player_input_anim(int n)
                 if (p->field_104) {
                     p->field_108 = 0;
                     p->yspeed = o->field_5c * -40000;
-                    fn_409880(p, 0x47, 1);
+                    player_anim_set(p, 0x47, 1);
                 }
             } else {
                 p->field_10c = 0;
-                fn_409880(p, 0x23, 0x10);
+                player_anim_set(p, 0x23, 0x10);
             }
         } else if (p->field_150) {
             p->energy -= 350;
             if (p->standing_on)
-                fn_409880(p, 10, 0);
+                player_anim_set(p, 10, 0);
             else if (objects[p->field_150].behavior == obj_4029f0)
-                fn_409880(p, 9, 0);
+                player_anim_set(p, 9, 0);
             else
-                fn_409880(p, 11, 0);
-            fn_409e30(1);
+                player_anim_set(p, 11, 0);
+            player_death(1);
         } else if (!p->field_154 && !p->station) {
             if (p->energy <= 0 && !p->field_0b0) {
                 if (p->in_water > 0) {
                     if (p->field_041 != 0xe && p->field_041 != 0xf)
-                        fn_409880(p, 0xe, 0);
+                        player_anim_set(p, 0xe, 0);
                     else
-                        fn_409e30(0);
+                        player_death(0);
                 } else {
                     p->xspeed = 0;
                     p->field_01c = 0;
                     if (p->field_041 != 0xc && p->field_041 != 0xd) {
                         sound_play(0, 0, 0x27, 0, 0);
-                        fn_409880(p, 0xc, 0);
+                        player_anim_set(p, 0xc, 0);
                     } else {
-                        fn_409e30(1);
+                        player_death(1);
                     }
                 }
             } else if (p->field_108 > 0) {
@@ -15084,9 +15084,9 @@ void player_input_anim(int n)
                         p->yspeed = -10*65536;
                     sound_play(0, 0, 0x13, 0x20, 0);
                     if (p->xdir) {
-                        fn_409880(p, 0x28, 2);
+                        player_anim_set(p, 0x28, 2);
                     } else {
-                        fn_409880(p, 0x46, 2);
+                        player_anim_set(p, 0x46, 2);
                         p->yspeed += 65536;
                     }
                     if (p->in_water) {
@@ -15097,7 +15097,7 @@ void player_input_anim(int n)
                 }
                 if (p->fire && !p->field_0b0 && p->energy > 0
                     && ((dword_4c1408 && p->super_batteries > 0) || (!dword_4c1408 && p->full_batteries > 0))) {
-                    k = fn_408c60(p->x, p->y, 8100, 0x21, 0x1c);
+                    k = object_find_nearest(p->x, p->y, 8100, 0x21, 0x1c);
                     if (k > 0) {
                         int off = k * sizeof(Object);
 
@@ -15107,10 +15107,10 @@ void player_input_anim(int n)
                             object_at(off)->state = 0x10;
                             object_at(off)->counter = -40;
                             if (dword_4c1408) {
-                                fn_409880(p, 5, 0);
+                                player_anim_set(p, 5, 0);
                                 p->super_batteries--;
                             } else {
-                                fn_409880(p, 1, 0);
+                                player_anim_set(p, 1, 0);
                                 p->full_batteries--;
                             }
                             p->energy -= 140;
@@ -15153,13 +15153,13 @@ void player_input_anim(int n)
             p->field_150 = 0;
             p->energy = 7000;
             p->in_water = 0;
-            fn_409880(p, 0x3e, 0);
+            player_anim_set(p, 0x3e, 0);
         }
         break;
     case 0x3e:
         if (!p->field_104)
             break;
-        fn_409880(p, 0x22, 0);
+        player_anim_set(p, 0x22, 0);
         break;
     case 0x39:
     case 0x3a:
@@ -15179,14 +15179,14 @@ void player_input_anim(int n)
             return;
         p->energy = 7000;
         p->station = 0;
-        fn_409880(p, 0x23, 0x10);
+        player_anim_set(p, 0x23, 0x10);
         break;
     case 0x18:
         p->field_0e4 = sound_loop(0, 0, 0x1d, 0, 0, p->field_0e4);
         p->field_0f8 = 7;
         if (p->field_104) {
             p->field_154 = 0;
-            fn_409880(p, 0x23, 0x10);
+            player_anim_set(p, 0x23, 0x10);
         }
         break;
     case 0x17:
@@ -15194,7 +15194,7 @@ void player_input_anim(int n)
         p->field_0f8 = 7;
         if (p->field_104) {
             p->field_154 = 0;
-            fn_409880(p, 0x23, 0x10);
+            player_anim_set(p, 0x23, 0x10);
         }
         break;
     case 0xa:
@@ -15209,27 +15209,27 @@ void player_input_anim(int n)
         p->field_0f8 = 4;
         if (p->field_104) {
             p->field_0d4 = 1;
-            fn_409880(p, 0x1c, 1);
+            player_anim_set(p, 0x1c, 1);
         }
         break;
     case 0x1c:
         p->field_0f8 = 4;
         p->field_0d4++;
         if (any_key((InputBits *)((char *)p + 0x1d0)) || p->field_0d4 >= anims[p->anim].count * 12)
-            fn_409880(p, 0x1d, 0);
+            player_anim_set(p, 0x1d, 0);
         break;
     case 0x1e:
         p->field_0f8 = 4;
         if (p->field_104) {
             p->field_0d4 = 1;
-            fn_409880(p, 0x1f, 1);
+            player_anim_set(p, 0x1f, 1);
         }
         break;
     case 0x1f:
         p->field_0f8 = 4;
         p->field_0d4++;
         if (any_key((InputBits *)((char *)p + 0x1d0)) || p->field_0d4 >= anims[p->anim].count * 12)
-            fn_409880(p, 0x1d, 0);
+            player_anim_set(p, 0x1d, 0);
         break;
     case 0x32:
         if (p->field_0fc == 0) {
@@ -15240,13 +15240,13 @@ void player_input_anim(int n)
         }
         p->field_0f8 = 3;
         if (p->field_104) {
-            fn_409c00(p);
+            player_anim_choose(p);
         } else if (!any_key((InputBits *)((char *)p + 0x1d0))) {
             if (p->field_03c > 8 && p->field_03c < 40)
                 p->xspeed = -p->field_045 << 16;
         } else {
             p->xspeed = 0;
-            fn_409c00(p);
+            player_anim_choose(p);
         }
         break;
     case 1:
@@ -15255,52 +15255,52 @@ void player_input_anim(int n)
         p->yspeed = 0;
         p->field_0f8 = 2;
         if (p->field_104)
-            fn_409c00(p);
+            player_anim_choose(p);
         break;
     case 0x41:
         p->field_0e4 = sound_loop(0, 0, 0x17, 0, 0, p->field_0e4);
         drain = 25;
-        fn_409c00(p);
+        player_anim_choose(p);
         break;
     case 0x42:
         p->field_0e4 = sound_loop(0, 0, 0x17, 0, 0, p->field_0e4);
         drain = 25;
-        fn_409c00(p);
+        player_anim_choose(p);
         break;
     case 0x19:
         p->field_0f8 = 7;
         if (p->in_water > 0)
-            fn_409880(p, 0x1a, 0);
+            player_anim_set(p, 0x1a, 0);
         else if (p->standing_on || !p->near_water || !p->field_0b0)
-            fn_409c00(p);
+            player_anim_choose(p);
         break;
     case 0x1a:
         p->field_0f8 = 3;
         if (p->field_104) {
             if (p->xspeed == 0)
-                fn_409880(p, 0x42, 1);
+                player_anim_set(p, 0x42, 1);
             else
-                fn_409880(p, 0x41, 1);
+                player_anim_set(p, 0x41, 1);
         }
         break;
     case 0xe:
         p->field_0e4 = sound_loop(0, 0, 0x18, 0, 0, p->field_0e4);
-        fn_409e30(1);
+        player_death(1);
         break;
     case 0x20:
         if (p->field_03c == 8 && p->field_0fc == 0)
             sound_play(0, 0, 0x31, 0, 0);
-        fn_409c00(p);
+        player_anim_choose(p);
         break;
     case 0x21:
         if (p->field_03c == 8 && p->field_0fc == 0)
             sound_play(0, 0, 0x31, 0, 0);
-        fn_409c00(p);
+        player_anim_choose(p);
         break;
     case 0:
-        fn_409c00(p);
+        player_anim_choose(p);
         if (!p->field_0bc)
-            fn_409880(p, 0x23, 0x10);
+            player_anim_set(p, 0x23, 0x10);
         break;
     case 0x25:
     case 0x26:
@@ -15308,75 +15308,75 @@ void player_input_anim(int n)
         p->field_0f8 = 3;
         if (p->field_104) {
             p->field_05c = 0;
-            fn_409880(p, 0, 4);
+            player_anim_set(p, 0, 4);
         }
         break;
     case 0x28:
         drain = 3;
         p->field_0f8 = 3;
         if (p->field_104)
-            fn_409880(p, 0x29, 1);
+            player_anim_set(p, 0x29, 1);
         break;
     case 0x29:
         drain = 4;
         if (p->yspeed >= -0x10000)
-            fn_409880(p, 0x2a, 0);
+            player_anim_set(p, 0x2a, 0);
         break;
     case 0x2a:
         drain = 1;
         p->field_0f8 = 3;
         if (p->field_104) {
             if (p->near_water > 0)
-                fn_409880(p, 0x19, 0);
+                player_anim_set(p, 0x19, 0);
             else
-                fn_409880(p, 0x2b, 0);
+                player_anim_set(p, 0x2b, 0);
         }
         break;
     case 0x2b:
         drain = -1;
         if (p->near_water > 0) {
-            fn_409880(p, 0x19, 0);
+            player_anim_set(p, 0x19, 0);
         } else if (p->in_water > 0) {
-            fn_409880(p, 0x1a, 0);
+            player_anim_set(p, 0x1a, 0);
         } else if (!p->field_0b0) {
             if (p->xspeed == 0)
-                fn_409880(p, 0x2c, 0);
+                player_anim_set(p, 0x2c, 0);
             else
-                fn_409880(p, 0, 4);
+                player_anim_set(p, 0, 4);
         }
         break;
     case 0x46:
         drain = 3;
         p->field_0f8 = 3;
         if (p->field_104)
-            fn_409880(p, 0x47, 1);
+            player_anim_set(p, 0x47, 1);
         break;
     case 0x47:
         drain = 4;
         if (p->yspeed >= -0x10000)
-            fn_409880(p, 0x48, 0);
+            player_anim_set(p, 0x48, 0);
         break;
     case 0x48:
         drain = 1;
         p->field_0f8 = 3;
         if (p->field_104) {
             if (p->near_water > 0)
-                fn_409880(p, 0x19, 0);
+                player_anim_set(p, 0x19, 0);
             else
-                fn_409880(p, 0x49, 0);
+                player_anim_set(p, 0x49, 0);
         }
         break;
     case 0x49:
         drain = -1;
         if (p->near_water > 0) {
-            fn_409880(p, 0x19, 0);
+            player_anim_set(p, 0x19, 0);
         } else if (p->in_water > 0) {
-            fn_409880(p, 0x19, 0);
+            player_anim_set(p, 0x19, 0);
         } else if (!p->field_0b0) {
             if (p->xspeed == 0)
-                fn_409880(p, 0x4a, 0);
+                player_anim_set(p, 0x4a, 0);
             else
-                fn_409880(p, 0, 4);
+                player_anim_set(p, 0, 4);
         }
         break;
     case 0x4a:
@@ -15384,24 +15384,24 @@ void player_input_anim(int n)
     case 0x2c:
         drain = -1;
         if (p->xspeed)
-            fn_409880(p, 0, 4);
+            player_anim_set(p, 0, 4);
         else if (p->field_104)
-            fn_409880(p, 0, 0x10);
+            player_anim_set(p, 0, 0x10);
         break;
     case 0x3c:
         p->field_0f8 = 6;
         drain = 1;
-        fn_409c00(p);
+        player_anim_choose(p);
         break;
     case 0x38:
         p->field_0f8 = 9 - (p->xspeed > 0 ? p->xspeed : -p->xspeed) / 65536;
         drain = 1;
-        fn_409c00(p);
+        player_anim_choose(p);
         break;
     case 0x40:
         p->field_0f8 = 9 - (p->xspeed > 0 ? p->xspeed : -p->xspeed) / 65536;
         drain = 1;
-        fn_409c00(p);
+        player_anim_choose(p);
         break;
     case 0x1d:
     case 0x35:
@@ -15409,17 +15409,17 @@ void player_input_anim(int n)
     case 0x37:
         p->field_0f8 = 3;
         if (p->field_104)
-            fn_409c00(p);
+            player_anim_choose(p);
         break;
     case 0xc:
         p->field_0f8 = 10;
         if (p->field_03c == 19 && p->field_0fc == 0)
             sound_play(0, 0, 0x28, 0, 0);
-        fn_409e30(1);
+        player_death(1);
         break;
     case 0x43:
         if (p->field_104)
-            fn_409880(p, 0x44, 1);
+            player_anim_set(p, 0x44, 1);
         break;
     case 0x44:
         if (p->field_07c > 0)
@@ -15427,21 +15427,21 @@ void player_input_anim(int n)
         else if (p->field_07c > -150)
             p->field_07c -= 4;
         if (ud > -16)
-            fn_409880(p, 0x22, 0);
-        fn_409c00(p);
+            player_anim_set(p, 0x22, 0);
+        player_anim_choose(p);
         break;
     case 0x45:
         p->field_07c /= 2;
         if (p->field_104) {
             p->field_07c = 0;
-            fn_409880(p, 0x23, 0);
+            player_anim_set(p, 0x23, 0);
         }
         if (p->ydir > -1)
-            fn_409880(p, 0x22, 0);
+            player_anim_set(p, 0x22, 0);
         break;
     case 0x10:
         if (p->field_104)
-            fn_409880(p, 0x11, 1);
+            player_anim_set(p, 0x11, 1);
         break;
     case 0x11:
         if (p->field_07c < 0)
@@ -15449,17 +15449,17 @@ void player_input_anim(int n)
         else if (p->field_07c < 150)
             p->field_07c += 4;
         if (ud < 16)
-            fn_409880(p, 0x22, 0);
-        fn_409c00(p);
+            player_anim_set(p, 0x22, 0);
+        player_anim_choose(p);
         break;
     case 0x12:
         p->field_07c /= 2;
         if (p->field_104) {
             p->field_07c = 0;
-            fn_409880(p, 0x23, 0);
+            player_anim_set(p, 0x23, 0);
         }
         if (p->ydir < 1)
-            fn_409880(p, 0x22, 0);
+            player_anim_set(p, 0x22, 0);
         break;
     case 0x16:
         if (p->field_11c)
@@ -15467,16 +15467,16 @@ void player_input_anim(int n)
     case 0x22:
     case 0x23:
     case 0x24:
-        fn_409c00(p);
+        player_anim_choose(p);
         break;
     default:
-        fn_409880(p, 0x22, 0);
+        player_anim_set(p, 0x22, 0);
         break;
     }
     if (players[0].field_1dc) {
         i = (rnd() & 7) + 4;
         do {
-            fn_4161b0((((rnd() & 0x1f) - 15) * 65536) + players[0].x, players[0].y - (rnd() & 7) * 65536);
+            particle_spawn_3((((rnd() & 0x1f) - 15) * 65536) + players[0].x, players[0].y - (rnd() & 7) * 65536);
         } while (--i > 0);
     }
     if (drain >= 0) {
@@ -15746,10 +15746,10 @@ static __inline int dialog_in(int id, DLGPROC proc, LPARAM arg)
     int r;
 
     if (full)
-        fn_428650(0);
+        display_suspend(0);
     r = DialogBoxParamA(hinst_453b60, MAKEINTRESOURCE(id), main_window, proc, arg);
     if (full)
-        fn_4289c0();
+        display_resume();
     timer_pause_453b80 += timer_now_in() - t;
     return r;
 }
@@ -15821,7 +15821,7 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         LockWindowUpdate(hwnd);
         DefWindowProc(hwnd, WM_SETTEXT, wParam, lParam);
         LockWindowUpdate(0);
-        fn_42ba30(hwnd, window_state, GetActiveWindow() == hwnd, 0);
+        title_bar_draw(hwnd, window_state, GetActiveWindow() == hwnd, 0);
         return 1;
     case WM_SYSCOLORCHANGE:
     case WM_WININICHANGE:
@@ -15831,8 +15831,8 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         win_border_h = GetSystemMetrics(SM_CYFRAME) * 2 + GetSystemMetrics(SM_CYCAPTION) + 5;
         if (!flag_4548b0)
             win_border_h += GetSystemMetrics(SM_CYMENU);
-        fn_41fb80();
-        fn_4265b0();
+        window_resize();
+        video_modes_list();
         window_update_title(hwnd, window_state);
         return 0;
     case WM_PAINT:
@@ -15843,7 +15843,7 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             EndPaint(hwnd, &ps);
             return 1;
         }
-        fn_427ed0(hwnd);
+        window_paint(hwnd);
         return 0;
     case WM_ERASEBKGND:
         return 1;
@@ -15900,11 +15900,11 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         if (wParam <= 1) {
             HRGN rgn = CreateRectRgnIndirect(&rc);
 
-            fn_42ba30(hwnd, window_state, GetActiveWindow() == hwnd, rgn);
+            title_bar_draw(hwnd, window_state, GetActiveWindow() == hwnd, rgn);
             res = DefWindowProc(hwnd, WM_NCPAINT, (WPARAM)rgn, lParam);
             DeleteObject(rgn);
         } else {
-            fn_42ba30(hwnd, window_state, GetActiveWindow() == hwnd, (HRGN)wParam);
+            title_bar_draw(hwnd, window_state, GetActiveWindow() == hwnd, (HRGN)wParam);
             res = DefWindowProc(hwnd, WM_NCPAINT, wParam, lParam);
         }
         return res;
@@ -15913,13 +15913,13 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             break;
         if (!WINSTATE.active_flag)
             break;
-        fn_42ba30(hwnd, window_state, wParam, 0);
+        title_bar_draw(hwnd, window_state, wParam, 0);
         return 1;
     case WM_NCLBUTTONDOWN:
         if (win_mode_453bc4 == 2 || !WINSTATE.active_flag)
             break;
         DefWindowProc(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
-        fn_42ba30(hwnd, window_state, GetActiveWindow() == hwnd, 0);
+        title_bar_draw(hwnd, window_state, GetActiveWindow() == hwnd, 0);
         return 1;
     case WM_CHAR:
     case WM_DEADCHAR:
@@ -15966,11 +15966,11 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             }
             case 0x43:
                 byte_44b89c ^= 1;
-                fn_425420();
+                volumes_apply();
                 break;
             case 0x44:
                 byte_44b898 ^= 1;
-                fn_425420();
+                volumes_apply();
                 break;
             case 0x21:
                 ((void (*)(int))item->ptr)(item->value);
@@ -15990,7 +15990,7 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             case 0x33:
                 dword_4548c0 ^= 1;
                 if (!dword_4548c0)
-                    fn_41fb80();
+                    window_resize();
                 break;
             }
         } else {
@@ -16015,7 +16015,7 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         case SC_MINIMIZE:
             if (flag_4548bc && video_system == 4)
                 break;
-            fn_428650(1);
+            display_suspend(1);
             return 0;
         case SC_KEYMENU:
             if (!flag_4548b4)
@@ -16061,7 +16061,7 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_LBUTTONUP:
     case WM_RBUTTONUP:
     case WM_MBUTTONUP:
-        fn_424770(wParam, lParam);
+        mouse_message(wParam, lParam);
         break;
     case WM_SIZING: {
         RECT *r = (RECT *)lParam;
@@ -16210,7 +16210,7 @@ BOOL CALLBACK dlg_viewer_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     switch (msg) {
     case WM_ACTIVATE:
         if (dlg_state_453a28.active_flag) {
-            fn_42ba30(hwnd, &dlg_state_453a28, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
+            title_bar_draw(hwnd, &dlg_state_453a28, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
             return 1;
         }
         break;
@@ -16227,9 +16227,9 @@ BOOL CALLBACK dlg_viewer_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         File *f;
         HANDLE icon;
 
-        f = fn_42ab10((const char *)lParam);
+        f = file_open_read((const char *)lParam);
         if (!f) {
-            dialog_in(0x8c, fn_4242b0, lParam);
+            dialog_in(0x8c, dlg_message, lParam);
             EndDialog(hwnd, 0);
             return 1;
         }
@@ -16241,7 +16241,7 @@ BOOL CALLBACK dlg_viewer_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
                                              hwnd, 0, hinst_453b60, 0);
         es.cookie = f;
         es.error = 0;
-        es.read = fn_424260;
+        es.read = memory_file_read;
         SendMessageA(viewer_edit_453658, 0x449, 2, (LPARAM)&es);
         SendMessageA(viewer_edit_453658, EM_SETREADONLY, 1, 0);
         HideCaret(viewer_edit_453658);
@@ -16272,7 +16272,7 @@ BOOL CALLBACK dlg_viewer_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         return 1;
     case WM_NCACTIVATE:
         if (dlg_state_453a28.active_flag) {
-            fn_42ba30(hwnd, &dlg_state_453a28, wParam, 0);
+            title_bar_draw(hwnd, &dlg_state_453a28, wParam, 0);
             return wParam;
         }
         break;
@@ -16285,12 +16285,12 @@ BOOL CALLBACK dlg_viewer_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             }
             if (wParam <= 1) {
                 HRGN rgn = CreateRectRgnIndirect(&rc);
-                fn_42ba30(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, rgn);
+                title_bar_draw(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, rgn);
                 DefWindowProcA(hwnd, WM_NCPAINT, (WPARAM)rgn, lParam);
                 DeleteObject(rgn);
                 return 1;
             } else {
-                fn_42ba30(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, (HRGN)wParam);
+                title_bar_draw(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, (HRGN)wParam);
                 DefWindowProcA(hwnd, WM_NCPAINT, wParam, lParam);
                 return 1;
             }
@@ -16299,7 +16299,7 @@ BOOL CALLBACK dlg_viewer_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_NCLBUTTONDOWN:
         if (dlg_state_453a28.active_flag) {
             DefWindowProcA(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
-            fn_42ba30(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, 0);
+            title_bar_draw(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, 0);
             return 1;
         }
         break;
@@ -16334,9 +16334,9 @@ void __fastcall tile_draw_quarter(int x, int y, int tile, int part)
     quarter.bottom = 16;
     src = &quarter;
     if (byte_45274c && byte_452748 && byte_45488d == 1) {
-        screen = (SurfaceWrap *)fn_4278e0(1, 1);
-        fn_427a80(screen);
-        src = fn_415f80(tile);
+        screen = (SurfaceWrap *)surface_get(1, 1);
+        surface_unlock(screen);
+        src = tile_cache_get_tile(tile);
     }
     if (part & 1)
         src->left += 16;
@@ -16381,9 +16381,9 @@ void __fastcall tile_draw_quarter(int x, int y, int tile, int part)
             if (video_system == 5)
                 ((void (__fastcall *)(BltArgs *))fn_ptr_4db248)(&blt);
             else
-                fn_428ca0(&blt);
+                display_blit(&blt);
         }
-        fn_427940(screen);
+        surface_lock(screen);
     } else {
         int w = dst.right - dst.left;
         int h = dst.bottom - dst.top;
@@ -16454,7 +16454,7 @@ static __inline int reg_get_in(const char *subkey, const char *name, int def)
     DWORD type, val, cb = 4;
 
     if (reg_enabled_44b880) {
-        fn_4248a0(subkey);
+        reg_subkey_open(subkey);
         if (RegQueryValueExA(reg_key, name, 0, &type, (BYTE *)&val, &cb) == 0 && cb == 4 && type == REG_BINARY)
             return val;
     }
@@ -16466,7 +16466,7 @@ static __inline void reg_get_data_in(const char *subkey, const char *name, void 
     DWORD type;
 
     if (reg_enabled_44b880) {
-        fn_4248a0(subkey);
+        reg_subkey_open(subkey);
         RegQueryValueExA(reg_key, name, 0, &type, (BYTE *)data, size);
     }
 }
@@ -16515,7 +16515,7 @@ void settings_load(void)
     } else {
         unsigned int t = timer_now_in();
 
-        fn_424f00(0x92, fn_4229f0, 0);
+        dialog_show(0x92, dlg_about, 0);
         timer_pause_453b80 += timer_now_in() - t;
         spy_on_44b868 = 0;
         byte_44b898 = 1;
@@ -16555,13 +16555,13 @@ static __inline char *num_kb_in(int bytes)
 }
 
 /* 0x411180: make the colour tables: shadow, 32 shades, mixes with each colour, and eight steps to white */
-void fn_411180(void)
+void colour_tables_make(void)
 {
     int i, j, k, r, g, b;
 
-    fn_41fcd0();
-    fn_410e60();
-    fn_420420();
+    time_ms();
+    colour_search_init();
+    idle();
     ((void (*)(void))nothing_401560)();
     for (i = 0; i < 256; i++) {
         trans_lut_4c58e0[i][0] = i;
@@ -16586,7 +16586,7 @@ void fn_411180(void)
             shade_4d5900[k][i] = v;
         }
     }
-    fn_420420();
+    idle();
     for (i = 16; i < 240; i++) {
         int r0 = pal_4d7900[i][0] * 2;
         int g0 = pal_4d7900[i][1] * 2;
@@ -16598,7 +16598,7 @@ void fn_411180(void)
             trans_lut_4c58e0[i][j] = pal_near(r, g, b);
         }
     }
-    fn_420420();
+    idle();
     for (i = 240; i < 248; i++) {
         int w = (i - 232) * 32;
 
@@ -16609,7 +16609,7 @@ void fn_411180(void)
             trans_lut_4c58e0[i][j] = pal_near(min(r, 255), min(g, 255), min(b, 255));
         }
     }
-    fn_420420();
+    idle();
 }
 /* 0x41c1d0: dialog for a failed allocation: shows the memory of the machine and tries again on demand
  *
@@ -16625,7 +16625,7 @@ BOOL CALLBACK dlg_memory_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     switch (msg) {
     case WM_ACTIVATE:
         if (dlg_state_453a28.active_flag) {
-            fn_42ba30(hwnd, &dlg_state_453a28, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
+            title_bar_draw(hwnd, &dlg_state_453a28, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
             return 1;
         }
         break;
@@ -16693,7 +16693,7 @@ BOOL CALLBACK dlg_memory_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         return 1;
     case WM_NCACTIVATE:
         if (dlg_state_453a28.active_flag) {
-            fn_42ba30(hwnd, &dlg_state_453a28, wParam, 0);
+            title_bar_draw(hwnd, &dlg_state_453a28, wParam, 0);
             return wParam;
         }
         break;
@@ -16706,12 +16706,12 @@ BOOL CALLBACK dlg_memory_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             }
             if (wParam <= 1) {
                 HRGN rgn = CreateRectRgnIndirect(&rc);
-                fn_42ba30(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, rgn);
+                title_bar_draw(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, rgn);
                 DefWindowProcA(hwnd, WM_NCPAINT, (WPARAM)rgn, lParam);
                 DeleteObject(rgn);
                 return 1;
             } else {
-                fn_42ba30(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, (HRGN)wParam);
+                title_bar_draw(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, (HRGN)wParam);
                 DefWindowProcA(hwnd, WM_NCPAINT, wParam, lParam);
                 return 1;
             }
@@ -16720,7 +16720,7 @@ BOOL CALLBACK dlg_memory_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_NCLBUTTONDOWN:
         if (dlg_state_453a28.active_flag) {
             DefWindowProcA(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
-            fn_42ba30(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, 0);
+            title_bar_draw(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, 0);
             return 1;
         }
         break;
@@ -16864,7 +16864,7 @@ int __stdcall dlg_crash_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     switch (msg) {
     case WM_ACTIVATE:
         if (dlg_state_4533a8.active_flag) {
-            fn_42ba30(hwnd, &dlg_state_4533a8, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
+            title_bar_draw(hwnd, &dlg_state_4533a8, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
             return 1;
         }
         break;
@@ -16962,7 +16962,7 @@ int __stdcall dlg_crash_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         return 1;
     case WM_NCACTIVATE:
         if (dlg_state_4533a8.active_flag) {
-            fn_42ba30(hwnd, &dlg_state_4533a8, wParam, 0);
+            title_bar_draw(hwnd, &dlg_state_4533a8, wParam, 0);
             return wParam;
         }
         break;
@@ -16975,12 +16975,12 @@ int __stdcall dlg_crash_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             }
             if (wParam <= 1) {
                 HRGN rgn = CreateRectRgnIndirect(&rc);
-                fn_42ba30(hwnd, &dlg_state_4533a8, GetActiveWindow() == hwnd, rgn);
+                title_bar_draw(hwnd, &dlg_state_4533a8, GetActiveWindow() == hwnd, rgn);
                 DefWindowProcA(hwnd, WM_NCPAINT, (WPARAM)rgn, lParam);
                 DeleteObject(rgn);
                 return 1;
             } else {
-                fn_42ba30(hwnd, &dlg_state_4533a8, GetActiveWindow() == hwnd, (HRGN)wParam);
+                title_bar_draw(hwnd, &dlg_state_4533a8, GetActiveWindow() == hwnd, (HRGN)wParam);
                 DefWindowProcA(hwnd, WM_NCPAINT, wParam, lParam);
                 return 1;
             }
@@ -16989,7 +16989,7 @@ int __stdcall dlg_crash_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_NCLBUTTONDOWN:
         if (dlg_state_4533a8.active_flag) {
             DefWindowProcA(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
-            fn_42ba30(hwnd, &dlg_state_4533a8, GetActiveWindow() == hwnd, 0);
+            title_bar_draw(hwnd, &dlg_state_4533a8, GetActiveWindow() == hwnd, 0);
             return 1;
         }
         break;
@@ -17013,9 +17013,9 @@ int __stdcall dlg_crash_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 
 extern const char *log_default_449af0;  /* 0x449af0 */
 extern LARGE_INTEGER timer_hz_453650;   /* 0x453650 */
-void fn_42dcc0(void);                   /* 0x42dcc0 */
-void fn_42d0e0(void);                   /* 0x42d0e0 */
-void fn_42c5d0(void);                   /* 0x42c5d0 */
+void splash_show(void);                   /* 0x42dcc0 */
+void spy_start(void);                   /* 0x42d0e0 */
+void net_init(void);                   /* 0x42c5d0 */
 __declspec(dllimport) void WINAPI InitCommonControls(void);
 
 static __inline unsigned int timer_ms_in(void)
@@ -17069,7 +17069,7 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmd_line, int show)
         if (handle_453bac && GetLastError() == ERROR_ALREADY_EXISTS)
             ExitProcess(1);
     }
-    fn_42dcc0();
+    splash_show();
     strcpy(log_name_452d70, log_default_449af0);
     main_thread_id_4db26c = GetCurrentThreadId();
     DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &main_thread_4db274, 0, 0, DUPLICATE_SAME_ACCESS);
@@ -17105,41 +17105,41 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmd_line, int show)
         memmove(cmd + at, cmd + at + n, strlen(cmd) - at);
         memmove(str_4db268 + at, str_4db268 + at + n, strlen(str_4db268) - at);
     }
-    if (fn_4239a0(cmd, "-safe", 1))
+    if (option_find(cmd, "-safe", 1))
         flag_453bc8 = 1;
-    if (fn_4239a0(cmd, "-windowed", 1))
+    if (option_find(cmd, "-windowed", 1))
         byte_45488c = 1;
-    if (fn_4239a0(cmd, "-fullscreen", 1))
+    if (option_find(cmd, "-fullscreen", 1))
         byte_45488c = 2;
-    if (fn_4239a0(cmd, "-log", 1))
+    if (option_find(cmd, "-log", 1))
         log_on_449ae0 = 1;
-    if (fn_4239a0(cmd, "-nolog", 1))
+    if (option_find(cmd, "-nolog", 1))
         log_on_449ae0 = 0;
-    if (fn_4239a0(cmd, "-safelog", 1))
+    if (option_find(cmd, "-safelog", 1))
         log_flush_453bb4 = 1;
-    if (fn_4239a0(cmd, "-spy", 1))
+    if (option_find(cmd, "-spy", 1))
         spy_on_44b868 = 1;
-    if (fn_4239a0(cmd, "-nospy", 1))
+    if (option_find(cmd, "-nospy", 1))
         spy_on_44b868 = 0;
-    if (fn_4239a0(cmd, "-nosound", 1))
+    if (option_find(cmd, "-nosound", 1))
         byte_44c618 = 0;
-    if (fn_4239a0(cmd, "-nodsound", 1))
+    if (option_find(cmd, "-nodsound", 1))
         dword_44b8a0 = 0;
-    if (fn_4239a0(cmd, "-nonetwork", 1))
+    if (option_find(cmd, "-nonetwork", 1))
         network_on_44b86c = 0;
-    if (fn_4239a0(cmd, "-noddrawwin", 1))
+    if (option_find(cmd, "-noddrawwin", 1))
         dd_alt_44c8fc = 0;
-    if (fn_4239a0(cmd, "-noddraw", 1))
+    if (option_find(cmd, "-noddraw", 1))
         dd_ok_44c904 = 0;
-    if (fn_4239a0(cmd, "-noddrawmemcheck", 1))
+    if (option_find(cmd, "-noddrawmemcheck", 1))
         byte_44c90c = 0;
-    if (fn_4239a0(cmd, "-noreg", 1))
+    if (option_find(cmd, "-noreg", 1))
         reg_enabled_44b880 = 0;
-    if (fn_4239a0(cmd, "-nojoy", 1))
+    if (option_find(cmd, "-nojoy", 1))
         joystick_enabled = 0;
-    if (fn_4239a0(cmd, "-noerrtrap", 1))
+    if (option_find(cmd, "-noerrtrap", 1))
         err_trap_44b87c = 0;
-    if (fn_4239a0(cmd, "-nocpucheck", 1))
+    if (option_find(cmd, "-nocpucheck", 1))
         cpu_detect_44b864 = 0;
     if (flag_453bc8) {
         log_printf("WIN: Safe mode startup");
@@ -17156,19 +17156,19 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmd_line, int show)
     }
     }
     if (strstr(str_4db268, "/?")) {
-        fn_424da0(0x87, fn_422ea0);
+        dialog_show_param(0x87, dlg_options_help);
         ExitProcess(0);
     }
     log_mutex_453bc0 = CreateMutexA(0, 0, 0);
     if (log_on_449ae0)
-        log_file_453bb0 = ((File *(*)(const char *, int))fn_42ab90)(log_name_452d70, 1);
+        log_file_453bb0 = ((File *(*)(const char *, int))file_open_write)(log_name_452d70, 1);
     GetModuleFileNameA(0, exe_path_453548, MAX_PATH);
     log_printf("LOG: GRADE (Build 98-98W), Executable: %s", exe_path_453548);
     log_printf("LOG: %s version %s", title_449ac4, version_449ac8);
     log_printf("");
     InitCommonControls();
     if (err_trap_44b87c)
-        SetUnhandledExceptionFilter((LPTOP_LEVEL_EXCEPTION_FILTER)fn_41d8e0);
+        SetUnhandledExceptionFilter((LPTOP_LEVEL_EXCEPTION_FILTER)crash_filter);
     memset(&mouse_buttons_452e80, 0, 0x18c);
     {
         OSVERSIONINFO os;
@@ -17209,12 +17209,12 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmd_line, int show)
     for (i = 0; i < 260; i++)
         rnd_table[i] = rnd_seed_table[i & 0xff];
     rnd_index = 0;
-    fn_41f770();
+    keyboard_hook_install();
     hdc_453b64 = CreateCompatibleDC(0);
-    fn_424cd0();
+    screensaver_deadlines();
     cpu_detect();
-    fn_41fc90();
-    fn_41d9f0();
+    window_border_measure();
+    window_classes_register();
     saved_x_4db280 = saved_y_4db284 = CW_USEDEFAULT;
     saved_rect_ok_4db2a8 = 0;
     saved_field_4db294 = saved_field_4db298 = 0x90000000;
@@ -17229,15 +17229,15 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmd_line, int show)
     main_window = CreateWindowExA(0x300, "DDWndClass", title_449ac4, style & ~WS_VISIBLE, saved_x_4db280, saved_y_4db284,
                                   saved_w_4db288, saved_h_4db28c, 0, 0, hinst_453b60, 0);
     if (main_window) {
-        fn_425fa0();
-        fn_42d0e0();
+        directdraw_detect();
+        spy_start();
         memset(joy_prev_453018, 0, 0x280);
-        fn_42c5d0();
-        fn_424fe0();
+        net_init();
+        sound_init();
         log_printf("---- Starting execution: invoke MainProg()");
         log_printf("");
-        fn_401c80();
-        fn_41fde0();
+        game_main();
+        program_exit();
     }
     return 0;
 }
@@ -17285,7 +17285,7 @@ BOOL CALLBACK dlg_sound_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     switch (msg) {
     case WM_ACTIVATE:
         if (dlg_state_453a28.active_flag) {
-            fn_42ba30(hwnd, &dlg_state_453a28, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
+            title_bar_draw(hwnd, &dlg_state_453a28, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
             return 1;
         }
         break;
@@ -17294,7 +17294,7 @@ BOOL CALLBACK dlg_sound_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         byte_44b89c = old_music_452e78;
         *(int *)&byte_44b8a4 = old_sound_vol_45300c;
         *(int *)&byte_44b8a8 = old_music_vol_4539cc;
-        fn_425420();
+        volumes_apply();
         EndDialog(hwnd, 0);
         return 0;
     case WM_SYSCOLORCHANGE:
@@ -17343,13 +17343,13 @@ BOOL CALLBACK dlg_sound_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_VSCROLL:
         if ((HWND)lParam == GetDlgItem(hwnd, 0x3f9)) {
             *(int *)&byte_44b8a8 = 0x80 - SendDlgItemMessageA(hwnd, 0x3f9, 0x400, 0, 0);
-            fn_425420();
+            volumes_apply();
             mus_icon_in(hwnd);
             return 0;
         }
         if ((HWND)lParam == GetDlgItem(hwnd, 0x3fb)) {
             *(int *)&byte_44b8a4 = 0x80 - SendDlgItemMessageA(hwnd, 0x3fb, 0x400, 0, 0);
-            fn_425420();
+            volumes_apply();
             snd_icon_in(hwnd);
             return 0;
         }
@@ -17358,11 +17358,11 @@ BOOL CALLBACK dlg_sound_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         switch (wParam & 0xffff) {
         case 0x3fd:
             byte_44b898 = (char)SendDlgItemMessageA(hwnd, 0x3fd, BM_GETCHECK, 0, 0) ^ 1;
-            fn_425420();
+            volumes_apply();
             return 0;
         case 0x3fa:
             byte_44b89c = (char)SendDlgItemMessageA(hwnd, 0x3fa, BM_GETCHECK, 0, 0) ^ 1;
-            fn_425420();
+            volumes_apply();
             return 0;
         case 0x3f2:
             byte_44b898 = old_sound_453a18;
@@ -17375,7 +17375,7 @@ BOOL CALLBACK dlg_sound_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
                 galaxy_4383a0((unsigned short)dword_44c620);
                 music_4255b0();
             }
-            fn_425420();
+            volumes_apply();
         case 0x3f3:
             EndDialog(hwnd, 0);
             return 1;
@@ -17442,7 +17442,7 @@ BOOL CALLBACK dlg_sound_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         break;
     case WM_NCACTIVATE:
         if (dlg_state_453a28.active_flag) {
-            fn_42ba30(hwnd, &dlg_state_453a28, wParam, 0);
+            title_bar_draw(hwnd, &dlg_state_453a28, wParam, 0);
             return wParam;
         }
         break;
@@ -17455,12 +17455,12 @@ BOOL CALLBACK dlg_sound_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             }
             if (wParam <= 1) {
                 HRGN rgn = CreateRectRgnIndirect(&rc);
-                fn_42ba30(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, rgn);
+                title_bar_draw(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, rgn);
                 DefWindowProcA(hwnd, WM_NCPAINT, (WPARAM)rgn, lParam);
                 DeleteObject(rgn);
                 return 1;
             } else {
-                fn_42ba30(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, (HRGN)wParam);
+                title_bar_draw(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, (HRGN)wParam);
                 DefWindowProcA(hwnd, WM_NCPAINT, wParam, lParam);
                 return 1;
             }
@@ -17469,7 +17469,7 @@ BOOL CALLBACK dlg_sound_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_NCLBUTTONDOWN:
         if (dlg_state_453a28.active_flag) {
             DefWindowProcA(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
-            fn_42ba30(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, 0);
+            title_bar_draw(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, 0);
             return 1;
         }
         break;

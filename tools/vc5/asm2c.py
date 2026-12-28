@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write a hand-written pixel routine of the game as a C function with one __asm block, to start from.
 
-    tools/vc5/asm2c.py 0xSTART 0xEND "void fn_411b60(int tile, char *dst, int mask)" [--locals count,_,_,next,...] [--from 0xADDR] [--size name=1] [--naked]
+    tools/vc5/asm2c.py 0xSTART 0xEND "void tile_draw(int tile, char *dst, int mask)" [--locals count,_,_,next,...] [--from 0xADDR] [--size name=1] [--naked]
 
 Only for functions that were assembler in the original (AGENTS.md, rule 3): say in the comment above the function what shows it. Parameters and
 locals get their names from the prototype and --locals (the first one at [ebp-4]; _ for one that is not used), globals from

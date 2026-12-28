@@ -52,16 +52,24 @@ session diary here.
 
 `tools/replay.py` makes the hybrid a behaviour test: the same keys at the same tick, a clock that does not depend on the computer, and the state
 and every pixel compared at each tick. 2026-12-26: 8 scripts, 23,273 ticks in the three levels, no difference (`data/captures/replay.txt`). 7,079
-of those frames were drawn by `fn_4115a0`, then a near miss; it matches now. Not covered: sound, the menu, saving, the joystick, full screen, and anything the
+of those frames were drawn by `layers_draw_soft`, then a near miss; it matches now. Not covered: sound, the menu, saving, the joystick, full screen, and anything the
 scripts do not play; which functions they reach was not measured.
 
 ## What is left
 
-Every function matches (2026-12-28). What remains:
+Every function matches (2026-12-28). The goal now is a port for Windows, Linux and the browser, with downloads on the releases page. In this
+order; each step ends with `tools/check.sh` at 581 of 581, and each batch with `tools/relink.py` still giving the original file:
 
-1. The subsystems that [research/INDEX.md](research/INDEX.md) lists as open or
-   not started: sound and the memory map among them.
-2. The questions in [research/open-questions.md](research/open-questions.md).
-3. The parts of the linked exe that are still copied from the original ([research/linking.md](research/linking.md)): the data tables as C, the
-   resources as a script, and the padding of the assembler files.
-4. A port ([port/README.md](../port/README.md)).
+1. **Names.** `tools/rename.py LIST` changes them everywhere at once.
+   - Functions: done but for the behaviours (`obj_401e10`: which machine or enemy is it?), about 15 `music_`, `sound_` and other names that still
+     have an address, and GALAXY's.
+   - Variables with an address in their name (`dword_4daba8`), then the fields with only an offset (`field_0b0`), then fixed numbers and locals.
+2. **Structure.** One header with every variable, its address and its meaning; one with the structures; `battery.c` split by subsystem
+   (`data/battery_subsystems.txt`). The compiler's code depends on what stands before a function in its file ([MATCHING.md](MATCHING.md)), so the
+   split may need the pieces to be included in one file in the original's order.
+3. **The port** ([port/README.md](../port/README.md)): the same source with SDL3, 32-bit for Linux and Windows, and wasm32 for the browser. The game's
+   `__asm`, DirectDraw and GALAXY's mixer need C in their place. The data tables that are not in `src/` yet
+   ([research/linking.md](research/linking.md)) come from the player's own `Battery.exe`.
+4. **Releases**: CI builds the three; a version tag gets the Windows and Linux downloads. No game files in them.
+
+Beside that: the subsystems that [research/INDEX.md](research/INDEX.md) lists as open, and [research/open-questions.md](research/open-questions.md).
