@@ -389,4 +389,4 @@ LRESULT CALLBACK net_window_proc(HWND wnd, WORD msg, WPARAM wp, LPARAM lp)
     return DefWindowProcA(wnd, msg, wp, lp);
 }
 
-/* 0x42d050, which tells the owner of a listening socket about new connections, is in battery.c */
+/* 0x42d050, which tells the owner of a listening socket about new connections, is in netnode.c */
