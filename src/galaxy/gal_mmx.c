@@ -3,8 +3,8 @@
  * Templates like those of gal_mix.c. */
 #include "gal_asm.h"
 
-/* 0x43df70: template: gal_stereo_43ce92 with MMX, always between two samples */
-ASM_FILE void gal_mmx_mixer_43df70(void)
+/* 0x43df70: template: gal_stereo with MMX, always between two samples */
+ASM_FILE void gal_mmx_mixer(void)
 {
     __asm {
         test eax, 4
@@ -369,7 +369,7 @@ ASM_FILE void gal_mmx_mixer_43df70(void)
 }
 
 /* 0x43e3b6: template: the echo with MMX */
-ASM_FILE void gal_mmx_echo_43e3b6(void)
+ASM_FILE void gal_mmx_echo(void)
 {
     __asm {
         push eax
@@ -470,14 +470,14 @@ ASM_FILE void gal_mmx_echo_43e3b6(void)
 }
 
 /* 0x43e4ec: template: the converter with MMX */
-ASM_FILE void gal_mmx_out_43e4ec(void)
+ASM_FILE void gal_mmx_out(void)
 {
     __asm {
         mov ebx, 0x7fff7fff
         movd mm4, ebx
         punpckldq mm4, mm4
         xor ebx, ebx
-        test byte ptr gal_card_45b2d0[1], 128
+        test byte ptr gal_card[1], 128
         je L1
         mov ebx, 0x80808080
     L1:
@@ -629,7 +629,7 @@ ASM_FILE void gal_mmx_out_43e4ec(void)
 }
 
 /* 0x43e673: copy the mixer and the converter to `code`; returns where the converter is */
-ASM_FILE char *gal_make_mmx_mixer_43e673(int flags, char *tables, char *code)
+ASM_FILE char *gal_make_mmx_mixer(int flags, char *tables, char *code)
 {
     __asm {
         push ebp
@@ -643,12 +643,12 @@ ASM_FILE char *gal_make_mmx_mixer_43e673(int flags, char *tables, char *code)
         mov eax, tables
         mov ebx, code
         mov ecx, 0x446
-        mov esi, offset gal_mmx_mixer_43df70
+        mov esi, offset gal_mmx_mixer
         mov edi, ebx
         rep movsb
         mov eax, edi
         mov ecx, 0x187
-        mov esi, offset gal_mmx_out_43e4ec
+        mov esi, offset gal_mmx_out
         rep movsb
         pop edi
         pop esi
@@ -661,7 +661,7 @@ ASM_FILE char *gal_make_mmx_mixer_43e673(int flags, char *tables, char *code)
 }
 
 /* 0x43e6a5: copy the echo to `code` and fill in its settings. No caller */
-ASM_FILE void gal_make_mmx_echo_43e6a5(int flags, char *tables, char *code, int *settings)
+ASM_FILE void gal_make_mmx_echo(int flags, char *tables, char *code, int *settings)
 {
     __asm {
         push ebp
@@ -675,41 +675,41 @@ ASM_FILE void gal_make_mmx_echo_43e6a5(int flags, char *tables, char *code, int 
         mov eax, tables
         mov ebx, code
         mov ecx, 0x136
-        mov esi, offset gal_mmx_echo_43e3b6
+        mov esi, offset gal_mmx_echo
         mov edi, ebx
         rep movsb
-        sub ebx, offset gal_mmx_echo_43e3b6
+        sub ebx, offset gal_mmx_echo
         mov esi, settings
         mov ecx, dword ptr [esi]
-        mov dword ptr gal_mmx_echo_43e3b6[ebx+0x5d], ecx
+        mov dword ptr gal_mmx_echo[ebx+0x5d], ecx
         mov ecx, dword ptr [esi+8]
-        mov dword ptr gal_mmx_echo_43e3b6[ebx+0x4a], ecx
+        mov dword ptr gal_mmx_echo[ebx+0x4a], ecx
         mov ecx, dword ptr [esi+16]
-        mov dword ptr gal_mmx_echo_43e3b6[ebx+0x83], ecx
+        mov dword ptr gal_mmx_echo[ebx+0x83], ecx
         mov ecx, dword ptr [esi+0x18]
-        mov dword ptr gal_mmx_echo_43e3b6[ebx+0x70], ecx
+        mov dword ptr gal_mmx_echo[ebx+0x70], ecx
         mov ecx, dword ptr [esi+32]
-        mov dword ptr gal_mmx_echo_43e3b6[ebx+0xac], ecx
+        mov dword ptr gal_mmx_echo[ebx+0xac], ecx
         mov ecx, dword ptr [esi+0x28]
-        mov dword ptr gal_mmx_echo_43e3b6[ebx+0x99], ecx
+        mov dword ptr gal_mmx_echo[ebx+0x99], ecx
         mov ecx, dword ptr [esi+4]
-        mov byte ptr gal_mmx_echo_43e3b6[ebx+0x16], cl
+        mov byte ptr gal_mmx_echo[ebx+0x16], cl
         mov ecx, dword ptr [esi+0xc]
-        mov byte ptr gal_mmx_echo_43e3b6[ebx+0x11], cl
+        mov byte ptr gal_mmx_echo[ebx+0x11], cl
         mov ecx, dword ptr [esi+0x14]
-        mov byte ptr gal_mmx_echo_43e3b6[ebx+0x22], cl
+        mov byte ptr gal_mmx_echo[ebx+0x22], cl
         mov ecx, dword ptr [esi+0x1c]
-        mov byte ptr gal_mmx_echo_43e3b6[ebx+0x1d], cl
+        mov byte ptr gal_mmx_echo[ebx+0x1d], cl
         mov ecx, dword ptr [esi+0x24]
-        mov byte ptr gal_mmx_echo_43e3b6[ebx+0x31], cl
+        mov byte ptr gal_mmx_echo[ebx+0x31], cl
         mov ecx, dword ptr [esi+0x2c]
-        mov byte ptr gal_mmx_echo_43e3b6[ebx+0x2c], cl
+        mov byte ptr gal_mmx_echo[ebx+0x2c], cl
         mov ecx, dword ptr [esi+0x30]
-        mov byte ptr gal_mmx_echo_43e3b6[ebx+0x3d], cl
+        mov byte ptr gal_mmx_echo[ebx+0x3d], cl
         mov ecx, dword ptr [esi+0x34]
-        mov byte ptr gal_mmx_echo_43e3b6[ebx+0x38], cl
+        mov byte ptr gal_mmx_echo[ebx+0x38], cl
         mov ecx, dword ptr [esi+0x38]
-        mov byte ptr gal_mmx_echo_43e3b6[ebx+0x44], cl
+        mov byte ptr gal_mmx_echo[ebx+0x44], cl
         pop edi
         pop esi
         pop edx

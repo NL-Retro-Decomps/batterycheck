@@ -8,7 +8,7 @@ Sample *gal_load_s3i(Sample *s, void *f)
     Sample *result = NULL;
     S3iHeader h;
 
-    gal_read_44e5d8(&h, 1, 0x50, f);
+    gal_read(&h, 1, 0x50, f);
     if (h.type == 1) {
         s->length = h.length;
         s->loop_start = h.loop_start;

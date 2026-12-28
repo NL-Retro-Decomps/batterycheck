@@ -67,18 +67,18 @@ it can be copied back into DREA.
   (event_info_setup 0x407170; `/Od /Oi` keeps memset as `rep stosd`). Give the file
   a `/* cflags: /Od /Oi */` line; src/check.sh uses it for that file only.
 - A loop with no test before its first pass (`dec; test; jg` only at the bottom):
-  `do ... while (--k > 0)`, not `for` (obj_401e10 0x401e10).
+  `do ... while (--k > 0)`, not `for` (obj_particle_bursts 0x401e10).
 - An inlined helper (the game's `rnd()`): `__inline` function that copies the global
   into a local first; a macro or direct global arithmetic schedules differently.
 - A matched function broke when declarations were added *above* it: VC5's
-  order for `f() + g()` (which call first) in obj_4061c0 flips with the
+  order for `f() + g()` (which call first) in obj_flying_platform flips with the
   number of declarations before the function (fine with 0, 2-8, 10-12 extra
   `extern`s, wrong with 1 and 9; names do not matter). Declare new globals
   next to the function that first uses them, and run all of `src/check.sh`
-  after any declaration change. It repeats with period 8 (obj_4061c0 wrong
-  at +1 and +9, obj_406530 at +0 and +8). When a new function has the
+  after any declaration change. It repeats with period 8 (obj_flying_platform wrong
+  at +1 and +9, obj_lift at +0 and +8). When a new function has the
   calls in the wrong order, a prototype of the function itself right above
-  it (one more declaration) fixes it (obj_406530). Sweep: `tools/vc5/declsweep.py FUNC ADDR` (no
+  it (one more declaration) fixes it (obj_lift). Sweep: `tools/vc5/declsweep.py FUNC ADDR` (no
   other near miss moved, 2026-11-18). [generic VC5]
 - The inline rnd() needs the new index in its own variable
   (`j = (u8)(i + 4); ... rnd_index = j; table[j] ^= r`): re-reading
@@ -86,13 +86,13 @@ it can be copied back into DREA.
   in 0x405890.
 - A `switch`'s case bodies come out in source order while the jump table's
   slots are in value order; with sparse values VC5 adds a byte table mapping
-  value to slot. Read that table to get the original case order (obj_401f50
+  value to slot. Read that table to get the original case order (obj_sucker_orange
   0x401f50: 1386 -> 324 rows once its cases were written 0, 0x24, 0x13, 5, 6,
   0x1d, 0x20, 0x1c, 0x14, 3). [generic VC5]
 - A `switch` whose default sits right after the compare chain while ours
   lands at the end: a case ending in the same store as the default was
   tail-merged with it; the order of that case's last two stores decides
-  (obj_4056e0: `state = 0x1c; y = ...`, not the reverse).
+  (obj_freddy: `state = 0x1c; y = ...`, not the reverse).
 - A value kept across a call (`event_difficulty(..) + event_param(..)`): a
   temporary of one expression lives only for that expression, so it gets a
   stack slot (`push ecx`, 0x4061c0) or a callee-saved register that a later
@@ -109,7 +109,7 @@ it can be copied back into DREA.
   differ, try removing a small local before reordering declarations.
 - MSVC puts a switch's jump table (and its byte index table) in `.text`
   right after the function. `objmatch.py --diff` used to disassemble them
-  as code, which inflated the row count (obj_403580: 30 of 51 rows); it now
+  as code, which inflated the row count (obj_boss: 30 of 51 rows); it now
   stops at the first table and compares the tables as words.
 - `(a + K) << 7` was distributed by VC5 into `(a << 7) + (K << 7)`; the
   game kept the sum: write `(a + K) * 128` (0x406890).
@@ -122,18 +122,18 @@ it can be copied back into DREA.
 - The operand order of a commutative sum (`lea r, [a + b - c]`) did not
   follow any spelling, grouping, cast or the declaration count (0x4029f0,
   6 rows). But it can follow the function's **position in the file**:
-  obj_405db0 placed after each of the last 20 functions gave 105, 9 or 5
-  rows, and after obj_404fd0 its field_6c sum came out as the game's. Only
+  obj_stamper_long placed after each of the last 20 functions gave 105, 9 or 5
+  rows, and after obj_float its field_6c sum came out as the game's. Only
   *new* symbols count as declarations (re-declaring six functions it calls
   changed nothing; a block-scope prototype inside the function keeps the
   file-scope count of the functions after it). Moving a function moves the
   count of every function after it: run the whole check, then fix the
-  ones that broke with `tools/vc5/declsweep.py` (obj_405aa0 needed one more
+  ones that broke with `tools/vc5/declsweep.py` (obj_conveyor needed one more
   declaration, so objects_destroy_below's prototype moved up above it).
   `tools/vc5/placesweep.py FUNC 0xADDR` tries the last 20 positions;
-  obj_4029f0 went from 6 rows at the end of the file to 2 after
-  obj_403e40. The declaration count also matters beyond its period of 8:
-  obj_406f10 gives 103 rows with 0 or 8n extra declarations, 62 with 8-10.
+  obj_stamper went from 6 rows at the end of the file to 2 after
+  obj_television. The declaration count also matters beyond its period of 8:
+  obj_pickup gives 103 rows with 0 or 8n extra declarations, 62 with 8-10.
 - `tools/vc5/permute.py` scores one function: its best.c can ripple into the
   functions around it and the check only catches that after `--apply`. The
   best for layers_draw_soft (a no-op `t2` temporary) moved it 54 -> 45 rows but
@@ -144,45 +144,45 @@ it can be copied back into DREA.
   (open-questions.md 7, open); every other difference in such a function is downstream.
 - The schedule follows the source order of independent stores: four stores
   at the end of a case matched only with `o->anim = ...` first (1 of 24
-  orders, obj_404250). Search it: `tools/vc5/ordersweep.py FUNC 0xADDR
+  orders, obj_sucker_red). Search it: `tools/vc5/ordersweep.py FUNC 0xADDR
   [--apply]` tries the dependency-keeping orders of every run of one-line
-  stores, greedily (obj_404250 219 -> 201 rows). [generic VC5]
+  stores, greedily (obj_sucker_red 219 -> 201 rows). [generic VC5]
 - Two copies of a switch's common tail in the game (count the tail's calls on
   both sides first): the copy after case A, reached by A and one more case,
   is a `goto` label on a copy written at the end of case A; the rest
-  `break` to the end (obj_404250 284 -> 225, obj_401f50 324 -> 284). And a
+  `break` to the end (obj_sucker_red 284 -> 225, obj_sucker_orange 324 -> 284). And a
   case ending `if (done) { ...; return; } break;` instead of
   `if (!done) break; ...` puts the block before the tail as the game does.
 - Adding a `goto` label to one function moved two later functions'
-  declaration-count tie-breaks in opposite directions: obj_406530 needed one
-  declaration fewer (its own prototype removed), obj_4029f0, further down,
+  declaration-count tie-breaks in opposite directions: obj_lift needed one
+  declaration fewer (its own prototype removed), obj_stamper, further down,
   one more (its own prototype added). It is not "a label counts as one".
   After any change, run the whole check and `declsweep.py` each function
   that moved. [generic VC5]
 - `cmp; setge al; dec eax; and al, 0xfe; inc eax` for a +-1 direction is
   `if (a < b) d = -1; else d = 1;`; with the `>=` branch written first, or as
-  any ternary, VC5 gives `setl; dec; and eax, 2; dec` (obj_404250, obj_401f50).
+  any ternary, VC5 gives `setl; dec; and eax, 2; dec` (obj_sucker_red, obj_sucker_orange).
 - Signed compares against a global with unsigned parameters elsewhere: the global is `int`,
   the parameters are `unsigned` (event map accessors and events_init).
 - **`(unsigned)`, not `(unsigned char)`, for the game's `jae`:** the game loads the dword,
   masks and compares unsigned; an `unsigned char` cast makes VC5 load a byte.
-  `(unsigned)(game_ticks & 0x1f) < 0xf` matched obj_406530 0x406530. CONFIRMED (2026-11-18)
+  `(unsigned)(game_ticks & 0x1f) < 0xf` matched obj_lift 0x406530. CONFIRMED (2026-11-18)
 - **A local kept across a call can take the zero register's ebx** (and push it to ebp): in
-  obj_4061c0 a local `d` holding the difficulty did; writing the value inline gave the
+  obj_flying_platform a local `d` holding the difficulty did; writing the value inline gave the
   game's `xor ebx, ebx`, 54 -> 4 rows. Before concluding "one zero short" (open-questions.md 7),
   check whether one of our locals holds the game's zero register. CONFIRMED (2026-11-18)
 - **A variable left unset on some path gets the parameter `n` loaded into it** by VC5 /O2,
-  which moves register homes (obj_406f10: tx/ty unset for other events). STRONGLY
+  which moves register homes (obj_pickup: tx/ty unset for other events). STRONGLY
   SUPPORTED (one function, 2026-11-18)
 - **Negative results:** a `switch` over sparse states was worse than the game's if/else chain
-  (obj_406f10); separate locals per case did not move registers (obj_403580). LIKELY
-- **A register-only near miss VC5 will not move by spelling** (obj_405890, 6 rows):
+  (obj_pickup); separate locals per case did not move registers (obj_boss). LIKELY
+- **A register-only near miss VC5 will not move by spelling** (obj_rain, 6 rows):
   `imul`'s destination register ignores the source's operand order, product-first
   grouping and holding the multiplicand in a local; with placesweep also out (externs)
   it is terminal. When two spellings give the identical row count, suspect the
   scheduler, not the expression (2026-12-08)
 - **A store the game puts between the last argument push and the call, and no spelling
-  moves: the `if` guards fewer statements than it looks.** obj_403fd0: the game's `je`
+  moves: the `if` guards fewer statements than it looks.** obj_charging_gate: the game's `je`
   landed on the push group, so the station store and the call ran on both paths and only
   `sound_play` was guarded; moving the two out of the `if` gave the game's order,
   2 -> 0 rows. The diff masks jump targets; since 2026-12-26 `objmatch.py --diff` prints a
@@ -229,7 +229,7 @@ it can be copied back into DREA.
 - **Ghidra refuses project paths with a dot-directory**: do not set TMPDIR
   under `.work/`. [generic] (DREA)
 - **`todo.py`'s size column is the distance to the next start, and switch case targets
-  count as starts,** so large switch behaviours list as tiny (obj_403580 showed ~80 bytes,
+  count as starts,** so large switch behaviours list as tiny (obj_boss showed ~80 bytes,
   is ~2.2 KB; 0x401f50 and 0x404250 too). The 2026-11-22 fix changed only `-d`; `size_of()`
   (`tools/vc5/todo.py:43`, `st[i+1] - va`) is unchanged: check the end with `-d`. [battery]
 - **A struct-layout mistake shows up as REFS WRONG and lost matches, not a compile error:**
@@ -261,5 +261,5 @@ Lessons from the chat history (2026-11-17..22) and the memory notes.
 - **Give progress against the whole program:** "100 of 107 match" was ~6% of the game's
   code by bytes. LIKELY (2026-11-18)
 - **A hybrid "runs fine" counts only after the same steps on the original and a screenshot
-  that was opened and looked at** (the 2026-11-19/20 claim was wrong: obj_401f50 crashed
+  that was opened and looked at** (the 2026-11-19/20 claim was wrong: obj_sucker_orange crashed
   Binnen). CONFIRMED (2026-11-22)

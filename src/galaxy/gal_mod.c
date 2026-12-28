@@ -43,9 +43,9 @@ int gal_load_mod(void *f)
     data = gal_malloc_44e5c8(0x2000);
     if (!data)
         return 9;
-    gal_read_44e5d8(title, 1, 20, f);
-    gal_read_44e5d8(smp, sizeof(ModSample), 31, f);
-    gal_read_44e5d8(h, 1, sizeof(ModOrders), f);
+    gal_read(title, 1, 20, f);
+    gal_read(smp, sizeof(ModSample), 31, f);
+    gal_read(h, 1, sizeof(ModOrders), f);
     err = 15;
     if (!memcmp(h->id, "M.K.", 4)) {
         err = 0;
@@ -73,46 +73,46 @@ int gal_load_mod(void *f)
     }
     if (err == 15)
         return err;
-    memcpy(gal_name_45ce2d, title, 20);
-    gal_last_45ce4d = h->norders - 1;
-    memcpy(gal_orders_45c8fc, h->orders, 128);
+    memcpy(gal_name, title, 20);
+    gal_last = h->norders - 1;
+    memcpy(gal_orders, h->orders, 128);
     for (i = 0, npat = 0; i < 128; i++)
-        if (npat < gal_orders_45c8fc[i])
-            npat = gal_orders_45c8fc[i];
+        if (npat < gal_orders[i])
+            npat = gal_orders[i];
     npat++;
     for (i = 0; i < 31; i++) {
-        gal_insts_45c6fc[i] = gal_malloc_44e5c8(sizeof(Instrument));
-        if (!gal_insts_45c6fc[i])
+        gal_insts[i] = gal_malloc_44e5c8(sizeof(Instrument));
+        if (!gal_insts[i])
             return 9;
-        memset(gal_insts_45c6fc[i], 0, sizeof(Instrument));
-        gal_insts_45c6fc[i]->id[0] = 'I';
-        gal_insts_45c6fc[i]->id[1] = 'N';
-        gal_insts_45c6fc[i]->id[2] = 'S';
-        gal_insts_45c6fc[i]->id[3] = 'T';
-        gal_insts_45c6fc[i]->size = 0x121;
-        gal_insts_45c6fc[i]->number = i;
-        memcpy(gal_insts_45c6fc[i]->name, smp[i].name, 22);
-        memset(gal_insts_45c6fc[i]->map, 0, 120);
-        gal_insts_45c6fc[i]->nsamples = 1;
-        gal_insts_45c6fc[i]->samples[0].length = (smp[i].length[0] * 256 + smp[i].length[1]) * 2;
-        gal_insts_45c6fc[i]->samples[0].rate = rates[smp[i].tune & 0xf];
-        gal_insts_45c6fc[i]->samples[0].volume = smp[i].volume;
-        gal_insts_45c6fc[i]->samples[0].loop_end = (smp[i].loop_start[0] * 256 + smp[i].loop_start[1]) * 2;
-        gal_insts_45c6fc[i]->samples[0].loop_start = gal_insts_45c6fc[i]->samples[0].loop_end;
-        gal_insts_45c6fc[i]->samples[0].loop_end += (smp[i].loop_length[0] * 256 + smp[i].loop_length[1]) * 2;
-        if (gal_insts_45c6fc[i]->samples[0].loop_end > 2)
-            gal_insts_45c6fc[i]->samples[0].flags = 0x80 | SF_LOOP;
+        memset(gal_insts[i], 0, sizeof(Instrument));
+        gal_insts[i]->id[0] = 'I';
+        gal_insts[i]->id[1] = 'N';
+        gal_insts[i]->id[2] = 'S';
+        gal_insts[i]->id[3] = 'T';
+        gal_insts[i]->size = 0x121;
+        gal_insts[i]->number = i;
+        memcpy(gal_insts[i]->name, smp[i].name, 22);
+        memset(gal_insts[i]->map, 0, 120);
+        gal_insts[i]->nsamples = 1;
+        gal_insts[i]->samples[0].length = (smp[i].length[0] * 256 + smp[i].length[1]) * 2;
+        gal_insts[i]->samples[0].rate = rates[smp[i].tune & 0xf];
+        gal_insts[i]->samples[0].volume = smp[i].volume;
+        gal_insts[i]->samples[0].loop_end = (smp[i].loop_start[0] * 256 + smp[i].loop_start[1]) * 2;
+        gal_insts[i]->samples[0].loop_start = gal_insts[i]->samples[0].loop_end;
+        gal_insts[i]->samples[0].loop_end += (smp[i].loop_length[0] * 256 + smp[i].loop_length[1]) * 2;
+        if (gal_insts[i]->samples[0].loop_end > 2)
+            gal_insts[i]->samples[0].flags = 0x80 | SF_LOOP;
         else
-            gal_insts_45c6fc[i]->samples[0].flags = 0;
-        gal_insts_45c6fc[i]->samples[0].flags2 = 0;
+            gal_insts[i]->samples[0].flags = 0;
+        gal_insts[i]->samples[0].flags2 = 0;
     }
     for (pat = 0; pat < npat; pat++) {
         src = data;
-        dst = gal_patterns_45c9fc[pat] = gal_malloc_44e5c8(0x3041);
+        dst = gal_patterns[pat] = gal_malloc_44e5c8(0x3041);
         if (!dst)
             return 10;
         *dst++ = 63;
-        gal_read_44e5d8(data, 1, nch * 256, f);
+        gal_read(data, 1, nch * 256, f);
         for (row = 0; row < 64; row++) {
             for (ch = 0; ch < nch; ch++) {
                 period = ((src[0] & 0xf) << 8) + src[1];
@@ -138,28 +138,28 @@ int gal_load_mod(void *f)
                     *p |= NOTE_NOTE;
                 }
                 if (*p & 0xe0)
-                    gal_loaded_45ce57 = MAX(ch, gal_loaded_45ce57);
+                    gal_loaded = MAX(ch, gal_loaded);
                 else
                     dst = p;
                 src += 4;
             }
             *dst++ = 0;
         }
-        gal_patterns_45c9fc[pat] = gal_realloc_44e5cc(gal_patterns_45c9fc[pat], dst - (unsigned char *)gal_patterns_45c9fc[pat]);
+        gal_patterns[pat] = gal_realloc_44e5cc(gal_patterns[pat], dst - (unsigned char *)gal_patterns[pat]);
     }
     for (i = 0; i < 31; i++) {
-        for (j = 0; j < gal_insts_45c6fc[i]->nsamples; j++) {
-            err = gal_read_sample(&gal_insts_45c6fc[i]->samples[j], f);
+        for (j = 0; j < gal_insts[i]->nsamples; j++) {
+            err = gal_read_sample(&gal_insts[i]->samples[j], f);
             if (err)
                 return err;
         }
     }
     for (i = 0; i < nch; i++)
-        gal_pan_45ce59[i] = pans[i & 3];
+        gal_pan[i] = pans[i & 3];
     gal_45ce9e = 3;
-    gal_speed_45ce99 = 6;
-    gal_tempo_45ce9a = 125;
-    gal_loaded_45ce57++;
+    gal_speed = 6;
+    gal_tempo = 125;
+    gal_loaded++;
     gal_45cea8 = 0x716;
     gal_45ceaa = 0x3580;
     gal_free_44e5d0(title);

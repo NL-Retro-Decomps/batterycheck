@@ -27,11 +27,11 @@ pointer to the finding, and leave it here so the number stays valid.
 7. Why do some behaviours keep 0 in a callee-saved register (`xor ebx, ebx`
    at the top, then `push ebx`, `cmp ..., ebx`, `mov [..], ebx` for every
    0) when our source gets `push 0` / `test`? Seen in obj_water 0x404c60
-   (ebx), obj_405310 0x405310 (ebp), and the large 0x401f50; our
+   (ebx), obj_suction_tube 0x405310 (ebp), and the large 0x401f50; our
    output leaves that register unused, so it is not register pressure.
    (0x404250 left this list on 2026-11-22: our build now makes its `xor ebx, ebx` too;
-   obj_401f50's note now blames a fourth callee-saved register, `push ebp`.)
-   New data point (2026-11-18): in obj_403580 the game keeps the constant 3 in ebx
+   obj_sucker_orange's note now blames a fourth callee-saved register, `push ebp`.)
+   New data point (2026-11-18): in obj_boss the game keeps the constant 3 in ebx
    too, for a `push 3` and a compare, so the rule may be "a constant used repeatedly
    across calls", not zero as such (LIKELY the same mechanism; test with a repeated 3).
    The experiments cited below lived in `.work/src/zr2`, `zr4`, `.work/q7/` (scratch,
@@ -57,19 +57,19 @@ pointer to the finding, and leave it here so the number stays valid.
    `!= 0` spelled out, merged else/then stores, a ternary. Still open:
    which construct adds a counted use and no code. Next: compare with a
    matched function whose zero count is near the threshold.
-   Control group (2026-12-08): matched obj_4061c0 and obj_406530 both carry
-   a hoisted `xor ebx, ebx`; matched obj_401e10 carries none.
+   Control group (2026-12-08): matched obj_flying_platform and obj_lift both carry
+   a hoisted `xor ebx, ebx`; matched obj_particle_bursts carries none.
    **RESOLVED for obj_water (2026-12-25):** obj_water was NOT missing a
    mysterious zero-cost construct — our port was missing the `else` block at
    0x404f22..0x404f42 (`if (players[0].in_water == n) players[0].in_water = 0;
    if (players[0].near_water == n) players[0].near_water = 0;`), which added
    the two real zero stores that crossed VC5's threshold for `xor ebx, ebx`.
    With that `else` block and `tx`/`ty` reused for `water_bubble`'s x/y,
-   obj_water is now a 100% MATCH (60 -> 0 rows). obj_404250 and obj_401f50
-   are also 100% MATCH. obj_405310 followed on 2026-12-26: a value that is computed and not used
+   obj_water is now a 100% MATCH (60 -> 0 rows). obj_sucker_red and obj_sucker_orange
+   are also 100% MATCH. obj_suction_tube followed on 2026-12-26: a value that is computed and not used
    was missing (docs/MATCHING.md, section 5), and with it the 0 goes to ebp.
 
-8. **ANSWERED 2026-12-26: where are obj_4029f0's 2-row form and obj_405db0's 5-row form?** They
+8. **ANSWERED 2026-12-26: where are obj_stamper's 2-row form and obj_stamper_long's 5-row form?** They
    depend on the number of symbols declared before them, which commit c37b596 changed. Both match
    now with that number restored (docs/MATCHING.md, symbol numbers).
 ## Hypotheses

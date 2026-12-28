@@ -77,7 +77,7 @@ CONFIRMED (the behaviour's animation set from `event_info_setup` 0x407170, its p
 
 - CONFIRMED (0x409f00; run): space swaps when he stands on the ground within 90 px of a resting holder, at least 8 px to the side of its switch
   and facing the same way as it. One full battery becomes one empty one. He starts with 15.
-- CONFIRMED (0x406890; run): 75 ticks later the holder's id gets charge 255 (`flags_4b11e0[id]`) and its trigger (`trigger_counts[id]`)
+- CONFIRMED (0x406890; run): 75 ticks later the holder's id gets charge 255 (`charge_levels[id]`) and its trigger (`trigger_counts[id]`)
   goes up by one. The charge falls by 1 every 4 ticks: 1020 ticks, 14.6 s.
 - CONFIRMED (each behaviour): lifts, platforms, stampers, belts, umbrellas and pumps start when their trigger changes and stop by their own
   rule; a suction tube works as long as the charge is above 0.

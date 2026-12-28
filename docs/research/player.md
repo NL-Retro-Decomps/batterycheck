@@ -43,9 +43,9 @@ animation. `players` is at 0x4c55e0, 0x1e0 bytes each. Speeds are 16.16 pixels p
   at the sides, half a pixel outside.
 - STRONGLY SUPPORTED: standing sets `standing_on` to the object, `stand_dy` to the height above its
   y and `stand_dx` to the x offset, and 0x40af90 then takes y from the object (and x too when
-  `platform_kind` is 2), so the robot is carried. Stepping off `obj_405aa0` keeps half of its speed
+  `platform_kind` is 2), so the robot is carried. Stepping off `obj_conveyor` keeps half of its speed
   (`belt_speed`) and starts the 35 ticks of `belt_jump_ticks`.
-- STRONGLY SUPPORTED: `obj_4029f0` and `obj_405db0` moving down on the robot set `crushed_by`: the
+- STRONGLY SUPPORTED: `obj_stamper` and `obj_stamper_long` moving down on the robot set `crushed_by`: the
   robot is crushed (animation 9 or 11, or 10 when it also stands on something).
 
 ### States (0x409f00)
@@ -58,7 +58,7 @@ animation. `players` is at 0x4c55e0, 0x1e0 bytes each. Speeds are 16.16 pixels p
   jump with a direction key (start, rise, turn, fall, land), 0x46 to 0x4a the same straight up,
   0x39 to 0x3b being shot out of an object (`in_tube`).
 - STRONGLY SUPPORTED: a jump needs energy, ground below and room above. It starts at -8 px a tick
-  (-10 from a moving `obj_405aa0`), 1 px less when straight up, and 2 px less in water.
+  (-10 from a moving `obj_conveyor`), 1 px less when straight up, and 2 px less in water.
 - STRONGLY SUPPORTED: a swap needs a battery (`full_batteries`, or `super_batteries` when 0x4c1408, the boss, is set) and a
   battery holder found by `object_find_nearest` on the side the robot faces; it raises `empty_batteries` by 1.
 

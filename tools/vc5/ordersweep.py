@@ -5,7 +5,7 @@
 
 VC5 /O2 moves loads above stores and pairs instructions, and where it puts a
 store follows where the statement sits among its independent neighbours
-(obj_404250: `o->anim = ...` written first in a run of four stores gave the
+(obj_sucker_red: `o->anim = ...` written first in a run of four stores gave the
 game's code exactly; no other order did). This walks FUNC's body, finds runs
 of consecutive one-line stores (`o->f = ...;`, `o->f++;`, `players[0].f ...`,
 `x = ...;`) at the same indentation with no call on the line, and tries the

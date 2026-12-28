@@ -16,7 +16,7 @@
 
 typedef struct Player {                 /* 0x1e0 bytes */
     char pad_000[4];
-    int start_x;                        /* 0x004: set to x by a checkpoint (obj_406d40) */
+    int start_x;                        /* 0x004: set to x by a checkpoint (obj_checkpoint) */
     int start_y;                        /* 0x008 */
     int x;                              /* 0x00c: 16.16 pixels */
     int y;                              /* 0x010 */
@@ -29,11 +29,11 @@ typedef struct Player {                 /* 0x1e0 bytes */
     char pad_02c[0x34 - 0x2c];
     unsigned short anim;                /* 0x034: index into anims */
     char pad_036[0x3c - 0x36];
-    char anim_frame;                     /* 0x03c: obj_4029f0 raises it towards counter / 100 */
+    char anim_frame;                     /* 0x03c: obj_stamper raises it towards counter / 100 */
     char pad_03d;
     char health;                     /* 0x03e: 5 at reset */
     char pad_03f[0x41 - 0x3f];
-    unsigned char state;            /* 0x041: 0x3a and 0x3b tested by obj_405310 */
+    unsigned char state;            /* 0x041: 0x3a and 0x3b tested by obj_suction_tube */
     char pad_042[0x45 - 0x42];
     char direction;                     /* 0x045: 1 at reset */
     char pad_046;
@@ -44,7 +44,7 @@ typedef struct Player {                 /* 0x1e0 bytes */
     char pad_054[4];
     int state_wanted;                      /* 0x058: animation asked for (player_anim_set) */
     int resting;                      /* 0x05c */
-    int energy;                         /* 0x060: 7000 is full; obj_403fd0 refills it */
+    int energy;                         /* 0x060: 7000 is full; obj_charging_gate refills it */
     int energy_prev;                    /* 0x064: energy at the last tick (player_input_anim) */
     char pad_068[0x70 - 0x68];
     int fly_cheat;                      /* 0x070 */
@@ -88,23 +88,23 @@ typedef struct Player {                 /* 0x1e0 bytes */
     int near_water;                     /* 0x13c: the water object the player is at */
     int full_batteries;                 /* 0x140: 15 at reset */
     int super_batteries;                /* 0x144 */
-    int empty_batteries;                /* 0x148: handed in at obj_4056e0, Freddy */
+    int empty_batteries;                /* 0x148: handed in at obj_freddy, Freddy */
     int head_object;                      /* 0x14c: the platform the player hit from below */
-    int crushed_by;                      /* 0x150: an object index (compared with n by obj_4029f0) */
+    int crushed_by;                      /* 0x150: an object index (compared with n by obj_stamper) */
     int grabbed_by;                      /* 0x154 */
-    int station;                        /* 0x158: the obj_403fd0 last used */
+    int station;                        /* 0x158: the obj_charging_gate last used */
     int belt_jump_ticks;                      /* 0x15c */
-    int standing_on;                    /* 0x160: object the player stands on (obj_404fd0) */
+    int standing_on;                    /* 0x160: object the player stands on (obj_float) */
     int platform_kind;                      /* 0x164 */
     int pad_168;
     int stand_dx;                      /* 0x16c: x from the platform stood on (0x40b6b0) */
     int stand_dy;                      /* 0x170: minus the platform height, 16.16 (0x40b6b0) */
-    int belt_speed;                      /* 0x174: a conveyor belt sets its speed << 16 here (obj_405aa0) */
+    int belt_speed;                      /* 0x174: a conveyor belt sets its speed << 16 here (obj_conveyor) */
     int platform_vy;                      /* 0x178 */
     int shake_ticks;                      /* 0x17c */
     int shake_x;                      /* 0x180 */
     int shake_y;                      /* 0x184 */
-    int view_x;                         /* 0x188: camera, 16.16 (obj_405890) */
+    int view_x;                         /* 0x188: camera, 16.16 (obj_rain) */
     int view_y;                         /* 0x18c */
     int prev_view_x;                      /* 0x190 */
     int prev_view_y;                      /* 0x194 */
@@ -196,8 +196,8 @@ typedef struct VideoMode {              /* 0x38 bytes */
 } VideoMode;
 
 typedef struct Frame {                  /* 0x18 bytes, at 0x481f80 */
-    unsigned short width;               /* 0x0: passed as a width by obj_404fd0 */
-    unsigned short height;              /* 0x2 (obj_406890) */
+    unsigned short width;               /* 0x0: passed as a width by obj_float */
+    unsigned short height;              /* 0x2 (obj_battery_holder) */
     short pad_04;
     short ground_y;                     /* 0x6 */
     short pad_08;
@@ -233,15 +233,15 @@ void *mem_realloc(void *p, unsigned int size);          /* 0x42a620 */
 unsigned char file_read(File *f, void *buf, unsigned int n);      /* 0x42ad10 */
 unsigned char file_write(File *f, const void *buf, unsigned int n); /* 0x42ac40 */
 /* GALAXY music system entry points (library code, names open) */
-int galaxy_435050(int a);                               /* 0x435050 */
-void galaxy_435100(void);                               /* 0x435100 */
-int galaxy_438a5c(int z, int a, int b, int c, int d, int e); /* 0x438a5c */
-void galaxy_438c7d(int a, int b, int c, int d);         /* 0x438c7d */
-void galaxy_438cfd(int a);                              /* 0x438cfd */
-void galaxy_4387c2(void);                               /* 0x4387c2 */
-void galaxy_436110(void);                               /* 0x436110 */
-void galaxy_438d52(int a, int b);                       /* 0x438d52 */
-void galaxy_438da1(int a, int b);                       /* 0x438da1 */
+int galaxy_sample_free(int a);                               /* 0x435050 */
+void galaxy_music_free(void);                               /* 0x435100 */
+int galaxy_sample_play(int z, int a, int b, int c, int d, int e); /* 0x438a5c */
+void galaxy_sample_change(int a, int b, int c, int d);         /* 0x438c7d */
+void galaxy_channel_stop(int a);                              /* 0x438cfd */
+void galaxy_music_stop(void);                               /* 0x4387c2 */
+void galaxy_output_stop(void);                               /* 0x436110 */
+void galaxy_music_volume(int a, int b);                       /* 0x438d52 */
+void galaxy_sample_volume(int a, int b);                       /* 0x438da1 */
 void tile_strip_set(int a, int b);                           /* 0x41c040 */
 int library_entry_load(int a, int b);                            /* 0x40fa00 */
 int anim_set_load(int a, int b, unsigned char c);                     /* 0x40fc80 */
@@ -251,7 +251,7 @@ char music_open(const char *name);                      /* 0x4250f0 */
 void sound_shutdown(void);                                   /* 0x4194f0 */
 void timer_callback_set(int a, int b, int c);                    /* 0x420580 */
 void pool_free_all(int a);                                  /* 0x42a970 */
-int galaxy_438e83(int a);                                /* 0x438e83 */
+int galaxy_sample_channels(int a);                                /* 0x438e83 */
 void camera_move(int n);                                  /* 0x401000 */
 void player_move(int n);                                  /* 0x40af90 */
 void player_input_anim(int n);                                  /* 0x409f00
@@ -277,7 +277,7 @@ void object_pre_update(int n);                          /* 0x4095a0 */
 void obj_water(int n);                                 /* 0x404c60 */
 int sound_loop(int x, int y, int sample, int volume, int freq, int channel); /* 0x418f90 */
 int fps_get(void);                                      /* 0x4271d0 */
-void text_draw_40db00(int x, int y, const char *s);     /* 0x40db00 */
+void figures_draw(int x, int y, const char *s);     /* 0x40db00 */
 char screen_lock(int a);                                  /* 0x40ef40 */
 void screen_fill(int a);                                  /* 0x40e2e0 */
 unsigned char screen_unlock(int a);                         /* 0x40efe0 */
@@ -288,7 +288,7 @@ char music_start(void);                                 /* 0x425490 */
 void music_fade(int a);                               /* 0x4252b0 */
 char video_try_mode(VideoMode *m);                      /* 0x40edf0 */
 void viewports_setup(void);                                   /* 0x40e9f0 */
-void tile_draw_mmx_clip_right(void);                                   /* 0x412cd0: hand-written; here for its symbol number, see obj_405db0 */
+void tile_draw_mmx_clip_right(void);                                   /* 0x412cd0: hand-written; here for its symbol number, see obj_stamper_long */
 
 /* ---- globals (addresses in Battery.exe; names: data/battery_names.txt) */
 
@@ -298,7 +298,7 @@ extern Object event_info[];             /* 0x4d83a0: one template object per eve
 extern Object *objects;                 /* 0x4b11dc */
 extern int rnd_index;                   /* 0x4db270: byte offset into rnd_table, steps by 4 */
 extern unsigned char rnd_table[];       /* 0x4db4e0: read as dwords at byte offsets */
-extern unsigned char flags_4b11e0[4];   /* 0x4b11e0 */
+extern unsigned char charge_levels[4];   /* 0x4b11e0 */
 extern int object_4c1408;               /* 0x4c1408: an object index */
 extern int anim_sets[];                 /* 0x4a7740: first anim index of each set */
 typedef struct GameLevel {              /* 0x4d82e0: the level being played (one struct: 0x40af90's stores after the copy of its name) */
@@ -344,8 +344,8 @@ extern int nearest_dist;                /* 0x4b00ec: squared pixels, set by obje
 extern int object_first_free;           /* 0x4b00e8: no free object below this index */
 extern Slot slots[512];                 /* 0x4c1420 */
 extern int slot_next;                   /* 0x452844 */
-extern int table_452218[8];             /* 0x452218 */
-extern int table_452218_count;          /* 0x4b0108 */
+extern int layer_has_sprites[8];             /* 0x452218 */
+extern int sprite_queue_count;          /* 0x4b0108 */
 extern HWND main_window;                /* 0x453b6c */
 extern char window_state[];             /* 0x4533d0 */
 extern int key_queue_read;              /* 0x453be4 */
@@ -619,10 +619,10 @@ void slot_free(int n)
 }
 
 /* 0x40e3d0 */
-void table_452218_clear(void)
+void sprite_queue_clear(void)
 {
-    table_452218_count = 0;
-    memset(table_452218, 0, sizeof(table_452218));
+    sprite_queue_count = 0;
+    memset(layer_has_sprites, 0, sizeof(layer_has_sprites));
 }
 
 /* ---- fixed point */
@@ -824,23 +824,23 @@ DWORD file_skip(File *f, LONG n)
 /* ---- sound: calls into GALAXY, guarded by sound_on / music_on */
 
 /* 0x425d80 */
-int sound_425d80(int a)
+int sample_free(int a)
 {
-    return galaxy_435050(a);
+    return galaxy_sample_free(a);
 }
 
 /* 0x425d90 */
-void sound_425d90(void)
+void music_unload(void)
 {
-    galaxy_435100();
+    galaxy_music_free();
 }
 
 /* 0x425da0 */
-int sound_425da0(int a, int b, int c, int d, int e)
+int sample_play(int a, int b, int c, int d, int e)
 {
     if (!sound_on)
         return 0;
-    return galaxy_438a5c(0, a, b, c, d, e);
+    return galaxy_sample_play(0, a, b, c, d, e);
 }
 
 /* 0x425dd0: run the callback of a sound object with two arguments */
@@ -865,31 +865,31 @@ char sample_playing(Sample *s)
 }
 
 /* 0x425e30 */
-void sound_425e30(int a, int b, int c, int d)
+void sample_change(int a, int b, int c, int d)
 {
     if (sound_on)
-        galaxy_438c7d(a, b, c, d);
+        galaxy_sample_change(a, b, c, d);
 }
 
 /* 0x425e60 */
-void sound_425e60(int a)
+void channel_stop(int a)
 {
     if (sound_on)
-        galaxy_438cfd(a);
+        galaxy_channel_stop(a);
 }
 
 /* 0x425e80 */
-void music_425e80(void)
+void music_stop(void)
 {
     if (music_on)
-        galaxy_4387c2();
+        galaxy_music_stop();
 }
 
 /* 0x425e90 */
-void music_425e90(void)
+void audio_output_stop(void)
 {
     if (music_on)
-        galaxy_436110();
+        galaxy_output_stop();
 }
 
 /* ---- stdio-style file and memory callbacks for GALAXY */
@@ -1032,10 +1032,10 @@ void reg_flush(void)
 }
 
 /* 0x425400: both GALAXY volumes (or channels) to 0 */
-void sound_425400(void)
+void volumes_mute(void)
 {
-    galaxy_438d52(0, 0);
-    galaxy_438da1(0, 0);
+    galaxy_music_volume(0, 0);
+    galaxy_sample_volume(0, 0);
 }
 
 /* 0x427b40: put n in front of surface_list */
@@ -1095,7 +1095,7 @@ void sound_stop_all(void)
 
     for (i = 0; i < 32; i++)
         if (sound_channels[i].active && sound_channels[i].sample) {
-            sound_425e60(sound_channels[i].sample);
+            channel_stop(sound_channels[i].sample);
             sound_channels[i].active = 0;
         }
 }
@@ -1110,11 +1110,11 @@ void loading_screen_end(void)
 }
 
 /* 0x425460 */
-void music_425460(int a)
+void sample_channels_set(int a)
 {
     if (music_on) {
         music_param = a;
-        music_result = galaxy_438e83(a & 0xff);
+        music_result = galaxy_sample_channels(a & 0xff);
     }
 }
 
@@ -1132,7 +1132,7 @@ void player_tick(int n)
 /* ---- object behaviours */
 
 /* 0x4055d0: flies at its target object for 64 ticks, then a sound and gone */
-void obj_4055d0(int n)
+void obj_fly_to_creator(int n)
 {
     Object *o;
 
@@ -1167,7 +1167,7 @@ void fps_draw(void)
     if (fps > 70)
         fps = 70;
     sprintf(buf, "%2u", fps);
-    text_draw_40db00(0, 0, buf);
+    figures_draw(0, 0, buf);
 }
 
 /* 0x40e390 */
@@ -1198,7 +1198,7 @@ void sounds_free_all(void)
 
     for (i = 0; i < 67; i++)
         if (sounds_loaded[i])
-            sound_425d80(sounds_loaded[i]);
+            sample_free(sounds_loaded[i]);
     memset(sounds_loaded, 0, sizeof(sounds_loaded));
 }
 
@@ -1206,9 +1206,9 @@ void sounds_free_all(void)
 void music_play_level(void)
 {
     if (music_on) {
-        music_425460(8);
+        sample_channels_set(8);
         audio_output_start();
-        sound_425400();
+        volumes_mute();
         music_start();
         music_fade(1);
         cur_level.music_playing = 1;
@@ -1287,7 +1287,7 @@ extern int anim_set_22;            /* 0x4a7798 */
  * (players[0].energy > 0), wakes (0x13), then walks, lunges (state 6) and
  * grabs the player (0x1d -> 0x20 -> 0x1c), or falls (0x14) / drowns in water
  * (state 3). */
-void obj_401f50(int n)
+void obj_sucker_orange(int n)
 {
     Object *o;
     int ahead;
@@ -1572,7 +1572,7 @@ void obj_401f50(int n)
 }
 
 /* 0x404f50: reads two 8-bit parameters of its event tile into globals, then goes */
-void obj_404f50(int n)
+void obj_event_values(int n)
 {
     Object *o;
     int tx;
@@ -1662,7 +1662,7 @@ static __inline int rnd(void)
 }
 
 /* 0x401e10: now and then, near player 0, 1 to 8 of something at its position */
-void obj_401e10(int n)
+void obj_particle_bursts(int n)
 {
     Object *o;
     int k;
@@ -1681,7 +1681,7 @@ void obj_401e10(int n)
 
 /* 0x4059f0 (event 50): every field_50 ticks (event parameter 0 x 70, at
  * least 70; the phase from parameter 1 x 7) calls 0x4166b0 at its position */
-void obj_4059f0(int n)
+void obj_drip(int n)
 {
     Object *o;
     int tx;
@@ -1703,18 +1703,18 @@ void obj_4059f0(int n)
     }
 }
 
-/* 0x403090 (event 66): waits for a flag of flags_4b11e0, plays anim 8 of set
+/* 0x403090 (event 66): waits for a flag of charge_levels, plays anim 8 of set
  * 0, then idles; player 0 close by pressing fire triggers
  * object_4c1408 */
-void obj_403090(int n)
+void obj_red_button(int n)
 {
     Object *o;
     int i;
 
     o = &objects[n];
     for (i = 0; i < 4; i++)
-        if (flags_4b11e0[i] > 0)
-            flags_4b11e0[i] = 0xff;
+        if (charge_levels[i] > 0)
+            charge_levels[i] = 0xff;
     switch (o->state) {
     case 0:
         o->y += 41*65536;
@@ -1723,7 +1723,7 @@ void obj_403090(int n)
         /* fall through */
     case 0x1c:
         for (i = 0; i < 4; i++)
-            if (flags_4b11e0[i]) {
+            if (charge_levels[i]) {
                 o->state = 0x10;
                 break;
             }
@@ -1771,7 +1771,7 @@ void obj_403090(int n)
  * player, plays sound 0x1e when players[0].station is not n, sets the
  * station and calls 0x409880(p, 7, 0) every frame; energy 6650 and
  * above is set to 7000. */
-void obj_403fd0(int n)
+void obj_charging_gate(int n)
 {
     Object *o;
     int a;
@@ -1807,13 +1807,13 @@ void obj_403fd0(int n)
     }
 }
 
-/* 0x405310 (event 48): a column keyed to flags_4b11e0[field_50]; while the
+/* 0x405310 (event 48): a column keyed to charge_levels[field_50]; while the
  * flag is set, looping sound 0x42 whose rate ramps with the flag value; player
  * 0 inside the column: 0x409880(p, 0x3b, 0), the player held, sound 0x1b.
  * STRONGLY SUPPORTED: the game works out y, the point of the column nearest to
  * the player, but gives the sound o->y: y is never used. VC5 leaves one load and one store of
  * it, which is what showed that it was there. */
-void obj_405310(int n)
+void obj_suction_tube(int n)
 {
     Object *o;
     int x;
@@ -1849,7 +1849,7 @@ void obj_405310(int n)
         o->field_5c = event_param(x, y, 14, 4) + 4;
         o->state = 0x1c;
     }
-    v = flags_4b11e0[o->field_50];
+    v = charge_levels[o->field_50];
     if (v != 0 && music_on) {
         if (v < 32)
             freq = v * 22050 / 32;
@@ -1866,7 +1866,7 @@ void obj_405310(int n)
     }
     if (players[0].x > o->x + 21*65536 && players[0].x < o->x + 43*65536
         && players[0].y > o->y - (o->xspeed << 16) && players[0].y < o->y + 64*65536
-        && flags_4b11e0[o->field_50] > 0 && players[0].y > o->y - 32*65536
+        && charge_levels[o->field_50] > 0 && players[0].y > o->y - 32*65536
         && players[0].in_tube != n) {
         player_anim_set(&players[0], 0x3b, 0);
         players[0].in_tube = n;
@@ -1959,7 +1959,7 @@ void obj_water(int n)
  * bobs on the sine table; 0x40b800 every tick (a surface to stand on?).
  * event_difficulty inline, not in a local: a local kept across the call
  * takes ebx and the zero register moves to ebp (GOTCHAS). */
-void obj_4061c0(int n)
+void obj_flying_platform(int n)
 {
     Object *o;
     int tx;
@@ -2054,7 +2054,7 @@ void obj_4061c0(int n)
  * it sits 8 pixels above that water's surface and sinks (up to 4 pixels a
  * tick) while the player stands on it, no lower than 16 pixels above the
  * water's rest level (field_64). */
-void obj_404fd0(int n)
+void obj_float(int n)
 {
     Object *o;
     Object *w;
@@ -2090,19 +2090,19 @@ void obj_404fd0(int n)
     object_platform(n, sprite_frames[o->frame].width, 0x2c, 2);
 }
 
-/* obj_405db0's declaration-count tie-break puts it at 5 rows (vs 105) here */
-void obj_405db0(int n);
-/* 0x405db0: event 43, the same platform as event 44 (obj_4029f0) on a
+/* obj_stamper_long's declaration-count tie-break puts it at 5 rows (vs 105) here */
+void obj_stamper_long(int n);
+/* 0x405db0: event 43, the same platform as event 44 (obj_stamper) on a
  * longer path: 15000/65536 px per phase step, up to 120 px above y0. It
  * calls event_param before event_difficulty, draws frame 6 of anim set 21
  * at (x0, y0) and frame 7 there 15 ticks out of every 32 (a blinking
  * light), raises player byte 0x3c to phase * 3 / 200 (up to 5), and is a
  * 50 x 120 px platform at (x - 22, y - 20).
- * Placed here, after obj_404fd0, not at the end of the file: its code
+ * Placed here, after obj_float, not at the end of the file: its code
  * depends on the symbols before it, with a period of 8 (one more gave 3 rows
  * instead of 94, see tile_draw_mmx_clip_right's declaration). objects_destroy_below is declared inside
  * it so that the functions after it keep their count. */
-void obj_405db0(int n)
+void obj_stamper_long(int n)
 {
     long ty;
     void objects_destroy_below(int n);
@@ -2220,7 +2220,7 @@ static __inline int num_in(int n)
  * pixels above view_y, at a random height from there.
  * rnd() needed the new index in its own variable j: with rnd_index re-read, ours kept it in esi instead of ecx (52 rows).
  * SPECULATIVE: num_in(screen_width + 256); without it the product goes to edx instead of eax, in all 80 other forms tried */
-void obj_405890(int n)
+void obj_rain(int n)
 {
     Object *o;
     int x;
@@ -2249,7 +2249,7 @@ void obj_405890(int n)
  * parameters; rides up or down once its trigger byte changes, looping sound
  * 0xd at a rate of |speed|/32, turns at event 0x27 or 0x407990 80 pixels
  * ahead, rests (bobbing on the sine table) after the set number of turns. */
-void obj_406530(int n)
+void obj_lift(int n)
 {
     Object *o;
     int tx;
@@ -2339,7 +2339,7 @@ void obj_406530(int n)
  * player 0 is within 64 pixels and holds any empty empty_batteries, state 0x10:
  * every 32 ticks takes one, spawns event 0x43 at the player, and every third
  * one event 0x3e; back to idle when none are left. */
-void obj_4056e0(int n)
+void obj_freddy(int n)
 {
     Object *o;
 
@@ -2396,10 +2396,10 @@ void obj_4056e0(int n)
 /* 0x406d40 (event 61): a checkpoint flag beside the object id_objects[id]
  * names (64 pixels to the side it faces, 8 down). When its trigger byte
  * changes: player 0's start_x/y = its position, sound 0x3b, and from then
- * flags_4b11e0[id] = 0xff every tick and a waving animation. */
+ * charge_levels[id] = 0xff every tick and a waving animation. */
 extern int id_objects[];                 /* 0x4d7ee0: object index per id */
 
-void obj_406d40(int n)
+void obj_checkpoint(int n)
 {
     Object *o;
     int tx;
@@ -2427,7 +2427,7 @@ void obj_406d40(int n)
         sound_play(o->x, o->y, 0x3b, 0, 0);
     }
     if (o->field_64)
-        flags_4b11e0[o->field_50] = 0xff;
+        charge_levels[o->field_50] = 0xff;
     if (cur_level.skip_frame == 0) {
         o->anim = anim_sets[3] + 1;
         o->frame = anims[o->anim].frames[0];
@@ -2445,7 +2445,7 @@ void obj_406d40(int n)
  * flag (field_5c); then each tick each water level (field_6c) moves one
  * step towards empty or full (yspeed), with looping sounds 0x39 (pump) and
  * 0x3a (each water still moving), until both are done. */
-void obj_405100(int n)
+void obj_pump(int n)
 {
     Object *o;
     Object *a;
@@ -2476,8 +2476,8 @@ void obj_405100(int n)
         o->field_60 = trigger_counts[o->field_50];
         o->field_64 = 0x80;
     }
-    if (flags_4b11e0[o->field_50] > 0)
-        flags_4b11e0[o->field_50]--;
+    if (charge_levels[o->field_50] > 0)
+        charge_levels[o->field_50]--;
     if (o->field_64 > 0) {
         done_a = 0;
         done_b = 0;
@@ -2519,7 +2519,7 @@ void obj_405100(int n)
 /* 0x402db0 (event 58): event 40's movement without the platform: rides
  * sideways when its trigger byte changes (sound first, counter-thrust x4),
  * bobs twice as far, a 4-frame animation of anim set 0xf on layer 9. */
-void obj_402db0(int n)
+void obj_umbrella(int n)
 {
     Object *o;
     int tx;
@@ -2607,7 +2607,7 @@ void obj_402db0(int n)
  * player 0 was (1/64 of the distance a tick, anim 0 + 16) until it hits a
  * solid point (0x407990), then 16 particle_spawn_9 at random offsets of up to 16
  * pixels and it is freed. */
-void obj_403310(int n)
+void obj_thrown(int n)
 {
     Object *o;
     int i;
@@ -2655,7 +2655,7 @@ void obj_403310(int n)
  * animates at a quarter speed and draws a second sprite (anim set 1 + 2)
  * shifted 1/32 of the way to player 0, at most 3 px across and 2 px up or
  * down (SPECULATIVE: an eye or a light following the player). */
-void obj_403e40(int n)
+void obj_television(int n)
 {
     Object *o;
     int tx;
@@ -2692,16 +2692,16 @@ void obj_403e40(int n)
     }
 }
 
-/* one more declaration keeps obj_4029f0 at 6 rows (declsweep: 94 at 0 and
- * 8 extra, 6 at 1-7); the count moved when obj_401f50 got its `draw:` label */
-void obj_4029f0(int n);
+/* one more declaration keeps obj_stamper at 6 rows (declsweep: 94 at 0 and
+ * 8 extra, 6 at 1-7); the count moved when obj_sucker_orange got its `draw:` label */
+void obj_stamper(int n);
 
 
 /* 0x406f10: events 60, 62, 63 and 69, pickups. State 0x1c bobs on the sine
  * (8 * sine, one frame per 8 ticks); the player's touch (0x40bd00) counts it
  * and sets state 0x1f, in which it flies over 64 ticks from where it was
  * created to a corner of the screen, one per event, then frees itself. */
-void obj_406f10(int n)
+void obj_pickup(int n)
 {
     extern int screen_height;            /* 0x4db258 */
     Object *o;
@@ -2766,7 +2766,7 @@ void objects_destroy_below(int n);                  /* 0x402940 */
  * (anim set 2 + 0, 1, 2) and is a platform (object_make_solid) as wide as that.
  * Matching: field_5c - t written twice, not kept in a local (36 rows with
  * one: the local takes a register of its own and moves t and speed). */
-void obj_405aa0(int n)
+void obj_conveyor(int n)
 {
     Object *o;
     int tx;
@@ -2839,7 +2839,7 @@ void obj_405aa0(int n)
 }
 
 /* frame f of animation a; LIKELY a helper of the original: three functions need its test, which leaves no code
- * (obj_406890, obj_403580, particles_draw) */
+ * (obj_battery_holder, obj_boss, particles_draw) */
 static __inline int anim_frame_in(int a, int f)
 {
     int r = anims[a].frames[f];
@@ -2851,7 +2851,7 @@ static __inline int anim_frame_in(int a, int f)
 
 /* 0x406890: event 33, a battery holder. Parameters: id (6 bits, + the
  * difficulty), direction (1 bit). It registers in id_objects[id]. Its
- * level is flags_4b11e0[id], which drops by one every 4 ticks. In its rest
+ * level is charge_levels[id], which drops by one every 4 ticks. In its rest
  * state it draws its base (anim set 3), a lamp (anim set 13 + 4 when
  * empty, else + 6, or + 0x3f while object_4c1408 is set), and while
  * charged an animation running faster the higher the level and a bar of
@@ -2860,7 +2860,7 @@ static __inline int anim_frame_in(int a, int f)
  * steps trigger id and goes to state 8; in state 8 something (anim set 13
  * + 4, 3 or 2) flies from it towards player 0 on a sine arc over 54 ticks,
  * with sound 0x20 at tick 4, then it is back at rest. */
-void obj_406890(int n)
+void obj_battery_holder(int n)
 {
     extern unsigned int frame_count;    /* 0x4d58e8: one per frame drawn */
     Object *o;
@@ -2881,16 +2881,16 @@ void obj_406890(int n)
         o->field_50 = event_difficulty(tx, ty) + event_param(tx, ty, 0, 6);
         o->direction = event_param(tx, ty, 6, 1) * 2 - 1;
         id_objects[o->field_50] = n;
-        flags_4b11e0[o->field_50] = 0;
+        charge_levels[o->field_50] = 0;
         o->y += 11*65536;
         o->state = 0x1c;
         o->health = 0;
     }
-    if (flags_4b11e0[o->field_50] > 0 && (game_ticks & 3) == 0)
-        flags_4b11e0[o->field_50]--;
-    v = flags_4b11e0[o->field_50];
+    if (charge_levels[o->field_50] > 0 && (game_ticks & 3) == 0)
+        charge_levels[o->field_50]--;
+    v = charge_levels[o->field_50];
     if (o->state == 0x10 && o->counter >= 0x22) {
-        flags_4b11e0[o->field_50] = 0xff;
+        charge_levels[o->field_50] = 0xff;
         trigger_counts[o->field_50]++;
         o->state = 8;
     }
@@ -2961,7 +2961,7 @@ void obj_406890(int n)
  * the trigger bytes 0-3 that are set (recounted every tick); yspeed (0x58)
  * cycles its idle attacks, field_5c and field_50 count repeats, field_6c
  * the hit animations. */
-void obj_403580(int n)
+void obj_boss(int n)
 {
     extern unsigned int frame_count;    /* 0x4d58e8 */
     Object *o;
@@ -3068,10 +3068,10 @@ void obj_403580(int n)
         o->frame = anims[o->anim].frames[o->anim_frame];
         sprite_draw(o->x, o->y, 3, 0, 0, 0, o->frame);
         for (i = 0; i < 4; i++) {
-            if (flags_4b11e0[i] >= 7)
-                flags_4b11e0[i] -= 7;
+            if (charge_levels[i] >= 7)
+                charge_levels[i] -= 7;
             else
-                flags_4b11e0[i] = 0;
+                charge_levels[i] = 0;
         }
         if (++o->counter > o->field_70 * 70 / 2) {
             o->state = 0x1d;
@@ -3186,7 +3186,7 @@ void obj_403580(int n)
 }
 
 
-/* 0x404250 (event 52): event 51's creature (obj_401f50) with its own anim
+/* 0x404250 (event 52): event 51's creature (obj_sucker_orange) with its own anim
  * base 0x4a7750 and a second walk: in state 5 it walks (vx 0x100000, a step
  * every 7 ticks); with the player within 64 pixels in y and 400 ahead it goes
  * to state 0x1b, a slower walk (vx 0xe0000, a step every 4 ticks) with
@@ -3195,7 +3195,7 @@ void obj_403580(int n)
  * player_anim_set(players, 0x18, 0) (event 51: 0x17); its sounds are 9 and
  * 0xa/0xb (event 51: 0x3f, 0x40/0x41). Same case order as event 51 (jump
  * table 0x404c08, byte index 0x404c38). */
-void obj_404250(int n)
+void obj_sucker_red(int n)
 {
     Object *o;
     int ahead;
@@ -3538,7 +3538,7 @@ int surface_create_default(void *p)
 int player_object_overlap(Player *p, Object *o);                    /* 0x407cc0 */
 int player_touch_object(int n, int a, int b);                     /* 0x40bd00 */
 
-/* 0x4029f0: event 44, a lift. Parameters: trigger id (+ the difficulty),
+/* 0x4029f0: event 44, a stamper (docs/research/gameplay.md). Parameters: trigger id (+ the difficulty),
  * start and end phase (bits 6 and 8, 0 or 512), speed (bits 9-11, * 2),
  * run length (bits 12-17, in 1024 steps). The phase (counter, 0..1023)
  * moves the platform along a triangle wave, 10000/65536 px per step, up
@@ -3547,8 +3547,8 @@ int player_touch_object(int n, int a, int b);                     /* 0x40bd00 */
  * lifted. Drawn with anim set 26: the cage (frame 2, or a short animation
  * through field_64) and a fixed part at (x0, y0 - 10 px).
  * Placed here: it needs 184 to 440 more symbols before it than it had next to
- * its twin obj_405db0 (docs/MATCHING.md on symbol numbers). */
-void obj_4029f0(int n)
+ * its twin obj_stamper_long (docs/MATCHING.md on symbol numbers). */
+void obj_stamper(int n)
 {
     Object *o;
     int tx;
@@ -3723,12 +3723,12 @@ extern char sfx_volume;                                /* 0x44b8a4 */
 /* 0x425420: apply music and SFX volumes to GALAXY */
 void volumes_apply(void)
 {
-    galaxy_438d52((unsigned char)(music_volume_scale * music_volume), 0x2f);
-    galaxy_438da1((unsigned char)(sfx_volume_scale * sfx_volume), 0x2f);
+    galaxy_music_volume((unsigned char)(music_volume_scale * music_volume), 0x2f);
+    galaxy_sample_volume((unsigned char)(sfx_volume_scale * sfx_volume), 0x2f);
 }
 
-void galaxy_435240(void *r, void *s, void *t, void *w); /* 0x435240 */
-int galaxy_434ee0(void *a, int flags);                  /* 0x434ee0 */
+void galaxy_set_files(void *r, void *s, void *t, void *w); /* 0x435240 */
+int galaxy_sample_load(void *a, int flags);                  /* 0x434ee0 */
 
 /* 0x425d30: install music file callbacks and call GALAXY loader 0x434ee0 */
 int music_load_file(void *a, int mode)
@@ -3739,8 +3739,8 @@ int music_load_file(void *a, int mode)
     flags[1] = 2;
     if (!music_on)
         return 0;
-    galaxy_435240(music_fread, music_fseek, music_ftell, music_fwrite);
-    return galaxy_434ee0(a, flags[mode]);
+    galaxy_set_files(music_fread, music_fseek, music_ftell, music_fwrite);
+    return galaxy_sample_load(a, flags[mode]);
 }
 
 typedef struct VideoCfg {               /* 0x20 bytes */
@@ -4003,7 +4003,7 @@ void pause_until_active(void)
     t0 = time_ms();
     flag_453bd4 = 1;
     if (flag_45ce9b)
-        galaxy_436110();
+        galaxy_output_stop();
     message_wait(0xf, 0, 0, 0, 0, 0);
     if (flag_4548f4)
         audio_output_start();
@@ -4425,17 +4425,17 @@ void sound_shutdown(void)
     sound_reap();
     if (cur_level.music_playing) {
         music_fade(6);
-        music_425e80();
+        music_stop();
         cur_level.music_playing = 0;
     }
     for (i = 0; i < 32; i++) {
         if (sound_channels[i].active && sound_channels[i].sample)
-            sound_425e60(sound_channels[i].sample);
+            channel_stop(sound_channels[i].sample);
     }
     memset(sound_channels_base, 0, sizeof(sound_channels_base));
     sounds_free_all();
-    sound_425d90();
-    music_425e90();
+    music_unload();
+    audio_output_stop();
 }
 
 extern File *library_file;               /* 0x4522a8 */
@@ -4738,13 +4738,13 @@ void game_tick(void)
 {
     if (!cur_level.skip_frame) {
         sound_reap();
-        table_452218_clear();
+        sprite_queue_clear();
     }
     if (!byte_453bcc && !game_paused && !dword_4dac48 && !dword_4daba0)
         level_keys(0);
     player_tick(0);
     if (cur_level.won_ticks == 1 && music_on)
-        music_425e80();
+        music_stop();
     if (cur_level.won_ticks)
         cur_level.won_ticks++;
     objects_update();
@@ -5266,12 +5266,12 @@ extern int sound_driver_pref;                /* 0x44b8a0 */
 extern HWND sound_window;                /* 0x453c84 */
 extern int mix_rate;                /* 0x44c620 */
 extern unsigned char sound_driver_found;       /* 0x45b2d0 */
-extern void galaxy_4351f0(void *, void *, void *); /* 0x4351f0 */
-extern int galaxy_435770(void);         /* 0x435770 */
-extern void galaxy_438e4f(char **, int *); /* 0x438e4f */
-extern int galaxy_435850(int, int);     /* 0x435850 */
-extern void galaxy_438df0(void *);      /* 0x438df0 */
-extern void galaxy_4383a0(int);         /* 0x4383a0 */
+extern void galaxy_set_memory(void *, void *, void *); /* 0x4351f0 */
+extern int galaxy_init(void);         /* 0x435770 */
+extern void galaxy_version(char **, int *); /* 0x438e4f */
+extern int galaxy_detect(int, int);     /* 0x435850 */
+extern void galaxy_set_callback(void *);      /* 0x438df0 */
+extern void galaxy_set_rate(int);         /* 0x4383a0 */
 
 /* 0x424fe0: initialize GALAXY sound system */
 void sound_init(void)
@@ -5280,19 +5280,19 @@ void sound_init(void)
 
     if (!music_on)
         return;
-    galaxy_4351f0((void *)music_malloc, (void *)music_realloc, (void *)music_free);
+    galaxy_set_memory((void *)music_malloc, (void *)music_realloc, (void *)music_free);
     if (sound_driver_pref == -1)
         sound_driver_pref = 1;
     sound_window = main_window;
-    if (galaxy_435770()) {
+    if (galaxy_init()) {
         log_printf("SND: Error initialising Sound System - Sound disabled");
         music_on = 0;
         return;
     }
-    galaxy_438e4f((char **)&info[0], &info[1]);
+    galaxy_version((char **)&info[0], &info[1]);
     log_printf("SND: %s", (char *)info[0]);
-    music_result = galaxy_438e83(music_param);
-    if (galaxy_435850(0, 0) || sound_driver_found == 0xe) {
+    music_result = galaxy_sample_channels(music_param);
+    if (galaxy_detect(0, 0) || sound_driver_found == 0xe) {
         log_printf("SND: Sound card autodection failed - Sound disabled");
         music_on = 0;
         return;
@@ -5301,8 +5301,8 @@ void sound_init(void)
         log_printf("SND: Detected DirectSound driver");
     else if (sound_driver_found == 0xd)
         log_printf("SND: Detected Windows Multimedia sound driver");
-    galaxy_438df0((void *)sound_callback);
-    galaxy_4383a0(mix_rate);
+    galaxy_set_callback((void *)sound_callback);
+    galaxy_set_rate(mix_rate);
 }
 
 static __inline void reg_open_inline(const char *subkey)
@@ -6605,7 +6605,7 @@ int player_floor_ahead(void)
             px += step;
         }
         for (i = 1; i < object_count; i++) {
-            if (objects[i].behavior == obj_405db0 || objects[i].behavior == obj_4029f0) {
+            if (objects[i].behavior == obj_stamper_long || objects[i].behavior == obj_stamper) {
                 int dx = (players[0].x - objects[i].x) / 65536;
                 int dx2 = dx * dx;
                 if (dx2 < 0x10000) {
@@ -6639,7 +6639,7 @@ void credits_show(void)
         idle();
     deadline = time_ms() + 8000;
     if (byte_44c618)
-        sound_425da0(snd_credits, -1, 0xff, 32, 0);
+        sample_play(snd_credits, -1, 0xff, 32, 0);
     do {
         idle();
         if (screen_lock(0)) {
@@ -7071,7 +7071,7 @@ void level_loop(void)
         }
         if (dword_4daba0) {
             if (byte_44c618) {
-                music_425e80();
+                music_stop();
                 sound_stop_all();
             }
             menu_main(0);
@@ -7087,8 +7087,8 @@ void level_loop(void)
             if ((game_paused || byte_453bcc) && !dword_4b12e8) {
                 text_draw_wavy(0x8000, screen_height / 2, fade_tick << 3, 0x2000, "PAUZE", anim_sets[9] + 1);
                 if (!sound_paused) {
-                    music_425e80();
-                    sound_425400();
+                    music_stop();
+                    volumes_mute();
                 }
                 sound_paused = 1;
             } else if (sound_paused) {
@@ -7354,7 +7354,7 @@ void display_switch_away(void)
     suspend_flags &= ~1;
     flag_4548f4 = flag_45ce9b;
     if (flag_4548f4)
-        galaxy_436110();
+        galaxy_output_stop();
     message_wait(0x112, 0xf120, 0xfff0, 0, 0, 1);
     suspend_flags |= 2;
     if (video_system == 5) {
@@ -7919,7 +7919,7 @@ int dialog_show_param(unsigned short res_id, DLGPROC proc)
 extern TitleState dlg_sound_busy_title;     /* 0x453c58 */
 extern unsigned char sound_busy_dialog_on;       /* 0x44c614 */
 extern int dword_44c624;                /* 0x44c624 */
-extern int galaxy_435b90(HWND, int, int); /* 0x435b90 */
+extern int galaxy_output_start(HWND, int, int); /* 0x435b90 */
 
 /* 0x425830: DialogProc for "Sound Device Busy" retry dialog */
 BOOL CALLBACK dlg_sound_busy(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
@@ -7952,7 +7952,7 @@ BOOL CALLBACK dlg_sound_busy(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             return 0;
         }
         if (LOWORD(wParam) == 4) {
-            if (galaxy_435b90(sound_driver_pref ? sound_window : 0, mix_flags, dword_44c624) == 0) {
+            if (galaxy_output_start(sound_driver_pref ? sound_window : 0, mix_flags, dword_44c624) == 0) {
                 sound_on = 1;
                 sound_busy_dialog_on = (unsigned char)(SendDlgItemMessageA(hwnd, 0x42d, BM_GETCHECK, 0, 0) == 0);
                 EndDialog(hwnd, 0);
@@ -8049,12 +8049,12 @@ unsigned char audio_output_start(void)
     sound_on = 0;
     if (!music_on)
         return 0;
-    galaxy_436110();
+    galaxy_output_stop();
     if (sound_driver_pref == -1)
         sound_driver_pref = 1;
-    err = galaxy_435b90(sound_driver_pref ? sound_window : 0, mix_flags, dword_44c624);
-    galaxy_438d52((unsigned char)(music_volume * music_volume_scale), 0x2f);
-    galaxy_438da1((unsigned char)(sfx_volume * sfx_volume_scale), 0x2f);
+    err = galaxy_output_start(sound_driver_pref ? sound_window : 0, mix_flags, dword_44c624);
+    galaxy_music_volume((unsigned char)(music_volume * music_volume_scale), 0x2f);
+    galaxy_sample_volume((unsigned char)(sfx_volume * sfx_volume_scale), 0x2f);
     if (err == 0) {
         sound_on = 1;
         return 1;
@@ -8819,7 +8819,7 @@ int savegame_write(int slot)
         }
         packed_write(f, event_map_rows[0], event_map_size);
         packed_write(f, layer_words, dword_4a87c8);
-        packed_write(f, flags_4b11e0, 0x100);
+        packed_write(f, charge_levels, 0x100);
         packed_write(f, trigger_counts, 0x100);
         packed_write(f, id_objects, 0x400);
         packed_write(f, water_ids, 0x80);
@@ -8997,8 +8997,8 @@ void music_fade(int flags)
             mask = 0xff;
         v1 = (unsigned char)(music_volume * music_volume_scale) & mask;
         v2 = (unsigned char)(sfx_volume * sfx_volume_scale) & mask;
-        galaxy_438d52(v1, 3);
-        galaxy_438da1(v2, 3);
+        galaxy_music_volume(v1, 3);
+        galaxy_sample_volume(v2, 3);
         if (flags & 4)
             while (byte_45ce4f != v1 || byte_45ce52 != v2)
                 idle();
@@ -9219,12 +9219,12 @@ typedef struct LevelLayers {            /* the layer part of the level header */
 } LevelLayers;
 
 extern LevelLayers lvl_layers;   /* 0x4a1513 */
-extern int layer_46ee20[8];             /* 0x46ee20 */
-extern int layer_46ee40[8];             /* 0x46ee40 */
+extern int layer_speed_y[8];             /* 0x46ee20 */
+extern int layer_speed_x[8];             /* 0x46ee40 */
 extern char layer_452708[8];            /* 0x452708 */
 extern int layer_452718[8];             /* 0x452718 */
 extern char layer_452740[8];            /* 0x452740 */
-extern int layer_46eec0[8];             /* 0x46eec0 */
+extern int layer_map_data[8];             /* 0x46eec0 */
 extern unsigned int layer_tw[8]; /* 0x46ef00: per-layer width in tiles */
 extern char layer_452700[8];            /* 0x452700 */
 extern char layer_470f68[8];            /* 0x470f68 */
@@ -9238,15 +9238,15 @@ void layers_setup(void)
     int k;
 
     memset(layer_grid, 0xff, sizeof(layer_grid));
-    memcpy(layer_46ee20, lvl_layers.speed_y, 32);
-    memcpy(layer_46ee40, lvl_layers.speed_x, 32);
+    memcpy(layer_speed_y, lvl_layers.speed_y, 32);
+    memcpy(layer_speed_x, lvl_layers.speed_x, 32);
     memcpy(layer_452708, lvl_layers.field_b0, 8);
     memcpy(layer_452718, lvl_layers.field_90, 32);
     memcpy(layer_452740, lvl_layers.field_20, 8);
     memcpy(layer_vis, lvl_layers.visible, 8);
     memcpy(layer_h, lvl_layers.height, 32);
     memset(layer_map, 0, 32);
-    memset(layer_46eec0, 0, 32);
+    memset(layer_map_data, 0, 32);
     memset(layer_scrolly, 0, 32);
     memset(layer_scrollx, 0, 32);
     while (i < 8) {
@@ -9401,7 +9401,7 @@ unsigned int time_ms(void)
     return timeGetTime() - timer_base_ms;
 }
 
-extern int galaxy_438642(void);         /* 0x438642 */
+extern int galaxy_music_start(void);         /* 0x438642 */
 
 /* 0x425490: start the loaded music and set both volumes; 0 when sound is off or no music is loaded */
 char music_start(void)
@@ -9411,13 +9411,13 @@ char music_start(void)
 
     if (!sound_on)
         return 0;
-    err = galaxy_438642();
+    err = galaxy_music_start();
     if (err == 3)
         ret = 0;
     else if (err)
         error_dialog("Could not start music - %s", galaxy_err_str_4255b0(err));
-    galaxy_438d52((unsigned char)(music_volume * music_volume_scale), 0x2f);
-    galaxy_438da1((unsigned char)(sfx_volume * sfx_volume_scale), 0x2f);
+    galaxy_music_volume((unsigned char)(music_volume * music_volume_scale), 0x2f);
+    galaxy_sample_volume((unsigned char)(sfx_volume * sfx_volume_scale), 0x2f);
     return ret;
 }
 
@@ -9734,7 +9734,7 @@ unsigned char surface_set_colorkey(void *surf, int key)
     return ok;
 }
 
-/* 0x402940: destroy every obj_401f50 and obj_404250 in the 32 x 36 pixel box 64 pixels under object n */
+/* 0x402940: destroy every obj_sucker_orange and obj_sucker_red in the 32 x 36 pixel box 64 pixels under object n */
 void objects_destroy_below(int n)
 {
     Object *b = &objects[n];
@@ -9742,7 +9742,7 @@ void objects_destroy_below(int n)
     int i;
 
     for (i = 1; i < object_count; i++, o++) {
-        if (o->behavior == obj_401f50 || o->behavior == obj_404250) {
+        if (o->behavior == obj_sucker_orange || o->behavior == obj_sucker_red) {
             if (o->y > b->y + 0x400000 && o->y < b->y + 0x640000 && o->x > b->x - 0x100000 && o->x < b->x + 0x100000) {
                 sound_play(o->x, o->y, 0x26, 0x64, 0);
                 object_shatter(i, 2);
@@ -9991,9 +9991,9 @@ extern DrawEnt draw_ents[256];   /* 0x4b0120 */
 void sprite_queue_add(int x, int y, int a, int b, int n, int c)
 {
     if (!cur_level.skip_frame) {
-        table_452218[a] = 1;
-        if (table_452218_count < 256) {
-            DrawEnt *e = &draw_ents[table_452218_count++];
+        layer_has_sprites[a] = 1;
+        if (sprite_queue_count < 256) {
+            DrawEnt *e = &draw_ents[sprite_queue_count++];
             e->x = x / 65536 - players[0].view_x / 65536;
             e->y = y / 65536 - players[0].view_y / 65536;
             e->layer = a;
@@ -10020,7 +10020,7 @@ void sprite_draw(int x, int y, int layer, int dir, int a, int b, int frame)
         return;
     h = f->height;
     w = f->width;
-    table_452218[layer] = 1;
+    layer_has_sprites[layer] = 1;
     sx = x / 65536 - players[0].view_x / 65536;
     sy = f->hotspot_y - players[0].view_y / 65536 + y / 65536;
     if (dir < 0) {
@@ -10032,11 +10032,11 @@ void sprite_draw(int x, int y, int layer, int dir, int a, int b, int frame)
         if (sx >= screen_width || sy >= screen_height || w + sx < 0 || h + sy < 0)
             return;
     }
-    if (table_452218_count < 256) {
+    if (sprite_queue_count < 256) {
         DrawEnt *e;
         if (a == 0 && (((unsigned char *)f->data)[1] & 0x80))
             a = 1;
-        e = &draw_ents[table_452218_count++];
+        e = &draw_ents[sprite_queue_count++];
         e->x = sx;
         e->y = sy;
         e->layer = layer;
@@ -10137,7 +10137,7 @@ void mem_init(void)
     ReleaseMutex(heap_mutex_4561b0);
 }
 
-extern int galaxy_434c70(File *, int);  /* 0x434c70 */
+extern int galaxy_music_load(File *, int);  /* 0x434c70 */
 
 /* 0x4250f0: load a music file (.am unless the name has an extension) */
 char music_open(const char *name)
@@ -10149,7 +10149,7 @@ char music_open(const char *name)
 
     if (!byte_44c618)
         return 0;
-    galaxy_435100();
+    galaxy_music_free();
     strcpy(path, name);
     ext = strrchr(path, '.');
     if (ext <= strrchr(path, '\\'))
@@ -10157,8 +10157,8 @@ char music_open(const char *name)
     f = file_open_read(path);
     if (!f)
         return 0;
-    galaxy_435240(music_fread, music_fseek, music_ftell, music_fwrite);
-    err = galaxy_434c70(f, 4);
+    galaxy_set_files(music_fread, music_fseek, music_ftell, music_fwrite);
+    err = galaxy_music_load(f, 4);
     if (err)
         error_dialog("Could not load music - %s", galaxy_err_str_4255b0(err));
     file_close(f);
@@ -10729,7 +10729,7 @@ void object_draw(int n)
         return;
     h = f->height;
     w = f->width;
-    table_452218[3] = 1;
+    layer_has_sprites[3] = 1;
     sx = o->x / 65536 - players[0].view_x / 65536;
     sy = f->hotspot_y + (o->y / 65536 - players[0].view_y / 65536);
     if (o->direction < 0) {
@@ -10741,8 +10741,8 @@ void object_draw(int n)
         if (sx >= screen_width || sy >= screen_height || (int)(w + sx) < 0 || (int)(h + sy) < 0)
             return;
     }
-    if (table_452218_count < 256) {
-        DrawEnt *e = &draw_ents[table_452218_count++];
+    if (sprite_queue_count < 256) {
+        DrawEnt *e = &draw_ents[sprite_queue_count++];
         e->x = sx;
         e->y = sy;
         e->layer = 3;
@@ -11255,7 +11255,7 @@ int savegame_read(int slot)
         }
         packed_read(f, event_map_rows[0], event_map_size);
         packed_read(f, layer_words, dword_4a87c8);
-        packed_read(f, flags_4b11e0, 0x100);
+        packed_read(f, charge_levels, 0x100);
         packed_read(f, trigger_counts, 0x100);
         packed_read(f, id_objects, 0x400);
         packed_read(f, water_ids, 0x80);
@@ -11356,7 +11356,7 @@ void __fastcall display_suspend(unsigned char back)
     suspend_flags &= ~1;
     flag_4548f4 = flag_45ce9b;
     if (flag_4548f4)
-        galaxy_436110();
+        galaxy_output_stop();
     if (back) {
         message_wait(0x112, 0xf120, 0xfff0, 0, 0, 1);
         suspend_flags |= 2;
@@ -11829,7 +11829,7 @@ void sounds_update(void)
                 c->active = 0;
                 break;
             }
-            c->sample = sound_425da0(sounds_loaded[c->field_0c], freq, vol, pan, 0);
+            c->sample = sample_play(sounds_loaded[c->field_0c], freq, vol, pan, 0);
             c->active = 7;
             break;
         case 1:
@@ -11837,7 +11837,7 @@ void sounds_update(void)
                 c->active = 0;
                 break;
             }
-            c->sample = sound_425da0(sounds_loaded[c->field_0c], freq, vol, pan, 0);
+            c->sample = sample_play(sounds_loaded[c->field_0c], freq, vol, pan, 0);
             c->active = 2;
             break;
         case 5:
@@ -11845,19 +11845,19 @@ void sounds_update(void)
                 c->active = 0;
                 break;
             }
-            c->sample = sound_425da0(sounds_loaded[c->field_0c], freq, vol, 63 - pan, 0);
+            c->sample = sample_play(sounds_loaded[c->field_0c], freq, vol, 63 - pan, 0);
             c->active = 2;
             break;
         case 7:
-            sound_425e30(c->sample, freq, vol, pan);
+            sample_change(c->sample, freq, vol, pan);
             c->active = 8;
             break;
         case 8:
-            sound_425e60(c->sample);
+            channel_stop(c->sample);
             c->active = 0;
             break;
         case 3:
-            sound_425e60(c->sample);
+            channel_stop(c->sample);
             c->active = 0;
             break;
         case 4:
@@ -11865,7 +11865,7 @@ void sounds_update(void)
                 c->active = 0;
                 break;
             }
-            c->sample = sound_425da0(sounds_loaded[c->field_0c], freq, vol, pan, 0);
+            c->sample = sample_play(sounds_loaded[c->field_0c], freq, vol, pan, 0);
             c->active = 9;
             c->field_18 = game_ticks & 0xff;
             break;
@@ -12184,7 +12184,7 @@ void gdi_open(VideoMode38 *m)
 #define SEG8(x, y) (p[(y) * screen_pitch + (x)] = 15)
 
 /* 0x40db00: write digits and a few letters as seven-segment figures of 5 by 7 pixels */
-void text_draw_40db00(int x, int y, const char *s)
+void figures_draw(int x, int y, const char *s)
 {
     int seg;
     char *p;
@@ -12464,12 +12464,12 @@ void sprite_queue_draw(int layer, int player)
     int i;
     DrawEnt *e;
 
-    if (!table_452218[layer] || !table_452218_count)
+    if (!layer_has_sprites[layer] || !sprite_queue_count)
         return;
-    if (table_452218_count >= 256)
-        table_452218_count = 256;
+    if (sprite_queue_count >= 256)
+        sprite_queue_count = 256;
     if (layer == 3) {
-        for (i = 0; i < table_452218_count; i++) {
+        for (i = 0; i < sprite_queue_count; i++) {
             e = &draw_ents[i];
             if (e->mode == 4) {
                 water_tint(e->x, e->y, e->frame, 0);
@@ -12481,7 +12481,7 @@ void sprite_queue_draw(int layer, int player)
             }
         }
     }
-    for (i = 0; i < table_452218_count; i++) {
+    for (i = 0; i < sprite_queue_count; i++) {
         e = &draw_ents[i];
         if (e->layer != layer)
             continue;
@@ -12537,7 +12537,7 @@ void sprite_queue_draw(int layer, int player)
         }
     }
     if (layer == 3) {
-        for (i = 0; i < table_452218_count; i++) {
+        for (i = 0; i < sprite_queue_count; i++) {
             e = &draw_ents[i];
             if (e->mode == 9) {
                 if (MIRRORED(e))
@@ -12547,7 +12547,7 @@ void sprite_queue_draw(int layer, int player)
             }
         }
         particles_draw(player);
-        for (i = 0; i < table_452218_count; i++) {
+        for (i = 0; i < sprite_queue_count; i++) {
             e = &draw_ents[i];
             if (e->mode == 4)
                 water_tint(e->x, e->y, e->frame, 1);
@@ -12796,7 +12796,7 @@ void level_keys(int n)
             players[0].full_batteries = 15;
         } else if (i == 7) {
             for (k = 1; k < object_count; k++) {
-                if (objects[k].behavior == obj_4056e0) {
+                if (objects[k].behavior == obj_freddy) {
                     if (near_player(objects[k].x, objects[k].y)) {
                         sound_play(objects[k].x, objects[k].y, 0x26, 100, 0);
                         object_shatter(k, 2);
@@ -12806,7 +12806,7 @@ void level_keys(int n)
             }
         } else if (i == 8) {
             for (k = 1; k < object_count; k++) {
-                if (objects[k].behavior == obj_401f50 || objects[k].behavior == obj_404250) {
+                if (objects[k].behavior == obj_sucker_orange || objects[k].behavior == obj_sucker_red) {
                     if (near_player(objects[k].x, objects[k].y)) {
                         sound_play(objects[k].x, objects[k].y, 0x26, 100, 0);
                         object_shatter(k, 2);
@@ -12816,7 +12816,7 @@ void level_keys(int n)
             }
         } else if (i == 9) {
             k = 0;
-            memset(flags_4b11e0, 0xff, 256);
+            memset(charge_levels, 0xff, 256);
             for (; k < 256; k++)
                 trigger_counts[k]++;
         } else if (i == 10) {
@@ -12862,7 +12862,7 @@ int level_load(File *f, char *path, int len)
     unsigned short *fr;
 
     cur_level.snd_far = cur_level.snd_far_y = 0x7fffffff;
-    memset(flags_4b11e0, 0, 256);
+    memset(charge_levels, 0, 256);
     memset(trigger_counts, 0, 256);
     cur_level.won = 0;
     cur_level.won_ticks = 0;
@@ -12913,12 +12913,12 @@ int level_load(File *f, char *path, int len)
         int w = (int)(layer_tw[i] + 3) >> 2;
         int h = layer_h[i];
 
-        layer_46eec0[i] = (int)map;
+        layer_map_data[i] = (int)map;
         if (layer_vis[i])
             map += h * w;
         layer_map[i] = pool_alloc(0, h * 4);
         for (j = 0; j < h; j++)
-            layer_map[i][j] = j * w + (unsigned short *)layer_46eec0[i];
+            layer_map[i][j] = j * w + (unsigned short *)layer_map_data[i];
         idle();
     }
     for (i = 0; i < level_info.anim_count; i++) {
@@ -13145,7 +13145,7 @@ int particle_hit_test(Slot *s)
                 return i;
         } else if (o->behavior && o->frame) {
             if (s->y >= (sprite_frames[o->frame].hotspot_y << 16) + o->y && s->y < ((sprite_frames[o->frame].height + sprite_frames[o->frame].hotspot_y) << 16) + o->y) {
-                if (o->behavior == obj_405aa0) {
+                if (o->behavior == obj_conveyor) {
                     if (s->x >= o->x && s->x < (o->field_60 << 16) + o->x)
                         return i;
                 } else if (o->direction >= 0) {
@@ -13438,10 +13438,10 @@ void menu_main(int in_game)
         idle();
     if (in_game && byte_44c618) {
         anim_set_load_all(14, 10);
-        music_425460(8);
+        sample_channels_set(8);
         audio_output_start();
         sleep_ms(dword_44c624);
-        sound_425da0(snd_level_menu_open, -1, 0xff, 0x20, 0);
+        sample_play(snd_level_menu_open, -1, 0xff, 0x20, 0);
     }
     sel = 0;
     menu_background_draw(in_game, 0);
@@ -13456,12 +13456,12 @@ void menu_main(int in_game)
             sel--;
             if (sel < 0)
                 sel = 0;
-            sound_425da0(in_game ? snd_level_menu_move : snd_menu_move, -1, 0xff, 0x20, 0);
+            sample_play(in_game ? snd_level_menu_move : snd_menu_move, -1, 0xff, 0x20, 0);
         } else if (key == 0x128) {
             sel++;
             if (sel >= 3 - in_game)
                 sel = 3 - in_game;
-            sound_425da0(in_game ? snd_level_menu_move : snd_menu_move, -1, 0xff, 0x20, 0);
+            sample_play(in_game ? snd_level_menu_move : snd_menu_move, -1, 0xff, 0x20, 0);
         } else if (key == VK_ESCAPE) {
             if (sel != 3 - in_game) {
                 sel = 3 - in_game;
@@ -13472,7 +13472,7 @@ void menu_main(int in_game)
             }
         } else if (key == VK_RETURN) {
             done = 1;
-            sound_425da0(in_game ? snd_level_menu_choose : snd_menu_choose, -1, 0xff, 0x20, 0);
+            sample_play(in_game ? snd_level_menu_choose : snd_menu_choose, -1, 0xff, 0x20, 0);
             if (in_game) {
                 if (sel == 0) {
                     strcpy(cur_level.name, "binnen.j2l");
@@ -14428,7 +14428,7 @@ static __inline void reg_set_data2_in(const char *subkey, const char *name, cons
 }
 
 extern DWORD main_thread_id;     /* 0x4db26c */
-extern void galaxy_435b10(void);            /* 0x435b10 */
+extern void galaxy_exit(void);            /* 0x435b10 */
 extern void net_shutdown(void);            /* 0x42c920 */
 extern void spy_save_position(void);            /* 0x42d290 */
 extern void spy_close(void);            /* 0x42d130 */
@@ -14452,10 +14452,10 @@ void program_exit(void)
     log_printf("---- Exiting program");
     if (byte_44c618) {
         log_printf("SND: Closing sound system");
-        galaxy_4387c2();
-        galaxy_436110();
-        galaxy_435b10();
-        galaxy_435100();
+        galaxy_music_stop();
+        galaxy_output_stop();
+        galaxy_exit();
+        galaxy_music_free();
     }
     net_shutdown();
     GetWindowRect(main_window, &rc);
@@ -14565,7 +14565,7 @@ void object_make_solid(int n, int x, int y, int w, int h, int kind)
         }
     }
     if (!where) {
-        if (o->behavior != obj_405db0 && o->behavior != obj_4029f0) {
+        if (o->behavior != obj_stamper_long && o->behavior != obj_stamper) {
             if (p->y >= top - 4*65536 && p->x > left + 0x8000 && p->x < right - 0x8000 && p->y < bottom && p->yspeed >= 0)
                 where = 2;
         } else if (o->vy > 0 && p->x > left + 16*65536 && p->x < right - 16*65536 && p->y > top + 32*65536 && p->y < bottom + 64*65536) {
@@ -14579,7 +14579,7 @@ void object_make_solid(int n, int x, int y, int w, int h, int kind)
     }
     if (where == 0) {
         if (p->standing_on == n) {
-            if (o->behavior == obj_405aa0 && p->belt_speed) {
+            if (o->behavior == obj_conveyor && p->belt_speed) {
                 p->belt_jump_ticks = 35;
                 p->xspeed += p->belt_speed / 2;
             }
@@ -14916,7 +14916,7 @@ void player_move(int n)
         p->xspeed = 0;
     if (!dy)
         p->yspeed = 0;
-    if (p->platform_kind == 1 && dy == 0 && p->free_above == 0 && (objects[p->standing_on].behavior == obj_4029f0 || objects[p->standing_on].behavior == obj_405db0))
+    if (p->platform_kind == 1 && dy == 0 && p->free_above == 0 && (objects[p->standing_on].behavior == obj_stamper || objects[p->standing_on].behavior == obj_stamper_long))
         p->crushed_by = p->standing_on;
     if (p->side_object > 0) {
         if (x < objects[p->side_object].x && p->direction > 0)
@@ -15038,7 +15038,7 @@ void player_input_anim(int n)
             p->energy -= 350;
             if (p->standing_on)
                 player_anim_set(p, 10, 0);
-            else if (objects[p->crushed_by].behavior == obj_4029f0)
+            else if (objects[p->crushed_by].behavior == obj_stamper)
                 player_anim_set(p, 9, 0);
             else
                 player_anim_set(p, 11, 0);
@@ -15080,7 +15080,7 @@ void player_input_anim(int n)
                 }
                 if (p->jump && !p->free_below && p->free_above && p->energy > 0) {
                     p->yspeed = -8*65536;
-                    if (p->standing_on && objects[p->standing_on].behavior == obj_405aa0 && p->belt_speed)
+                    if (p->standing_on && objects[p->standing_on].behavior == obj_conveyor && p->belt_speed)
                         p->yspeed = -10*65536;
                     sound_play(0, 0, 0x13, 0x20, 0);
                     if (p->xdir) {
@@ -17370,9 +17370,9 @@ BOOL CALLBACK dlg_sound_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             *(int *)&sfx_volume = old_sound_vol;
             *(int *)&music_volume = old_music_vol;
             if (byte_44c618) {
-                galaxy_436110();
+                galaxy_output_stop();
                 mix_rate = old_rate;
-                galaxy_4383a0((unsigned short)mix_rate);
+                galaxy_set_rate((unsigned short)mix_rate);
                 audio_output_start();
             }
             volumes_apply();
@@ -17381,34 +17381,34 @@ BOOL CALLBACK dlg_sound_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             return 1;
         case 0x3ff:
             if (byte_44c618) {
-                galaxy_436110();
+                galaxy_output_stop();
                 mix_rate = 44100;
-                galaxy_4383a0(44100);
+                galaxy_set_rate(44100);
                 audio_output_start();
                 return 0;
             }
             break;
         case 0x3fe:
             if (byte_44c618) {
-                galaxy_436110();
+                galaxy_output_stop();
                 mix_rate = 22050;
-                galaxy_4383a0(22050);
+                galaxy_set_rate(22050);
                 audio_output_start();
                 return 0;
             }
             break;
         case 0x3fc:
             if (byte_44c618) {
-                galaxy_436110();
+                galaxy_output_stop();
                 mix_rate = 11025;
-                galaxy_4383a0(11025);
+                galaxy_set_rate(11025);
                 audio_output_start();
                 return 0;
             }
             break;
         case 0x411:
             if (byte_44c618) {
-                galaxy_436110();
+                galaxy_output_stop();
                 mix_flags ^= 4;
                 audio_output_start();
                 return 0;
@@ -17416,7 +17416,7 @@ BOOL CALLBACK dlg_sound_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             break;
         case 0x40f:
             if (byte_44c618) {
-                galaxy_436110();
+                galaxy_output_stop();
                 mix_flags ^= 2;
                 audio_output_start();
                 return 0;
@@ -17424,7 +17424,7 @@ BOOL CALLBACK dlg_sound_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             break;
         case 0x410:
             if (byte_44c618) {
-                galaxy_436110();
+                galaxy_output_stop();
                 mix_flags ^= 1;
                 audio_output_start();
                 return 0;
@@ -17432,7 +17432,7 @@ BOOL CALLBACK dlg_sound_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             break;
         case 0x412:
             if (byte_44c618) {
-                galaxy_436110();
+                galaxy_output_stop();
                 sound_driver_pref ^= 1;
                 audio_output_start();
                 return 0;

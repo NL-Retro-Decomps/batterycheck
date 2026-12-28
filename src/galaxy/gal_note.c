@@ -2,7 +2,7 @@
 #include "gal_asm.h"
 
 /* 0x4361d0: al a note, ebx the channel (offset in gal_channels): its period in ax; in ebx also the rate of the sample goes in */
-ASM_FILE void gal_period_4361d0(void)
+ASM_FILE void gal_period(void)
 {
     __asm {
         push ebx
@@ -19,8 +19,8 @@ ASM_FILE void gal_period_4361d0(void)
         movzx edi, al
         xor ecx, ecx
         mov cl, CH.inst
-        movzx eax, word ptr gal_rates_44f01e[edi*2]
-        mov ebx, dword ptr gal_insts_45c6fc[ecx*4]
+        movzx eax, word ptr gal_rates[edi*2]
+        mov ebx, dword ptr gal_insts[ecx*4]
         test ebx, ebx
         je L3
         mov cl, byte ptr [ebx+edi+0x27]
@@ -42,7 +42,7 @@ ASM_FILE void gal_period_4361d0(void)
 }
 
 /* 0x436232: ax a period, ebx the channel: how far one sample of the output goes in the sample (step, step_frac) */
-ASM_FILE void gal_set_rate_436232(void)
+ASM_FILE void gal_set_rate(void)
 {
     __asm {
         push eax
@@ -65,7 +65,7 @@ ASM_FILE void gal_set_rate_436232(void)
         pop ecx
         shr ecx, 2
         adc ecx, 0
-        mov cx, word ptr gal_periods_44ea1e[ecx*2]
+        mov cx, word ptr gal_periods[ecx*2]
         div ecx
         jmp L2
     L1:
@@ -75,10 +75,10 @@ ASM_FILE void gal_set_rate_436232(void)
         div ecx
     L2:
         xor edx, edx
-        div gal_rate_45cea0
+        div gal_rate
         mov CH.step, al
         xor eax, eax
-        div word ptr gal_rate_45cea0
+        div word ptr gal_rate
         mov CH.step_frac, ax
     L3:
         pop edx
@@ -89,7 +89,7 @@ ASM_FILE void gal_set_rate_436232(void)
 }
 
 /* 0x4362a3: a tick of GALAXY's own kind of music (gal_45ce9e bit 1 clear): the events of this moment */
-ASM_FILE void gal_event_4362a3(void)
+ASM_FILE void gal_event(void)
 {
     __asm {
         mov ax, gal_45ce00
@@ -108,7 +108,7 @@ ASM_FILE void gal_event_4362a3(void)
         inc esi
         mov dl, bl
         and ebx, 0x3f
-        add bl, gal_sfx_45ce58
+        add bl, gal_sfx
         shl ebx, 4
         lea ebx, [ebx+ebx*4]
         test dl, 128
@@ -148,7 +148,7 @@ ASM_FILE void gal_event_4362a3(void)
         jne L8
         mov ax, word ptr [esi+1]
         add ax, CH.period2
-        call gal_set_rate_436232
+        call gal_set_rate
         add esi, 3
         jmp L16
     L8:
@@ -164,7 +164,7 @@ ASM_FILE void gal_event_4362a3(void)
         mov gal_45ce06, al
     L10:
         xor edx, edx
-        imul eax, gal_rate_45cea0, 60
+        imul eax, gal_rate, 60
         movzx ebx, gal_45ce06
         movzx ebp, gal_45ce07
         imul ebp, ebx
@@ -183,7 +183,7 @@ ASM_FILE void gal_event_4362a3(void)
         mov CH.note, al
         xor ecx, ecx
         mov cl, CH.inst
-        mov edi, dword ptr gal_insts_45c6fc[ecx*4]
+        mov edi, dword ptr gal_insts[ecx*4]
         test edi, edi
         je L15
         mov al, byte ptr [edi+eax+0x27]
@@ -232,10 +232,10 @@ ASM_FILE void gal_event_4362a3(void)
         mov CH.volume, al
         mov CH.volume2, al
         mov al, CH.note
-        call gal_period_4361d0
+        call gal_period
         mov CH.period, ax
         mov CH.period2, ax
-        call gal_set_rate_436232
+        call gal_set_rate
     L14:
         mov al, byte ptr [esi+1]
         mov CH.volume, al
@@ -259,20 +259,20 @@ ASM_FILE void gal_event_4362a3(void)
 }
 
 /* 0x436527: the next row of the pattern: effects, instruments, notes and volumes to the channels */
-ASM_FILE void gal_row_436527(void)
+ASM_FILE void gal_row(void)
 {
     __asm {
         xor ebx, ebx
-        mov bl, gal_sfx_45ce58
+        mov bl, gal_sfx
         shl ebx, 4
         lea ebx, [ebx+ebx*4]
-        movzx ecx, gal_loaded_45ce57
+        movzx ecx, gal_loaded
     L1:
         mov CH.fx, 0
         mov CH.param, 0
         mov ax, CH.period2
         mov CH.period, ax
-        call gal_set_rate_436232
+        call gal_set_rate
         add ebx, 80
         loop L1
         xor eax, eax
@@ -304,7 +304,7 @@ ASM_FILE void gal_row_436527(void)
         je L12
         mov dl, al
         and eax, 0x1f
-        add al, gal_sfx_45ce58
+        add al, gal_sfx
         shl eax, 4
         lea ebx, [eax+eax*4]
         test dl, 128
@@ -333,7 +333,7 @@ ASM_FILE void gal_row_436527(void)
         mov CH.note, al
         cmp al, 0x7f
         je L10
-        call gal_period_4361d0
+        call gal_period
         mov dh, CH.fx
         cmp dh, 3
         je L9
@@ -349,7 +349,7 @@ ASM_FILE void gal_row_436527(void)
         xor eax, eax
         movzx edi, CH.note
         mov al, CH.inst
-        mov ebp, dword ptr gal_insts_45c6fc[eax*4]
+        mov ebp, dword ptr gal_insts[eax*4]
         test ebp, ebp
         je L10
         mov al, byte ptr ds:[ebp+edi+0x27]
@@ -398,7 +398,7 @@ ASM_FILE void gal_row_436527(void)
         mov CH.pan_env, 0x2000
         mov CH.fade, 0x4000
         mov ax, CH.period
-        call gal_set_rate_436232
+        call gal_set_rate
         mov ax, CH.slide_to
     L9:
         mov CH.slide_to, ax
@@ -408,7 +408,7 @@ ASM_FILE void gal_row_436527(void)
         movzx edi, CH.note
         xor eax, eax
         mov al, CH.inst
-        mov ebp, dword ptr gal_insts_45c6fc[eax*4]
+        mov ebp, dword ptr gal_insts[eax*4]
         test ebp, ebp
         je L11
         mov al, byte ptr ds:[ebp+edi+0x27]
@@ -432,16 +432,16 @@ ASM_FILE void gal_row_436527(void)
 }
 
 /* 0x4367f4: the effect of each channel, every tick */
-ASM_FILE void gal_effects_4367f4(void)
+ASM_FILE void gal_effects(void)
 {
     __asm {
         mov ebx, 0xffffffb0
-        mov cl, gal_sfx_45ce58
+        mov cl, gal_sfx
         and ecx, 255
         je L2
         cmp gal_45ce9c, 1
         jne L1
-        add cl, gal_loaded_45ce57
+        add cl, gal_loaded
         je L2
     L1:
         add ebx, 80
@@ -452,7 +452,7 @@ ASM_FILE void gal_effects_4367f4(void)
         je L2
         push ecx
         and eax, 0xf
-        call dword ptr gal_fx_44e7cc[eax*4]
+        call dword ptr gal_fx[eax*4]
         pop ecx
         test ecx, ecx
         jne L1
@@ -462,19 +462,19 @@ ASM_FILE void gal_effects_4367f4(void)
 }
 
 /* 0x43703b: the envelopes of volume and pan, and the fade of a note that was let go */
-ASM_FILE void gal_envelopes_43703b(void)
+ASM_FILE void gal_envelopes(void)
 {
     __asm {
         xor ebx, ebx
-        mov cl, gal_loaded_45ce57
-        add cl, gal_sfx_45ce58
+        mov cl, gal_loaded
+        add cl, gal_sfx
         je L14
     L1:
         xor eax, eax
         mov al, CH.inst
         cmp al, 128
         jae L13
-        mov esi, dword ptr gal_insts_45c6fc[eax*4]
+        mov esi, dword ptr gal_insts[eax*4]
         test esi, esi
         je L13
         test [esi]Instrument.env_flags, 1
@@ -604,7 +604,7 @@ ASM_FILE void gal_envelopes_43703b(void)
 }
 
 /* 0x4372a6: one step of the slides of the two main volumes; half of them to each channel */
-ASM_FILE void gal_volumes_4372a6(void)
+ASM_FILE void gal_volumes(void)
 {
     __asm {
         mov al, gal_45ce51
@@ -654,11 +654,11 @@ ASM_FILE void gal_volumes_4372a6(void)
 }
 
 /* 0x43733f: samples that are not whole in memory: ask the callback for the half that was just played */
-ASM_FILE void gal_stream_43733f(void)
+ASM_FILE void gal_stream(void)
 {
     __asm {
         xor ebx, ebx
-        mov cl, gal_sfx_45ce58
+        mov cl, gal_sfx
         and ecx, 255
         je L11
     L1:
@@ -701,7 +701,7 @@ ASM_FILE void gal_stream_43733f(void)
         push ecx
         push edi
         push eax
-        call gal_callback_45cef4
+        call gal_callback
         add esp, 0xc
         popad
         test CH.flags, 64
@@ -762,7 +762,7 @@ ASM_FILE void gal_stream_43733f(void)
 }
 
 /* 0x437471: one tick of the music: order, row, effects, envelopes, volumes, samples */
-ASM_FILE void gal_tick_437471(void)
+ASM_FILE void gal_tick(void)
 {
     __asm {
         pushad
@@ -778,7 +778,7 @@ ASM_FILE void gal_tick_437471(void)
         push eax
         push eax
         push eax
-        call gal_callback_45cef4
+        call gal_callback
         add esp, 0xc
         test eax, eax
         je L1
@@ -790,22 +790,22 @@ ASM_FILE void gal_tick_437471(void)
         mov bl, gal_45ce08
         cmp bl, 255
         je L3
-        cmp bl, gal_last_45ce4d
+        cmp bl, gal_last
         jb L4
     L2:
         mov gal_45ce9c, 0
         cmp gal_45ce9d, 1
         jne L12
     L3:
-        mov al, gal_speed_45ce99
+        mov al, gal_speed
         mov gal_45ce07, al
         mov gal_45ce0b, al
-        mov al, gal_tempo_45ce9a
+        mov al, gal_tempo
         mov gal_45ce06, al
         xor edx, edx
-        imul eax, gal_rate_45cea0, 60
-        movzx ebx, gal_tempo_45ce9a
-        movzx ebp, gal_speed_45ce99
+        imul eax, gal_rate, 60
+        movzx ebx, gal_tempo
+        movzx ebp, gal_speed
         imul ebp, ebx
         div ebp
         mov gal_45cea6, ax
@@ -814,19 +814,19 @@ ASM_FILE void gal_tick_437471(void)
     L4:
         inc bl
         mov gal_45ce08, bl
-        cmp byte ptr gal_orders_45c8fc[ebx], 0xfe
+        cmp byte ptr gal_orders[ebx], 0xfe
         je L1
-        cmp byte ptr gal_orders_45c8fc[ebx], 255
+        cmp byte ptr gal_orders[ebx], 255
         je L2
         mov gal_45cdfc, 0
         mov gal_45ce0a, 0x3f
-        mov bl, byte ptr gal_orders_45c8fc[ebx]
-        mov esi, dword ptr gal_patterns_45c9fc[ebx*4]
+        mov bl, byte ptr gal_orders[ebx]
+        mov esi, dword ptr gal_patterns[ebx*4]
         test esi, esi
         je L5
         mov gal_45cdfc, esi
     L5:
-        call gal_event_4362a3
+        call gal_event
         jmp L12
     L6:
         dec gal_45ce0b
@@ -847,19 +847,19 @@ ASM_FILE void gal_tick_437471(void)
         mov bl, gal_45ce08
         cmp bl, 255
         je L9
-        cmp bl, gal_last_45ce4d
+        cmp bl, gal_last
         jb L10
     L8:
         mov gal_45ce9c, 0
         cmp gal_45ce9d, 1
         jne L12
     L9:
-        mov al, gal_speed_45ce99
+        mov al, gal_speed
         mov gal_45ce07, al
         mov gal_45ce0b, al
-        mov al, gal_tempo_45ce9a
+        mov al, gal_tempo
         mov gal_45ce06, al
-        mov eax, gal_rate_45cea0
+        mov eax, gal_rate
         lea eax, [eax+eax*4]
         movzx ebp, gal_45ce06
         shld edx, eax, 16
@@ -871,26 +871,26 @@ ASM_FILE void gal_tick_437471(void)
     L10:
         inc bl
         mov gal_45ce08, bl
-        cmp byte ptr gal_orders_45c8fc[ebx], 0xfe
+        cmp byte ptr gal_orders[ebx], 0xfe
         je L7
-        cmp byte ptr gal_orders_45c8fc[ebx], 255
+        cmp byte ptr gal_orders[ebx], 255
         je L8
         mov gal_45cdfc, 0
         mov gal_45ce0a, 0x3f
-        mov bl, byte ptr gal_orders_45c8fc[ebx]
-        mov esi, dword ptr gal_patterns_45c9fc[ebx*4]
+        mov bl, byte ptr gal_orders[ebx]
+        mov esi, dword ptr gal_patterns[ebx*4]
         test esi, esi
         je L11
         lodsb
         mov gal_45cdfc, esi
         mov gal_45ce0a, al
     L11:
-        call gal_row_436527
+        call gal_row
     L12:
-        call gal_effects_4367f4
-        call gal_envelopes_43703b
-        call gal_volumes_4372a6
-        call gal_stream_43733f
+        call gal_effects
+        call gal_envelopes
+        call gal_volumes
+        call gal_stream
         popad
         ret
     }

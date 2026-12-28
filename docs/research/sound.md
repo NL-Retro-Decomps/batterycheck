@@ -20,11 +20,11 @@ output. The assembler half, 0x4361d0 to 0x439160 and 0x43cb60 to 0x43e760, plays
 
 ### Loading
 
-- CONFIRMED (byte match, `src/galaxy/gal_load.c`): `galaxy_434c70(file, flags)` looks at the first 48 bytes and calls the loader for MTM, FAR,
-  IT, AMFF, S3M, PTM, ULT, XM, 669 and STM; anything else is taken for a MOD. `galaxy_434ee0(file, flags)` does the same for samples: AMFF's own
+- CONFIRMED (byte match, `src/galaxy/gal_load.c`): `galaxy_music_load(file, flags)` looks at the first 48 bytes and calls the loader for MTM, FAR,
+  IT, AMFF, S3M, PTM, ULT, XM, 669 and STM; anything else is taken for a MOD. `galaxy_sample_load(file, flags)` does the same for samples: AMFF's own
   kind, `.au`, `.wav` and Scream Tracker 3's.
 - CONFIRMED (byte match): flag 1 reads with `fread` and the like, flag 2 from memory, without either the functions that
-  `galaxy_435240` set. Flag 8 for a sample sets bit 0 of `flags2` in it: `gal_read_sample` then makes it a loop of 65,536 samples.
+  `galaxy_set_files` set. Flag 8 for a sample sets bit 0 of `flags2` in it: `gal_read_sample` then makes it a loop of 65,536 samples.
 - CONFIRMED (byte match, `src/galaxy/gal_sample.c`): the data of a sample is turned into signed values, without differences between neighbours,
   left and right apart, and what follows the end (silence, or the loop again) is written behind it for 31 samples, so that the mixer can read past the end.
 - CONFIRMED (byte match of the PTM and S3M loaders): a pattern in memory is the number of its last row, then per row the
@@ -33,29 +33,29 @@ output. The assembler half, 0x4361d0 to 0x439160 and 0x43cb60 to 0x43e760, plays
 
 ### The output
 
-- CONFIRMED (byte match, `src/galaxy/gal_out.c`): `galaxy_435850` tries DirectSound (driver 12), then waveOut (13), then takes driver 14, for which it
+- CONFIRMED (byte match, `src/galaxy/gal_out.c`): `galaxy_detect` tries DirectSound (driver 12), then waveOut (13), then takes driver 14, for which it
   opens nothing (LIKELY: no sound). It does not use DirectSound when the driver is emulated.
-- CONFIRMED (byte match): `galaxy_435b90(window, flags, ms)` halves the rate, then 16 bits to 8, then stereo to mono until `waveOutOpen` accepts
+- CONFIRMED (byte match): `galaxy_output_start(window, flags, ms)` halves the rate, then 16 bits to 8, then stereo to mono until `waveOutOpen` accepts
   the format. It then plays a buffer of one second in a loop, and starts a timer (`timeSetEvent`, every `ms` / 2 ms, `ms` from 5 to 995).
-- CONFIRMED (byte match, `gal_gas.s`, `gal_play.c`): the timer mixes in two steps. `galaxy_437e7f` mixes the music for what has been played.
-  `galaxy_437eea` then takes what is already in the output back into the mix buffer, adds the game's own samples, and writes it again.
+- CONFIRMED (byte match, `gal_gas.s`, `gal_play.c`): the timer mixes in two steps. `galaxy_mix_music` mixes the music for what has been played.
+  `galaxy_mix_samples` then takes what is already in the output back into the mix buffer, adds the game's own samples, and writes it again.
   STRONGLY SUPPORTED (the places the timer passes): so the music is mixed almost a second ahead and a sound of the game just before it plays.
 
 ### The player and the mixer
 
 All CONFIRMED by a byte match of the assembler half (`gal_note.c`, `gal_fx.c`, `gal_play.c`, `gal_api.c`, `gal_mix.c`, `gal_mmx.c`, `gal_gas.s`), unless it says otherwise.
 
-- `gal_tick_437471` is one tick of the music, called while mixing: the next row when it is time, then the effects, envelopes, the slides of the two main
+- `gal_tick` is one tick of the music, called while mixing: the next row when it is time, then the effects, envelopes, the slides of the two main
   volumes, and samples that are not whole in memory. The effects are those of a MOD file, through a table of 16 (0x44e7cc) and one of 16 for effect E
   (0x44e80c). E0, E3 and EF do nothing. All loaders translate the effects of their format to these.
 - A channel is 0x50 bytes (`Channel` in `galaxy.h`). `since` 0 is music. For a sample of the game it is the tick it began: with no free channel, the oldest
   one is replaced. -2 is never replaced, -1 is not whole in memory.
 - The volume of a channel is main volume, volume, envelope and fade, multiplied through three look-ups in one table of 65 * 256 numbers.
-- The mixer is a template that is never called where it stands. `gal_make_mixer_43da85` copies the one for mono or stereo to memory of its own and writes the
-  address of the volume tables over each 0xc0dec0de in it. With MMX (cpuid, bit 23) `gal_make_mmx_mixer_43e673` takes another one, and the version text
+- The mixer is a template that is never called where it stands. `gal_make_mixer` copies the one for mono or stereo to memory of its own and writes the
+  address of the volume tables over each 0xc0dec0de in it. With MMX (cpuid, bit 23) `gal_make_mmx_mixer` takes another one, and the version text
   changes from `v4.00b` to `v4.MMX!`.
-- The echo: `gal_mix_echo_437b7f` can call one, but nothing in the game puts it together: its place holds a single `ret` (`gal_build_43782e`), and
-  `gal_make_echo_43ddf0` and `gal_make_mmx_echo_43e6a5` have no caller.
+- The echo: `gal_mix_echo` can call one, but nothing in the game puts it together: its place holds a single `ret` (`gal_build`), and
+  `gal_make_echo` and `gal_make_mmx_echo` have no caller.
 - Also without a caller: play, change and let go a note of an instrument (0x438804, 0x4389db, 0x438a32), go to an order (0x438697), a clock with `rdtsc` (0x438ff4).
 - Run with sound, 2026-12-27: in Binnen the original and the hybrid (572 functions of ours) are at the same order and row of `binnen.xm` after 1,163 ticks, with the
   same speed and tempo. The sound itself was not compared.
@@ -70,8 +70,8 @@ All CONFIRMED by a byte match of the assembler half (`gal_note.c`, `gal_fx.c`, `
 
 ## Traps
 
-- 669 (CONFIRMED, byte match): `gal_load_669` clears each instrument a second time after writing its id. `galaxy_435100` only frees instruments with
+- 669 (CONFIRMED, byte match): `gal_load_669` clears each instrument a second time after writing its id. `galaxy_music_free` only frees instruments with
   the id `INST`, so those of a 669 file are never freed.
 - IT (CONFIRMED, byte match): the sustain point of the pan envelope is read from its end, that of the volume envelope from its start.
-- `galaxy_436110` (stop) returns 0 even when the player refused to stop.
+- `galaxy_output_stop` (stop) returns 0 even when the player refused to stop.
 - PTM (CONFIRMED, byte match): after each sample the loader goes back to `position + start` and not to `position`. That is only right when the music starts at 0 in its file.

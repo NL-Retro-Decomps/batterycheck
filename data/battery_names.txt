@@ -150,8 +150,8 @@
 0x4b00e8 object_first_free            # LIKELY: lowered by object_free 0x4097c0
 0x4c1420 slots                        # SPECULATIVE: 512 records of 0x20 bytes, byte 0x14 = in use (0x416090..0x416100)
 0x452844 slot_next                    # SPECULATIVE: search start for a free slot
-0x452218 table_452218                 # SPECULATIVE: 8 ints cleared by 0x40e3d0
-0x4b0108 table_452218_count           # SPECULATIVE
+0x452218 layer_has_sprites    # LIKELY: sprite_queue_add sets the byte of the layer | SPECULATIVE: 8 ints cleared by 0x40e3d0; was table_452218
+0x4b0108 sprite_queue_count   # LIKELY: counts the entries of draw_ents | SPECULATIVE; was table_452218_count
 0x453b6c main_window                  # STRONGLY SUPPORTED: HWND passed to SetWindowTextA and ShowWindow
 0x4533d0 window_state                 # SPECULATIVE: passed with main_window to 0x42bbb0
 0x42bbb0 window_update_title          # CONFIRMED: makes the picture of the title bar, inactive and active (gradient, text with a shadow, buttons, dither below 24 bits)
@@ -166,7 +166,7 @@
 0x416090 slots_clear                  # code by byte match (src/check.sh)
 0x4160b0 slots_advance                # code by byte match (src/check.sh)
 0x416100 slot_free                    # code by byte match (src/check.sh)
-0x40e3d0 table_452218_clear           # code by byte match (src/check.sh)
+0x40e3d0 sprite_queue_clear   # LIKELY: clears both | code by byte match (src/check.sh); was table_452218_clear
 0x40d290 fixmul                       # code by byte match (src/check.sh): inline asm imul/shrd 16
 0x41c010 window_set_title             # code by byte match (src/check.sh)
 0x41f9f0 key_queue_pop                # code by byte match (src/check.sh)
@@ -199,15 +199,15 @@
 0x42a620 mem_realloc                  # CONFIRMED: (pointer, size) free and best-fit again; matched in src/battery.c
 0x42ad10 file_read                    # LIKELY: (file, buffer, bytes), used as GALAXY's fread
 0x42ac40 file_write                   # LIKELY: (file, buffer, bytes), used as GALAXY's fwrite
-0x425d80 sound_425d80                 # code by byte match (src/check.sh)
-0x425d90 sound_425d90                 # code by byte match (src/check.sh)
-0x425da0 sound_425da0                 # code by byte match (src/check.sh)
+0x425d80 sample_free          # STRONGLY SUPPORTED: from the GALAXY function it calls | code by byte match (src/check.sh); was sound_425d80
+0x425d90 music_unload         # STRONGLY SUPPORTED: from the GALAXY function it calls | code by byte match (src/check.sh); was sound_425d90
+0x425da0 sample_play          # STRONGLY SUPPORTED: from the GALAXY function it calls | code by byte match (src/check.sh); was sound_425da0
 0x425dd0 sound_callback               # code by byte match (src/check.sh): "Sound callback is NULL"
 0x425e10 sample_playing               # code by byte match (src/check.sh)
-0x425e30 sound_425e30                 # code by byte match (src/check.sh)
-0x425e60 sound_425e60                 # code by byte match (src/check.sh)
-0x425e80 music_425e80                 # code by byte match (src/check.sh)
-0x425e90 music_425e90                 # code by byte match (src/check.sh)
+0x425e30 sample_change        # STRONGLY SUPPORTED: from the GALAXY function it calls | code by byte match (src/check.sh); was sound_425e30
+0x425e60 channel_stop         # STRONGLY SUPPORTED: from the GALAXY function it calls | code by byte match (src/check.sh); was sound_425e60
+0x425e80 music_stop           # STRONGLY SUPPORTED: from the GALAXY function it calls | code by byte match (src/check.sh); was music_425e80
+0x425e90 audio_output_stop    # STRONGLY SUPPORTED: from the GALAXY function it calls | code by byte match (src/check.sh); was music_425e90
 0x425ea0 music_fread                  # code by byte match (src/check.sh)
 0x425ed0 music_fwrite                 # code by byte match (src/check.sh)
 0x425f00 music_fseek                  # code by byte match (src/check.sh)
@@ -234,7 +234,7 @@
 0x40fc60 anim_set_load_all    # LIKELY: named from what its code calls | code by byte match (src/check.sh); was fn_40fc60
 0x40c9a0 layer_draw_floor     # LIKELY: named from what its code calls | code by byte match (src/check.sh): __fastcall; was fn_40c9a0
 0x4249d0 reg_flush                    # code by byte match (src/check.sh)
-0x425400 sound_425400                 # code by byte match (src/check.sh)
+0x425400 volumes_mute         # STRONGLY SUPPORTED: both volumes to 0 | code by byte match (src/check.sh); was sound_425400
 0x427b40 surface_list_push    # code by byte match (src/check.sh); was list_push_4548f8
 0x4250f0 music_open                   # CONFIRMED: (name) -> bool, ".am" added when there is no extension; matched in src/battery.c
 0x4b11d4 key_set              # CONFIRMED: which set of key_binds the keyboard uses, + 1; only ever 1 (docs/research/input.md); was flag_4b11d4
@@ -253,7 +253,7 @@
 0x419560 music_load_level             # code by byte match (src/check.sh)
 0x418e70 sound_stop_all               # code by byte match (src/check.sh)
 0x41b140 loading_screen_end   # LIKELY: named from what its code calls | code by byte match (src/check.sh); was fn_41b140
-0x425460 music_425460                 # code by byte match (src/check.sh)
+0x425460 sample_channels_set  # STRONGLY SUPPORTED: from the GALAXY function it calls | code by byte match (src/check.sh); was music_425460
 0x401570 player_tick          # LIKELY: named from what its code calls | code by byte match (src/check.sh); was fn_401570
 0x418ea0 sound_play                   # CONFIRMED: plays a sound once on a free channel (byte-matched in src/battery.c)
 0x40e080 sprite_draw                  # CONFIRMED: queues a DrawEnt when the frame is on the screen; matched in src/battery.c
@@ -261,9 +261,9 @@
 0x4a7798 anim_set_22          # CONFIRMED: anim_sets[22] (0x4a7740 + 22*4), the set event 51 (0x401f50) adds 0..6 to; the port keeps it a scalar; was anim_next_4a7798
 0x4a7754 anim_set_5           # CONFIRMED: anim_sets[5] (0x4a7740 + 5*4); was anim_set_4a7754
 0x4a7750 anim_set_4           # CONFIRMED: anim_sets[4] (0x4a7740 + 4*4), the set event 52 (0x404250) adds 0..7 to; the port keeps it a scalar; was anim_base_4a7750
-0x4055d0 obj_4055d0                   # code by byte match (src/check.sh): flies at its target 64 ticks; which object is open
+0x4055d0 obj_fly_to_creator   # code by byte match (src/check.sh): flies at its target 64 ticks; which object is open; was obj_4055d0
 0x4271d0 fps_get                      # CONFIRMED: how many of the last 256 flips fell in the last 1000 ms (byte-matched in src/battery.c)
-0x40db00 text_draw_40db00             # CONFIRMED: (x, y, string); matched in src/battery.c
+0x40db00 figures_draw         # CONFIRMED: (x, y, string); matched in src/battery.c; was text_draw_40db00
 0x426fb0 video_driver_name            # CONFIRMED: (mode-choice byte) -> string for the "with %s" of "Could not set video mode %ux%ux%u with %s" (caller 0x40edb0, format 0x44a768); 0/1/2/4/5 -> mode names, else 0
 0x425490 music_start                  # CONFIRMED: starts the loaded music and sets both volumes (byte-matched in src/battery.c)
 0x4af400 sounds_loaded                # LIKELY: 67 sample handles freed by 0x4194b0
@@ -287,44 +287,44 @@
 0x418f90 sound_loop                   # SPECULATIVE: (x, y, sample, volume, ?, channel) -> channel
 0x401da0 object_box_at                # code by byte match (src/check.sh)
 0x401ee0 obj_sound_near               # code by byte match (src/check.sh)
-0x404f50 obj_404f50                   # code by byte match (src/check.sh)
+0x404f50 obj_event_values     # LIKELY: reads two parameters of its event tile into globals | code by byte match (src/check.sh); was obj_404f50
 0x4b00e4 object_max                   # STRONGLY SUPPORTED: bound of both free-record searches in object_create
 0x4095a0 object_pre_update            # SPECULATIVE: called for each live object before its behaviour (0x409650)
 0x409650 objects_update               # code by byte match (src/check.sh): recount, then call each behaviour
-0x401e10 obj_401e10             # CONFIRMED: behaviour of event 70 (event_info_setup 0x407170); random bursts near player 0
-0x401f50 obj_401f50            # CONFIRMED: behaviour of event 51 (event_info_setup 0x407170): the orange energy-sucker (docs/research/gameplay.md)
-0x402940 objects_destroy_below # CONFIRMED: destroys every obj_401f50 and obj_404250 in a box 64 pixels below object n (byte-matched in src/battery.c); was fn_402940
-0x4029f0 obj_4029f0            # CONFIRMED: behaviour of event 44 (event_info_setup 0x407170): a stamper (docs/research/gameplay.md)
-0x402db0 obj_402db0            # CONFIRMED: behaviour of event 58 (event_info_setup 0x407170): the flying umbrella (docs/research/gameplay.md)
-0x403090 obj_403090            # CONFIRMED: behaviour of event 66 (event_info_setup 0x407170): the red button (docs/research/gameplay.md)
-0x403310 obj_403310            # CONFIRMED: behaviour of event 68 (event_info_setup 0x407170)
-0x403580 obj_403580            # CONFIRMED: behaviour of event 56 (event_info_setup 0x407170): the boss (docs/research/gameplay.md)
-0x403e40 obj_403e40            # CONFIRMED: behaviour of event 55 (event_info_setup 0x407170): the television with the boss's face (docs/research/gameplay.md)
-0x403fd0 obj_403fd0            # CONFIRMED: behaviour of event 42 (event_info_setup 0x407170): the charging gate (docs/research/gameplay.md)
-0x404250 obj_404250            # CONFIRMED: behaviour of event 52 (event_info_setup 0x407170): the red energy-sucker (docs/research/gameplay.md)
-0x404fd0 obj_404fd0            # CONFIRMED: behaviour of event 35 (event_info_setup 0x407170): the float on the water (docs/research/gameplay.md)
-0x405100 obj_405100            # CONFIRMED: behaviour of event 37, 41 (event_info_setup 0x407170)
-0x405310 obj_405310            # CONFIRMED: behaviour of event 48 (event_info_setup 0x407170): the suction tube (docs/research/gameplay.md)
-0x4056e0 obj_4056e0            # CONFIRMED: behaviour of event 53 (event_info_setup 0x407170): Freddy, takes empty batteries (docs/research/gameplay.md)
-0x405890 obj_405890            # CONFIRMED: behaviour of event 54 (event_info_setup 0x407170)
-0x4059f0 obj_4059f0            # CONFIRMED: behaviour of event 50 (event_info_setup 0x407170)
-0x405aa0 obj_405aa0            # CONFIRMED: behaviour of event 47 (event_info_setup 0x407170); a conveyor belt (docs/research/objects.md)
-0x405db0 obj_405db0            # CONFIRMED: behaviour of event 43 (event_info_setup 0x407170): a stamper (docs/research/gameplay.md)
-0x4061c0 obj_4061c0            # CONFIRMED: behaviour of event 40 (event_info_setup 0x407170): the flying platform (docs/research/gameplay.md)
-0x406530 obj_406530            # CONFIRMED: behaviour of event 38 (event_info_setup 0x407170): the lift (docs/research/gameplay.md)
-0x406890 obj_406890            # CONFIRMED: behaviour of event 33 (event_info_setup 0x407170): the battery holder (docs/research/gameplay.md)
-0x406d40 obj_406d40            # CONFIRMED: behaviour of event 61 (event_info_setup 0x407170): checkpoint lamp beside a battery holder (docs/research/gameplay.md)
-0x406f10 obj_406f10            # CONFIRMED: behaviour of event 60, 62, 63, 69 (event_info_setup 0x407170): the items: battery, life, super battery (docs/research/gameplay.md)
+0x401e10 obj_particle_bursts  # CONFIRMED: behaviour of event 70 (event_info_setup 0x407170); random bursts near player 0; was obj_401e10
+0x401f50 obj_sucker_orange    # CONFIRMED: behaviour of event 51 (event_info_setup 0x407170): the orange energy-sucker (docs/research/gameplay.md); was obj_401f50
+0x402940 objects_destroy_below # CONFIRMED: destroys every obj_sucker_orange and obj_sucker_red in a box 64 pixels below object n (byte-matched in src/battery.c); was fn_402940
+0x4029f0 obj_stamper          # CONFIRMED: behaviour of event 44 (event_info_setup 0x407170): a stamper (docs/research/gameplay.md); was obj_4029f0
+0x402db0 obj_umbrella         # CONFIRMED: behaviour of event 58 (event_info_setup 0x407170): the flying umbrella (docs/research/gameplay.md); was obj_402db0
+0x403090 obj_red_button       # CONFIRMED: behaviour of event 66 (event_info_setup 0x407170): the red button (docs/research/gameplay.md); was obj_403090
+0x403310 obj_thrown           # CONFIRMED: behaviour of event 68 (event_info_setup 0x407170); was obj_403310
+0x403580 obj_boss             # CONFIRMED: behaviour of event 56 (event_info_setup 0x407170): the boss (docs/research/gameplay.md); was obj_403580
+0x403e40 obj_television       # CONFIRMED: behaviour of event 55 (event_info_setup 0x407170): the television with the boss's face (docs/research/gameplay.md); was obj_403e40
+0x403fd0 obj_charging_gate    # CONFIRMED: behaviour of event 42 (event_info_setup 0x407170): the charging gate (docs/research/gameplay.md); was obj_403fd0
+0x404250 obj_sucker_red       # CONFIRMED: behaviour of event 52 (event_info_setup 0x407170): the red energy-sucker (docs/research/gameplay.md); was obj_404250
+0x404fd0 obj_float            # CONFIRMED: behaviour of event 35 (event_info_setup 0x407170): the float on the water (docs/research/gameplay.md); was obj_404fd0
+0x405100 obj_pump             # CONFIRMED: behaviour of event 37, 41 (event_info_setup 0x407170); was obj_405100
+0x405310 obj_suction_tube     # CONFIRMED: behaviour of event 48 (event_info_setup 0x407170): the suction tube (docs/research/gameplay.md); was obj_405310
+0x4056e0 obj_freddy           # CONFIRMED: behaviour of event 53 (event_info_setup 0x407170): Freddy, takes empty batteries (docs/research/gameplay.md); was obj_4056e0
+0x405890 obj_rain             # CONFIRMED: behaviour of event 54 (event_info_setup 0x407170); was obj_405890
+0x4059f0 obj_drip             # CONFIRMED: behaviour of event 50 (event_info_setup 0x407170); was obj_4059f0
+0x405aa0 obj_conveyor         # CONFIRMED: behaviour of event 47 (event_info_setup 0x407170); a conveyor belt (docs/research/objects.md); was obj_405aa0
+0x405db0 obj_stamper_long     # CONFIRMED: behaviour of event 43 (event_info_setup 0x407170): a stamper (docs/research/gameplay.md); was obj_405db0
+0x4061c0 obj_flying_platform  # CONFIRMED: behaviour of event 40 (event_info_setup 0x407170): the flying platform (docs/research/gameplay.md); was obj_4061c0
+0x406530 obj_lift             # CONFIRMED: behaviour of event 38 (event_info_setup 0x407170): the lift (docs/research/gameplay.md); was obj_406530
+0x406890 obj_battery_holder   # CONFIRMED: behaviour of event 33 (event_info_setup 0x407170): the battery holder (docs/research/gameplay.md); was obj_406890
+0x406d40 obj_checkpoint       # CONFIRMED: behaviour of event 61 (event_info_setup 0x407170): checkpoint lamp beside a battery holder (docs/research/gameplay.md); was obj_406d40
+0x406f10 obj_pickup           # CONFIRMED: behaviour of event 60, 62, 63, 69 (event_info_setup 0x407170): the items: battery, life, super battery (docs/research/gameplay.md); was obj_406f10
 0x4a7740 anim_sets                    # CONFIRMED: first anim index per set id (the Anims.j2a loader stores the running total 0x4a77ac into [set*4 + 0x4a7740] at 0x40fd09, then adds the set's count; 'Out of Tanimations' past 0x200); templates of set 0x10 take anim_sets[0x10] + k (0x407170)
 0x407170 event_info_setup             # code by byte match (src/f407170.c, /Od /Oi)
 0x4db270 rnd_index                    # STRONGLY SUPPORTED: inlined generator steps it by 4 mod 256 (0x401e10, 0x4161b0)
 0x4db4e0 rnd_table                    # STRONGLY SUPPORTED: 256-byte ring, dwords XORed at offsets i and i-0x30
 0x416360 particle_spawn_9     # CONFIRMED: spawns a type-9 particle; matched in src/battery.c; was fn_416360
 0x4166b0 particle_spawn_7     # CONFIRMED: spawns a type-7 particle falling slowly (byte-matched in src/battery.c); was fn_4166b0
-0x4b11e0 flags_4b11e0                 # SPECULATIVE: 4 bytes; obj_403090 waits for one
-0x4c1408 object_4c1408                # SPECULATIVE: an object index that obj_403090 triggers
+0x4b11e0 charge_levels        # STRONGLY SUPPORTED: the level of each battery holder, by id; obj_battery_holder lowers it every 4 ticks | SPECULATIVE: 4 bytes; obj_403090 waits for one; was flags_4b11e0
+0x4c1408 object_4c1408                # SPECULATIVE: an object index that obj_red_button triggers
 0x41fcd0 time_ms              # CONFIRMED: milliseconds since timer_base_ms (byte-matched in src/battery.c); was fn_41fcd0
-0x409880 player_anim_set      # CONFIRMED: (player, 7, 0) from obj_403fd0; matched in src/battery.c; was fn_409880
+0x409880 player_anim_set      # CONFIRMED: (player, 7, 0) from obj_charging_gate; matched in src/battery.c; was fn_409880
 0x4b11c0 game_ticks                   # LIKELY: drives the water's sine wave and every-8-ticks events
 0x448030 sine                         # LIKELY: 1024 ints, amplitude 0x10000-ish (water surface /8192)
 0x4d8388 flag_4d8388                  # SPECULATIVE
@@ -341,12 +341,12 @@
 0x4165d0 particle_spawn               # CONFIRMED: spawns a type-7 particle falling fast unless (x, y) is solid (byte-matched in src/battery.c)
 0x46ee6c layer_rows                   # LIKELY: per tile row, a pointer to u16 words of 4 tiles (0x405890 column scan)
 0x46ef20 layer_words                  # LIKELY: 4 tile numbers per word; 0 = empty (0x405890)
-0x4db258 screen_height                # LIKELY: pairs with view_y as screen_width with view_x (obj_406f10: corner targets view_y + (screen_height - 32) px)
+0x4db258 screen_height                # LIKELY: pairs with view_y as screen_width with view_x (obj_pickup: corner targets view_y + (screen_height - 32) px)
 0x4db25c screen_width                 # SPECULATIVE: pixels; drop x range is (it + 256) pixels (0x405890)
 0x449830 rain_rate                    # SPECULATIVE: set to param*16 by event 54 (0x405890); readers not looked at
 0x4d7ee0 id_objects                   # CONFIRMED: the battery holder of each id (0x406890)
 
-0x4d58e8 frame_count                  # LIKELY: incremented once per frame drawn in the main loop (Ghidra 0x401650 caller), reset to 0 at start; obj_406890 animates by it
+0x4d58e8 frame_count                  # LIKELY: incremented once per frame drawn in the main loop (Ghidra 0x401650 caller), reset to 0 at start; obj_battery_holder animates by it
 0x4161b0 particle_spawn_3     # CONFIRMED: (x, y) spawns a type-3 particle in slots via slots_advance with 3 inlined rnd() calls (byte-matched in src/battery.c); was fn_4161b0
 0x427b60 surface_create_default # CONFIRMED: cdecl wrapper tail-calling __fastcall surface_create(p, video_system == 5) (byte-matched in src/battery.c); was fn_427b60
 0x40be70 player_check_touch   # CONFIRMED: if player_object_overlap(&players[0], &objects[n]) > 7, calls player_touch_object(n, 0, 0) (byte-matched in src/battery.c); was fn_40be70
@@ -363,10 +363,10 @@
 0x44b89c music_volume_scale   # LIKELY: music volume scale (0x425420); was byte_44b89c
 0x44b8a4 sfx_volume           # LIKELY: SFX volume factor (0x425420); was byte_44b8a4
 0x44b898 sfx_volume_scale     # LIKELY: SFX volume scale (0x425420); was byte_44b898
-0x425420 volumes_apply        # CONFIRMED: sets GALAXY music and SFX volume via galaxy_438d52/galaxy_438da1 (byte-matched in src/battery.c); was fn_425420
-0x435240 galaxy_435240                # STRONGLY SUPPORTED: GALAXY set file-I/O callbacks (fread, fseek, ftell, fwrite) (0x425d30)
-0x434ee0 galaxy_434ee0                # LIKELY: GALAXY load song/sample (0x425d30)
-0x425d30 music_load_file      # CONFIRMED: installs music file callbacks via galaxy_435240 and calls galaxy_434ee0 (byte-matched in src/battery.c); was fn_425d30
+0x425420 volumes_apply        # CONFIRMED: sets GALAXY music and SFX volume via galaxy_music_volume/galaxy_sample_volume (byte-matched in src/battery.c); was fn_425420
+0x435240 galaxy_set_files     # STRONGLY SUPPORTED: GALAXY set file-I/O callbacks (fread, fseek, ftell, fwrite) (0x425d30); was galaxy_435240
+0x434ee0 galaxy_sample_load   # LIKELY: GALAXY load song/sample (0x425d30); was galaxy_434ee0
+0x425d30 music_load_file      # CONFIRMED: installs music file callbacks via galaxy_set_files and calls galaxy_sample_load (byte-matched in src/battery.c); was fn_425d30
 0x40ed10 video_init           # CONFIRMED: fills 0x20-byte VideoCfg with video_set_default_mode/video_mode_wanted/video_set_mode and calls video_configure/video_modes_list (byte-matched in src/battery.c); was fn_40ed10
 0x4522ac library_ready        # LIKELY: entries_4522b0 initialized flag (0x40fa90); was flag_4522ac
 0x4522a4 library_entry_count  # LIKELY: number of 0x34-byte entries in entries_4522b0 (0x40fa90); was count_4522a4
@@ -399,7 +399,7 @@
 0x4c5440 key_binds            # CONFIRMED: 16 bindings per set: 2 keyboard, 4 joystick (docs/research/input.md); was key_binds_4c5440
 0x4db2c0 keys_held            # CONFIRMED: 1 for each key held, right-hand keys at + 0x100 (0x41f810, docs/research/input.md); was keys_4db2c0
 0x40f210 action_held          # CONFIRMED: checks if either bound key for (key_set - 1, ctrl) is pressed in keys_held (byte-matched in src/battery.c); was fn_40f210
-0x45ce9b flag_45ce9b                  # LIKELY: calls galaxy_436110() when set (0x4285f0)
+0x45ce9b flag_45ce9b                  # LIKELY: calls galaxy_output_stop() when set (0x4285f0)
 0x453bd4 flag_453bd4                  # LIKELY: paused/modal flag set around message_wait(0xf,...) (0x4285f0)
 0x4548f4 flag_4548f4                  # LIKELY: calls audio_output_start() when set (0x4285f0)
 0x453b80 timer_pause          # LIKELY: elapsed time accumulator updated by 0x4285f0; was timer_pause_453b80
@@ -563,14 +563,14 @@
 0x41fb80 window_resize        # CONFIRMED: resizes main_window to match screen dimensions and scale table (byte-matched in src/battery.c); was fn_41fb80
 0x44b8a0 sound_driver_pref    # LIKELY: sound driver preference initialized to 1 if -1 (sound_init); was dword_44b8a0
 0x453c84 sound_window         # CONFIRMED: main_window copy stored for GALAXY sound init (sound_init); was hwnd_453c84
-0x44c620 mix_rate             # LIKELY: GALAXY mixer parameter passed to galaxy_4383a0 (sound_init); was dword_44c620
+0x44c620 mix_rate             # LIKELY: GALAXY mixer parameter passed to galaxy_set_rate (sound_init); was dword_44c620
 0x45b2d0 sound_driver_found   # CONFIRMED: detected GALAXY sound driver type (0xc=DirectSound, 0xd=WinMM, 0xe=none); was byte_45b2d0
-0x4351f0 galaxy_4351f0                # CONFIRMED: GALAXY allocator registration (malloc, realloc, free)
-0x435770 galaxy_435770                # CONFIRMED: GALAXY init entry point
-0x438e4f galaxy_438e4f                # CONFIRMED: GALAXY version/banner query
-0x435850 galaxy_435850                # CONFIRMED: GALAXY sound card autodetect
-0x438df0 galaxy_438df0                # CONFIRMED: GALAXY sound callback registration
-0x4383a0 galaxy_4383a0                # CONFIRMED: GALAXY mixer/config call
+0x4351f0 galaxy_set_memory    # CONFIRMED: GALAXY allocator registration (malloc, realloc, free); was galaxy_4351f0
+0x435770 galaxy_init          # CONFIRMED: GALAXY init entry point; was galaxy_435770
+0x438e4f galaxy_version       # CONFIRMED: GALAXY version/banner query; was galaxy_438e4f
+0x435850 galaxy_detect        # CONFIRMED: GALAXY sound card autodetect; was galaxy_435850
+0x438df0 galaxy_set_callback  # CONFIRMED: GALAXY sound callback registration; was galaxy_438df0
+0x4383a0 galaxy_set_rate      # CONFIRMED: GALAXY mixer/config call; was galaxy_4383a0
 0x424fe0 sound_init           # CONFIRMED: initializes GALAXY sound system (byte-matched in src/battery.c); was fn_424fe0
 0x424b80 reg_write_int        # CONFIRMED: writes 4-byte REG_BINARY value to cached registry subkey (byte-matched in src/battery.c); was fn_424b80
 0x44b880 reg_enabled          # CONFIRMED: registry read enable flag checked by reg_read_int; was reg_enabled_44b880
@@ -775,7 +775,7 @@
 0x453c58 dlg_sound_busy_title # LIKELY: 40-byte TitleState for dlg_sound_busy; was dlg_state_453c58
 0x44c614 sound_busy_dialog_on # LIKELY: show "Sound Device Busy" dialog flag (0x4255b0, 0x425830); was byte_44c614
 0x44c624 dword_44c624                 # LIKELY: Galaxy output buffer/flags arg passed to 0x435b90 (0x4255b0, 0x425830)
-0x435b90 galaxy_435b90                # LIKELY: GalaxyStartOutput(hwnd, mode, flags) (0x4255b0, 0x425830)
+0x435b90 galaxy_output_start  # LIKELY: GalaxyStartOutput(hwnd, mode, flags) (0x4255b0, 0x425830); was galaxy_435b90
 0x408e10 object_award_points  # CONFIRMED: award object's point value to player and spawn score popup (byte-matched in src/battery.c); was fn_408e10
 0x4c5430 game_mode            # LIKELY: game mode checked against 2/3/4 in object_award_points; was game_mode_4c5430
 0x429190 dd_surface_create    # CONFIRMED: create DirectDraw primary or offscreen surface (byte-matched in src/battery.c); was fn_429190
@@ -857,17 +857,17 @@
 0x40fc80 anim_set_load        # CONFIRMED: loads one set of the animation library ("ANIM" magic, its error texts); matched in src/battery.c; was fn_40fc80
 0x42ded0 splash_close         # CONFIRMED: takes the splash screen away; was fn_42ded0
 0x42d170 spy_line             # CONFIRMED: adds a line of the log to the list of the spy window; called by log_printf; was spy_line_42d170
-0x435050 galaxy_435050                # SPECULATIVE: GALAXY library, called from src/battery.c
-0x435100 galaxy_435100                # SPECULATIVE: GALAXY library, called from src/battery.c
-0x436110 galaxy_436110                # SPECULATIVE: GALAXY library, called from src/battery.c
-0x438642 galaxy_438642                # LIKELY: GALAXY start music, called by music_start; returns an error 0..16
-0x4387c2 galaxy_4387c2                # SPECULATIVE: GALAXY library, called from src/battery.c
-0x438a5c galaxy_438a5c                # SPECULATIVE: GALAXY library, called from src/battery.c
-0x438c7d galaxy_438c7d                # SPECULATIVE: GALAXY library, called from src/battery.c
-0x438cfd galaxy_438cfd                # SPECULATIVE: GALAXY library, called from src/battery.c
-0x438d52 galaxy_438d52                # LIKELY: GALAXY set volume (0x45ce4f)
-0x438da1 galaxy_438da1                # LIKELY: GALAXY set volume (0x45ce52)
-0x438e83 galaxy_438e83                # SPECULATIVE: GALAXY library, called from src/battery.c
+0x435050 galaxy_sample_free   # SPECULATIVE: GALAXY library, called from src/battery.c; was galaxy_435050
+0x435100 galaxy_music_free    # SPECULATIVE: GALAXY library, called from src/battery.c; was galaxy_435100
+0x436110 galaxy_output_stop   # SPECULATIVE: GALAXY library, called from src/battery.c; was galaxy_436110
+0x438642 galaxy_music_start   # LIKELY: GALAXY start music, called by music_start; returns an error 0..16; was galaxy_438642
+0x4387c2 galaxy_music_stop    # SPECULATIVE: GALAXY library, called from src/battery.c; was galaxy_4387c2
+0x438a5c galaxy_sample_play   # SPECULATIVE: GALAXY library, called from src/battery.c; was galaxy_438a5c
+0x438c7d galaxy_sample_change # SPECULATIVE: GALAXY library, called from src/battery.c; was galaxy_438c7d
+0x438cfd galaxy_channel_stop  # SPECULATIVE: GALAXY library, called from src/battery.c; was galaxy_438cfd
+0x438d52 galaxy_music_volume  # LIKELY: GALAXY set volume (0x45ce4f); was galaxy_438d52
+0x438da1 galaxy_sample_volume # LIKELY: GALAXY set volume (0x45ce52); was galaxy_438da1
+0x438e83 galaxy_sample_channels # SPECULATIVE: GALAXY library, called from src/battery.c; was galaxy_438e83
 0x44afc8 str_44afc8                   # CONFIRMED: "SAVEGAME.TMP"
 0x44b3f4 squares              # CONFIRMED: squares of -255..255, element 0; was square_44b3f4
 0x44b9f0 mouse_x              # LIKELY: scaled mouse x (0x424770); was mouse_x_44b9f0
@@ -906,9 +906,9 @@
 0x452708 layer_452708                 # SPECULATIVE: per-layer renderer table set by 0x414f80
 0x452718 layer_452718                 # SPECULATIVE: per-layer renderer table set by 0x414f80
 0x452740 layer_452740                 # SPECULATIVE: per-layer renderer table set by 0x414f80
-0x46ee20 layer_46ee20                 # SPECULATIVE: per-layer renderer table set by 0x414f80
-0x46ee40 layer_46ee40                 # SPECULATIVE: per-layer renderer table set by 0x414f80
-0x46eec0 layer_46eec0                 # SPECULATIVE: per-layer renderer table set by 0x414f80
+0x46ee20 layer_speed_y        # STRONGLY SUPPORTED: layer_positions multiplies the view's y with it | SPECULATIVE: per-layer renderer table set by 0x414f80; was layer_46ee20
+0x46ee40 layer_speed_x        # STRONGLY SUPPORTED: layer_positions multiplies the view's x with it | SPECULATIVE: per-layer renderer table set by 0x414f80; was layer_46ee40
+0x46eec0 layer_map_data       # LIKELY: level_load puts the tile words of the layer there | SPECULATIVE: per-layer renderer table set by 0x414f80; was layer_46eec0
 0x470f68 layer_470f68                 # SPECULATIVE: per-layer renderer table set by 0x414f80
 0x40beb0 hud_draw             # STRONGLY SUPPORTED: draws the HUD of one player; near miss in src/battery.c; was fn_40beb0
 0x410e60 colour_search_init   # CONFIRMED: MakePaletteTables (its log line); matched in src/battery.c; was fn_410e60
@@ -926,7 +926,7 @@
 0x4187f0 sprite_draw_rotated  # LIKELY: draws a queued sprite turned and scaled; was fn_4187f0
 0x41aa50 text_draw            # STRONGLY SUPPORTED: (x, y, text, set) draws text in a sprite font; was fn_41aa50
 0x42a230 mem_init                     # STRONGLY SUPPORTED: allocates the memory pool, one free block and an end block
-0x434c70 galaxy_434c70                # LIKELY: GALAXY loader for a music File (called by music_open)
+0x434c70 galaxy_music_load    # LIKELY: GALAXY loader for a music File (called by music_open); was galaxy_434c70
 0x449ad0 heap_want            # LIKELY: bytes mem_init asks for; was heap_want_449ad0
 0x44a764 triple_ok            # LIKELY: three buffers allowed (video_try_mode); was triple_ok_44a764
 0x44ae0c tset_magic           # STRONGLY SUPPORTED: tileset header compared by tileset_load; was tset_magic_44ae0c
@@ -1013,7 +1013,7 @@
 0x42c920 net_shutdown         # CONFIRMED: closes every socket, then WSACleanup; logs NET: Closing network system; was fn_42c920
 0x42d130 spy_close            # CONFIRMED: closes the spy window and the handle of its thread; was fn_42d130
 0x42d290 spy_save_position    # CONFIRMED: keeps the place of the spy window in 0x4db294 to 0x4db2a4, for the registry; was fn_42d290
-0x435b10 galaxy_435b10                # CONFIRMED (byte match): GALAXY: gives the memory and DSOUND.DLL back (0x41fde0)
+0x435b10 galaxy_exit          # CONFIRMED (byte match): GALAXY: gives the memory and DSOUND.DLL back (0x41fde0); was galaxy_435b10
 0x446450 iid_d3d2             # STRONGLY SUPPORTED: interface id asked for before the log says Direct3D found (0x425fa0); was iid_d3d2_446450
 0x446460 iid_dd2              # CONFIRMED: IDirectDraw2 interface id (0x425fa0); was iid_dd2_446460
 0x44b868 spy_on               # CONFIRMED: written to the registry as Spy (0x41fde0); was spy_on_44b868
@@ -1181,135 +1181,135 @@
 0x4522bc unused_decl          # LIKELY: declared for its symbol number only, nothing reads it; was unused_decl_4522bc
 0x446400 persp_step           # LIKELY: from the declaration in src/ and the byte match; was persp_step_446400
 0x4a26ad tile_flip            # LIKELY: from the declaration in src/ and the byte match; was tile_flip_4a26ad
-0x4385a3 galaxy_4385a3        # LIKELY: the name is ours, from what src/galaxy does with it
-0x43861d galaxy_43861d        # LIKELY: the name is ours, from what src/galaxy does with it
-0x438d27 galaxy_438d27        # LIKELY: the name is ours, from what src/galaxy does with it
-0x438e14 galaxy_438e14        # LIKELY: the name is ours, from what src/galaxy does with it
-0x4386f3 galaxy_4386f3        # LIKELY: the name is ours, from what src/galaxy does with it
-0x43843d galaxy_43843d        # LIKELY: the name is ours, from what src/galaxy does with it
-0x437e7f galaxy_437e7f        # LIKELY: the name is ours, from what src/galaxy does with it
-0x437eea galaxy_437eea        # LIKELY: the name is ours, from what src/galaxy does with it
-0x44e7cc gal_fx_44e7cc        # LIKELY: the name is ours, from what src/galaxy does with it
-0x4361d0 gal_period_4361d0    # LIKELY: the name is ours, from what src/galaxy does with it
-0x44e5e0 gal_tell_44e5e0      # LIKELY: the name is ours, from what src/galaxy does with it
-0x45ce4d gal_last_45ce4d      # LIKELY: the name is ours, from what src/galaxy does with it
-0x43683e gal_fx_0_arpeggio_43683e # LIKELY: the name is ours, from what src/galaxy does with it
-0x45ce57 gal_loaded_45ce57    # LIKELY: the name is ours, from what src/galaxy does with it
-0x44f2db gal_fpu_44f2db       # LIKELY: the name is ours, from what src/galaxy does with it
-0x436b47 gal_fx_9_offset_436b47 # LIKELY: the name is ours, from what src/galaxy does with it
-0x45b2fc gal_channels_45b2fc  # LIKELY: the name is ours, from what src/galaxy does with it
-0x45ce58 gal_sfx_45ce58       # LIKELY: the name is ours, from what src/galaxy does with it
-0x436f3e gal_fx_ed_delay_436f3e # LIKELY: the name is ours, from what src/galaxy does with it
-0x436edf gal_fx_eb_softer_436edf # LIKELY: the name is ours, from what src/galaxy does with it
-0x437fa5 gal_unconvert_437fa5 # LIKELY: the name is ours, from what src/galaxy does with it
-0x4dac80 gal_hdr_4dac80       # LIKELY: the name is ours, from what src/galaxy does with it
-0x45cef4 gal_callback_45cef4  # LIKELY: the name is ours, from what src/galaxy does with it
-0x44e758 gal_ms_44e758        # LIKELY: the name is ours, from what src/galaxy does with it
-0x43da85 gal_make_mixer_43da85 # LIKELY: the name is ours, from what src/galaxy does with it
-0x43733f gal_stream_43733f    # LIKELY: the name is ours, from what src/galaxy does with it
-0x436e58 gal_fx_e8_pan_436e58 # LIKELY: the name is ours, from what src/galaxy does with it
-0x43903f gal_clock_mean_43903f # LIKELY: the name is ours, from what src/galaxy does with it
-0x436c3e gal_fx_d_break_436c3e # LIKELY: the name is ours, from what src/galaxy does with it
-0x4dacc0 gal_format_4dacc0    # LIKELY: the name is ours, from what src/galaxy does with it
-0x4dacb0 gal_primary_4dacb0   # LIKELY: the name is ours, from what src/galaxy does with it
-0x4dace0 gal_bcaps_4dace0     # LIKELY: the name is ours, from what src/galaxy does with it
-0x45c9fc gal_patterns_45c9fc  # LIKELY: the name is ours, from what src/galaxy does with it
-0x437b7f gal_mix_echo_437b7f  # LIKELY: the name is ours, from what src/galaxy does with it
-0x4dad60 gal_desc_4dad60      # LIKELY: the name is ours, from what src/galaxy does with it
-0x44f1a0 gal_between_44f1a0   # LIKELY: the name is ours, from what src/galaxy does with it
-0x44e628 gal_patt_44e628      # LIKELY: the name is ours, from what src/galaxy does with it
-0x436d1b gal_fx_e2_down_436d1b # LIKELY: the name is ours, from what src/galaxy does with it
-0x4dac60 gal_pcaps_4dac60     # LIKELY: the name is ours, from what src/galaxy does with it
-0x43688e gal_fx_1_up_43688e   # LIKELY: the name is ours, from what src/galaxy does with it
-0x436e6c gal_fx_e9_again_436e6c # LIKELY: the name is ours, from what src/galaxy does with it
-0x44e608 gal_asff_44e608      # LIKELY: the name is ours, from what src/galaxy does with it
-0x436922 gal_fx_3_to_6_436922 # LIKELY: the name is ours, from what src/galaxy does with it
-0x45ce2d gal_name_45ce2d      # LIKELY: the name is ours, from what src/galaxy does with it
-0x4389db gal_change_note_4389db # LIKELY: the name is ours, from what src/galaxy does with it
-0x4daca4 gal_timer_4daca4     # LIKELY: the name is ours, from what src/galaxy does with it
-0x43e4ec gal_mmx_out_43e4ec   # LIKELY: the name is ours, from what src/galaxy does with it
-0x436d7b gal_fx_e4_vibrato_wave_436d7b # LIKELY: the name is ours, from what src/galaxy does with it
-0x436f17 gal_fx_ec_cut_436f17 # LIKELY: the name is ours, from what src/galaxy does with it
-0x45ce9b gal_on_45ce9b        # LIKELY: the name is ours, from what src/galaxy does with it
-0x44e5dc gal_write_44e5dc     # LIKELY: the name is ours, from what src/galaxy does with it
-0x436cd2 gal_fx_e1_up_436cd2  # LIKELY: the name is ours, from what src/galaxy does with it
-0x44f10e gal_curve_44f10e     # LIKELY: the name is ours, from what src/galaxy does with it
-0x45c6fc gal_insts_45c6fc     # LIKELY: the name is ours, from what src/galaxy does with it
-0x4362a3 gal_event_4362a3     # LIKELY: the name is ours, from what src/galaxy does with it
-0x437471 gal_tick_437471      # LIKELY: the name is ours, from what src/galaxy does with it
-0x436b1d gal_fx_8_pan_436b1d  # LIKELY: the name is ours, from what src/galaxy does with it
-0x44e85c gal_notes_down_44e85c # LIKELY: the name is ours, from what src/galaxy does with it
-0x45c8fc gal_orders_45c8fc    # LIKELY: the name is ours, from what src/galaxy does with it
-0x44e620 gal_ordr_44e620      # LIKELY: the name is ours, from what src/galaxy does with it
-0x437e4a gal_convert_437e4a   # LIKELY: the name is ours, from what src/galaxy does with it
-0x438804 gal_play_note_438804 # LIKELY: the name is ours, from what src/galaxy does with it
-0x45b2c4 gal_busy_45b2c4      # LIKELY: the name is ours, from what src/galaxy does with it
-0x44e618 gal_main_44e618      # LIKELY: the name is ours, from what src/galaxy does with it
-0x44e5e8 gal_aiff_44e5e8      # LIKELY: the name is ours, from what src/galaxy does with it
-0x44ea1e gal_periods_44ea1e   # LIKELY: the name is ours, from what src/galaxy does with it
-0x438ff4 gal_clock_start_438ff4 # LIKELY: the name is ours, from what src/galaxy does with it
-0x438a32 gal_let_go_438a32    # LIKELY: the name is ours, from what src/galaxy does with it
-0x4dacd4 gal_create_4dacd4    # LIKELY: the name is ours, from what src/galaxy does with it
-0x44e5d8 gal_read_44e5d8      # LIKELY: the name is ours, from what src/galaxy does with it
-0x43769d gal_tables_43769d    # LIKELY: the name is ours, from what src/galaxy does with it
-0x43e3b6 gal_mmx_echo_43e3b6  # LIKELY: the name is ours, from what src/galaxy does with it
-0x4db180 gal_mem_4db180       # LIKELY: the name is ours, from what src/galaxy does with it
-0x4dad80 gal_offsets_4dad80   # LIKELY: the name is ours, from what src/galaxy does with it
-0x45ce59 gal_pan_45ce59       # LIKELY: the name is ours, from what src/galaxy does with it
-0x44e7c4 gal_banner_44e7c4    # LIKELY: the name is ours, from what src/galaxy does with it
-0x436bdb gal_fx_b_jump_436bdb # LIKELY: the name is ours, from what src/galaxy does with it
-0x43d950 gal_out_43d950       # LIKELY: the name is ours, from what src/galaxy does with it
-0x45b2b8 gal_ahead_45b2b8     # LIKELY: the name is ours, from what src/galaxy does with it
-0x44e87c gal_tunes_44e87c     # LIKELY: the name is ours, from what src/galaxy does with it
-0x436ea7 gal_fx_ea_louder_436ea7 # LIKELY: the name is ours, from what src/galaxy does with it
-0x436527 gal_row_436527       # LIKELY: the name is ours, from what src/galaxy does with it
-0x44e638 gal_inst_44e638      # LIKELY: the name is ours, from what src/galaxy does with it
-0x4377da gal_next_buffer_4377da # LIKELY: the name is ours, from what src/galaxy does with it
-0x4390fc gal_memcpy_4390fc    # LIKELY: the name is ours, from what src/galaxy does with it
-0x4367f4 gal_effects_4367f4   # LIKELY: the name is ours, from what src/galaxy does with it
-0x4368d8 gal_fx_2_down_4368d8 # LIKELY: the name is ours, from what src/galaxy does with it
-0x43ddf0 gal_make_echo_43ddf0 # LIKELY: the name is ours, from what src/galaxy does with it
-0x43cb60 gal_mono_43cb60      # LIKELY: the name is ours, from what src/galaxy does with it
-0x44e5d4 gal_seek_44e5d4      # LIKELY: the name is ours, from what src/galaxy does with it
-0x4daca8 gal_ds_4daca8        # LIKELY: the name is ours, from what src/galaxy does with it
-0x436dd8 gal_fx_e6_loop_436dd8 # LIKELY: the name is ours, from what src/galaxy does with it
-0x438697 gal_control_438697   # LIKELY: the name is ours, from what src/galaxy does with it
-0x44e648 gal_wave_44e648      # LIKELY: the name is ours, from what src/galaxy does with it
-0x43e6a5 gal_make_mmx_echo_43e6a5 # LIKELY: the name is ours, from what src/galaxy does with it
-0x45b2bc gal_played_45b2bc    # LIKELY: the name is ours, from what src/galaxy does with it
-0x4dad00 gal_caps_4dad00      # LIKELY: the name is ours, from what src/galaxy does with it
-0x44e640 gal_samp_44e640      # LIKELY: the name is ours, from what src/galaxy does with it
-0x43df70 gal_mmx_mixer_43df70 # LIKELY: the name is ours, from what src/galaxy does with it
-0x43703a gal_fx_ef_43703a     # LIKELY: the name is ours, from what src/galaxy does with it
-0x44e5f8 gal_amff_44e5f8      # LIKELY: the name is ours, from what src/galaxy does with it
-0x44e7c8 gal_driver_44e7c8    # LIKELY: the name is ours, from what src/galaxy does with it
-0x4dacb4 gal_dll_4dacb4       # LIKELY: the name is ours, from what src/galaxy does with it
-0x436232 gal_set_rate_436232  # LIKELY: the name is ours, from what src/galaxy does with it
-0x43e673 gal_make_mmx_mixer_43e673 # LIKELY: the name is ours, from what src/galaxy does with it
-0x436c17 gal_fx_c_volume_436c17 # LIKELY: the name is ours, from what src/galaxy does with it
-0x44f2cd gal_started_44f2cd   # LIKELY: the name is ours, from what src/galaxy does with it
-0x4372a6 gal_volumes_4372a6   # LIKELY: the name is ours, from what src/galaxy does with it
-0x43ce92 gal_stereo_43ce92    # LIKELY: the name is ours, from what src/galaxy does with it
-0x439015 gal_clock_stop_439015 # LIKELY: the name is ours, from what src/galaxy does with it
-0x44f01e gal_rates_44f01e     # LIKELY: the name is ours, from what src/galaxy does with it
-0x436cd1 gal_fx_e0_436cd1     # LIKELY: the name is ours, from what src/galaxy does with it
-0x44e84c gal_waves_44e84c     # LIKELY: the name is ours, from what src/galaxy does with it
-0x436b99 gal_fx_a_volume_slide_436b99 # LIKELY: the name is ours, from what src/galaxy does with it
-0x436e2c gal_fx_e7_tremolo_wave_436e2c # LIKELY: the name is ours, from what src/galaxy does with it
-0x43701e gal_fx_ee_wait_43701e # LIKELY: the name is ours, from what src/galaxy does with it
-0x436a8a gal_fx_7_tremolo_436a8a # LIKELY: the name is ours, from what src/galaxy does with it
-0x45ce99 gal_speed_45ce99     # LIKELY: the name is ours, from what src/galaxy does with it
-0x43703b gal_envelopes_43703b # LIKELY: the name is ours, from what src/galaxy does with it
-0x438ed3 gal_no_callback_438ed3 # LIKELY: the name is ours, from what src/galaxy does with it
-0x45b2d0 gal_card_45b2d0      # LIKELY: the name is ours, from what src/galaxy does with it
-0x44f205 gal_mmx_text_44f205  # LIKELY: the name is ours, from what src/galaxy does with it
-0x44e630 gal_note_44e630      # LIKELY: the name is ours, from what src/galaxy does with it
-0x436d64 gal_fx_e3_glissando_436d64 # LIKELY: the name is ours, from what src/galaxy does with it
-0x436c80 gal_fx_f_speed_436c80 # LIKELY: the name is ours, from what src/galaxy does with it
-0x43782e gal_build_43782e     # LIKELY: the name is ours, from what src/galaxy does with it
-0x44e658 gal_fmt_44e658       # LIKELY: the name is ours, from what src/galaxy does with it
-0x45ce9a gal_tempo_45ce9a     # LIKELY: the name is ours, from what src/galaxy does with it
-0x436da7 gal_fx_e5_tune_436da7 # LIKELY: the name is ours, from what src/galaxy does with it
-0x4dac50 gal_waveout_4dac50   # LIKELY: the name is ours, from what src/galaxy does with it
-0x44e660 gal_data_44e660      # LIKELY: the name is ours, from what src/galaxy does with it
-0x45cea0 gal_rate_45cea0      # LIKELY: the name is ours, from what src/galaxy does with it
+0x4385a3 galaxy_output_prepare # LIKELY: the name is ours, from what src/galaxy does with it; was galaxy_4385a3
+0x43861d galaxy_output_stopped # LIKELY: the name is ours, from what src/galaxy does with it; was galaxy_43861d
+0x438d27 galaxy_main_volume   # LIKELY: the name is ours, from what src/galaxy does with it; was galaxy_438d27
+0x438e14 galaxy_set_silent    # LIKELY: the name is ours, from what src/galaxy does with it; was galaxy_438e14
+0x4386f3 galaxy_music_reset   # LIKELY: the name is ours, from what src/galaxy does with it; was galaxy_4386f3
+0x43843d galaxy_reset         # LIKELY: the name is ours, from what src/galaxy does with it; was galaxy_43843d
+0x437e7f galaxy_mix_music     # LIKELY: the name is ours, from what src/galaxy does with it; was galaxy_437e7f
+0x437eea galaxy_mix_samples   # LIKELY: the name is ours, from what src/galaxy does with it; was galaxy_437eea
+0x44e7cc gal_fx               # LIKELY: the name is ours, from what src/galaxy does with it; was gal_fx_44e7cc
+0x4361d0 gal_period           # LIKELY: the name is ours, from what src/galaxy does with it; was gal_period_4361d0
+0x44e5e0 gal_tell             # LIKELY: the name is ours, from what src/galaxy does with it; was gal_tell_44e5e0
+0x45ce4d gal_last             # LIKELY: the name is ours, from what src/galaxy does with it; was gal_last_45ce4d
+0x43683e gal_fx_0_arpeggio    # LIKELY: the name is ours, from what src/galaxy does with it; was gal_fx_0_arpeggio_43683e
+0x45ce57 gal_loaded           # LIKELY: the name is ours, from what src/galaxy does with it; was gal_loaded_45ce57
+0x44f2db gal_fpu              # LIKELY: the name is ours, from what src/galaxy does with it; was gal_fpu_44f2db
+0x436b47 gal_fx_9_offset      # LIKELY: the name is ours, from what src/galaxy does with it; was gal_fx_9_offset_436b47
+0x45b2fc gal_channels         # LIKELY: the name is ours, from what src/galaxy does with it; was gal_channels_45b2fc
+0x45ce58 gal_sfx              # LIKELY: the name is ours, from what src/galaxy does with it; was gal_sfx_45ce58
+0x436f3e gal_fx_ed_delay      # LIKELY: the name is ours, from what src/galaxy does with it; was gal_fx_ed_delay_436f3e
+0x436edf gal_fx_eb_softer     # LIKELY: the name is ours, from what src/galaxy does with it; was gal_fx_eb_softer_436edf
+0x437fa5 gal_unconvert        # LIKELY: the name is ours, from what src/galaxy does with it; was gal_unconvert_437fa5
+0x4dac80 gal_hdr              # LIKELY: the name is ours, from what src/galaxy does with it; was gal_hdr_4dac80
+0x45cef4 gal_callback         # LIKELY: the name is ours, from what src/galaxy does with it; was gal_callback_45cef4
+0x44e758 gal_ms               # LIKELY: the name is ours, from what src/galaxy does with it; was gal_ms_44e758
+0x43da85 gal_make_mixer       # LIKELY: the name is ours, from what src/galaxy does with it; was gal_make_mixer_43da85
+0x43733f gal_stream           # LIKELY: the name is ours, from what src/galaxy does with it; was gal_stream_43733f
+0x436e58 gal_fx_e8_pan        # LIKELY: the name is ours, from what src/galaxy does with it; was gal_fx_e8_pan_436e58
+0x43903f gal_clock_mean       # LIKELY: the name is ours, from what src/galaxy does with it; was gal_clock_mean_43903f
+0x436c3e gal_fx_d_break       # LIKELY: the name is ours, from what src/galaxy does with it; was gal_fx_d_break_436c3e
+0x4dacc0 gal_format           # LIKELY: the name is ours, from what src/galaxy does with it; was gal_format_4dacc0
+0x4dacb0 gal_primary          # LIKELY: the name is ours, from what src/galaxy does with it; was gal_primary_4dacb0
+0x4dace0 gal_bcaps            # LIKELY: the name is ours, from what src/galaxy does with it; was gal_bcaps_4dace0
+0x45c9fc gal_patterns         # LIKELY: the name is ours, from what src/galaxy does with it; was gal_patterns_45c9fc
+0x437b7f gal_mix_echo         # LIKELY: the name is ours, from what src/galaxy does with it; was gal_mix_echo_437b7f
+0x4dad60 gal_desc             # LIKELY: the name is ours, from what src/galaxy does with it; was gal_desc_4dad60
+0x44f1a0 gal_between          # LIKELY: the name is ours, from what src/galaxy does with it; was gal_between_44f1a0
+0x44e628 gal_patt             # LIKELY: the name is ours, from what src/galaxy does with it; was gal_patt_44e628
+0x436d1b gal_fx_e2_down       # LIKELY: the name is ours, from what src/galaxy does with it; was gal_fx_e2_down_436d1b
+0x4dac60 gal_pcaps            # LIKELY: the name is ours, from what src/galaxy does with it; was gal_pcaps_4dac60
+0x43688e gal_fx_1_up          # LIKELY: the name is ours, from what src/galaxy does with it; was gal_fx_1_up_43688e
+0x436e6c gal_fx_e9_again      # LIKELY: the name is ours, from what src/galaxy does with it; was gal_fx_e9_again_436e6c
+0x44e608 gal_asff             # LIKELY: the name is ours, from what src/galaxy does with it; was gal_asff_44e608
+0x436922 gal_fx_3_to_6        # LIKELY: the name is ours, from what src/galaxy does with it; was gal_fx_3_to_6_436922
+0x45ce2d gal_name             # LIKELY: the name is ours, from what src/galaxy does with it; was gal_name_45ce2d
+0x4389db gal_change_note      # LIKELY: the name is ours, from what src/galaxy does with it; was gal_change_note_4389db
+0x4daca4 gal_timer            # LIKELY: the name is ours, from what src/galaxy does with it; was gal_timer_4daca4
+0x43e4ec gal_mmx_out          # LIKELY: the name is ours, from what src/galaxy does with it; was gal_mmx_out_43e4ec
+0x436d7b gal_fx_e4_vibrato_wave # LIKELY: the name is ours, from what src/galaxy does with it; was gal_fx_e4_vibrato_wave_436d7b
+0x436f17 gal_fx_ec_cut        # LIKELY: the name is ours, from what src/galaxy does with it; was gal_fx_ec_cut_436f17
+0x45ce9b gal_on               # LIKELY: the name is ours, from what src/galaxy does with it; was gal_on_45ce9b
+0x44e5dc gal_write            # LIKELY: the name is ours, from what src/galaxy does with it; was gal_write_44e5dc
+0x436cd2 gal_fx_e1_up         # LIKELY: the name is ours, from what src/galaxy does with it; was gal_fx_e1_up_436cd2
+0x44f10e gal_curve            # LIKELY: the name is ours, from what src/galaxy does with it; was gal_curve_44f10e
+0x45c6fc gal_insts            # LIKELY: the name is ours, from what src/galaxy does with it; was gal_insts_45c6fc
+0x4362a3 gal_event            # LIKELY: the name is ours, from what src/galaxy does with it; was gal_event_4362a3
+0x437471 gal_tick             # LIKELY: the name is ours, from what src/galaxy does with it; was gal_tick_437471
+0x436b1d gal_fx_8_pan         # LIKELY: the name is ours, from what src/galaxy does with it; was gal_fx_8_pan_436b1d
+0x44e85c gal_notes_down       # LIKELY: the name is ours, from what src/galaxy does with it; was gal_notes_down_44e85c
+0x45c8fc gal_orders           # LIKELY: the name is ours, from what src/galaxy does with it; was gal_orders_45c8fc
+0x44e620 gal_ordr             # LIKELY: the name is ours, from what src/galaxy does with it; was gal_ordr_44e620
+0x437e4a gal_convert          # LIKELY: the name is ours, from what src/galaxy does with it; was gal_convert_437e4a
+0x438804 gal_play_note        # LIKELY: the name is ours, from what src/galaxy does with it; was gal_play_note_438804
+0x45b2c4 gal_busy             # LIKELY: the name is ours, from what src/galaxy does with it; was gal_busy_45b2c4
+0x44e618 gal_main             # LIKELY: the name is ours, from what src/galaxy does with it; was gal_main_44e618
+0x44e5e8 gal_aiff             # LIKELY: the name is ours, from what src/galaxy does with it; was gal_aiff_44e5e8
+0x44ea1e gal_periods          # LIKELY: the name is ours, from what src/galaxy does with it; was gal_periods_44ea1e
+0x438ff4 gal_clock_start      # LIKELY: the name is ours, from what src/galaxy does with it; was gal_clock_start_438ff4
+0x438a32 gal_let_go           # LIKELY: the name is ours, from what src/galaxy does with it; was gal_let_go_438a32
+0x4dacd4 gal_create           # LIKELY: the name is ours, from what src/galaxy does with it; was gal_create_4dacd4
+0x44e5d8 gal_read             # LIKELY: the name is ours, from what src/galaxy does with it; was gal_read_44e5d8
+0x43769d gal_tables           # LIKELY: the name is ours, from what src/galaxy does with it; was gal_tables_43769d
+0x43e3b6 gal_mmx_echo         # LIKELY: the name is ours, from what src/galaxy does with it; was gal_mmx_echo_43e3b6
+0x4db180 gal_mem              # LIKELY: the name is ours, from what src/galaxy does with it; was gal_mem_4db180
+0x4dad80 gal_offsets          # LIKELY: the name is ours, from what src/galaxy does with it; was gal_offsets_4dad80
+0x45ce59 gal_pan              # LIKELY: the name is ours, from what src/galaxy does with it; was gal_pan_45ce59
+0x44e7c4 gal_banner           # LIKELY: the name is ours, from what src/galaxy does with it; was gal_banner_44e7c4
+0x436bdb gal_fx_b_jump        # LIKELY: the name is ours, from what src/galaxy does with it; was gal_fx_b_jump_436bdb
+0x43d950 gal_out              # LIKELY: the name is ours, from what src/galaxy does with it; was gal_out_43d950
+0x45b2b8 gal_ahead            # LIKELY: the name is ours, from what src/galaxy does with it; was gal_ahead_45b2b8
+0x44e87c gal_tunes            # LIKELY: the name is ours, from what src/galaxy does with it; was gal_tunes_44e87c
+0x436ea7 gal_fx_ea_louder     # LIKELY: the name is ours, from what src/galaxy does with it; was gal_fx_ea_louder_436ea7
+0x436527 gal_row              # LIKELY: the name is ours, from what src/galaxy does with it; was gal_row_436527
+0x44e638 gal_inst             # LIKELY: the name is ours, from what src/galaxy does with it; was gal_inst_44e638
+0x4377da gal_next_buffer      # LIKELY: the name is ours, from what src/galaxy does with it; was gal_next_buffer_4377da
+0x4390fc gal_memcpy           # LIKELY: the name is ours, from what src/galaxy does with it; was gal_memcpy_4390fc
+0x4367f4 gal_effects          # LIKELY: the name is ours, from what src/galaxy does with it; was gal_effects_4367f4
+0x4368d8 gal_fx_2_down        # LIKELY: the name is ours, from what src/galaxy does with it; was gal_fx_2_down_4368d8
+0x43ddf0 gal_make_echo        # LIKELY: the name is ours, from what src/galaxy does with it; was gal_make_echo_43ddf0
+0x43cb60 gal_mono             # LIKELY: the name is ours, from what src/galaxy does with it; was gal_mono_43cb60
+0x44e5d4 gal_seek             # LIKELY: the name is ours, from what src/galaxy does with it; was gal_seek_44e5d4
+0x4daca8 gal_ds               # LIKELY: the name is ours, from what src/galaxy does with it; was gal_ds_4daca8
+0x436dd8 gal_fx_e6_loop       # LIKELY: the name is ours, from what src/galaxy does with it; was gal_fx_e6_loop_436dd8
+0x438697 gal_control          # LIKELY: the name is ours, from what src/galaxy does with it; was gal_control_438697
+0x44e648 gal_wave             # LIKELY: the name is ours, from what src/galaxy does with it; was gal_wave_44e648
+0x43e6a5 gal_make_mmx_echo    # LIKELY: the name is ours, from what src/galaxy does with it; was gal_make_mmx_echo_43e6a5
+0x45b2bc gal_played           # LIKELY: the name is ours, from what src/galaxy does with it; was gal_played_45b2bc
+0x4dad00 gal_caps             # LIKELY: the name is ours, from what src/galaxy does with it; was gal_caps_4dad00
+0x44e640 gal_samp             # LIKELY: the name is ours, from what src/galaxy does with it; was gal_samp_44e640
+0x43df70 gal_mmx_mixer        # LIKELY: the name is ours, from what src/galaxy does with it; was gal_mmx_mixer_43df70
+0x43703a gal_fx_ef            # LIKELY: the name is ours, from what src/galaxy does with it; was gal_fx_ef_43703a
+0x44e5f8 gal_amff             # LIKELY: the name is ours, from what src/galaxy does with it; was gal_amff_44e5f8
+0x44e7c8 gal_driver           # LIKELY: the name is ours, from what src/galaxy does with it; was gal_driver_44e7c8
+0x4dacb4 gal_dll              # LIKELY: the name is ours, from what src/galaxy does with it; was gal_dll_4dacb4
+0x436232 gal_set_rate         # LIKELY: the name is ours, from what src/galaxy does with it; was gal_set_rate_436232
+0x43e673 gal_make_mmx_mixer   # LIKELY: the name is ours, from what src/galaxy does with it; was gal_make_mmx_mixer_43e673
+0x436c17 gal_fx_c_volume      # LIKELY: the name is ours, from what src/galaxy does with it; was gal_fx_c_volume_436c17
+0x44f2cd gal_started          # LIKELY: the name is ours, from what src/galaxy does with it; was gal_started_44f2cd
+0x4372a6 gal_volumes          # LIKELY: the name is ours, from what src/galaxy does with it; was gal_volumes_4372a6
+0x43ce92 gal_stereo           # LIKELY: the name is ours, from what src/galaxy does with it; was gal_stereo_43ce92
+0x439015 gal_clock_stop       # LIKELY: the name is ours, from what src/galaxy does with it; was gal_clock_stop_439015
+0x44f01e gal_rates            # LIKELY: the name is ours, from what src/galaxy does with it; was gal_rates_44f01e
+0x436cd1 gal_fx_e0            # LIKELY: the name is ours, from what src/galaxy does with it; was gal_fx_e0_436cd1
+0x44e84c gal_waves            # LIKELY: the name is ours, from what src/galaxy does with it; was gal_waves_44e84c
+0x436b99 gal_fx_a_volume_slide # LIKELY: the name is ours, from what src/galaxy does with it; was gal_fx_a_volume_slide_436b99
+0x436e2c gal_fx_e7_tremolo_wave # LIKELY: the name is ours, from what src/galaxy does with it; was gal_fx_e7_tremolo_wave_436e2c
+0x43701e gal_fx_ee_wait       # LIKELY: the name is ours, from what src/galaxy does with it; was gal_fx_ee_wait_43701e
+0x436a8a gal_fx_7_tremolo     # LIKELY: the name is ours, from what src/galaxy does with it; was gal_fx_7_tremolo_436a8a
+0x45ce99 gal_speed            # LIKELY: the name is ours, from what src/galaxy does with it; was gal_speed_45ce99
+0x43703b gal_envelopes        # LIKELY: the name is ours, from what src/galaxy does with it; was gal_envelopes_43703b
+0x438ed3 gal_no_callback      # LIKELY: the name is ours, from what src/galaxy does with it; was gal_no_callback_438ed3
+0x45b2d0 gal_card             # LIKELY: the name is ours, from what src/galaxy does with it; was gal_card_45b2d0
+0x44f205 gal_mmx_text         # LIKELY: the name is ours, from what src/galaxy does with it; was gal_mmx_text_44f205
+0x44e630 gal_note             # LIKELY: the name is ours, from what src/galaxy does with it; was gal_note_44e630
+0x436d64 gal_fx_e3_glissando  # LIKELY: the name is ours, from what src/galaxy does with it; was gal_fx_e3_glissando_436d64
+0x436c80 gal_fx_f_speed       # LIKELY: the name is ours, from what src/galaxy does with it; was gal_fx_f_speed_436c80
+0x43782e gal_build            # LIKELY: the name is ours, from what src/galaxy does with it; was gal_build_43782e
+0x44e658 gal_fmt              # LIKELY: the name is ours, from what src/galaxy does with it; was gal_fmt_44e658
+0x45ce9a gal_tempo            # LIKELY: the name is ours, from what src/galaxy does with it; was gal_tempo_45ce9a
+0x436da7 gal_fx_e5_tune       # LIKELY: the name is ours, from what src/galaxy does with it; was gal_fx_e5_tune_436da7
+0x4dac50 gal_waveout          # LIKELY: the name is ours, from what src/galaxy does with it; was gal_waveout_4dac50
+0x44e660 gal_data             # LIKELY: the name is ours, from what src/galaxy does with it; was gal_data_44e660
+0x45cea0 gal_rate             # LIKELY: the name is ours, from what src/galaxy does with it; was gal_rate_45cea0

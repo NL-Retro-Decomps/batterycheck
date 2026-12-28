@@ -11,8 +11,8 @@ typedef struct Object {                 /* 0x80 bytes */
     int y;                              /* 0x10 */
     int vx;                             /* 0x14: velocity, 16.16 per tick */
     int vy;                             /* 0x18 */
-    int accel;                          /* 0x1c: x acceleration (obj_4061c0) */
-    int accel_y;                        /* 0x20: y acceleration (obj_406530) */
+    int accel;                          /* 0x1c: x acceleration (obj_flying_platform) */
+    int accel_y;                        /* 0x20: y acceleration (obj_lift) */
     int counter;                        /* 0x24: ticks in this state */
     int frame;                          /* 0x28: sprite frame drawn */
     char pad_2c[0x30 - 0x2c];
@@ -29,7 +29,7 @@ typedef struct Object {                 /* 0x80 bytes */
     char kind;                          /* 0x40: low nibble a class (0, 5, 8 seen) */
     unsigned char state;                /* 0x41 */
     unsigned short points;              /* 0x42 */
-    unsigned char event;                /* 0x44: the event id it was created from (obj_406f10, 0x40bd00) */
+    unsigned char event;                /* 0x44: the event id it was created from (obj_pickup, 0x40bd00) */
     char direction;                     /* 0x45 */
     char hit_flash;                      /* 0x46: 5 set by 0x408eb0 */
     unsigned char prev_state;             /* 0x47: the state before state 0x17 (0x407870) */
@@ -43,7 +43,7 @@ typedef struct Object {                 /* 0x80 bytes */
     int field_68;                       /* 0x68: water: depth in pixels */
     int field_6c;                       /* 0x6c */
     int field_70;                       /* 0x70 */
-    int field_74;                       /* 0x74: obj_403580: a second animation step */
+    int field_74;                       /* 0x74: obj_boss: a second animation step */
     unsigned char sound_channel;        /* 0x78 */
     char pad_79[0x80 - 0x79];
 } Object;

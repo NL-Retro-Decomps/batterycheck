@@ -10,13 +10,13 @@ Sample *gal_load_au(Sample *s, void *f)
     Sample *result = NULL;
     AuHeader h;
 
-    gal_read_44e5d8(&h, 1, 0x18, f);
+    gal_read(&h, 1, 0x18, f);
     h.offset = SWAP32(h.offset);
     h.size = SWAP32(h.size);
     h.coding = SWAP32(h.coding);
     h.rate = SWAP32(h.rate);
     h.channels = SWAP32(h.channels);
-    gal_seek_44e5d4(f, h.offset - 0x18, SEEK_CUR);
+    gal_seek(f, h.offset - 0x18, SEEK_CUR);
     if (h.channels < 3 && h.coding < 4) {
         s->pan = 0x20;
         s->volume = 0x40;

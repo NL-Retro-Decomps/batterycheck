@@ -11,14 +11,14 @@ ASM_FILE int fpu_id(void)
         fnstsw ss:gal_cpu_44f2d8
         mov ax, ss:gal_cpu_44f2d8
         test al, al
-        mov ss:gal_fpu_44f2db, 0
+        mov ss:gal_fpu, 0
         jne L1
         fnstcw ss:gal_cpu_44f2d8
         mov ax, ss:gal_cpu_44f2d8
         and ax, 0x103f
         cmp ax, 0x3f
         jne L1
-        mov ss:gal_fpu_44f2db, 1
+        mov ss:gal_fpu, 1
         cmp ss:gal_cpu_44f2da, 3
         jne L1
         fld1
@@ -30,10 +30,10 @@ ASM_FILE int fpu_id(void)
         wait
         fnstsw ss:gal_cpu_44f2d8
         mov ax, ss:gal_cpu_44f2d8
-        mov ss:gal_fpu_44f2db, 2
+        mov ss:gal_fpu, 2
         sahf
         je L1
-        mov ss:gal_fpu_44f2db, 3
+        mov ss:gal_fpu, 3
     L1:
         popad
         ret
@@ -41,7 +41,7 @@ ASM_FILE int fpu_id(void)
 }
 
 /* 0x43903f: the mean time, in clocks of the processor. No caller */
-ASM_FILE int gal_clock_mean_43903f(unsigned int *clock)
+ASM_FILE int gal_clock_mean(unsigned int *clock)
 {
     __asm {
         push ebp
@@ -148,7 +148,7 @@ ASM_FILE void memcpy_fpu(void *dst, void *src, int n)
 }
 
 /* 0x4390fc: copy 16 bytes at a time. No caller */
-ASM_FILE void gal_memcpy_4390fc(void *dst, void *src, int n)
+ASM_FILE void gal_memcpy(void *dst, void *src, int n)
 {
     __asm {
         push ebp

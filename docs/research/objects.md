@@ -65,7 +65,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   0x1f = further phases. Parameters come from `event_param(tx, ty, pos,
   bits)` on the object's own tile, `event_difficulty` added in 0x405310.
 - STRONGLY SUPPORTED (code 0x403090, 0x405310): four bytes at 0x4b11e0
-  (`flags_4b11e0`) link objects: event 66 waits for any of them, event 48
+  (`charge_levels`) link objects: event 66 waits for any of them, event 48
   takes its index from its tile parameters (`event_difficulty` + 6 bits)
   and runs while its byte is nonzero, its looping sound's rate ramping up
   from 0 and down after 0xdf (22050 at full).
@@ -128,9 +128,9 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
 - LIKELY (code 0x4056e0, matched): event 53 is a collection point (Freddy the dragon, gameplay.md). Idle (0x1c): animates anim set 0xa. When player field 0x148 is
   above 0 and `object_nearest_player(n, 0x1000)` returns player 0 (within
   64 pixels), state 0x10: every 32 ticks it takes one from 0x148 and
-  spawns event 67 at the player with itself as creator (obj_4055d0 flies
+  spawns event 67 at the player with itself as creator (obj_fly_to_creator flies
   to its creator: the item flies into the bin); every third one it also
-  spawns event 62 (a kind-5 pickup, obj_406f10: a reward). Back to idle
+  spawns event 62 (a kind-5 pickup, obj_pickup: a reward). Back to idle
   when 0x148 reaches 0. Player 0x148 is named `batteries` on that reading
   (SPECULATIVE; check by watching it under the harness).
 - LIKELY (code 0x406d40, matched): event 61 is a checkpoint. It follows
@@ -139,7 +139,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   and 8 below, copying its direction. When its trigger byte (0x4d7dc0)
   changes it copies player 0's x/y into player fields 0x4/0x8 (named
   start_x/start_y: the respawn point, LIKELY), plays sound 0x3b, and from
-  then sets `flags_4b11e0[id]` = 0xff every tick and loops frames 1..5 of
+  then sets `charge_levels[id]` = 0xff every tick and loops frames 1..5 of
   anim set 3 + 1 (a flag waving). Gap: who writes 0x4d7ee0 and the
   trigger bytes; whether 0x4/0x8 is used on death.
 - STRONGLY SUPPORTED (code 0x405100, matched; its error string "pomp at
@@ -149,7 +149,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   fill flag (water field 0x5c); then every tick each water level (0x6c)
   moves one step to 0 or to its depth (0x58), with looping sound 0x39 at
   the pump and 0x3a at each water still moving, until both are done. It
-  also counts `flags_4b11e0[id]` down by one per tick.
+  also counts `charge_levels[id]` down by one per tick.
 - LIKELY (code 0x402db0, near miss): event 58 moves like event 40 (same
   tile parameters, trigger byte, turns at event 0x27 / 0x407990, sound
   0x38) but has no 0x40b800 call (nothing to stand on), bobs 8 * sine
@@ -232,7 +232,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
 - LIKELY (code 0x406890, near miss of registers): event 33 is a charging
   point. Parameters: id (6 bits, plus the difficulty), direction (1 bit).
   It registers in id_objects[id] and sits 11 px below its tile. Its level
-  is flags_4b11e0[id] (0..255; 0 at creation), which drops by one every 4
+  is charge_levels[id] (0..255; 0 at creation), which drops by one every 4
   ticks. At rest it draws a base (anim set 3, frame 0), a lamp 16 px
   behind it and 31 px up (anim set 13 + 4 when empty, + 6 when not, + 0x3f
   while object_4c1408 is set), and, while the level is above 0, an
@@ -258,7 +258,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   2-5 times. Hit (state 0x10, set by event 66, code 0x403090, while object
   field 0x3e >= 0): sound 4, 5 or 6 for 1, 2 or 3+ triggers set, then
   (state 14) it flashes (anim 0 + 6) for 35 ticks per trigger while every
-  flags_4b11e0[0..3] drops by 7, and plays its hit animations (state
+  charge_levels[0..3] drops by 7, and plays its hit animations (state
   0x1d: anims 0 + 11, 12, 13 and 0, with anim 0 + 18 above it).
   With 3+ triggers it is beaten: field 0x3e = -1 (no more hits), sound 0,
   state 3: anim 0 + 4, a burst of 64 particle_spawn_9 effects, and after 140
@@ -345,6 +345,6 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
 - A VC5 `switch` lays its case bodies out in source order while the jump
   table's slots are in value order, with a byte table mapping value to slot
   when the values are sparse. Read the byte table to get the original case
-  order and write the cases in that order: obj_401f50 0x401f50 went 1386 ->
+  order and write the cases in that order: obj_sucker_orange 0x401f50 went 1386 ->
   324 rows that way (the game's order was 0, 0x24, 0x13, 5, 6, 0x1d, 0x20,
   0x1c, 0x14, 3). [generic VC5]

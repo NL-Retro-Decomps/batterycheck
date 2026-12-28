@@ -186,7 +186,7 @@ def refcheck(exe, va, f, obj, known):
                 bad.append(f"{m[1]} -> {theirs}")
             continue
         want = known.get(sym.lstrip("_")) or known.get(sym)
-        if want is None and (m := re.fullmatch(r"_\w+_(4[0-9a-f]{5})(@\d+)?", sym)):  # gal_busy_45b2c4: the name says it
+        if want is None and (m := re.fullmatch(r"_\w+_(4[0-9a-f]{5})(@\d+)?", sym)):  # gal_busy: the name says it
             want = int(m[1], 16)
         if want is None:
             continue

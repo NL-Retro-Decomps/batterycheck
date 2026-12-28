@@ -8,22 +8,22 @@
         .text
 
 /* 0x436f3e: ED: start the note after so many ticks. Here because of a long jump */
-        .globl _gal_fx_ed_delay_436f3e
-_gal_fx_ed_delay_436f3e:
-        mov al, byte ptr [_gal_channels_45b2fc+0x28+ebx]
+        .globl _gal_fx_ed_delay
+_gal_fx_ed_delay:
+        mov al, byte ptr [_gal_channels+0x28+ebx]
         and al, 0xf
         mov ah, byte ptr ds:[_gal_45ce07]
         sub ah, byte ptr ds:[_gal_45ce0b]
         {load} cmp ah, al
         jb L2_6f3e
         {load} xor eax, eax
-        movzx edi, byte ptr [_gal_channels_45b2fc+0x38+ebx]
-        mov al, byte ptr [_gal_channels_45b2fc+0x25+ebx]
-        mov ebp, dword ptr [_gal_insts_45c6fc+eax*4]
+        movzx edi, byte ptr [_gal_channels+0x38+ebx]
+        mov al, byte ptr [_gal_channels+0x25+ebx]
+        mov ebp, dword ptr [_gal_insts+eax*4]
         test ebp, ebp
         je L2_6f3e
         mov al, byte ptr ds:[ebp+edi+0x27]
-        mov byte ptr [_gal_channels_45b2fc+0x26+ebx], al
+        mov byte ptr [_gal_channels+0x26+ebx], al
         shl eax, 6
         lea edi, [ebp+eax+0xe9]
         mov ebp, dword ptr [edi+0x38]
@@ -33,42 +33,42 @@ _gal_fx_ed_delay_436f3e:
 L1_6f3e:
         test ebp, ebp
         je.d32 L2_6f3e
-        mov dword ptr [_gal_channels_45b2fc+4+ebx], ebp
+        mov dword ptr [_gal_channels+4+ebx], ebp
         mov eax, dword ptr [edi+0x28]
         {load} add eax, ebp
-        mov dword ptr [_gal_channels_45b2fc+0xc+ebx], eax
+        mov dword ptr [_gal_channels+0xc+ebx], eax
         mov eax, dword ptr [edi+0x2c]
         {load} add eax, ebp
-        mov dword ptr [_gal_channels_45b2fc+8+ebx], eax
-        mov dword ptr [_gal_channels_45b2fc+16+ebx], ebp
-        mov word ptr [_gal_channels_45b2fc+0x14+ebx], 0
+        mov dword ptr [_gal_channels+8+ebx], eax
+        mov dword ptr [_gal_channels+16+ebx], ebp
+        mov word ptr [_gal_channels+0x14+ebx], 0
         mov eax, dword ptr [edi+0x34]
-        mov dword ptr [_gal_channels_45b2fc+32+ebx], eax
+        mov dword ptr [_gal_channels+32+ebx], eax
         mov al, byte ptr [edi+0x26]
-        mov byte ptr [_gal_channels_45b2fc+0x24+ebx], al
-        mov byte ptr [_gal_channels_45b2fc+0x39+ebx], 255
-        mov byte ptr [_gal_channels_45b2fc+0x3b+ebx], 1
-        mov al, byte ptr [_gal_channels_45b2fc+0x2c+ebx]
-        and byte ptr [_gal_channels_45b2fc+0x29+ebx], al
-        mov al, byte ptr [_gal_channels_45b2fc+0x30+ebx]
-        and byte ptr [_gal_channels_45b2fc+0x2d+ebx], al
-        mov ax, word ptr [_gal_channels_45b2fc+0x1c+ebx]
-        call _gal_set_rate_436232
+        mov byte ptr [_gal_channels+0x24+ebx], al
+        mov byte ptr [_gal_channels+0x39+ebx], 255
+        mov byte ptr [_gal_channels+0x3b+ebx], 1
+        mov al, byte ptr [_gal_channels+0x2c+ebx]
+        and byte ptr [_gal_channels+0x29+ebx], al
+        mov al, byte ptr [_gal_channels+0x30+ebx]
+        and byte ptr [_gal_channels+0x2d+ebx], al
+        mov ax, word ptr [_gal_channels+0x1c+ebx]
+        call _gal_set_rate
         {load} xor al, al
-        mov byte ptr [_gal_channels_45b2fc+0x27+ebx], al
-        mov byte ptr [_gal_channels_45b2fc+0x28+ebx], al
+        mov byte ptr [_gal_channels+0x27+ebx], al
+        mov byte ptr [_gal_channels+0x28+ebx], al
 L2_6f3e:
         ret
 
 /* 0x43769d: the volume tables (65 of 256 numbers, for the high and the low byte), the table that clips to 8 bits, and the one between two
  * samples. Here because of mov es */
-        .globl _gal_tables_43769d
-_gal_tables_43769d:
+        .globl _gal_tables
+_gal_tables:
         cld
         mov ax, ds
         mov es, ax
         mov ch, 0x41
-        mov esi, offset _gal_curve_44f10e
+        mov esi, offset _gal_curve
         mov edi, dword ptr ds:[_gal_p_45ced0]
         {load} xor ebp, ebp
 L1_769d:
@@ -121,7 +121,7 @@ L5_769d:
         {load} mov al, bl
         mov dl, 16
         {load} sub dl, ch
-        imul byte ptr [_gal_between_44f1a0+edx]
+        imul byte ptr [_gal_between+edx]
         sar ax, 6
         stosb
         neg al
@@ -137,29 +137,29 @@ _gal_buffer_437759:
         mov ax, ds
         mov es, ax
         {load} xor edx, edx
-        mov eax, dword ptr ds:[_gal_rate_45cea0]
+        mov eax, dword ptr ds:[_gal_rate]
         mov ebx, 50
         div ebx
-        mov cl, byte ptr ds:[_gal_card_45b2d0+1]
+        mov cl, byte ptr ds:[_gal_card+1]
         and cl, 1
-        mov ch, byte ptr ds:[_gal_card_45b2d0+1]
+        mov ch, byte ptr ds:[_gal_card+1]
         and ch, 2
         shr ch, 1
         {load} add cl, ch
         inc cl
         shl eax, cl
-        mov dword ptr ds:[_gal_card_45b2d0+0xc], eax
-        mov eax, dword ptr ds:[_gal_card_45b2d0+16]
+        mov dword ptr ds:[_gal_card+0xc], eax
+        mov eax, dword ptr ds:[_gal_card+16]
         mov dword ptr ds:[_gal_45b2ec], eax
         mov word ptr ds:[_gal_45b2f0], ds
         mov dword ptr ds:[_gal_45b2f2], eax
         mov word ptr ds:[_gal_45b2f6], ds
         mov byte ptr ds:[_gal_45b2f8], 0
         mov eax, 0x80808080
-        movsx ecx, byte ptr ds:[_gal_card_45b2d0+1]
+        movsx ecx, byte ptr ds:[_gal_card+1]
         sar ecx, 8
         {load} and eax, ecx
-        test byte ptr ds:[_gal_card_45b2d0+1], 2
+        test byte ptr ds:[_gal_card+1], 2
         je L1_7759
         and eax, 0xff00ff00
 L1_7759:
@@ -169,8 +169,8 @@ L1_7759:
         ret
 
 /* 0x43782e: dl flags of the output: put the mixer for it together, the MMX one when the processor has it. Here because of mov es */
-        .globl _gal_build_43782e
-_gal_build_43782e:
+        .globl _gal_build
+_gal_build:
         mov ax, ds
         mov es, ax
         mov eax, 0x10000000
@@ -187,19 +187,19 @@ _gal_build_43782e:
         push dword ptr ds:[_gal_p_45cec0]
         push dword ptr ds:[_gal_p_45ced0]
         push eax
-        call _gal_make_mixer_43da85
+        call _gal_make_mixer
         add esp, 0xc
         mov dword ptr ds:[_gal_45cedc], eax
         cmp byte ptr ds:[_gal_45cee6], 1
         jne L1_782e
-        test byte ptr ds:[_gal_card_45b2d0+1], 1
+        test byte ptr ds:[_gal_card+1], 1
         je L1_782e
         {load} xor eax, eax
         mov al, byte ptr ds:[_gal_45cee7]
         push dword ptr ds:[_gal_p_45cec0]
         push dword ptr ds:[_gal_p_45ced0]
         push eax
-        call _gal_make_mmx_mixer_43e673
+        call _gal_make_mmx_mixer
         add esp, 0xc
         mov dword ptr ds:[_gal_45cedc], eax
         or byte ptr ds:[_gal_45cee7], 0x41
@@ -238,14 +238,14 @@ _gal_mix_4378c4:
 L1_78c4:
         mov ax, word ptr ds:[_gal_45cea4]
         {load} xor ebx, ebx
-        mov bl, byte ptr ds:[_gal_loaded_45ce57]
-        add bl, byte ptr ds:[_gal_sfx_45ce58]
+        mov bl, byte ptr ds:[_gal_loaded]
+        add bl, byte ptr ds:[_gal_sfx]
         dec ebx
         shl ebx, 4
         lea ebx, [ebx+ebx*4]
         test ax, ax
         jne L2_78c4
-        call _gal_tick_437471
+        call _gal_tick
         mov ax, word ptr ds:[_gal_45cea6]
         mov word ptr ds:[_gal_45cea4], ax
 L2_78c4:
@@ -260,24 +260,24 @@ L4_78c4:
         push eax
         mov edi, dword ptr ds:[_gal_p_45ceb8]
 L5_78c4:
-        cmp byte ptr [_gal_channels_45b2fc+0x39+ebx], 0
+        cmp byte ptr [_gal_channels+0x39+ebx], 0
         je L15_78c4
-        cmp dword ptr [_gal_channels_45b2fc+0x4c+ebx], 0
+        cmp dword ptr [_gal_channels+0x4c+ebx], 0
         jne L15_78c4
         push eax
         {load} xor edx, edx
-        mov eax, dword ptr [_gal_channels_45b2fc+0xc+ebx]
-        test byte ptr [_gal_channels_45b2fc+0x24+ebx], 16
+        mov eax, dword ptr [_gal_channels+0xc+ebx]
+        test byte ptr [_gal_channels+0x24+ebx], 16
         je L6_78c4
-        sub eax, dword ptr [_gal_channels_45b2fc+8+ebx]
-        add eax, dword ptr [_gal_channels_45b2fc+0xc+ebx]
+        sub eax, dword ptr [_gal_channels+8+ebx]
+        add eax, dword ptr [_gal_channels+0xc+ebx]
 L6_78c4:
-        sub eax, dword ptr [_gal_channels_45b2fc+16+ebx]
+        sub eax, dword ptr [_gal_channels+16+ebx]
         js L14_78c4
         shld edx, eax, 8
         shl eax, 8
-        mov ch, byte ptr [_gal_channels_45b2fc+0x18+ebx]
-        mov cl, byte ptr [_gal_channels_45b2fc+0x17+ebx]
+        mov ch, byte ptr [_gal_channels+0x18+ebx]
+        mov cl, byte ptr [_gal_channels+0x17+ebx]
         and ecx, 0xffff
         je L7_78c4
         div ecx
@@ -290,25 +290,25 @@ L8_78c4:
         shl eax, 16
         mov ecx, dword ptr ds:[_gal_p_45ced0]
         {load} mov edx, eax
-        mov dl, byte ptr [_gal_channels_45b2fc+0x17+ebx]
-        mov dh, byte ptr [_gal_channels_45b2fc+0x15+ebx]
-        mov esi, dword ptr [_gal_channels_45b2fc+16+ebx]
-        movzx ebp, byte ptr [_gal_channels_45b2fc+0x18+ebx]
+        mov dl, byte ptr [_gal_channels+0x17+ebx]
+        mov dh, byte ptr [_gal_channels+0x15+ebx]
+        mov esi, dword ptr [_gal_channels+16+ebx]
+        movzx ebp, byte ptr [_gal_channels+0x18+ebx]
         push ebx
         push edx
         push esi
         {load} xor eax, eax
-        mov ah, byte ptr [_gal_channels_45b2fc+0x35+ebx]
-        mov al, byte ptr [_gal_channels_45b2fc+0x1a+ebx]
+        mov ah, byte ptr [_gal_channels+0x35+ebx]
+        mov al, byte ptr [_gal_channels+0x1a+ebx]
         mov ah, byte ptr [ecx+eax*4+2]
-        mov al, byte ptr [_gal_channels_45b2fc+0x3d+ebx]
+        mov al, byte ptr [_gal_channels+0x3d+ebx]
         mov ah, byte ptr [ecx+eax*4+2]
-        mov al, byte ptr [_gal_channels_45b2fc+0x4b+ebx]
+        mov al, byte ptr [_gal_channels+0x4b+ebx]
         mov ah, byte ptr [ecx+eax*4+2]
-        and ah, byte ptr [_gal_channels_45b2fc+0x39+ebx]
-        and ah, byte ptr [_gal_channels_45b2fc+0x3a+ebx]
+        and ah, byte ptr [_gal_channels+0x39+ebx]
+        and ah, byte ptr [_gal_channels+0x3a+ebx]
         je L12_78c4
-        mov al, byte ptr [_gal_channels_45b2fc+0x19+ebx]
+        mov al, byte ptr [_gal_channels+0x19+ebx]
         mov byte ptr ds:[_gal_45ce9f], al
         push eax
         and eax, 0x7f
@@ -317,13 +317,13 @@ L8_78c4:
         add ah, 32
         {load} sub ah, al
         shl ah, 1
-        mov al, byte ptr [_gal_channels_45b2fc+0x49+ebx]
+        mov al, byte ptr [_gal_channels+0x49+ebx]
         sub al, 32
         mov ah, byte ptr [ecx+eax*4+2]
-        add ah, byte ptr [_gal_channels_45b2fc+0x19+ebx]
+        add ah, byte ptr [_gal_channels+0x19+ebx]
         mov byte ptr [esp], ah
         pop eax
-        test byte ptr [_gal_channels_45b2fc+0x24+ebx], 4
+        test byte ptr [_gal_channels+0x24+ebx], 4
         je L9_78c4
         or eax, 0x80000000
 L9_78c4:
@@ -367,26 +367,26 @@ L12_78c4:
         shr ecx, 8
         {load} add dh, dl
         {load} adc esi, ecx
-        mov dword ptr [_gal_channels_45b2fc+16+ebx], esi
-        mov byte ptr [_gal_channels_45b2fc+0x15+ebx], dh
-        sub esi, dword ptr [_gal_channels_45b2fc+0xc+ebx]
+        mov dword ptr [_gal_channels+16+ebx], esi
+        mov byte ptr [_gal_channels+0x15+ebx], dh
+        sub esi, dword ptr [_gal_channels+0xc+ebx]
         js L14_78c4
-        mov byte ptr [_gal_channels_45b2fc+0x39+ebx], 0
-        test byte ptr [_gal_channels_45b2fc+0x24+ebx], 8
+        mov byte ptr [_gal_channels+0x39+ebx], 0
+        test byte ptr [_gal_channels+0x24+ebx], 8
         je L14_78c4
-        test byte ptr [_gal_channels_45b2fc+0x24+ebx], 16
+        test byte ptr [_gal_channels+0x24+ebx], 16
         je L13_78c4
-        mov ecx, dword ptr [_gal_channels_45b2fc+0xc+ebx]
-        sub ecx, dword ptr [_gal_channels_45b2fc+8+ebx]
+        mov ecx, dword ptr [_gal_channels+0xc+ebx]
+        sub ecx, dword ptr [_gal_channels+8+ebx]
         {load} add esi, ecx
         shl ecx, 1
         {load} cmp esi, ecx
         jb L13_78c4
         {load} sub esi, ecx
 L13_78c4:
-        add esi, dword ptr [_gal_channels_45b2fc+8+ebx]
-        mov dword ptr [_gal_channels_45b2fc+16+ebx], esi
-        mov byte ptr [_gal_channels_45b2fc+0x39+ebx], 255
+        add esi, dword ptr [_gal_channels+8+ebx]
+        mov dword ptr [_gal_channels+16+ebx], esi
+        mov byte ptr [_gal_channels+0x39+ebx], 255
 L14_78c4:
         pop eax
         shr edx, 16
@@ -410,10 +410,10 @@ L15_78c4:
         pop dword ptr ds:[_gal_p_45ceb8]
         ret
 
-/* 0x437b7f: mix the game's own samples (`since` not 0) into what gal_unconvert_437fa5 brings back; with an echo, in a buffer of its own.
+/* 0x437b7f: mix the game's own samples (`since` not 0) into what gal_unconvert brings back; with an echo, in a buffer of its own.
  * Here because of mov es */
-        .globl _gal_mix_echo_437b7f
-_gal_mix_echo_437b7f:
+        .globl _gal_mix_echo
+_gal_mix_echo:
         mov bp, ds
         mov es, bp
         {load} xor ebp, ebp
@@ -445,7 +445,7 @@ _gal_mix_echo_437b7f:
         {load} adc ecx, ecx
         rep
         stosw
-        call _gal_unconvert_437fa5
+        call _gal_unconvert
         push word ptr ds:[_gal_45cea4]
         push dword ptr ds:[_gal_p_45ceb8]
         mov ax, word ptr ds:[_gal_45ceb0]
@@ -453,8 +453,8 @@ _gal_mix_echo_437b7f:
 L1_7b7f:
         mov ax, word ptr ds:[_gal_45cea4]
         {load} xor ebx, ebx
-        mov bl, byte ptr ds:[_gal_loaded_45ce57]
-        add bl, byte ptr ds:[_gal_sfx_45ce58]
+        mov bl, byte ptr ds:[_gal_loaded]
+        add bl, byte ptr ds:[_gal_sfx]
         dec ebx
         shl ebx, 4
         lea ebx, [ebx+ebx*4]
@@ -478,24 +478,24 @@ L4_7b7f:
         je L5_7b7f
         add edi, 0x4000
 L5_7b7f:
-        cmp byte ptr [_gal_channels_45b2fc+0x39+ebx], 0
+        cmp byte ptr [_gal_channels+0x39+ebx], 0
         je L15_7b7f
-        cmp dword ptr [_gal_channels_45b2fc+0x4c+ebx], 0
+        cmp dword ptr [_gal_channels+0x4c+ebx], 0
         je L15_7b7f
         push eax
         {load} xor edx, edx
-        mov eax, dword ptr [_gal_channels_45b2fc+0xc+ebx]
-        test byte ptr [_gal_channels_45b2fc+0x24+ebx], 16
+        mov eax, dword ptr [_gal_channels+0xc+ebx]
+        test byte ptr [_gal_channels+0x24+ebx], 16
         je L6_7b7f
-        sub eax, dword ptr [_gal_channels_45b2fc+8+ebx]
-        add eax, dword ptr [_gal_channels_45b2fc+0xc+ebx]
+        sub eax, dword ptr [_gal_channels+8+ebx]
+        add eax, dword ptr [_gal_channels+0xc+ebx]
 L6_7b7f:
-        sub eax, dword ptr [_gal_channels_45b2fc+16+ebx]
+        sub eax, dword ptr [_gal_channels+16+ebx]
         js L14_7b7f
         shld edx, eax, 8
         shl eax, 8
-        mov ch, byte ptr [_gal_channels_45b2fc+0x18+ebx]
-        mov cl, byte ptr [_gal_channels_45b2fc+0x17+ebx]
+        mov ch, byte ptr [_gal_channels+0x18+ebx]
+        mov cl, byte ptr [_gal_channels+0x17+ebx]
         and ecx, 0xffff
         je L7_7b7f
         div ecx
@@ -508,27 +508,27 @@ L8_7b7f:
         shl eax, 16
         mov ecx, dword ptr ds:[_gal_p_45ced0]
         {load} mov edx, eax
-        mov dl, byte ptr [_gal_channels_45b2fc+0x17+ebx]
-        mov dh, byte ptr [_gal_channels_45b2fc+0x15+ebx]
-        mov esi, dword ptr [_gal_channels_45b2fc+16+ebx]
-        movzx ebp, byte ptr [_gal_channels_45b2fc+0x18+ebx]
+        mov dl, byte ptr [_gal_channels+0x17+ebx]
+        mov dh, byte ptr [_gal_channels+0x15+ebx]
+        mov esi, dword ptr [_gal_channels+16+ebx]
+        movzx ebp, byte ptr [_gal_channels+0x18+ebx]
         push ebx
         push edx
         push esi
         {load} xor eax, eax
-        mov ah, byte ptr [_gal_channels_45b2fc+0x35+ebx]
-        mov al, byte ptr [_gal_channels_45b2fc+0x1a+ebx]
+        mov ah, byte ptr [_gal_channels+0x35+ebx]
+        mov al, byte ptr [_gal_channels+0x1a+ebx]
         mov ah, byte ptr [ecx+eax*4+2]
-        mov al, byte ptr [_gal_channels_45b2fc+0x3d+ebx]
+        mov al, byte ptr [_gal_channels+0x3d+ebx]
         mov ah, byte ptr [ecx+eax*4+2]
-        mov al, byte ptr [_gal_channels_45b2fc+0x4b+ebx]
+        mov al, byte ptr [_gal_channels+0x4b+ebx]
         mov ah, byte ptr [ecx+eax*4+2]
-        and ah, byte ptr [_gal_channels_45b2fc+0x39+ebx]
-        and ah, byte ptr [_gal_channels_45b2fc+0x3a+ebx]
+        and ah, byte ptr [_gal_channels+0x39+ebx]
+        and ah, byte ptr [_gal_channels+0x3a+ebx]
         je L12_7b7f
-        mov al, byte ptr [_gal_channels_45b2fc+0x19+ebx]
+        mov al, byte ptr [_gal_channels+0x19+ebx]
         mov byte ptr ds:[_gal_45ce9f], al
-        test byte ptr [_gal_channels_45b2fc+0x24+ebx], 4
+        test byte ptr [_gal_channels+0x24+ebx], 4
         je L9_7b7f
         or eax, 0x80000000
 L9_7b7f:
@@ -572,26 +572,26 @@ L12_7b7f:
         shr ecx, 8
         {load} add dh, dl
         {load} adc esi, ecx
-        mov dword ptr [_gal_channels_45b2fc+16+ebx], esi
-        mov byte ptr [_gal_channels_45b2fc+0x15+ebx], dh
-        sub esi, dword ptr [_gal_channels_45b2fc+0xc+ebx]
+        mov dword ptr [_gal_channels+16+ebx], esi
+        mov byte ptr [_gal_channels+0x15+ebx], dh
+        sub esi, dword ptr [_gal_channels+0xc+ebx]
         js L14_7b7f
-        mov byte ptr [_gal_channels_45b2fc+0x39+ebx], 0
-        test byte ptr [_gal_channels_45b2fc+0x24+ebx], 8
+        mov byte ptr [_gal_channels+0x39+ebx], 0
+        test byte ptr [_gal_channels+0x24+ebx], 8
         je L14_7b7f
-        test byte ptr [_gal_channels_45b2fc+0x24+ebx], 16
+        test byte ptr [_gal_channels+0x24+ebx], 16
         je L13_7b7f
-        mov ecx, dword ptr [_gal_channels_45b2fc+0xc+ebx]
-        sub ecx, dword ptr [_gal_channels_45b2fc+8+ebx]
+        mov ecx, dword ptr [_gal_channels+0xc+ebx]
+        sub ecx, dword ptr [_gal_channels+8+ebx]
         {load} add esi, ecx
         shl ecx, 1
         {load} cmp esi, ecx
         jb L13_7b7f
         {load} sub esi, ecx
 L13_7b7f:
-        add esi, dword ptr [_gal_channels_45b2fc+8+ebx]
-        mov dword ptr [_gal_channels_45b2fc+16+ebx], esi
-        mov byte ptr [_gal_channels_45b2fc+0x39+ebx], 255
+        add esi, dword ptr [_gal_channels+8+ebx]
+        mov dword ptr [_gal_channels+16+ebx], esi
+        mov byte ptr [_gal_channels+0x39+ebx], 255
 L14_7b7f:
         pop eax
         shr edx, 16
@@ -617,13 +617,13 @@ L15_7b7f:
         ret
 
 /* 0x4383a0: set the rate of the output, 4000 to 48000; not while it runs. Here because of a long jump */
-        .globl _galaxy_4383a0
-_galaxy_4383a0:
+        .globl _galaxy_set_rate
+_galaxy_set_rate:
         enter 0, 0
         pushad
         mov edx, dword ptr [ebp+8]
         mov eax, 5
-        cmp byte ptr ds:[_gal_on_45ce9b], 1
+        cmp byte ptr ds:[_gal_on], 1
         je.d32 L3_83a0
         mov eax, 16
         cmp edx, 0xbb80
@@ -631,11 +631,11 @@ _galaxy_4383a0:
         cmp edx, 0xfa0
         jb L3_83a0
         {load} mov eax, edx
-        mov dword ptr ds:[_gal_rate_45cea0], eax
+        mov dword ptr ds:[_gal_rate], eax
         test byte ptr ds:[_gal_45ce9e], 2
         jne L1_83a0
         {load} xor edx, edx
-        imul eax, dword ptr ds:[_gal_rate_45cea0], 60
+        imul eax, dword ptr ds:[_gal_rate], 60
         movzx ebx, byte ptr ds:[_gal_45ce06]
         movzx ebp, byte ptr ds:[_gal_45ce07]
         imul ebp, ebx
@@ -647,7 +647,7 @@ L1_83a0:
         mov ebx, 50
         div bx
         mov word ptr ds:[_gal_45ceb0], ax
-        mov eax, dword ptr ds:[_gal_rate_45cea0]
+        mov eax, dword ptr ds:[_gal_rate]
         lea eax, [eax+eax*4]
         movzx ebx, byte ptr ds:[_gal_45ce06]
         shld edx, eax, 16
@@ -663,8 +663,8 @@ L3_83a0:
         ret
 
 /* 0x4386f3: forget the music: its channels and all settings as at the start. Here because of mov es */
-        .globl _galaxy_4386f3
-_galaxy_4386f3:
+        .globl _galaxy_music_reset
+_galaxy_music_reset:
         push ds
         push es
         pushad
@@ -676,17 +676,17 @@ _galaxy_4386f3:
         mov es, ax
         {load} xor eax, eax
         {load} xor ebx, ebx
-        mov bl, byte ptr ds:[_gal_sfx_45ce58]
+        mov bl, byte ptr ds:[_gal_sfx]
         shl ebx, 4
         lea ebx, [ebx+ebx*4]
         mov dl, 64
-        sub dl, byte ptr ds:[_gal_sfx_45ce58]
+        sub dl, byte ptr ds:[_gal_sfx]
 L1_86f3:
         mov ecx, 80
-        lea edi, [_gal_channels_45b2fc+ebx]
+        lea edi, [_gal_channels+ebx]
         rep stosb
-        mov byte ptr [_gal_channels_45b2fc+0x25+ebx], 128
-        mov byte ptr [_gal_channels_45b2fc+0x38+ebx], 0x7f
+        mov byte ptr [_gal_channels+0x25+ebx], 128
+        mov byte ptr [_gal_channels+0x38+ebx], 0x7f
         add ebx, 80
         dec dl
         jne L1_86f3
@@ -694,15 +694,15 @@ L1_86f3:
         mov byte ptr ds:[_gal_45ce04], 255
         mov byte ptr ds:[_gal_45ce05], 0
         mov byte ptr ds:[_gal_45ce08], 255
-        mov byte ptr ds:[_gal_speed_45ce99], 6
-        mov byte ptr ds:[_gal_tempo_45ce9a], 0x7d
+        mov byte ptr ds:[_gal_speed], 6
+        mov byte ptr ds:[_gal_tempo], 0x7d
         mov byte ptr ds:[_gal_45ce07], 6
         mov byte ptr ds:[_gal_45ce06], 0x7d
         mov byte ptr ds:[_gal_45ce0b], 1
         mov byte ptr ds:[_gal_45ce0c], 1
         mov word ptr ds:[_gal_45cea8], 0x716
         mov word ptr ds:[_gal_45ceaa], 0x3580
-        mov byte ptr ds:[_gal_last_45ce4d], 0
+        mov byte ptr ds:[_gal_last], 0
         mov byte ptr ds:[_gal_45ce9d], 1
         mov byte ptr ds:[_gal_45ce9e], 0
         mov eax, 0
@@ -714,13 +714,13 @@ L2_86f3:
         ret
 
 /* 0x43843d: look for MMX, and all variables of the library as at the start. Here because of mov es and cpuid */
-        .globl _galaxy_43843d
-_galaxy_43843d:
+        .globl _galaxy_reset
+_galaxy_reset:
         push ds
         push es
         pushad
         mov eax, 5
-        cmp byte ptr ds:[_gal_on_45ce9b], 1
+        cmp byte ptr ds:[_gal_on], 1
         je L3_843d
         mov byte ptr ds:[_gal_45cee6], 0
         pushfd
@@ -738,29 +738,29 @@ _galaxy_43843d:
         test edx, 0x800000
         je L1_843d
         mov byte ptr ds:[_gal_45cee6], 1
-        mov dword ptr ds:[_gal_mmx_text_44f205], 0x21584d4d
+        mov dword ptr ds:[_gal_mmx_text], 0x21584d4d
 L1_843d:
         mov word ptr ds:[_gal_45cee4], ds
-        mov byte ptr ds:[_gal_card_45b2d0], 0
-        mov byte ptr ds:[_gal_card_45b2d0+1], 7
-        mov word ptr ds:[_gal_card_45b2d0+2], 0
-        mov byte ptr ds:[_gal_card_45b2d0+4], 255
-        mov byte ptr ds:[_gal_card_45b2d0+5], 0
-        mov word ptr ds:[_gal_card_45b2d0+6], 0
-        mov dword ptr ds:[_gal_card_45b2d0+8], 0
+        mov byte ptr ds:[_gal_card], 0
+        mov byte ptr ds:[_gal_card+1], 7
+        mov word ptr ds:[_gal_card+2], 0
+        mov byte ptr ds:[_gal_card+4], 255
+        mov byte ptr ds:[_gal_card+5], 0
+        mov word ptr ds:[_gal_card+6], 0
+        mov dword ptr ds:[_gal_card+8], 0
         mov ax, ds
         mov es, ax
         {load} xor eax, eax
         mov ecx, offset _gal_45ceb4
-        mov edi, offset _gal_channels_45b2fc
+        mov edi, offset _gal_channels
         {load} sub ecx, edi
         shr ecx, 2
         rep stosd
         {load} xor ebx, ebx
         mov ecx, 64
 L2_843d:
-        mov byte ptr [_gal_channels_45b2fc+0x25+ebx], 128
-        mov byte ptr [_gal_channels_45b2fc+0x38+ebx], 0x7f
+        mov byte ptr [_gal_channels+0x25+ebx], 128
+        mov byte ptr [_gal_channels+0x38+ebx], 0x7f
         add ebx, 80
         loop L2_843d
         mov byte ptr ds:[_gal_45ce4e], 128
@@ -769,20 +769,20 @@ L2_843d:
         mov byte ptr ds:[_gal_45ce55], 128
         mov byte ptr ds:[_gal_45ce04], 255
         mov byte ptr ds:[_gal_45ce08], 255
-        mov byte ptr ds:[_gal_speed_45ce99], 0x30
-        mov byte ptr ds:[_gal_tempo_45ce9a], 0x78
+        mov byte ptr ds:[_gal_speed], 0x30
+        mov byte ptr ds:[_gal_tempo], 0x78
         mov byte ptr ds:[_gal_45ce9d], 1
         mov byte ptr ds:[_gal_45ce07], 0x30
         mov byte ptr ds:[_gal_45ce06], 0x78
         mov byte ptr ds:[_gal_45ce0b], 1
         mov byte ptr ds:[_gal_45ce0c], 1
-        mov word ptr ds:[_gal_rate_45cea0], 0x5622
+        mov word ptr ds:[_gal_rate], 0x5622
         mov word ptr ds:[_gal_45cea6], 0xe5
         mov word ptr ds:[_gal_45ceb0], 0xe5
         mov word ptr ds:[_gal_45cea8], 0x716
         mov word ptr ds:[_gal_45ceaa], 0x3580
-        mov dword ptr ds:[_gal_busy_45b2c4], 0
-        mov dword ptr ds:[_gal_callback_45cef4], offset _gal_no_callback_438ed3
+        mov dword ptr ds:[_gal_busy], 0
+        mov dword ptr ds:[_gal_callback], offset _gal_no_callback
         mov eax, 0
 L3_843d:
         mov dword ptr [esp+0x1c], eax
@@ -844,8 +844,8 @@ L1_8edc:
         ret
 
 /* 0x438ff4: void f(Clock *): read the clock of the processor. No caller. Here because of rdtsc */
-        .globl _gal_clock_start_438ff4
-_gal_clock_start_438ff4:
+        .globl _gal_clock_start
+_gal_clock_start:
         push ebp
         {load} mov ebp, esp
         push eax
@@ -866,8 +866,8 @@ L1_8ff4:
         ret
 
 /* 0x439015: void f(Clock *): add the time since the start. No caller. Here because of rdtsc */
-        .globl _gal_clock_stop_439015
-_gal_clock_stop_439015:
+        .globl _gal_clock_stop
+_gal_clock_stop:
         push ebp
         {load} mov ebp, esp
         push eax

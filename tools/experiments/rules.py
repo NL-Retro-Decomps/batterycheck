@@ -95,7 +95,7 @@ def swap_one(g, o):
     g.up("space")
     print("  space:", before, "->", get(g, "energy", "full", "supers", "empty"))
     g.until(lambda: g.u8("trigger_counts", ident) != trig, "the trigger", 5)
-    print("  trigger", ident, "steps after", g.u32("game_ticks") - t, "ticks, charge", g.u8("flags_4b11e0", ident))
+    print("  trigger", ident, "steps after", g.u32("game_ticks") - t, "ticks, charge", g.u8("charge_levels", ident))
     return ident
 
 
@@ -106,9 +106,9 @@ def swap(g):
             continue
         print("holder", i, "event tile", g.i32(o, 0x04) >> 21, g.i32(o, 0x08) >> 21)
         ident = swap_one(g, o)
-        a, t = g.u8("flags_4b11e0", ident), g.u32("game_ticks")
+        a, t = g.u8("charge_levels", ident), g.u32("game_ticks")
         g.wait_ticks(200)
-        print("  charge fell", a - g.u8("flags_4b11e0", ident), "in", g.u32("game_ticks") - t, "ticks")
+        print("  charge fell", a - g.u8("charge_levels", ident), "in", g.u32("game_ticks") - t, "ticks")
         g.shot(".work/exp-swap.png")
         return
 

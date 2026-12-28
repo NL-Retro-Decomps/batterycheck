@@ -141,8 +141,8 @@ Traps of a VARIANTS.py (2026-11-17/18):
 - variants.py reuses `.work/variants/<file>/<name>/` and does not check cl's exit status,
   so a variant that fails to compile could be scored from an earlier run's object (LIKELY,
   from the code). Name each run's variants file uniquely.
-- A near miss can hide a real C bug: obj_405890 had 16 px where the game has 32 (0x200000),
-  and the diff showed it; obj_401f50 left case 5 early, which only the hybrid showed. Read
+- A near miss can hide a real C bug: obj_rain had 16 px where the game has 32 (0x200000),
+  and the diff showed it; obj_sucker_orange left case 5 early, which only the hybrid showed. Read
   the diff for wrong constants before blaming registers.
 
 Levers found on 2026-12-26 (each one moved a function here to a match, or most of the way):
@@ -171,7 +171,7 @@ Levers found on 2026-12-26 (each one moved a function here to a match, or most o
   9 bodies: 1 scored before the fix, 9 after). `log.txt` with a `start` and an `end` line only,
   over many runs, was the sign. It
   scores several copies in one file; a gain is checked again at the function's own place, because
-  a later copy can compile differently (obj_4029f0: 2 rows as the 8th copy, 6 in place).
+  a later copy can compile differently (obj_stamper: 2 rows as the 8th copy, 6 in place).
   `tools/vc5/permmin.py 0xADDR [--apply]` takes out what the score does not need.
 
 Levers found later on 2026-12-26 (the evidence is the match or the drop in rows named):
@@ -224,7 +224,7 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
   its 12 rows (about 270 builds, 2026-12-26). Do not repeat that sweep. A local copy of one term did
   (`border`, 12 rows to 6), and with it the rows depend on the symbol count.
 - **Name the result of a call before testing it**: `int hit = f(x); if (hit)` against `if (f(x))` moves
-  register priority. bullet_collide went from 15 rows to a match. So did obj_402db0 (7 rows, two registers
+  register priority. bullet_collide went from 15 rows to a match. So did obj_umbrella (7 rows, two registers
   swapped): `e = event_get(..); if (e == 0x27 || ..)`.
 - **A low score can be a dead end.** The permuter had bullet_collide at 2 rows, by a road that does not lead
   to the match; the match is one step from the 15-row source. Go back to the source now and then
@@ -237,20 +237,20 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
 - `permute.py 0xADDR@NAME` rewrites an inline helper and scores the function that calls it.
 - **A shared inline helper with a slightly wrong spelling matches in most callers and holds the others
   back.** `rnd()` read `rnd_index` through a local; 15 of its 22 callers matched all the same. With both
-  table positions computed first obj_403fd0 went from 24 rows to 2, player_input_anim from 13 to 5, and
+  table positions computed first obj_charging_gate went from 24 rows to 2, player_input_anim from 13 to 5, and
   no match was lost. Score a helper on all its callers at once: `tools/vc5/helpersweep.py`.
-- **A load the game never uses is a computation the original did not use.** obj_405310 loads
+- **A load the game never uses is a computation the original did not use.** obj_suction_tube loads
   `players[0].y` and stores it in a slot nobody reads. The source clamps it to the column and then
   passes `o->y` after all. VC5 folds the branches, keeps the load, and later registers change with it
   (20 rows to a match). Rule `ghost` of `permute.py` looks for it.
-- **One wrong statement can show as three spots.** obj_403580 had 21 rows in three places: a draw takes
+- **One wrong statement can show as three spots.** obj_boss had 21 rows in three places: a draw takes
   its frame from a local, and `o->field_6c--` stands before `o->anim_frame = 0`. What helps one spot
   can look useless while another is wrong: test single changes, then combine the ones that help.
 - **An odd first value may be no value.** colour_nearest seemed to start with `c = g`: VC5 loads an unset
   local from its home, and that slot was g's. With `int c;` g weighs less and r, g and b fall in place.
   The rest was the order of the first sum, which no spelling changed: VC5 sorts such terms by symbol
   number, so there the order of the `extern` lines (b, g, r) and the place of the function count.
-- **The same symptom in several near misses is one missing helper.** obj_406890, obj_403580 and
+- **The same symptom in several near misses is one missing helper.** obj_battery_holder, obj_boss and
   particles_draw all loaded a frame into another register and pushed it earlier. The helper is
   `r = anims[a].frames[f]; if (r == 0) return 0; return r;` (`anim_frame_in`): the test leaves no code
   but splits the block, and VC5 does not move loads across that. Which test it was, the bytes do not
@@ -282,7 +282,7 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
   variables, one per question, and the slots of all five fell into place (11 rows to 2). The order of the declarations did nothing; their
   scope did. Rules `part` (a stretch where a variable is set before it is read gets its own) and `scope` (a declaration moves into an inner
   block or out) of `permute.py` now go from 11 to 2 rows by themselves, in 23 seconds.
-- **`imul eax,edx` where ours has `imul edx,eax`:** the compiler overwrites the operand that it need not keep. In `obj_405890` the width went
+- **`imul eax,edx` where ours has `imul edx,eax`:** the compiler overwrites the operand that it need not keep. In `obj_rain` the width went
   through `num_in()` (returns n, and 0 for 0) and the product landed in the right register; a local, a ternary or another helper did not do it.
   It is the third function that needs `num_in`, after `object_pre_update` and `sprite_draw_rotated`. What it was in the original is unknown. Moving the
   helper up shifted the symbol numbers of what lies between: four matches lost, back after five declarations moved.
@@ -354,11 +354,11 @@ What it lists for a strength-reduced loop (an end address) is not an error.
 **A last row that no spelling moves can be two causes at once.** `tools/vc5/symshift.py` shows which
 near misses change with the number of symbols before them (2026-12-26: 6 of 39; the pattern has a
 period of 8 for some and wide bands of about 250 for others). For those, test spellings under the
-best shift (`permute.py 0xADDR+N`): obj_4029f0 had 6 rows for a month, 2 under a shift of 192, and
+best shift (`permute.py 0xADDR+N`): obj_stamper had 6 rows for a month, 2 under a shift of 192, and
 then 0 with the counter in a local; at shift 0 the same local still left 4. After the match, move the
 function to where the count is right. A new local or declaration shifts all that follows: use an
 existing local, or move one `extern` down to its first use to balance it. CONFIRMED by the byte
-matches of obj_405db0 (one more declaration before it) and obj_4029f0.
+matches of obj_stamper_long (one more declaration before it) and obj_stamper.
 
 ## 7. Names, after the match, with their evidence
 
@@ -478,7 +478,7 @@ with an experiment, because it describes Visual C++ 6.
 - **`[ebx + edi]` for `[edi + ebx]` can be the order of the declarations:** in `gal_ult.c` `n` has to be declared before `data`. That was the last of its rows.
 - **Many swapped stack slots and nothing else: another loop has another counter.** In `gal_it.c` the loop over the orders counts with a variable of its own
   (`j`, not `i`): 50 rows to 13. Try each counter in each loop first; it is a small grid.
-- **Unsigned parameter types and `sizeof` change how VC5 factors products and sorts sums.** In `gal_load_ptm`, `p0 * 0x0fffffff` comes from plain `(h->patterns[pat + 1] - h->patterns[pat]) * 16` once `gal_read_44e5d8` takes `unsigned int` (like `fread`'s `size_t`) instead of `int`; removing the extra `n1, n2, x` locals and placing `vol = 0xff;` first matched the rest. In `gal_load_mtm`, `h->nsamples * sizeof(MtmSample)` (unsigned `size_t`) restored the original seek sum order alongside `src += 192`.
+- **Unsigned parameter types and `sizeof` change how VC5 factors products and sorts sums.** In `gal_load_ptm`, `p0 * 0x0fffffff` comes from plain `(h->patterns[pat + 1] - h->patterns[pat]) * 16` once `gal_read` takes `unsigned int` (like `fread`'s `size_t`) instead of `int`; removing the extra `n1, n2, x` locals and placing `vol = 0xff;` first matched the rest. In `gal_load_mtm`, `h->nsamples * sizeof(MtmSample)` (unsigned `size_t`) restored the original seek sum order alongside `src += 192`.
 
 - **A test that the compiler folds away still leaves its mark.** In `gal_load_it` the mask was reloaded twice after `vol &= x`, and nothing near that line
   helped. `ch = ((c - 1) & 0x3f) ? (c - 1) & 0x3f : 0;`, 25 lines higher, gives the same instructions for `ch` and shares the reload. The match is CONFIRMED;

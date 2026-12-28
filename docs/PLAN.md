@@ -61,11 +61,10 @@ Every function matches (2026-12-28). The goal now is a port for Windows, Linux a
 order; each step ends with `tools/check.sh` at 581 of 581, and each batch with `tools/relink.py` still giving the original file:
 
 1. **Names.** `tools/rename.py LIST` changes them everywhere at once.
-   - Functions: done but for the behaviours (`obj_401e10`: which machine or enemy is it?), about a dozen `music_` and `sound_` ones that still
-     have an address, and GALAXY's.
-   - Variables: 420 done. Those that still have an address in their name (`dword_4dabac`) have no known meaning yet, or are a second name of an
-     address, which has to go without changing the compiled code.
-   - Then the fields with only an offset (`free_below`), fixed numbers and locals.
+   - Functions and most variables: done. What still has an address in its name has no known meaning yet, does nothing (`one_41b130`), or is a
+     second name of an address, which has to go without changing the compiled code.
+   - Fields (`tools/fields.py`): 72 done. `field_50` to `field_74` of `Object` stay: each behaviour uses them for something else.
+   - To do: the fixed numbers (states, events, sounds, animation sets) and locals.
 2. **Structure.** One header with every variable, its address and its meaning; one with the structures; `battery.c` split by subsystem
    (`data/battery_subsystems.txt`). The compiler's code depends on what stands before a function in its file ([MATCHING.md](MATCHING.md)), so the
    split may need the pieces to be included in one file in the original's order.
