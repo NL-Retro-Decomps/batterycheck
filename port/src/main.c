@@ -16,7 +16,11 @@ static const char help[] =
     "  --save FOLDER   where saved games go; without it a folder of your own (--help names it)\n"
     "  --fullscreen    start on the whole screen; Alt+Enter switches\n"
     "  --help          this text\n\n"
-    "Anything else goes to the game as its own command line.\n";
+    "Anything else goes to the game as its own command line.\n\n"
+    "Based on the Battery Check decompilation by NL Retro Decomps\n"
+    "https://github.com/NL-Retro-Decomps/batterycheck\n"
+    "Copyright (C) 2026 The batterycheck contributors. Licensed under GPL-3.0-or-later\n"
+    "with section 7(b) attribution (see LICENSE and NOTICE.md). WITHOUT ANY WARRANTY.\n";
 
 int main(int argc, char **argv)
 {

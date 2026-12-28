@@ -51,6 +51,11 @@ FetchContent_Declare(SDL3
 FetchContent_MakeAvailable(SDL3)
 
 # ---- the port
+# Include the license and attribution files in every build directory.
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/../LICENSE ${CMAKE_CURRENT_BINARY_DIR}/LICENSE COPYONLY)
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/../NOTICE.md ${CMAKE_CURRENT_BINARY_DIR}/NOTICE.md COPYONLY)
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/../LICENSES/MIT.txt ${CMAKE_CURRENT_BINARY_DIR}/LICENSES/MIT.txt COPYONLY)
+
 add_executable(batterycheck src/main.c src/data.c src/draw.c src/files.c src/stubs.c src/video.c src/win32.c src/vars.S)
 target_compile_options(batterycheck PRIVATE $<$<COMPILE_LANGUAGE:C>:-std=gnu11 -Wall -Wextra -fno-strict-aliasing>)
 target_include_directories(batterycheck PRIVATE compat src)
