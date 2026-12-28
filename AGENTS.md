@@ -6,7 +6,8 @@ For the assistant (Claude Code, Codex, Cursor, Copilot and others) that helps so
 ## What this project is
 
 The 1998 Windows 95 game Battery Check (Orange Games for Stibat, on the Jazz Jackrabbit 2 engine "GRADE"): notes on how it works, and
-`Battery.exe` rebuilt in C that compiles to the same machine code, function by function. There is no port yet.
+`Battery.exe` rebuilt in C that compiles to the same machine code, function by function, and a port
+of that source to Linux that is being made ([port/README.md](port/README.md)).
 [docs/PLAN.md](docs/PLAN.md) says where it stands and what is left.
 
 ## Rules that are never broken

@@ -70,9 +70,11 @@ order; each step ends with `tools/check.sh` at 581 of 581, and each batch with `
 2. **Structure.** `battery.c` is split into 24 files with a header per subsystem, `structs.h` and `helpers.h` (2026-12-28, 581 of 581, relinked
    exe identical). What it took: [MATCHING.md](MATCHING.md), "Splitting". To do: one line per function on what it does, where that is
    missing, and the small files from before the split (`f407170.c`, `f411090.c`, `tiles.c`, `sprites.c`) into the same shape.
-3. **The port** ([port/README.md](../port/README.md)): the same source with SDL3, 32-bit for Linux and Windows, and wasm32 for the browser. The game's
-   `__asm`, DirectDraw and GALAXY's mixer need C in their place. The data tables that are not in `src/` yet
-   ([research/linking.md](research/linking.md)) come from the player's own `Battery.exe`.
+3. **The port** ([port/README.md](../port/README.md)): the same source with SDL3, 32-bit for Linux and Windows, and wasm32 for the browser. The
+   first values of the variables ([research/linking.md](research/linking.md)) come from the player's own `Battery.exe`.
+   - Linux: the menu and the first level work (2026-12-28), with the 8-bit drawing in C.
+   - To do, in this order: a comparison of a played level with the original, saving and settings, sound (GALAXY's mixer in C), Windows, the
+     browser.
 4. **Releases**: CI builds the three; a version tag gets the Windows and Linux downloads. No game files in them.
 
 Beside that: the subsystems that [research/INDEX.md](research/INDEX.md) lists as open, and [research/open-questions.md](research/open-questions.md).

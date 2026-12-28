@@ -1,26 +1,50 @@
 # The port
 
-**Just started (2026-12-28): nothing to play yet.** First goal: a Linux window that shows the menu.
+The game on Linux, compiled from the same `src/` that matches the original, on SDL3. **2026-12-28: the menu works and the first level plays, without
+sound.** Not there yet: sound, joysticks, settings that are kept, Windows and the browser. Later levels, loading and saving: not tried.
 
-## Plan
+## Build and run
 
-The port compiles the same `src/` that matches the original, for 32-bit Linux, 32-bit Windows (MinGW) and wasm32, with SDL3. What the
-source needs from outside, counted from the objects of `tools/check.sh`:
+You need your own copy of the game, CMake 3.24, Python 3, gcc with 32-bit support, and the 32-bit development packages of X11 or Wayland (CMake
+names one that is missing). SDL3 is downloaded and built with it.
 
-| What | How much | In the port |
-|---|---|---|
-| The game's variables that `src/` does not define | 668 | `src/vars.S`: one block with a label for each, written by `tools/vars.py`. Works on 32-bit Linux; not tried for Windows and wasm yet |
-| Their first values | `.rdata` and `.data` | read from the player's own `Battery.exe` at the start, never shipped. To do, with the pointers in them corrected |
-| Windows functions | 164 imports, and WSOCK32 and VERSION | a small `windows.h` of our own and the few that matter on SDL3: window, messages, time, files, palette. To do |
-| Assembler | 22 files with `__asm` | C, compared with the original's routine on the same random memory. To do, the 8-bit drawing first |
-| Sound | GALAXY's mixer and `waveOut` | the mixer in C, SDL3 for the output. To do |
+```sh
+cd port
+cmake --preset linux && cmake --build --preset linux -j 4
+build/linux/batterycheck --game ../original/game
+ctest --preset linux
+```
 
-The game starts in 640 x 480 with 8 bits per pixel (`game_main`, 0x401c80), so the menu needs only the 8-bit drawing.
+Arrow keys and Enter in the menu; Alt+Enter switches the whole screen on and off. `--help` lists the options and says where saved games go. The
+game's folder is only read.
+
+## How it works
+
+| What the source needs from outside | In the port |
+|---|---|
+| gcc in place of VC5 | `tools/source.py` copies `src/` with C for the `__asm` blocks that stand between C. `src/` itself stays as it matches |
+| 668 variables that `src/` does not define | `src/vars.S`: one block with a label for each, written by `tools/vars.py` |
+| Their first values | `src/data.c` reads them from the player's own `Battery.exe`, and corrects the 281 pointers in them (`src/pointers.h`, addresses only) |
+| Windows | `compat/windows.h` and `src/win32.c`: the functions the game calls, as far as one window needs them. The game draws through GDI (`-noddraw -noddrawwin`) |
+| The window, keys, files | `src/video.c` and `src/files.c`, on SDL3 |
+| Drawing in assembler | `src/draw.c`: C, 8 bits per pixel. `tests/drawtest.c` compares it with the original |
+| Dialogs, the network, the debug window | `src/stubs.c`: left out |
+| Sound: GALAXY | `src/stubs.c`: to do. The mixer in C, SDL3 for the output |
+
+The game's files are compiled with `-O0`: some variables have two names, and an optimizing gcc takes them for two variables.
+
+## Tests
+
+- `tests/drawtest.c` puts the original's machine code at its own address, gives it and `src/draw.c` the same random pictures, tiles and layers, and
+  compares the screens and masks. It needs `original/game/Battery.exe` and an x86 computer, so CI can't run it.
+- For a run without hands: `PORT_KEYS=2000:28,3000:0d` presses keys (milliseconds, Windows' key number in hexadecimal),
+  `PORT_SHOTS=2500:menu.bmp` saves the picture, `PORT_EXIT=4000` ends the program, `PORT_LOG=1` prints the game's log and `PORT_QUIET=1` leaves
+  message boxes out. The menu came out the same as the original's under Wine, pixel for pixel (2026-12-28).
 
 ## Conventions
 
-This page has conventions from our earlier ports (redcat: C + SDL2 + Emscripten; cold: C + SDL2 with a
-self-check binary), for whoever begins. The tools it names under `tools/real/` and `tools/le/` belong to those projects.
+From our earlier ports (redcat: C + SDL2 + Emscripten; cold: C + SDL2 with a self-check binary). The tools named here under `tools/real/` and
+`tools/le/` belong to those projects.
 
 ## Code
 
@@ -53,13 +77,3 @@ self-check binary), for whoever begins. The tools it names under `tools/real/` a
 - For a one-off look at a state that is hard to reach by playing, add a
   temporary hook (an env variable that jumps there), take the screenshot
   under Xvfb, and remove the hook before committing.
-
-## Layout that worked
-
-```
-port/
-  CMakeLists.txt     desktop (SDL2) and core library targets
-  src/               one file per subsystem (race.c, menu.c, smacker.c ...)
-  tools/             generators of tables from the original (gen_*.py)
-  web/               Emscripten build: shell.html, build.sh, serve.sh
-```
