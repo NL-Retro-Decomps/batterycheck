@@ -2,9 +2,9 @@
 #include "galaxy.h"
 #include "gal_it.h"
 
-/* 0x42f0c0: differs: 7 rows: after `vol &= x`, twice, ours loads the mask early and jumps over the load in the next test (3 rows are the filler after the tables).
- * The loop over the orders has its own counter (j): with i there, eleven variables had other stack slots (50 rows).
- * Tried on the mask: 60 forms of the two tests, S3M's locals, equal comparisons, 1 to 610 more names (MATCHING.md). */
+/* 0x42f0c0: load an Impulse Tracker (.it) module
+ * The `? : 0` in ch does nothing, but without it the reload of the mask after `vol &= x` is not shared (MATCHING.md).
+ * SPECULATIVE: that the original had this same spelling. */
 int gal_load_it(void *f)
 {
     unsigned char parmem[64], volmem[64], fxmem[64], notemem[64], maskmem[64], insmem[64];
@@ -198,7 +198,7 @@ int gal_load_it(void *f)
                     inst = 0;
                     note = 0;
                     src++;
-                    ch = (c - 1) & 0x3f;
+                    ch = ((c - 1) & 0x3f) ? (c - 1) & 0x3f : 0;
                     vol = 0xff;
                     if (c & 0x80)
                         mask = *src++;
