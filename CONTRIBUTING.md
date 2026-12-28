@@ -33,7 +33,8 @@ Nobody has started one. Open an issue first if you want to. [port/README.md](por
 ## Pull requests
 
 Fork the repository, make a branch from `main` and open a pull request. CI runs `tools/lint.sh`. By opening it you agree to publish your
-contribution under the [MIT license](LICENSE).
+contribution under the [GNU General Public License, version 3 or later](LICENSE) with the section 7(b) attribution term in
+[NOTICE.md](NOTICE.md).
 
 We encourage using AI, and you stay responsible for the result: see
 [Using AI](https://github.com/NL-Retro-Decomps/.github/blob/main/CONTRIBUTING.md#using-ai). [AGENTS.md](AGENTS.md) has the instructions for
