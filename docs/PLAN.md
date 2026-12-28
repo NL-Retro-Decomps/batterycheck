@@ -36,8 +36,8 @@ session diary here.
   screen, the tile cache. `--skip` and `--only` also send
   pointers to a skipped function (the behaviour table) to the original.
 
-- The whole exe: `tools/relink.py` links `src/`, LIBC and the import libraries with the game's linker. 2026-12-27: byte for byte
-  the original (sha1 1362d99e...). Of the 281,644 bytes of code 204,507 come from `src/`, 21,884 from the libraries and 55,253 from the original.
+- The whole exe: `tools/relink.py` links `src/`, LIBC and the import libraries with the game's linker. 2026-12-28: byte for byte
+  the original (sha1 1362d99e...). Of the 281,644 bytes of code 259,620 come from `src/`, 21,884 from the libraries and 140 from the original.
 
 - Hybrid, 2026-12-27: builds with 452 matched functions, zlib among them. The scripts `walk` (240 ticks) and `rain` (2,661 ticks) are the same in state and picture.
 
@@ -57,12 +57,11 @@ scripts do not play; which functions they reach was not measured.
 
 ## What is left
 
-1. `window_update_title` (0x42BBB0, `src/title.c`), the last function that does not match: the same instructions, but two stack slots
-   are swapped.
-2. The subsystems that [research/INDEX.md](research/INDEX.md) lists as open or
+Every function matches (2026-12-28). What remains:
+
+1. The subsystems that [research/INDEX.md](research/INDEX.md) lists as open or
    not started: sound and the memory map among them.
-3. The questions in [research/open-questions.md](research/open-questions.md).
-4. The parts of the linked exe that are still copied from the original ([research/linking.md](research/linking.md)): the data tables as C, the
-   resources as a script, the padding of the assembler files, and what is left of GALAXY.
-5. GALAXY ([research/sound.md](research/sound.md)): all of its C is written, and three loaders do not match yet (IT, MTM, PTM). The assembler half matches completely.
-6. A port ([port/README.md](../port/README.md)).
+2. The questions in [research/open-questions.md](research/open-questions.md).
+3. The parts of the linked exe that are still copied from the original ([research/linking.md](research/linking.md)): the data tables as C, the
+   resources as a script, and the padding of the assembler files.
+4. A port ([port/README.md](../port/README.md)).

@@ -3,7 +3,7 @@
 <!-- status -->
 | Matching | Port | Progress |
 |---|---|---|
-| 412 of 413 functions (99.8%) | Not started | [All functions](https://nl-retro-decomps.github.io/batterycheck/progress/BATTERYPROGRESS.HTML) |
+| 413 of 413 functions (100.0%) | Not started | [All functions](https://nl-retro-decomps.github.io/batterycheck/progress/BATTERYPROGRESS.HTML) |
 <!-- /status -->
 
 **The game is not included.** You need your own copy of the Battery Check CD. Nothing here changes or redistributes the original files.
@@ -52,8 +52,8 @@ function is compared byte for byte with the original at the same address, and co
 uses is the right one.
 
 <!-- progress: written by tools/progress.py -->
-Of the game's own 413 functions 412 match. 1 more are near misses and 0 are not written. By size, 97% of the game's own code is done.
-The libraries in the program: zlib 40 of 40, GALAXY 125 of 128. The picture counts all 581 functions.
+Of the game's own 413 functions 413 match. All of the game's own code matches. What lies between the functions is filler (bytes 0x90 and 0xCC).
+The libraries in the program: zlib 40 of 40, GALAXY 128 of 128. The picture counts all 581 functions.
 <!-- /progress -->
 
 The picture also counts the two libraries inside the program that need rebuilding: zlib, which the developers had changed, and the GALAXY

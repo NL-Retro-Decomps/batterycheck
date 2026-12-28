@@ -49,8 +49,7 @@ extern unsigned char title_rem_456c20[256];     /* 0x456c20: what is left of it 
 extern unsigned char title_ready_456d20;        /* 0x456d20 */
 
 /* 0x42bbb0: make the picture of the title bar, for an inactive and an active window
- * differs: 16 rows: the stack slots -0x18/-0x1c are exchanged (loop counter, fore[i] spill, dither r).
- * Tried, none swaps the slots (nearmiss.txt): int decl order, light/scale hoisted, dither decls, file order, flags. */
+ * Which loops share a counter decides the stack slots, and the number of variables the order of two loads (MATCHING.md). */
 void window_update_title(HWND wnd, TitleBar *t)
 {
     char text[256];
@@ -62,22 +61,22 @@ void window_update_title(HWND wnd, TitleBar *t)
     HFONT font;
     HGDIOBJ old;
     unsigned int *p, *q, *r;
-    int i, x, y, row, buttons, bytes, text_y, border = 3;
+    int i, x, y, row, color, line, left, c, state, dither, buttons, bytes, text_y, border = 3;
 
     back[0] = GetSysColor(COLOR_INACTIVECAPTION);
     back[1] = GetSysColor(COLOR_ACTIVECAPTION);
     fore[0] = GetSysColor(COLOR_INACTIVECAPTIONTEXT);
     fore[1] = GetSysColor(COLOR_CAPTIONTEXT);
-    for (i = 0; i < 2; i++) {
+    for (row = 0; row < 2; row++) {
         int light;
-        if (!fore[i])
-            fore[i] = 0xffffff;
-        light = (fore[i] & 0xff) * 0x3887 + (fore[i] >> 8 & 0xff) * 0x8a8e + (fore[i] >> 16 & 0xff) * 0x44bb;
+        if (!fore[row])
+            fore[row] = 0xffffff;
+        light = (fore[row] & 0xff) * 0x3887 + (fore[row] >> 8 & 0xff) * 0x8a8e + (fore[row] >> 16 & 0xff) * 0x44bb;
         if (light < 0x300000) {
             int scale = 0x30000000 / light;
-            fore[i] = (fore[i] & 0xffff00) | min(255, (fore[i] & 0xff) * scale >> 8);
-            fore[i] = (fore[i] & 0xff00ff) | (min(255, (fore[i] >> 8 & 0xff) * scale >> 8) << 8);
-            fore[i] = (fore[i] & 0xffff) | (min(255, (fore[i] >> 16 & 0xff) * scale >> 8) << 16);
+            fore[row] = (fore[row] & 0xffff00) | min(255, (fore[row] & 0xff) * scale >> 8);
+            fore[row] = (fore[row] & 0xff00ff) | (min(255, (fore[row] >> 8 & 0xff) * scale >> 8) << 8);
+            fore[row] = (fore[row] & 0xffff) | (min(255, (fore[row] >> 16 & 0xff) * scale >> 8) << 16);
         }
     }
     ncm.cbSize = sizeof ncm;
@@ -127,18 +126,18 @@ void window_update_title(HWND wnd, TitleBar *t)
         rc.bottom = (row + 1) * ncm.iCaptionHeight;
         p = t->bits + row * ncm.iCaptionHeight * t->pitch;
         if (t->tex)
-            x = 0xffffff;
+            color = 0xffffff;
         else
-            x = back[row];
+            color = back[row];
         p = (unsigned int *)((char *)p + 2);
         for (y = 0; y < 3; y++) {
             __asm {
-                mov eax, x
+                mov eax, color
                 mov edx, eax
                 and eax, 0xff
                 push eax
                 shr edx, 8
-                mov x, edx
+                mov color, edx
                 shl eax, 16
                 xor edx, edx
                 mov ebx, ncm.iCaptionWidth
@@ -191,7 +190,7 @@ void window_update_title(HWND wnd, TitleBar *t)
             for (x = 0; x < t->pitch - 1; x++)
                 q[x] = (q[x] >> 1) & 0x7f7f7f;
         p = q;
-        for (y = 1; y < ncm.iCaptionHeight; y++) {
+        for (line = 1; line < ncm.iCaptionHeight; line++) {
             p += t->pitch;
             for (i = 0; i < 3; i++)
                 for (x = i + 4; x < t->pitch * 4 + i; x += 4) {
@@ -200,11 +199,11 @@ void window_update_title(HWND wnd, TitleBar *t)
                 }
         }
         if (t->tex)
-            for (y = 0; y < ncm.iCaptionHeight; y++) {
-                unsigned char *d = (unsigned char *)(t->bits + (row * ncm.iCaptionHeight + y) * t->pitch);
-                r = t->tex + (y & 31) * t->tex_width;
-                for (x = 0; x < t->pitch; x += t->tex_width) {
-                    int n = t->pitch - x < t->tex_width ? t->pitch - x : t->tex_width;
+            for (line = 0; line < ncm.iCaptionHeight; line++) {
+                unsigned char *d = (unsigned char *)(t->bits + (row * ncm.iCaptionHeight + line) * t->pitch);
+                r = t->tex + (line & 31) * t->tex_width;
+                for (left = 0; left < t->pitch; left += t->tex_width) {
+                    int n = t->pitch - left < t->tex_width ? t->pitch - left : t->tex_width;
                     unsigned char *s;
                     if (n > 0) {
                         s = (unsigned char *)r;
@@ -229,8 +228,8 @@ void window_update_title(HWND wnd, TitleBar *t)
             int n;
             if (!title_ready_456d20) {
                 unsigned char b = 0, v = 0;
-                for (x = 0; x < 256; x++) {
-                    title_quot_456b20[x] = v;
+                for (c = 0; c < 256; c++) {
+                    title_quot_456b20[c] = v;
                     if (++b == 17) {
                         b = 0;
                         v += 17;
@@ -249,11 +248,11 @@ void window_update_title(HWND wnd, TitleBar *t)
                 }
                 title_ready_456d20 = 1;
             }
-            y = 0;
+            dither = 0;
             for (n = ncm.iCaptionHeight; n > 0; n--) {
                 unsigned char *m;
                 x = 0;
-                m = title_dither_44dea8 + y;
+                m = title_dither_44dea8 + dither;
                 while (x < t->pitch) {
                     unsigned char r, g, b, *q;
                     while (t->pitch - x >= 8) {
@@ -285,7 +284,7 @@ void window_update_title(HWND wnd, TitleBar *t)
                         } while (x < t->pitch);
                     }
                 }
-                y = (y + 8) & 63;
+                dither = (dither + 8) & 63;
             }
         }
         box.top = rc.top + 2;
@@ -296,11 +295,11 @@ void window_update_title(HWND wnd, TitleBar *t)
             DrawFrameControl(t->dc, &box, DFC_CAPTION, DFCS_CAPTIONCLOSE);
         box.left -= ncm.iCaptionWidth;
         box.right -= ncm.iCaptionWidth;
-        i = DFCS_CAPTIONMAX;
+        state = DFCS_CAPTIONMAX;
         if (IsZoomed(wnd))
-            i = DFCS_CAPTIONRESTORE;
+            state = DFCS_CAPTIONRESTORE;
         if (t->buttons & 2)
-            DrawFrameControl(t->dc, &box, DFC_CAPTION, i);
+            DrawFrameControl(t->dc, &box, DFC_CAPTION, state);
         box.left += 2 - ncm.iCaptionWidth;
         box.right += 2 - ncm.iCaptionWidth;
         if (t->buttons & 4)
