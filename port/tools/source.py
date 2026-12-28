@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The batterycheck contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Copy src/ for gcc: port/tools/source.py OUTFOLDER
 
 src/ compiles to the original's exact bytes, so it is never edited for the port. The copy gets C in place of the few __asm blocks that

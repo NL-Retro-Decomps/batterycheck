@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The batterycheck contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Link a complete Battery.exe with the game's own linker, and compare it with the original.
 
     tools/relink.py [--ours]

@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The batterycheck contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Read a level file (.j2l) the way 0x4106a0 does and check every length and the checksum.
 
 usage: j2l.py FILE...   (layout and evidence: docs/research/formats.md)

@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The batterycheck contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Read the animation library (Anims.j2a) the way 0x40fc80 does and decode every frame.
 
 usage: j2a.py FILE [-v]   (layout and evidence: docs/research/formats.md)

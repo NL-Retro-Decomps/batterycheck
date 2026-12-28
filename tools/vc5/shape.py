@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The batterycheck contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """shape.py OBJ FUNC 0xADDR: a near miss's differences in structure only.
 
 Aligns our code with the game's after masking register names and stack slots, and prints what is

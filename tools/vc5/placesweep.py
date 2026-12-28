@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The batterycheck contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Does a function's code depend on where it stands in its file?
 
     tools/vc5/placesweep.py FUNC 0xADDR [LAST]

@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The batterycheck contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Score spellings of an inline helper on every function that calls it.
 
     tools/vc5/helpersweep.py HELPER SPEC.py [N]

@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The batterycheck contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Write port/src/vars.S: every variable of the game that src/ uses and does not define, at its place in one block of memory.
 
     port/tools/vars.py            write it (needs the objects of tools/check.sh in .work/src)

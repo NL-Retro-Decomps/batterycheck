@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The batterycheck contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Pick the next game functions to write.
 
     tools/vc5/todo.py [MAXSIZE]        unnamed functions in the game's own code

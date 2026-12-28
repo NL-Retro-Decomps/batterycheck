@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The batterycheck contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* port.h: what the files of the port know of each other. */
 #ifndef PORT_H
 #define PORT_H

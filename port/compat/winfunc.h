@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The batterycheck contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* The functions of Windows that the game calls: WIN(type, name, arguments). windows.h declares them from this list. */
 WIN(HDC, BeginPaint, (HWND, PAINTSTRUCT *))
 WIN(LRESULT, CallNextHookEx, (HHOOK, int, WPARAM, LPARAM))

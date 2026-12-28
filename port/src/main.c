@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The batterycheck contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* main.c: options, the player's files, and then the original's WinMain. */
 #include <SDL3/SDL.h>
 #include <stdlib.h>

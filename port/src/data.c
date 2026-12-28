@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The batterycheck contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* data.c: the first values of the game's variables. They are the game's, so they come from the player's own Battery.exe. */
 #include <stdint.h>
 #include <stdio.h>

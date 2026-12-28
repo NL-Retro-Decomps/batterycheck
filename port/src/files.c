@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The batterycheck contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* files.c: the two folders. Windows doesn't look at capitals in a file name, so a name is looked for without them. */
 #include <SDL3/SDL.h>
 #include <stdio.h>

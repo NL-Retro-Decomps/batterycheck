@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The batterycheck contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Play the same input tick by tick in the original and in the hybrid, and compare what every tick does.
 
   .work/venv/bin/python tools/replay.py check SCRIPT [--exe PATH]   the original (kept from an earlier run when SCRIPT did not change) against

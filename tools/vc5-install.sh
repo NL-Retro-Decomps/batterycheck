@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The batterycheck contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 # Lay out Visual C++ 5.0 for use under Wine, without its setup program.
 #
 #   tools/vc5-install.sh "<VC++ 5.0 Professional CD image>" ["<VS97 SP3 image>"]

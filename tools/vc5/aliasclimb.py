@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The batterycheck contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Which references to a struct go through the local pointer, and which are written out?
 
     tools/vc5/aliasclimb.py SECONDS 0xADDR[+N] 'A=>B' ['A=>B'...] [START.c]
