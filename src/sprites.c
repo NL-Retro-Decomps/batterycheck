@@ -1,4 +1,4 @@
-/* The sprite routines that fn_4195d0 installs, hand-written __asm in the original.
+/* The sprite routines that sprite_drawers_install installs, hand-written __asm in the original.
  *
  * STRONGLY SUPPORTED: that it was __asm. Bytes are loaded into half of a register whose other half is known to be 0, the sign flag of an
  * addition decides the clipping, and bswap turns four pixels round: the compiler does none of that.
@@ -14,7 +14,7 @@ extern int screen_height;               /* 0x4db258 */
 extern unsigned char trans_lut_4c58e0[256][256]; /* 0x4c58e0: the colour closest to the mix of two */
 
 /* 0x419640: draw a picture as it is */
-void fn_419640(const void *pic, int x, int y)
+void spr_plain(const void *pic, int x, int y)
 {
     int width, height, lines, line, save, left;
 
@@ -214,7 +214,7 @@ void fn_419640(const void *pic, int x, int y)
 }
 
 /* 0x419820: draw a picture as it is, mirrored */
-void fn_419820(const void *pic, int x, int y)
+void spr_plain_mirror(const void *pic, int x, int y)
 {
     int width, height, lines, line, save, left;
 
@@ -463,7 +463,7 @@ void fn_419820(const void *pic, int x, int y)
 }
 
 /* 0x419a50: draw a picture with delta added to every pixel */
-void fn_419a50(const void *pic, int x, int y, int delta)
+void spr_shift(const void *pic, int x, int y, int delta)
 {
     int width, height, lines, line, save, left;
 
@@ -676,7 +676,7 @@ void fn_419a50(const void *pic, int x, int y, int delta)
 }
 
 /* 0x419c40: draw a picture with delta added to every pixel, mirrored */
-void fn_419c40(const void *pic, int x, int y, int delta)
+void spr_shift_mirror(const void *pic, int x, int y, int delta)
 {
     int width, height, lines, line, save, left;
 
@@ -890,7 +890,7 @@ void fn_419c40(const void *pic, int x, int y, int delta)
 }
 
 /* 0x419e30: draw a picture translucent: each pixel mixed with what is on the screen */
-void fn_419e30(const void *pic, int x, int y)
+void spr_translucent(const void *pic, int x, int y)
 {
     int width, height, lines, line, save, left;
 
@@ -1105,7 +1105,7 @@ void fn_419e30(const void *pic, int x, int y)
 }
 
 /* 0x41a030: draw a picture translucent: each pixel mixed with what is on the screen, mirrored */
-void fn_41a030(const void *pic, int x, int y)
+void spr_translucent_mirror(const void *pic, int x, int y)
 {
     int width, height, lines, line, save, left;
 
@@ -1321,7 +1321,7 @@ void fn_41a030(const void *pic, int x, int y)
 }
 
 /* 0x41a230: draw a picture as a silhouette in one colour */
-void fn_41a230(const void *pic, int x, int y, int colour)
+void spr_silhouette(const void *pic, int x, int y, int colour)
 {
     int width, height, lines, line, save, left;
 
@@ -1531,7 +1531,7 @@ void fn_41a230(const void *pic, int x, int y, int colour)
 }
 
 /* 0x41a430: draw a picture as a silhouette in one colour, mirrored */
-void fn_41a430(const void *pic, int x, int y, int colour)
+void spr_silhouette_mirror(const void *pic, int x, int y, int colour)
 {
     int width, height, lines, line, save, left;
 
@@ -1754,7 +1754,7 @@ void fn_41a430(const void *pic, int x, int y, int colour)
 }
 
 /* 0x41a650: draw a picture tinted: each pixel mixed with colour */
-void fn_41a650(const void *pic, int x, int y, int colour)
+void spr_tint(const void *pic, int x, int y, int colour)
 {
     int width, height, lines, line, save, left;
 
@@ -1969,7 +1969,7 @@ void fn_41a650(const void *pic, int x, int y, int colour)
 }
 
 /* 0x41a850: draw a picture tinted: each pixel mixed with colour, mirrored */
-void fn_41a850(const void *pic, int x, int y, int colour)
+void spr_tint_mirror(const void *pic, int x, int y, int colour)
 {
     int width, height, lines, line, save, left;
 

@@ -13,5 +13,5 @@ typedef struct TitleBar {
     unsigned int *tex;                  /* 0x24: a picture of 32 rows to multiply the bar with, or 0 */
 } TitleBar;
 
-extern void fn_42ba30(HWND wnd, TitleBar *t, unsigned char active, HRGN rgn); /* 0x42ba30 */
+extern void title_bar_draw(HWND wnd, TitleBar *t, unsigned char active, HRGN rgn); /* 0x42ba30 */
 extern void window_update_title(HWND wnd, TitleBar *t);                 /* 0x42bbb0 */

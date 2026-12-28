@@ -4,7 +4,7 @@ Status: OPEN (colour tables only; modes, blitter and present are not written up)
 
 ## Summary
 
-The game draws in 256 colours. `fn_411180` makes all lookup
+The game draws in 256 colours. `colour_tables_make` makes all lookup
 tables from the palette at 0x4d7900; the log line comes when a level loads.
 
 ## Findings

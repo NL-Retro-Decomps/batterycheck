@@ -14,10 +14,10 @@ extern HWND splash_window_45b2ac;       /* 0x45b2ac */
 extern HBITMAP splash_bmp_45b2b0;       /* 0x45b2b0 */
 extern HPALETTE splash_hpal_45b2b4;     /* 0x45b2b4 */
 
-LRESULT CALLBACK fn_42df20(HWND wnd, UINT msg, WPARAM wParam, LPARAM lParam);
+LRESULT CALLBACK splash_window_proc(HWND wnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
 /* 0x42dcc0: show the splash screen */
-void fn_42dcc0(void)
+void splash_show(void)
 {
     int i, x, y;
     HDC dc;
@@ -56,7 +56,7 @@ void fn_42dcc0(void)
         wc.hbrBackground = GetStockObject(BLACK_BRUSH);
         wc.hInstance = hinst_453b60;
         wc.style = CS_SAVEBITS | CS_NOCLOSE | CS_DBLCLKS;
-        wc.lpfnWndProc = fn_42df20;
+        wc.lpfnWndProc = splash_window_proc;
         RegisterClassA(&wc);
         splash_window_45b2ac = CreateWindowExA(0, "DDSplashClass", splash_title_449ae8, WS_POPUP | WS_VISIBLE | WS_DISABLED, x, y,
                                               bm.bmWidth, bm.bmHeight, 0, 0, hinst_453b60, 0);
@@ -65,7 +65,7 @@ void fn_42dcc0(void)
 }
 
 /* 0x42ded0: take the splash screen away */
-void fn_42ded0(void)
+void splash_close(void)
 {
     if (!splash_on_449ae4 || !splash_window_45b2ac)
         return;
@@ -78,7 +78,7 @@ void fn_42ded0(void)
 }
 
 /* 0x42df20: the window procedure of DDSplashClass */
-LRESULT CALLBACK fn_42df20(HWND wnd, UINT msg, WPARAM wParam, LPARAM lParam)
+LRESULT CALLBACK splash_window_proc(HWND wnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     switch (msg) {
     case WM_PAINT:

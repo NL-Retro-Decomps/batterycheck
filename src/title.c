@@ -4,7 +4,7 @@
 #include "title.h"
 
 /* 0x42ba30: draw the title bar over the one of Windows */
-void fn_42ba30(HWND wnd, TitleBar *t, unsigned char active, HRGN rgn)
+void title_bar_draw(HWND wnd, TitleBar *t, unsigned char active, HRGN rgn)
 {
     NONCLIENTMETRICSA ncm;
     RECT rc;

@@ -1046,7 +1046,7 @@ def r_cache(root, inf, rng):
 
 
 def r_callvar(root, inf, rng):
-    """if (f(x))  ->  int hit = f(x); if (hit)   (fn_407870), and back"""
+    """if (f(x))  ->  int hit = f(x); if (hit)   (bullet_collide), and back"""
     c = []
     for l in lists(root):
         for k, s in enumerate(l):
@@ -1489,7 +1489,7 @@ def r_ghost(root, inf, rng):
 
 def r_same(root, inf, rng):
     """v = x;  ->  if (x) v = x; else v = 0;   and back. VC5 merges the two late: no code is left, but x is no
-    longer folded into its use and counts one use more (object_pre_update, fn_4187f0)"""
+    longer folded into its use and counts one use more (object_pre_update, sprite_draw_rotated)"""
     def isasg(s, v=None):
         return s and s[0] == 'expr' and s[1] and s[1][:2] == ['asg', '='] and s[1][2][0] == 'id' and (v is None or s[1][2][1] == v)
     c = [(l, k) for l in lists(root) for k, s in enumerate(l) if s[0] == 'if' and isasg(s[2]) and isasg(s[3], s[2][1][2][1]) and
@@ -1540,7 +1540,7 @@ def r_same(root, inf, rng):
 
 def r_tail(root, inf, rng):
     """if (c) a; else b; s;  ->  if (c) { a; s; } else { b; s; }   and back. VC5 merges the two copies again, but
-    late: the instructions of s are not moved past what follows (fn_42cb90)"""
+    late: the instructions of s are not moved past what follows (net_window_proc)"""
     def body(s):
         return s[1] if s[0] == 'block' else [s]
 
@@ -1568,7 +1568,7 @@ def r_tail(root, inf, rng):
 
 def r_again(root, inf, rng):
     """v = x;  set a second time further down, to the same value: VC5 then keeps v in a register and no longer
-    folds x into each use (fn_427f60)"""
+    folds x into each use (display_close)"""
     if hidden(root):
         return False
 
@@ -1602,7 +1602,7 @@ def r_again(root, inf, rng):
 
 
 def r_direct(root, inf, rng):
-    """one use of v, set to x and only to x, becomes x: *kind -> s->kind, while the other uses keep the pointer (fn_427f60)"""
+    """one use of v, set to x and only to x, becomes x: *kind -> s->kind, while the other uses keep the pointer (display_close)"""
     if hidden(root):
         return False
     vals = {}
@@ -1726,7 +1726,7 @@ def r_select(root, inf, rng):
 
 def r_member(root, inf, rng):
     """a[i].f[j] .. a[i].f[k]  ->  t = a[i].f; t[j] .. t[k];  one pointer to an array inside a struct, for the rest of the block
-    (fn_4106a0)"""
+    (level_load)"""
     def fixed(x):
         """is the address x the same as long as the locals in it are?"""
         if x[0] == 'id':
@@ -1800,7 +1800,7 @@ def first(sts, x):
 
 
 def r_part(root, inf, rng):
-    """if (a) u = 1; else u = 0; f(u); .. if (b) u = 1; else u = 0; g(u);  ->  the last part gets a variable of its own (fn_425fa0)"""
+    """if (a) u = 1; else u = 0; f(u); .. if (b) u = 1; else u = 0; g(u);  ->  the last part gets a variable of its own (directdraw_detect)"""
     if hidden(root):
         return False
     c = []
@@ -1834,7 +1834,7 @@ def r_part(root, inf, rng):
 
 def r_scope(root, inf, rng):
     """a declaration without a value moves into an inner block that has all the uses, or out to the top of the function: which
-    variables share a stack slot depends on it (fn_425fa0)"""
+    variables share a stack slot depends on it (directdraw_detect)"""
     if hidden(root) or any(s[0] in ('switch', 'case') for s in allst(root)):
         return False
     ls = [l for l in lists(root)]
@@ -1871,7 +1871,7 @@ def r_scope(root, inf, rng):
 
 def r_wrap(root, inf, rng):
     """a + b  ->  num_in(a) + b, and back. num_in(n) returns n, and 0 for 0: no code is left, but the compiler no longer regroups
-    a sum through it and treats the value as one that it has to keep (obj_405890, object_pre_update, fn_4187f0)"""
+    a sum through it and treats the value as one that it has to keep (obj_405890, object_pre_update, sprite_draw_rotated)"""
     f = inf.T.wrap
     if not f:
         return False
@@ -2103,7 +2103,7 @@ class Search:
         self.a, _, n = a.partition('+')
         self.a, _, self.helper = self.a.partition('@')
         i, j = span(src, self.a)
-        self.pre, self.src0, self.post = shift(src[:i], int(n or 0)), src[i:j], src[j:]  # what follows can change the code too (fn_417cc0)
+        self.pre, self.src0, self.post = shift(src[:i], int(n or 0)), src[i:j], src[j:]  # what follows can change the code too (quad_draw)
         if self.helper:
             self.main = self.src0
             b = OUT / self.a / 'base.c'
@@ -2225,7 +2225,7 @@ class Search:
         return t, done
 
     def convention(self, s0):
-        """without arguments __cdecl, __stdcall and __fastcall differ only in where a stack load goes after a call (fn_425fa0): try all three"""
+        """without arguments __cdecl, __stdcall and __fastcall differ only in where a stack load goes after a call (directdraw_detect): try all three"""
         old = self.head
         m = re.search(rf'\n((?:static )?[\w \t*]*?)(?:__(?:cdecl|stdcall|fastcall) )?\b{self.name}\(void\)', old)
         if self.helper or not m or s0[0] == 0:
@@ -2291,7 +2291,7 @@ class Search:
             stale += 1
             if not res:
                 continue
-            if band:  # the right spelling may match only with more symbols before it (fn_407cc0): keep it, go on from its score here
+            if band:  # the right spelling may match only with more symbols before it (player_object_overlap): keep it, go on from its score here
                 s, m, d = min(res, key=lambda x: x[0][1])
                 if s[1] < far[band] and s[1] < best[0][1]:
                     s = self.build([self.show(m)], True, band)[0] or s
@@ -2323,7 +2323,7 @@ class Search:
                 print(time.strftime('%H:%M:%S'), n, s, d, file=log, flush=True)
             elif s[1] <= cur[0][1] or rng.random() < .15 and s[1] <= best[0][1] + 3 + best[0][1] * .05:
                 cur = (s, m)
-            if stale and stale % 60 == 0:  # a third of the restarts from the source: a low score can be a dead end (fn_407870)
+            if stale and stale % 60 == 0:  # a third of the restarts from the source: a low score can be a dead end (bullet_collide)
                 cur = (b0, root0) if b0 and rng.random() < .34 else best
         print(time.strftime('%H:%M:%S'), 'end', best[0], n, 'tried', file=log, flush=True)
         if best[0][0] == 0:

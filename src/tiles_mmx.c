@@ -1,6 +1,6 @@
 #include <windows.h>
 
-/* The renderer for processors with MMX: fn_4115a0 and fn_411960 (battery.c) once more, with other tile routines and an emms */
+/* The renderer for processors with MMX: layers_draw_soft and tile_block_draw (battery.c) once more, with other tile routines and an emms */
 
 typedef struct SurfaceWrap {            /* 0x44 bytes; battery.c has all of it */
     char pad_00[0x1c];
@@ -26,17 +26,17 @@ extern char layer_vis_46eda8[8];        /* 0x46eda8 */
 extern unsigned char layer_tex_flag_46ef28[8]; /* 0x46ef28 */
 extern char flag_44ae94;                /* 0x44ae94 */
 
-void fn_414cb0(char *, int, int, int, int, int, int);
-void fn_412720(int, char *, int);
-void fn_412880(int, int, char *, int);
-void fn_412a10(int, int, char *, int);
-void fn_412b70(int, int, int, int, char *, int);
-void fn_412cd0(int, int, int, int, char *, int);
-void __fastcall fn_40c9a0(int, int);
-void fn_40e3f0(int, int);
+void tile_draw_translucent(char *, int, int, int, int, int, int);
+void tile_draw_mmx(int, char *, int);
+void tile_draw_mmx_clip_top(int, int, char *, int);
+void tile_draw_mmx_clip_bottom(int, int, char *, int);
+void tile_draw_mmx_clip_left(int, int, int, int, char *, int);
+void tile_draw_mmx_clip_right(int, int, int, int, char *, int);
+void __fastcall layer_draw_floor(int, int);
+void sprite_queue_draw(int, int);
 
 /* 0x412520: draw the four tiles of a layer word, clipped at the top (yclip -1) or bottom (1), left (xclip -1) or right (1) */
-void fn_412520(int *word, int *masks, char *dst, int yclip, int yoff, int xclip, int xoff, int x)
+void tile_block_draw_mmx(int *word, int *masks, char *dst, int yclip, int yoff, int xclip, int xoff, int x)
 {
     unsigned short *cell;
     int i;
@@ -58,28 +58,28 @@ void fn_412520(int *word, int *masks, char *dst, int yclip, int yoff, int xclip,
                 int tile = *cell;
                 if (tile) {
                     if (tile_type_4a2aad[tile & 0x3ff] == 1 && byte_452748 == 0) {
-                        fn_414cb0(dst, yclip, yoff, xclip, xoff, x, tile);
+                        tile_draw_translucent(dst, yclip, yoff, xclip, xoff, x, tile);
                     } else if (xclip == 0 || (xclip == -1 && xoff <= 0) || (xclip == 1 && xoff >= 32)) {
                         if (yclip == -1)
-                            fn_412880(yoff, tile, dst, mask);
+                            tile_draw_mmx_clip_top(yoff, tile, dst, mask);
                         else if (yclip == 0)
-                            fn_412720(tile, dst, mask);
+                            tile_draw_mmx(tile, dst, mask);
                         else if (yclip == 1)
-                            fn_412a10(yoff, tile, dst, mask);
+                            tile_draw_mmx_clip_bottom(yoff, tile, dst, mask);
                     } else if (xclip == -1) {
                         if (yclip == -1)
-                            fn_412b70(yoff, 32 - yoff, xoff, tile, dst, mask);
+                            tile_draw_mmx_clip_left(yoff, 32 - yoff, xoff, tile, dst, mask);
                         else if (yclip == 0)
-                            fn_412b70(0, 32, xoff, tile, dst, mask);
+                            tile_draw_mmx_clip_left(0, 32, xoff, tile, dst, mask);
                         else if (yclip == 1)
-                            fn_412b70(0, yoff, xoff, tile, dst, mask);
+                            tile_draw_mmx_clip_left(0, yoff, xoff, tile, dst, mask);
                     } else if (xclip == 1) {
                         if (yclip == -1)
-                            fn_412cd0(yoff, 32 - yoff, xoff, tile, dst, mask);
+                            tile_draw_mmx_clip_right(yoff, 32 - yoff, xoff, tile, dst, mask);
                         else if (yclip == 0)
-                            fn_412cd0(0, 32, xoff, tile, dst, mask);
+                            tile_draw_mmx_clip_right(0, 32, xoff, tile, dst, mask);
                         else if (yclip == 1)
-                            fn_412cd0(0, yoff, xoff, tile, dst, mask);
+                            tile_draw_mmx_clip_right(0, yoff, xoff, tile, dst, mask);
                     }
                 }
             }
@@ -93,7 +93,7 @@ void fn_412520(int *word, int *masks, char *dst, int yclip, int yoff, int xclip,
 }
 
 /* 0x412160: draw all layers into s with MMX, last one first, and after each the sprites that lie on it */
-void fn_412160(SurfaceWrap *s)
+void layers_draw_mmx(SurfaceWrap *s)
 {
     char *d, *dst;
     int x, y, i, n;
@@ -105,7 +105,7 @@ void fn_412160(SurfaceWrap *s)
         dst = (char *)s->pixels + (layer_offy_46edc0[i] + vp_rect_471090.top) * pitch_4526f8 + layer_offx_46ede0[i] + vp_rect_471090.left;
         if (layer_vis_46eda8[i]) {
             if (layer_tex_flag_46ef28[i] && flag_44ae94) {
-                fn_40c9a0(7, vp_cur_4526f4);
+                layer_draw_floor(7, vp_cur_4526f4);
             } else {
                 y = layer_offy_46edc0[i];
                 if (y < 0) {
@@ -117,21 +117,21 @@ void fn_412160(SurfaceWrap *s)
                     if (y > -32) {
                         d = dst + yo * pitch_4526f8;
                         if (x < 0) {
-                            fn_412520(w, m, d, -1, yo, -1, -x, x);
+                            tile_block_draw_mmx(w, m, d, -1, yo, -1, -x, x);
                             x += 128;
                             w++;
                             m += 4;
                             d += 128;
                         }
                         while (x <= vp_w_m128_46ee80) {
-                            fn_412520(w, m, d, -1, yo, 0, 0, 0);
+                            tile_block_draw_mmx(w, m, d, -1, yo, 0, 0, 0);
                             x += 128;
                             w++;
                             m += 4;
                             d += 128;
                         }
                         if (x < vp_w_471080)
-                            fn_412520(w, m, d, -1, yo, 1, vp_w_471080 - x, x);
+                            tile_block_draw_mmx(w, m, d, -1, yo, 1, vp_w_471080 - x, x);
                     }
                     dst += pitch32_4526f0;
                     word += 8;
@@ -145,21 +145,21 @@ void fn_412160(SurfaceWrap *s)
                     w = word;
                     x = layer_offx_46ede0[i];
                     if (x < 0) {
-                        fn_412520(w, m, d, 0, 0, -1, -x, x);
+                        tile_block_draw_mmx(w, m, d, 0, 0, -1, -x, x);
                         x += 128;
                         w++;
                         m += 4;
                         d += 128;
                     }
                     while (x <= vp_w_m128_46ee80) {
-                        fn_412520(w, m, d, 0, 0, 0, 0, 0);
+                        tile_block_draw_mmx(w, m, d, 0, 0, 0, 0, 0);
                         x += 128;
                         w++;
                         m += 4;
                         d += 128;
                     }
                     if (x < vp_w_471080)
-                        fn_412520(w, m, d, 0, 0, 1, vp_w_471080 - x, x);
+                        tile_block_draw_mmx(w, m, d, 0, 0, 1, vp_w_471080 - x, x);
                     dst += pitch32_4526f0;
                     word += 8;
                     mask += 32;
@@ -173,26 +173,26 @@ void fn_412160(SurfaceWrap *s)
                     x = layer_offx_46ede0[i];
                     yo = vp_h_470f70 - y;
                     if (x < 0) {
-                        fn_412520(w, m, d, 1, yo, -1, -x, x);
+                        tile_block_draw_mmx(w, m, d, 1, yo, -1, -x, x);
                         x += 128;
                         w++;
                         m += 4;
                         d += 128;
                     }
                     while (x <= vp_w_m128_46ee80) {
-                        fn_412520(w, m, d, 1, yo, 0, 0, 0);
+                        tile_block_draw_mmx(w, m, d, 1, yo, 0, 0, 0);
                         w++;
                         x += 128;
                         m += 4;
                         d += 128;
                     }
                     if (x < vp_w_471080)
-                        fn_412520(w, m, d, 1, yo, 1, vp_w_471080 - x, x);
+                        tile_block_draw_mmx(w, m, d, 1, yo, 1, vp_w_471080 - x, x);
                 }
             }
         }
         n = i--;
         __asm emms
-        fn_40e3f0(n, vp_cur_4526f4);
+        sprite_queue_draw(n, vp_cur_4526f4);
     }
 }

@@ -8,14 +8,14 @@ typedef struct TilesetInfo {
     unsigned char *alt[0x800];          /* 0x2c04 */
 } TilesetInfo;
 extern TilesetInfo tset_info_4a87e0;    /* 0x4a87e0 */
-void *fn_42a830(int pool, int size);
-void *fn_42a9e0(int pool, int size);
-void fn_42aa40(int pool, int size);
+void *pool_alloc(int pool, int size);
+void *pool_begin(int pool, int size);
+void pool_end(int pool, int size);
 
 /* 0x410cf0: make a mirrored copy, number + 0x400, of each tile the level uses mirrored: its pixels, its line masks and its runs
  *
  * The __asm turns the 32 bits of each mask round through the carry flag */
-void fn_410cf0(void)
+void tiles_mirror(void)
 {
     int cnt;
     unsigned char *q;
@@ -33,7 +33,7 @@ void fn_410cf0(void)
             j = i | 0x400;
 
             tset_info_4a87e0.flag[j] = tset_info_4a87e0.flag[i];
-            d = fn_42a830(0, 1024);
+            d = pool_alloc(0, 1024);
             tset_info_4a87e0.gfx[j] = d;
             p = tset_info_4a87e0.gfx[i] + 31;
             for (y = 32; y; y--) {
@@ -41,7 +41,7 @@ void fn_410cf0(void)
                     *d++ = *p--;
                 p += 64;
             }
-            tset_info_4a87e0.alt[j] = q = fn_42a9e0(0, 4096);
+            tset_info_4a87e0.alt[j] = q = pool_begin(0, 4096);
             p = tset_info_4a87e0.alt[i];
             __asm {
                 mov esi, p
@@ -92,7 +92,7 @@ void fn_410cf0(void)
                 }
                 p += cnt;
             }
-            fn_42aa40(0, q - tset_info_4a87e0.alt[j]);
+            pool_end(0, q - tset_info_4a87e0.alt[j]);
         }
     }
 }

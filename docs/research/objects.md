@@ -159,7 +159,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   player. It plays sound 2 and anim set 0 + 15 once (a frame every 4
   ticks), then aims at player 0's position at that moment and flies 1/64
   of the distance per tick (anim 0 + 16) until 0x407990 reports a solid
-  point, then calls fn_416360 16 times at random offsets of -15..16 pixels
+  point, then calls particle_spawn_9 16 times at random offsets of -15..16 pixels
   (a burst) and frees itself. Its `switch` on `state` (0, 0x1c, 7, 0xa) is
   a jump table with a byte index table, case 0 falling through to 0x1c.
 - The developers' own messages are in Dutch (the water log above), so
@@ -197,7 +197,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   loops, at the listener (volume 0x40) while player 0 stands on it, else
   positioned (0x80). Drawn as anim set 2 + 0 (left end, 15 px left of x),
   + 1 per middle piece (63 px each) and + 2 (right end); it is a platform
-  (fn_40b800) (length + 2) * 64 - 16 px wide and 14 high. While it runs,
+  (object_make_solid) (length + 2) * 64 - 16 px wide and 14 high. While it runs,
   player 0 standing on it gets speed << 16 in player field 0x174
   (LIKELY: the push the belt gives; the player code is not read yet).
 - STRONGLY SUPPORTED (code 0x4029f0, near miss of operand order only):
@@ -211,15 +211,15 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   current steps, with sample 0x37 looping; when the run ends the phase
   jumps to the stop phase. Each time the phase wraps past 0 (the top) a
   player 0 standing on it is thrown up: player yspeed = -8 px/tick, y - 4
-  px, and, if player fields 0x10c and 0x150 are 0, fn_409880(player, 0x2b
+  px, and, if player fields 0x10c and 0x150 are 0, player_anim_set(player, 0x2b
   or 0x49 by the low nibble of byte 0x1d0, 0). vy is -4 px/tick going up,
-  +4 px/tick going down past phase 200 (with fn_402940(n) each tick), else
+  +4 px/tick going down past phase 200 (with objects_destroy_below(n) each tick), else
   0. Near the bottom (phase 481-511) it starts a 5-step animation in
   field_64 (frames 2, 1, 0, 1, 2 of anim set 26, a frame per 4 ticks).
   While player field 0x150 is this object, the player is not on it and
   the phase is below 400, player byte 0x3c is raised to phase / 100 (up to
   3). Drawn: anim set 26 frame 2 (or the field_64 frame) at (x, y), frame
-  7 at (x0, y0 - 10 px) on layer 9; platform (fn_40b800) 50 x 100 px at
+  7 at (x0, y0 - 10 px) on layer 9; platform (object_make_solid) 50 x 100 px at
   (x - 25, y - 37). It is a stamper; player 0x150 is the stamper that crushes him and 0x3c
   the frame of that animation.
 - STRONGLY SUPPORTED (code 0x405db0, near miss of one register): event 43
@@ -261,7 +261,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   flags_4b11e0[0..3] drops by 7, and plays its hit animations (state
   0x1d: anims 0 + 11, 12, 13 and 0, with anim 0 + 18 above it).
   With 3+ triggers it is beaten: field 0x3e = -1 (no more hits), sound 0,
-  state 3: anim 0 + 4, a burst of 64 fn_416360 effects, and after 140
+  state 3: anim 0 + 4, a burst of 64 particle_spawn_9 effects, and after 140
   ticks anim 0 + 17 slides down from the top at x = 320 on layer 9 (an
   end banner?). Its switch is a jump table with a byte index table; case
   0x10 falls through into 14, and an inner switch on field 0x58 has its own
@@ -272,19 +272,19 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   creature that wakes, chases and grabs the player. State 0: its event tile's
   bit 0 (`event_param(tx, ty, 0, 1)`) decides - set means dormant (state 0x24,
   8 px down, anim anim_next + 1), clear means awake (anim anim_next + 6,
-  `fn_4083b0(n)`, state 5, direction 1).
+  `object_drop_to_ground(n)`, state 5, direction 1).
   Dormant (0x24, 0x402011): one anim frame per 8 ticks (`counter > 7`) drawn by `object_draw`;
   when `players[0].energy > 0` and `object_nearest_player(n, 0x10000) == 0`
   it wakes (state 0x13, anim anim_next + 2). State 0x13 (0x4020aa) waits while
   field_50 is 0 (one frame per 5 ticks; on wrap anim = anim_next and
   field_50 = 1), then falls: vy += 0x4000 up to 0x60000, y += vy; when
-  `fn_407990(x, y + 20 px)` says solid it stands up (state 5, anim anim_next +
+  `mask_solid_at(x, y + 20 px)` says solid it stands up (state 5, anim anim_next +
   6, vx = 1 px/tick, direction towards player 0).
   Walking (5, 0x4021ab): sound_loop 0x3f at volume 0x40 every tick, vx = 1 px
   per tick, and every 7 ticks (`counter > 6`) one anim frame plus a 16 px step in the facing
   direction (that step is stored into x); `object_box_at` on the new position
   puts it in water (state 3, anim anim_next + 5). It turns when the two
-  `fn_407990` probes disagree: 48 px ahead of the front foot, and 2 px ahead
+  `mask_solid_at` probes disagree: 48 px ahead of the front foot, and 2 px ahead
   at the y given by `frames_481f80[frame].field_0a - field_06` (a per-frame
   foot offset, CONFIRMED as offsets, LIKELY as "foot").
   When `players[0].energy > 0`, player 0 is within 64 px in y, both
@@ -297,14 +297,14 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   a fall towards the player with the same probes as 0x13).
   When the animation ends without that, it grabs: state 0x1d, `players[0].
   energy -= 700`, `players[0].field_154 = n`, player 0's speeds and fields
-  0x1c, 0x10c cleared, `fn_409880(&players[0], 0x17, 0)` and its frame to 0.
+  0x1c, 0x10c cleared, `player_anim_set(&players[0], 0x17, 0)` and its frame to 0.
   Holding (0x1d, 0x40251a) ends when `field_154` is cleared by someone else;
   carrying (0x20, 0x40255f) then falls like 0x13 and drops into state 0x1c
   (0x40263e), which plays anim frames with sounds 0x40 (frame 1) and 0x41
   (frame 0xa) and after 0x23 more field_50 rounds returns to walking (5).
   In water (3, 0x402814) its y follows `objects[field_6c].y` every tick, one
   frame per 5 ticks with sound 0x16 at frame 8, and when the animation ends
-  `fn_416850(n, 2)` then `object_free(n)` remove it. It is an energy-sucker. WRONG,
+  `object_shatter(n, 2)` then `object_free(n)` remove it. It is an energy-sucker. WRONG,
   corrected 2026-12-26: this note took it for Freddy, who is event 53 (gameplay.md).
 - CONFIRMED (code 0x40fd09, 0x401f50, 0x404250): the anim ids a behaviour
   plays are `anim_sets[set] + k`. The Anims.j2a loader, given a set number
@@ -329,7 +329,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   it picks 0x1b when player 0 is 0-400 px ahead, else 5, then lunges under
   event 51's 160 px rule (anim +3). The lunge (6) probes 48 px ahead (event
   51: 16), plays sample 9, and the grab takes 1400 off
-  `players[0].energy` (event 51: 700) and calls `fn_409880(&players[0],
+  `players[0].energy` (event 51: 700) and calls `player_anim_set(&players[0],
   0x18, 0)` (event 51: 0x17). State 0x1c plays samples 0xa and 0xb (event 51:
   0x40, 0x41). It is the red energy-sucker (gameplay.md).
 - CONFIRMED (code 0x401f50): player 0 has fields at 0x1c and 0xa0 (port:

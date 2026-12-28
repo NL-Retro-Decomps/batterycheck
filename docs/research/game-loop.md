@@ -6,8 +6,8 @@ Status: OPEN (WinMain and its helpers read; `MainProg` 0x401c80 and the frame lo
 
 `WinMain` 0x41cfb0 lets one copy run, starts the clock, reads the command
 line, opens the log, checks the Windows version and the colour depth, makes
-the window, and calls `fn_401c80` ("MainProg" in the log), then the shutdown
-`fn_41fde0`. The C is in `src/battery.c` (8 rows from a match).
+the window, and calls `game_main` ("MainProg" in the log), then the shutdown
+`program_exit`. The C is in `src/battery.c` (8 rows from a match).
 
 ## Findings
 
@@ -15,7 +15,7 @@ the window, and calls `fn_401c80` ("MainProg" in the log), then the shutdown
   `Lock_<app name>` that already exists; exit code 1. The byte 0x4521f4 skips
   the test.
 - CONFIRMED (code 0x41cfb0): options, each removed from the command line when
-  found (`fn_4239a0`): `-log=NAME`, `-safe`, `-windowed`, `-fullscreen`,
+  found (`option_find`): `-log=NAME`, `-safe`, `-windowed`, `-fullscreen`,
   `-log`, `-nolog`, `-safelog` (flush after each line), `-spy`, `-nospy`,
   `-nosound`, `-nodsound`, `-nonetwork`, `-noddrawwin`, `-noddraw`,
   `-noddrawmemcheck`, `-noreg`, `-nojoy`, `-noerrtrap`, `-nocpucheck`; `/?`

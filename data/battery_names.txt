@@ -145,7 +145,7 @@
 0x4b11dc objects                      # LIKELY: pointer to 0x80-byte object records (object_nearest_player)
 0x4b00ec nearest_dist                 # LIKELY: squared distance written by object_nearest_player
 0x408360 near_player                  # code by byte match (src/check.sh): within 640 x 480 px of player 0
-0x4083b0 fn_4083b0                    # CONFIRMED: drops object n onto the ground under it from 15 pixels higher (byte-matched in src/battery.c)
+0x4083b0 object_drop_to_ground # CONFIRMED: drops object n onto the ground under it from 15 pixels higher (byte-matched in src/battery.c); was fn_4083b0
 0x408da0 object_nearest_player        # code by byte match (src/check.sh)
 0x4b00e8 object_first_free            # LIKELY: lowered by object_free 0x4097c0
 0x4c1420 slots                        # SPECULATIVE: 512 records of 0x20 bytes, byte 0x14 = in use (0x416090..0x416100)
@@ -218,7 +218,7 @@
 0x453b8c value_453b8c                 # SPECULATIVE: set by 0x41c1c0
 0x453b90 reg_key                      # LIKELY: HKEY passed to RegFlushKey by 0x4249d0
 0x4548f8 list_4548f8                  # SPECULATIVE: head of a list linked at +0x3c/+0x40 (0x427b40)
-0x44ae8c flag_44ae8c                  # CONFIRMED: 0 = draw with fn_4115a0, else (and with 0x453b58) with the MMX renderer fn_412160 (0x411450; run with tools/replay.py)
+0x44ae8c flag_44ae8c                  # CONFIRMED: 0 = draw with layers_draw_soft, else (and with 0x453b58) with the MMX renderer layers_draw_mmx (0x411450; run with tools/replay.py)
 0x453b58 flag_453b58                  # SPECULATIVE
 0x401560 nothing_401560               # code by byte match (src/check.sh): empty
 0x40e970 zero_40e970                  # code by byte match (src/check.sh)
@@ -227,12 +227,12 @@
 0x4061a0 sign                         # code by byte match (src/check.sh)
 0x411090 compare_byte_0d              # code by byte match (src/check.sh)
 0x404fc0 object_free_404fc0           # code by byte match (src/check.sh)
-0x415220 fn_415220                    # code by byte match (src/check.sh)
+0x415220 tile_strip_free      # LIKELY: named from what its code calls | code by byte match (src/check.sh); was fn_415220
 0x41c1c0 set_value_453b8c             # code by byte match (src/check.sh)
 0x420570 sleep_ms                     # code by byte match (src/check.sh)
-0x40fa70 fn_40fa70                    # code by byte match (src/check.sh)
-0x40fc60 fn_40fc60                    # code by byte match (src/check.sh)
-0x40c9a0 fn_40c9a0                    # code by byte match (src/check.sh): __fastcall
+0x40fa70 library_load         # LIKELY: named from what its code calls | code by byte match (src/check.sh); was fn_40fa70
+0x40fc60 anim_set_load_all    # LIKELY: named from what its code calls | code by byte match (src/check.sh); was fn_40fc60
+0x40c9a0 layer_draw_floor     # LIKELY: named from what its code calls | code by byte match (src/check.sh): __fastcall; was fn_40c9a0
 0x4249d0 reg_flush                    # code by byte match (src/check.sh)
 0x425400 sound_425400                 # code by byte match (src/check.sh)
 0x427b40 list_push_4548f8             # code by byte match (src/check.sh)
@@ -252,9 +252,9 @@
 0x40fc30 music_load                   # code by byte match (src/check.sh)
 0x419560 music_load_level             # code by byte match (src/check.sh)
 0x418e70 sound_stop_all               # code by byte match (src/check.sh)
-0x41b140 fn_41b140                    # code by byte match (src/check.sh)
+0x41b140 loading_screen_end   # LIKELY: named from what its code calls | code by byte match (src/check.sh); was fn_41b140
 0x425460 music_425460                 # code by byte match (src/check.sh)
-0x401570 fn_401570                    # code by byte match (src/check.sh)
+0x401570 player_tick          # LIKELY: named from what its code calls | code by byte match (src/check.sh); was fn_401570
 0x418ea0 sound_play                   # CONFIRMED: plays a sound once on a free channel (byte-matched in src/battery.c)
 0x40e080 sprite_draw                  # CONFIRMED: queues a DrawEnt when the frame is on the screen; matched in src/battery.c
 0x4a77c0 anims                        # LIKELY: {u16 count; u16; u16 *frames} per animation
@@ -269,7 +269,7 @@
 0x4af400 sounds_loaded                # LIKELY: 67 sample handles freed by 0x4194b0
 0x4d8380 music_playing                # SPECULATIVE
 0x40de80 fps_draw                     # code by byte match (src/check.sh)
-0x40e390 fn_40e390                    # code by byte match (src/check.sh)
+0x40e390 screen_clear         # LIKELY: named from what its code calls | code by byte match (src/check.sh); was fn_40e390
 0x418e30 sound_reap                   # code by byte match (src/check.sh)
 0x4194b0 sounds_free_all              # code by byte match (src/check.sh)
 0x419590 music_play_level             # code by byte match (src/check.sh)
@@ -293,7 +293,7 @@
 0x409650 objects_update               # code by byte match (src/check.sh): recount, then call each behaviour
 0x401e10 obj_401e10             # CONFIRMED: behaviour of event 70 (event_info_setup 0x407170); random bursts near player 0
 0x401f50 obj_401f50            # CONFIRMED: behaviour of event 51 (event_info_setup 0x407170): the orange energy-sucker (docs/research/gameplay.md)
-0x402940 fn_402940                    # CONFIRMED: destroys every obj_401f50 and obj_404250 in a box 64 pixels below object n (byte-matched in src/battery.c)
+0x402940 objects_destroy_below # CONFIRMED: destroys every obj_401f50 and obj_404250 in a box 64 pixels below object n (byte-matched in src/battery.c); was fn_402940
 0x4029f0 obj_4029f0            # CONFIRMED: behaviour of event 44 (event_info_setup 0x407170): a stamper (docs/research/gameplay.md)
 0x402db0 obj_402db0            # CONFIRMED: behaviour of event 58 (event_info_setup 0x407170): the flying umbrella (docs/research/gameplay.md)
 0x403090 obj_403090            # CONFIRMED: behaviour of event 66 (event_info_setup 0x407170): the red button (docs/research/gameplay.md)
@@ -319,22 +319,22 @@
 0x407170 event_info_setup             # code by byte match (src/f407170.c, /Od /Oi)
 0x4db270 rnd_index                    # STRONGLY SUPPORTED: inlined generator steps it by 4 mod 256 (0x401e10, 0x4161b0)
 0x4db4e0 rnd_table                    # STRONGLY SUPPORTED: 256-byte ring, dwords XORed at offsets i and i-0x30
-0x416360 fn_416360                    # CONFIRMED: spawns a type-9 particle; matched in src/battery.c
-0x4166b0 fn_4166b0                    # CONFIRMED: spawns a type-7 particle falling slowly (byte-matched in src/battery.c)
+0x416360 particle_spawn_9     # CONFIRMED: spawns a type-9 particle; matched in src/battery.c; was fn_416360
+0x4166b0 particle_spawn_7     # CONFIRMED: spawns a type-7 particle falling slowly (byte-matched in src/battery.c); was fn_4166b0
 0x4b11e0 flags_4b11e0                 # SPECULATIVE: 4 bytes; obj_403090 waits for one
 0x4c1408 object_4c1408                # SPECULATIVE: an object index that obj_403090 triggers
-0x41fcd0 fn_41fcd0                    # CONFIRMED: milliseconds since timer_base_4539d0 (byte-matched in src/battery.c)
-0x409880 fn_409880                    # CONFIRMED: (player, 7, 0) from obj_403fd0; matched in src/battery.c
+0x41fcd0 time_ms              # CONFIRMED: milliseconds since timer_base_4539d0 (byte-matched in src/battery.c); was fn_41fcd0
+0x409880 player_anim_set      # CONFIRMED: (player, 7, 0) from obj_403fd0; matched in src/battery.c; was fn_409880
 0x4b11c0 game_ticks                   # LIKELY: drives the water's sine wave and every-8-ticks events
 0x448030 sine                         # LIKELY: 1024 ints, amplitude 0x10000-ish (water surface /8192)
 0x4d8388 flag_4d8388                  # SPECULATIVE
 0x4d7d20 water_ids                    # STRONGLY SUPPORTED: short per water id -> object index ("bestaat al" check)
-0x40e210 fn_40e210                    # CONFIRMED: queues a sprite in draw_ents_4b0120 for a layer (byte-matched in src/battery.c)
+0x40e210 sprite_queue_add     # CONFIRMED: queues a sprite in draw_ents_4b0120 for a layer (byte-matched in src/battery.c); was fn_40e210
 0x416780 water_bubble                 # CONFIRMED: spawns a bubble (type 8) rising in water object id (byte-matched in src/battery.c)
-0x416850 fn_416850                    # CONFIRMED: breaks an object's picture up into flying pixels; matched in src/battery.c
+0x416850 object_shatter       # CONFIRMED: breaks an object's picture up into flying pixels; matched in src/battery.c; was fn_416850
 0x4d7dc0 triggers_4d7dc0              # CONFIRMED: a byte per id, one up at each battery swap; mechanisms start when theirs changes (docs/research/gameplay.md)
-0x407990 fn_407990                    # CONFIRMED: is a 16.16 point on a solid tile mask pixel; -2 outside the level (byte-matched in src/battery.c)
-0x40b800 fn_40b800                    # STRONGLY SUPPORTED: makes an object solid for player 0 (its sides stop, its top carries), called by the platform objects; matched in src/battery.c
+0x407990 mask_solid_at        # CONFIRMED: is a 16.16 point on a solid tile mask pixel; -2 outside the level (byte-matched in src/battery.c); was fn_407990
+0x40b800 object_make_solid    # STRONGLY SUPPORTED: makes an object solid for player 0 (its sides stop, its top carries), called by the platform objects; matched in src/battery.c; was fn_40b800
 0x40dec0 object_draw                  # CONFIRMED: queues an object's frame on layer 3; matched in src/battery.c
 0x40b6b0 object_platform              # CONFIRMED: (n, width, h, ...) platform player 0 can stand on; matched in src/battery.c
 0x481f80 frames_481f80                # LIKELY: 0x18-byte entry per sprite frame; u16 at +0 used as a width (0x404fd0)
@@ -347,223 +347,223 @@
 0x4d7ee0 id_objects                   # CONFIRMED: the battery holder of each id (0x406890)
 
 0x4d58e8 frame_count                  # LIKELY: incremented once per frame drawn in the main loop (Ghidra 0x401650 caller), reset to 0 at start; obj_406890 animates by it
-0x4161b0 fn_4161b0                    # CONFIRMED: (x, y) spawns a type-3 particle in slots via slots_advance with 3 inlined rnd() calls (byte-matched in src/battery.c)
-0x427b60 fn_427b60                    # CONFIRMED: cdecl wrapper tail-calling __fastcall fn_427b80(p, video_system == 5) (byte-matched in src/battery.c)
-0x40be70 fn_40be70                    # CONFIRMED: if fn_407cc0(&players[0], &objects[n]) > 7, calls fn_40bd00(n, 0, 0) (byte-matched in src/battery.c)
+0x4161b0 particle_spawn_3     # CONFIRMED: (x, y) spawns a type-3 particle in slots via slots_advance with 3 inlined rnd() calls (byte-matched in src/battery.c); was fn_4161b0
+0x427b60 surface_create_default # CONFIRMED: cdecl wrapper tail-calling __fastcall surface_create(p, video_system == 5) (byte-matched in src/battery.c); was fn_427b60
+0x40be70 player_check_touch   # CONFIRMED: if player_object_overlap(&players[0], &objects[n]) > 7, calls player_touch_object(n, 0, 0) (byte-matched in src/battery.c); was fn_40be70
 0x44b8b0 rnd_seed_table               # CONFIRMED: 256-byte seed table copied into rnd_table[0..0x103] by rnd_seed 0x423bb0
 0x423bb0 rnd_seed                     # CONFIRMED: seeds rnd_table[0..0x103] from rnd_seed_table[(i + seed) & 0xff] and sets rnd_index = seed & 0xff (byte-matched in src/battery.c)
 0x452c60 win_border_w                 # CONFIRMED: GetSystemMetrics(SM_CXFRAME) * 2 + 5 (set by 0x41fc90)
 0x452c64 win_border_h                 # CONFIRMED: GetSystemMetrics(SM_CYFRAME) * 2 + SM_CYCAPTION + 5 (+ SM_CYMENU if !flag_4548b0) (set by 0x41fc90)
 0x4548b0 flag_4548b0                  # LIKELY: hides menu bar / fullscreen flag (skips SM_CYMENU in 0x41fc90)
-0x41fc90 fn_41fc90                    # CONFIRMED: computes win_border_w/h via GetSystemMetrics (byte-matched in src/battery.c)
+0x41fc90 window_border_measure # CONFIRMED: computes win_border_w/h via GetSystemMetrics (byte-matched in src/battery.c); was fn_41fc90
 0x428390 list_remove_4548f8           # CONFIRMED: unlinks a ListNode from doubly-linked list_4548f8 (byte-matched in src/battery.c)
 0x42aec0 file_size                    # CONFIRMED: returns file size via SetFilePointer(CURRENT/END/BEGIN) (byte-matched in src/battery.c)
-0x424260 fn_424260                    # CONFIRMED: __stdcall clamped file read callback (file_size - file_tell, file_read, *out = n) (byte-matched in src/battery.c)
+0x424260 memory_file_read     # CONFIRMED: __stdcall clamped file read callback (file_size - file_tell, file_read, *out = n) (byte-matched in src/battery.c); was fn_424260
 0x44b8a8 byte_44b8a8                  # LIKELY: music volume factor (0x425420)
 0x44b89c byte_44b89c                  # LIKELY: music volume scale (0x425420)
 0x44b8a4 byte_44b8a4                  # LIKELY: SFX volume factor (0x425420)
 0x44b898 byte_44b898                  # LIKELY: SFX volume scale (0x425420)
-0x425420 fn_425420                    # CONFIRMED: sets GALAXY music and SFX volume via galaxy_438d52/galaxy_438da1 (byte-matched in src/battery.c)
+0x425420 volumes_apply        # CONFIRMED: sets GALAXY music and SFX volume via galaxy_438d52/galaxy_438da1 (byte-matched in src/battery.c); was fn_425420
 0x435240 galaxy_435240                # STRONGLY SUPPORTED: GALAXY set file-I/O callbacks (fread, fseek, ftell, fwrite) (0x425d30)
 0x434ee0 galaxy_434ee0                # LIKELY: GALAXY load song/sample (0x425d30)
-0x425d30 fn_425d30                    # CONFIRMED: installs music file callbacks via galaxy_435240 and calls galaxy_434ee0 (byte-matched in src/battery.c)
-0x40ed10 fn_40ed10                    # CONFIRMED: fills 0x20-byte VideoCfg with video_set_default_mode/fn_40ec40/video_set_mode and calls fn_426ce0/fn_4265b0 (byte-matched in src/battery.c)
+0x425d30 music_load_file      # CONFIRMED: installs music file callbacks via galaxy_435240 and calls galaxy_434ee0 (byte-matched in src/battery.c); was fn_425d30
+0x40ed10 video_init           # CONFIRMED: fills 0x20-byte VideoCfg with video_set_default_mode/video_mode_wanted/video_set_mode and calls video_configure/video_modes_list (byte-matched in src/battery.c); was fn_40ed10
 0x4522ac flag_4522ac                  # LIKELY: entries_4522b0 initialized flag (0x40fa90)
 0x4522a4 count_4522a4                 # LIKELY: number of 0x34-byte entries in entries_4522b0 (0x40fa90)
 0x4522b0 entries_4522b0               # LIKELY: array of 0x34-byte named entries searched by _stricmp (0x40fa90)
-0x40fa90 fn_40fa90                    # CONFIRMED: case-insensitive lookup in entries_4522b0 via _stricmp, lazy-inits via fn_40faf0 (byte-matched in src/battery.c)
-0x41fd80 info_dialog                  # CONFIRMED: vsprintf + log_printf("WIN: Application notified message: %s") + fn_42ded0 + MessageBoxA("Information") (byte-matched in src/battery.c)
+0x40fa90 library_find         # CONFIRMED: case-insensitive lookup in entries_4522b0 via _stricmp, lazy-inits via library_open (byte-matched in src/battery.c); was fn_40fa90
+0x41fd80 info_dialog                  # CONFIRMED: vsprintf + log_printf("WIN: Application notified message: %s") + splash_close + MessageBoxA("Information") (byte-matched in src/battery.c)
 0x45364c timer_qpc_ok                 # CONFIRMED: nonzero when QueryPerformanceCounter is used by timer_get 0x41fd20
 0x453a1c timer_qpc_div                # CONFIRMED: QPC frequency / 70 divisor used by timer_get 0x41fd20
 0x453440 timer_base                   # CONFIRMED: starting 70 Hz tick subtracted by timer_get 0x41fd20
 0x41fd20 timer_get                    # CONFIRMED: 70 Hz tick count via QueryPerformanceCounter / timer_qpc_div or timeGetTime() / 14 (byte-matched in src/battery.c)
 0x454934 ddraw_454934                 # LIKELY: IDirectDraw * (checked by 0x428e20, 0x4277a0)
 0x454900 surface_454900               # LIKELY: active surface wrapper (+0x24 IDirectDrawSurface*, +0x2c kind=5 for DD) (0x428e20)
-0x428e20 fn_428e20                    # CONFIRMED: calls IDirectDrawSurface vtable +0x60 (IsLost) when DirectDraw surface is active (byte-matched in src/battery.c)
+0x428e20 surface_is_lost      # CONFIRMED: calls IDirectDrawSurface vtable +0x60 (IsLost) when DirectDraw surface is active (byte-matched in src/battery.c); was fn_428e20
 0x454100 ddbltfx_454100               # CONFIRMED: array of 6 0x64-byte DDBLTFX structs initialized by 0x4298e0
 0x4db240 val_4db240                   # SPECULATIVE: zeroed by 0x4298e0
 0x4db244 fn_ptr_4db244                # LIKELY: DirectDraw blitter callback set to 0x429930 by 0x4298e0
 0x4db248 fn_ptr_4db248                # LIKELY: DirectDraw blitter callback set to 0x4299c0 by 0x4298e0
 0x4db24c fn_ptr_4db24c                # LIKELY: DirectDraw blitter callback set to 0x429a50 by 0x4298e0
 0x4db254 val_4db254                   # SPECULATIVE: zeroed by 0x4298e0
-0x4298e0 fn_4298e0                    # CONFIRMED: initializes 6 DDBLTFX structs at 0x454100 and DD blitter callbacks (byte-matched in src/battery.c)
+0x4298e0 dd_blitters_init     # CONFIRMED: initializes 6 DDBLTFX structs at 0x454100 and DD blitter callbacks (byte-matched in src/battery.c); was fn_4298e0
 0x452828 flag_452828                  # LIKELY: surfaces_4527ec loaded flag (cleared by 0x415c50)
 0x4527f0 count_4527f0                 # LIKELY: number of surfaces in surfaces_4527ec (0x415c50)
-0x4527ec surfaces_4527ec              # LIKELY: array of surface pointers freed via fn_427cd0 (0x415c50)
-0x4527e4 surface_4527e4               # LIKELY: single surface pointer freed via fn_427cd0 (0x415c50)
-0x415c50 fn_415c50                    # CONFIRMED: frees surfaces_4527ec[0..count-1] and surface_4527e4 via fn_427cd0, calls fn_42a970(3) (byte-matched in src/battery.c)
+0x4527ec surfaces_4527ec              # LIKELY: array of surface pointers freed via surface_free (0x415c50)
+0x4527e4 surface_4527e4               # LIKELY: single surface pointer freed via surface_free (0x415c50)
+0x415c50 tile_cache_free      # CONFIRMED: frees surfaces_4527ec[0..count-1] and surface_4527e4 via surface_free, calls pool_free_all(3) (byte-matched in src/battery.c); was fn_415c50
 0x44c8d6 count_44c8d6                 # LIKELY: count of kind-1 surfaces at 0x454900 (0x4278e0)
 0x44c8d7 count_44c8d7                 # LIKELY: count of kind-3 surfaces at 0x454910 (0x4278e0)
 0x454910 surfaces_454910              # LIKELY: kind-3 surface pointer array (0x4278e0)
-0x4278e0 fn_4278e0                    # CONFIRMED: returns surface pointer by kind (3 -> 0x454910, 1 -> 0x454900) and index (byte-matched in src/battery.c)
+0x4278e0 surface_get          # CONFIRMED: returns surface pointer by kind (3 -> 0x454910, 1 -> 0x454900) and index (byte-matched in src/battery.c); was fn_4278e0
 0x4c5440 key_binds_4c5440             # CONFIRMED: 16 bindings per set: 2 keyboard, 4 joystick (docs/research/input.md)
 0x4db2c0 keys_4db2c0                  # CONFIRMED: 1 for each key held, right-hand keys at + 0x100 (0x41f810, docs/research/input.md)
-0x40f210 fn_40f210                    # CONFIRMED: checks if either bound key for (flag_4b11d4 - 1, ctrl) is pressed in keys_4db2c0 (byte-matched in src/battery.c)
+0x40f210 action_held          # CONFIRMED: checks if either bound key for (flag_4b11d4 - 1, ctrl) is pressed in keys_4db2c0 (byte-matched in src/battery.c); was fn_40f210
 0x45ce9b flag_45ce9b                  # LIKELY: calls galaxy_436110() when set (0x4285f0)
-0x453bd4 flag_453bd4                  # LIKELY: paused/modal flag set around fn_420bc0(0xf,...) (0x4285f0)
+0x453bd4 flag_453bd4                  # LIKELY: paused/modal flag set around message_wait(0xf,...) (0x4285f0)
 0x4548f4 flag_4548f4                  # LIKELY: calls music_4255b0() when set (0x4285f0)
 0x453b80 timer_pause_453b80           # LIKELY: elapsed time accumulator updated by 0x4285f0
-0x4285f0 fn_4285f0                    # CONFIRMED: pauses audio/timer around fn_420bc0(0xf, 0,0,0,0,0) and adds elapsed to timer_pause_453b80 (byte-matched in src/battery.c)
+0x4285f0 pause_until_active   # CONFIRMED: pauses audio/timer around message_wait(0xf, 0,0,0,0,0) and adds elapsed to timer_pause_453b80 (byte-matched in src/battery.c); was fn_4285f0
 0x4548a8 ddraw_err_silent             # LIKELY: suppresses DirectDraw error lookup when nonzero (0x429af0, 0x4277a0, 0x427940)
 0x44cdb8 ddraw_errors                 # CONFIRMED: 96-entry (HRESULT, const char *) DirectDraw error table (0x429af0)
 0x454368 ddraw_err_buf                # CONFIRMED: sprintf buffer for "Unknown DirectDraw error code %08X" (0x429af0)
 0x4548ec ddraw_err_str                # CONFIRMED: last DirectDraw error string pointer set by ddraw_check 0x429af0
 0x429af0 ddraw_check                  # CONFIRMED: returns 1 on DD_OK else looks up HRESULT in ddraw_errors[96] and sets ddraw_err_str (byte-matched in src/battery.c)
-0x4277a0 fn_4277a0                    # CONFIRMED: DirectDraw WaitForVerticalBlank (vtable +0x58) with inlined ddraw_check (byte-matched in src/battery.c)
-0x429930 fn_429930                    # CONFIRMED: __fastcall DirectDraw Blt (DDBLT_WAIT, ddbltfx_454100[1]) with inlined ddraw_check (byte-matched in src/battery.c)
-0x4299c0 fn_4299c0                    # CONFIRMED: __fastcall DirectDraw Blt (DDBLT_WAIT | DDBLT_KEYSRC, ddbltfx_454100[2]) with inlined ddraw_check (byte-matched in src/battery.c)
-0x429a50 fn_429a50                    # CONFIRMED: __fastcall DirectDraw Blt (DDBLT_WAIT | DDBLT_ALPHA, ddbltfx_454100[3]) with inlined ddraw_check (byte-matched in src/battery.c)
+0x4277a0 vblank_wait          # CONFIRMED: DirectDraw WaitForVerticalBlank (vtable +0x58) with inlined ddraw_check (byte-matched in src/battery.c); was fn_4277a0
+0x429930 dd_blt_opaque        # CONFIRMED: __fastcall DirectDraw Blt (DDBLT_WAIT, ddbltfx_454100[1]) with inlined ddraw_check (byte-matched in src/battery.c); was fn_429930
+0x4299c0 dd_blt_colorkey      # CONFIRMED: __fastcall DirectDraw Blt (DDBLT_WAIT | DDBLT_KEYSRC, ddbltfx_454100[2]) with inlined ddraw_check (byte-matched in src/battery.c); was fn_4299c0
+0x429a50 dd_blt_alpha         # CONFIRMED: __fastcall DirectDraw Blt (DDBLT_WAIT | DDBLT_ALPHA, ddbltfx_454100[3]) with inlined ddraw_check (byte-matched in src/battery.c); was fn_429a50
 0x42b970 uncompress                   # CONFIRMED (byte match): src/zlib, 134 bytes
-0x41b1e0 fn_41b1e0                    # CONFIRMED: reads 4-byte length + compressed block from File and calls zlib uncompress (byte-matched in src/battery.c)
+0x41b1e0 packed_read          # CONFIRMED: reads 4-byte length + compressed block from File and calls zlib uncompress (byte-matched in src/battery.c); was fn_41b1e0
 0x42b8d0 compress                     # CONFIRMED (byte match): src/zlib, 159 bytes
-0x41b170 fn_41b170                    # CONFIRMED: compresses buffer via zlib and writes 4-byte length + payload to File (byte-matched in src/battery.c)
-0x4db268 str_4db268                   # LIKELY: command-line or option string searched/stripped by fn_409440
-0x409440 fn_409440                    # CONFIRMED: finds and strips substring from str_4db268, returns nonzero if found (byte-matched in src/battery.c)
-0x429310 fn_429310                    # CONFIRMED: IDirectDrawSurface::Release (vtable +0x08) with inlined ddraw_check (byte-matched in src/battery.c)
-0x427f60 fn_427f60                    # STRONGLY SUPPORTED: closes the display and frees its surfaces; near miss in src/battery.c
-0x454930 ddobj_454930                 # LIKELY: COM object (DirectDraw clipper/palette) released by fn_4264f0
-0x454360 hmod_ddraw_454360            # CONFIRMED: HMODULE for ddraw.dll freed via FreeLibrary in fn_4264f0
-0x4264f0 fn_4264f0                    # CONFIRMED: DirectDraw shutdown (releases ddobj_454930, ddraw_454934, FreeLibrary) (byte-matched in src/battery.c)
-0x4296e0 fn_4296e0                    # CONFIRMED: IDirectDrawSurface::Unlock (vtable +0x80) with inlined ddraw_check (byte-matched in src/battery.c)
-0x45488d byte_45488d                  # LIKELY: video/surface active flag checked in fn_40efe0
-0x452238 dword_452238                 # LIKELY: backbuffer mode (1 or 2) checked in fn_40efe0
-0x4db264 dword_4db264                 # LIKELY: locked backbuffer pointer/pitch zeroed on unlock in fn_40efe0
-0x4db260 dword_4db260                 # LIKELY: locked backbuffer pointer/pitch zeroed on unlock in fn_40efe0
-0x427a80 fn_427a80                    # CONFIRMED: unlocks a surface (0: the screen) (byte-matched in src/battery.c)
-0x40efe0 fn_40efe0                    # CONFIRMED: unlocks backbuffer surface, logs "Could not unlock backbuffer" on failure (byte-matched in src/battery.c)
+0x41b170 packed_write         # CONFIRMED: compresses buffer via zlib and writes 4-byte length + payload to File (byte-matched in src/battery.c); was fn_41b170
+0x4db268 str_4db268                   # LIKELY: command-line or option string searched/stripped by option_take
+0x409440 option_take          # CONFIRMED: finds and strips substring from str_4db268, returns nonzero if found (byte-matched in src/battery.c); was fn_409440
+0x429310 dd_surface_release   # CONFIRMED: IDirectDrawSurface::Release (vtable +0x08) with inlined ddraw_check (byte-matched in src/battery.c); was fn_429310
+0x427f60 display_close        # STRONGLY SUPPORTED: closes the display and frees its surfaces; near miss in src/battery.c; was fn_427f60
+0x454930 ddobj_454930                 # LIKELY: COM object (DirectDraw clipper/palette) released by directdraw_shutdown
+0x454360 hmod_ddraw_454360            # CONFIRMED: HMODULE for ddraw.dll freed via FreeLibrary in directdraw_shutdown
+0x4264f0 directdraw_shutdown  # CONFIRMED: DirectDraw shutdown (releases ddobj_454930, ddraw_454934, FreeLibrary) (byte-matched in src/battery.c); was fn_4264f0
+0x4296e0 dd_surface_unlock    # CONFIRMED: IDirectDrawSurface::Unlock (vtable +0x80) with inlined ddraw_check (byte-matched in src/battery.c); was fn_4296e0
+0x45488d byte_45488d                  # LIKELY: video/surface active flag checked in screen_unlock
+0x452238 dword_452238                 # LIKELY: backbuffer mode (1 or 2) checked in screen_unlock
+0x4db264 dword_4db264                 # LIKELY: locked backbuffer pointer/pitch zeroed on unlock in screen_unlock
+0x4db260 dword_4db260                 # LIKELY: locked backbuffer pointer/pitch zeroed on unlock in screen_unlock
+0x427a80 surface_unlock       # CONFIRMED: unlocks a surface (0: the screen) (byte-matched in src/battery.c); was fn_427a80
+0x40efe0 screen_unlock        # CONFIRMED: unlocks backbuffer surface, logs "Could not unlock backbuffer" on failure (byte-matched in src/battery.c); was fn_40efe0
 0x454970 pool_454970                  # STRONGLY SUPPORTED: array of 0x184-byte memory pool structs {count, free[32], total[32], ptr[32]}
-0x42a530 fn_42a530                    # CONFIRMED: resizes a heap block in place, up to the next used block; returns the new size (byte-matched in src/battery.c)
-0x42aab0 fn_42aab0                    # CONFIRMED: shrinks all blocks in pool_454970[idx] to used size and resets count (byte-matched in src/battery.c)
-0x42a8a0 fn_42a8a0                    # CONFIRMED: takes bytes from pool idx, adding a 128 KB block when none has room (byte-matched in src/battery.c)
-0x454958 dword_454958                 # LIKELY: last allocated pool slot index set by fn_42a8a0
-0x454960 dword_454960                 # LIKELY: last allocated pool offset set by fn_42a8a0
+0x42a530 mem_resize_block     # CONFIRMED: resizes a heap block in place, up to the next used block; returns the new size (byte-matched in src/battery.c); was fn_42a530
+0x42aab0 pool_trim            # CONFIRMED: shrinks all blocks in pool_454970[idx] to used size and resets count (byte-matched in src/battery.c); was fn_42aab0
+0x42a8a0 pool_take            # CONFIRMED: takes bytes from pool idx, adding a 128 KB block when none has room (byte-matched in src/battery.c); was fn_42a8a0
+0x454958 dword_454958                 # LIKELY: last allocated pool slot index set by pool_take
+0x454960 dword_454960                 # LIKELY: last allocated pool offset set by pool_take
 0x4db1e0 pool_slot_4db1e0             # LIKELY: saved active slot per pool index (0x42a9e0, 0x42aa40)
 0x4db1a0 pool_off_4db1a0              # LIKELY: saved active offset per pool index (0x42a9e0)
-0x42a9e0 fn_42a9e0                    # CONFIRMED: begins pool allocation in pool_454970[idx], saving slot and offset (byte-matched in src/battery.c)
-0x42a830 fn_42a830                    # CONFIRMED: allocates from pool_454970[idx] and compacts slot if < 32 bytes remain (byte-matched in src/battery.c)
-0x42a970 fn_42a970                    # CONFIRMED: frees all tagged blocks for pool idx and resets pool_454970[idx].count (byte-matched in src/battery.c)
-0x46ed80 fnptr_46ed80                 # LIKELY: blitter/renderer function pointer set by fn_4195d0
-0x46ed84 fnptr_46ed84                 # LIKELY: blitter/renderer function pointer set by fn_4195d0
-0x46ed88 fnptr_46ed88                 # LIKELY: blitter/renderer function pointer set by fn_4195d0
-0x46ed8c fnptr_46ed8c                 # LIKELY: blitter/renderer function pointer set by fn_4195d0
-0x46ed90 fnptr_46ed90                 # LIKELY: blitter/renderer function pointer set by fn_4195d0
-0x46ed94 fnptr_46ed94                 # LIKELY: blitter/renderer function pointer set by fn_4195d0
-0x46ed98 fnptr_46ed98                 # LIKELY: blitter/renderer function pointer set by fn_4195d0
-0x46ed9c fnptr_46ed9c                 # LIKELY: blitter/renderer function pointer set by fn_4195d0
-0x46eda0 fnptr_46eda0                 # LIKELY: blitter/renderer function pointer set by fn_4195d0
-0x46eda4 fnptr_46eda4                 # LIKELY: blitter/renderer function pointer set by fn_4195d0
-0x419640 fn_419640                    # SPECULATIVE: renderer function installed by fn_4195d0
-0x419820 fn_419820                    # SPECULATIVE: renderer function installed by fn_4195d0
-0x419a50 fn_419a50                    # SPECULATIVE: renderer function installed by fn_4195d0
-0x419c40 fn_419c40                    # SPECULATIVE: renderer function installed by fn_4195d0
-0x419e30 fn_419e30                    # SPECULATIVE: renderer function installed by fn_4195d0
-0x41a030 fn_41a030                    # SPECULATIVE: renderer function installed by fn_4195d0
-0x41a230 fn_41a230                    # SPECULATIVE: renderer function installed by fn_4195d0
-0x41a430 fn_41a430                    # SPECULATIVE: renderer function installed by fn_4195d0
-0x41a650 fn_41a650                    # SPECULATIVE: renderer function installed by fn_4195d0
-0x41a850 fn_41a850                    # SPECULATIVE: renderer function installed by fn_4195d0
-0x4195d0 fn_4195d0                    # CONFIRMED: installs 10 renderer function pointers at 0x46ed80..0x46eda4 (byte-matched in src/battery.c)
-0x4194f0 fn_4194f0                    # CONFIRMED: audio shutdown (reap, stop music, stop channels, free samples) (byte-matched in src/battery.c)
-0x4522a8 file_4522a8                  # LIKELY: archive File* read by fn_40fa00
-0x410200 fn_410200                    # CONFIRMED: reads comp_len bytes and uncompresses them; -9 read error, -6 bad data, -8 other (byte-matched in src/battery.c)
-0x40fa00 fn_40fa00                    # CONFIRMED: loads named entry from entries_4522b0 into pool (byte-matched in src/battery.c)
-0x452850 sound_channels_base          # CONFIRMED: base of 32 x 0x20 sound_channels array zeroed by fn_4194f0 (0x452858 is +8 sample field)
+0x42a9e0 pool_begin           # CONFIRMED: begins pool allocation in pool_454970[idx], saving slot and offset (byte-matched in src/battery.c); was fn_42a9e0
+0x42a830 pool_alloc           # CONFIRMED: allocates from pool_454970[idx] and compacts slot if < 32 bytes remain (byte-matched in src/battery.c); was fn_42a830
+0x42a970 pool_free_all        # CONFIRMED: frees all tagged blocks for pool idx and resets pool_454970[idx].count (byte-matched in src/battery.c); was fn_42a970
+0x46ed80 fnptr_46ed80                 # LIKELY: blitter/renderer function pointer set by sprite_drawers_install
+0x46ed84 fnptr_46ed84                 # LIKELY: blitter/renderer function pointer set by sprite_drawers_install
+0x46ed88 fnptr_46ed88                 # LIKELY: blitter/renderer function pointer set by sprite_drawers_install
+0x46ed8c fnptr_46ed8c                 # LIKELY: blitter/renderer function pointer set by sprite_drawers_install
+0x46ed90 fnptr_46ed90                 # LIKELY: blitter/renderer function pointer set by sprite_drawers_install
+0x46ed94 fnptr_46ed94                 # LIKELY: blitter/renderer function pointer set by sprite_drawers_install
+0x46ed98 fnptr_46ed98                 # LIKELY: blitter/renderer function pointer set by sprite_drawers_install
+0x46ed9c fnptr_46ed9c                 # LIKELY: blitter/renderer function pointer set by sprite_drawers_install
+0x46eda0 fnptr_46eda0                 # LIKELY: blitter/renderer function pointer set by sprite_drawers_install
+0x46eda4 fnptr_46eda4                 # LIKELY: blitter/renderer function pointer set by sprite_drawers_install
+0x419640 spr_plain            # SPECULATIVE: renderer function installed by sprite_drawers_install; was fn_419640
+0x419820 spr_plain_mirror     # SPECULATIVE: renderer function installed by sprite_drawers_install; was fn_419820
+0x419a50 spr_shift            # SPECULATIVE: renderer function installed by sprite_drawers_install; was fn_419a50
+0x419c40 spr_shift_mirror     # SPECULATIVE: renderer function installed by sprite_drawers_install; was fn_419c40
+0x419e30 spr_translucent      # SPECULATIVE: renderer function installed by sprite_drawers_install; was fn_419e30
+0x41a030 spr_translucent_mirror # SPECULATIVE: renderer function installed by sprite_drawers_install; was fn_41a030
+0x41a230 spr_silhouette       # SPECULATIVE: renderer function installed by sprite_drawers_install; was fn_41a230
+0x41a430 spr_silhouette_mirror # SPECULATIVE: renderer function installed by sprite_drawers_install; was fn_41a430
+0x41a650 spr_tint             # SPECULATIVE: renderer function installed by sprite_drawers_install; was fn_41a650
+0x41a850 spr_tint_mirror      # SPECULATIVE: renderer function installed by sprite_drawers_install; was fn_41a850
+0x4195d0 sprite_drawers_install # CONFIRMED: installs 10 renderer function pointers at 0x46ed80..0x46eda4 (byte-matched in src/battery.c); was fn_4195d0
+0x4194f0 sound_shutdown       # CONFIRMED: audio shutdown (reap, stop music, stop channels, free samples) (byte-matched in src/battery.c); was fn_4194f0
+0x4522a8 file_4522a8                  # LIKELY: archive File* read by library_entry_load
+0x410200 file_read_packed     # CONFIRMED: reads comp_len bytes and uncompresses them; -9 read error, -6 bad data, -8 other (byte-matched in src/battery.c); was fn_410200
+0x40fa00 library_entry_load   # CONFIRMED: loads named entry from entries_4522b0 into pool (byte-matched in src/battery.c); was fn_40fa00
+0x452850 sound_channels_base          # CONFIRMED: base of 32 x 0x20 sound_channels array zeroed by sound_shutdown (0x452858 is +8 sample field)
 0x41ce20 mem_alloc_zero               # CONFIRMED: LocalAlloc(LPTR, size), dialog 0x8f when there is no memory; matched in src/battery.c
-0x44dd04 file_magic_44dd04            # CONFIRMED: 'FHND' (0x444e4846) magic stored in File::magic by fn_42ab10/fn_42ab90
+0x44dd04 file_magic_44dd04            # CONFIRMED: 'FHND' (0x444e4846) magic stored in File::magic by file_open_read/file_open_write
 0x456508 file_err_buf_456508          # CONFIRMED: 512-byte FormatMessageA buffer used by file_write/file_read
-0x42ab10 fn_42ab10                    # CONFIRMED: opens File for reading via CreateFileA (byte-matched in src/battery.c)
-0x42ab90 fn_42ab90                    # CONFIRMED: opens File for writing via CreateFileA (byte-matched in src/battery.c)
-0x454928 mode_count_454928            # CONFIRMED: count of VideoMode38 entries in modes_45492c (fn_429760)
-0x45492c modes_45492c                 # CONFIRMED: dynamic array of 0x38-byte VideoMode38 entries (fn_429760)
-0x429760 fn_429760                    # CONFIRMED: __stdcall DirectDraw EnumDisplayModes callback (byte-matched in src/battery.c)
-0x44c90c byte_44c90c                  # LIKELY: DirectDraw2 interface available flag checked by fn_429800
-0x429800 fn_429800                    # CONFIRMED: queries DirectDraw display mode and available video memory (byte-matched in src/battery.c)
-0x4d8304 dword_4d8304                 # SPECULATIVE: zeroed by fn_409510
-0x4d8308 dword_4d8308                 # LIKELY: end-of-level / death counter (zeroed by fn_409510, incremented in fn_4015b0)
-0x409510 fn_409510                    # CONFIRMED: resets per-player state fields (byte-matched in src/battery.c)
-0x4af544 dword_4af544                 # LIKELY: requested video bpp when flag_452210 is set (fn_40ec40)
-0x4af548 dword_4af548                 # LIKELY: requested video width when flag_452210 is set (fn_40ec40)
-0x4af54c dword_4af54c                 # LIKELY: requested video height when flag_452210 is set (fn_40ec40)
-0x452278 byte_452278                  # LIKELY: custom video mode flag checked by fn_40ec40
-0x4db224 dword_4db224                 # LIKELY: requested video bpp when byte_452278 is set (fn_40ec40)
-0x40ec40 fn_40ec40                    # CONFIRMED: video mode filter callback (byte-matched in src/battery.c)
-0x452e74 timer_freq_452e74            # CONFIRMED: QPC divisor for millisecond timer (fn_420580)
-0x4539d0 timer_base_4539d0            # CONFIRMED: millisecond timer base offset (fn_420580)
-0x453010 timer_last_453010            # CONFIRMED: timestamp when periodic callback was configured (fn_420580)
-0x453b98 timer_cb_453b98              # CONFIRMED: periodic timer callback pointer (fn_420580)
-0x453b9c timer_period_453b9c          # CONFIRMED: periodic timer period (fn_420580)
-0x453ba0 timer_flag_453ba0            # CONFIRMED: periodic timer flag (fn_420580)
-0x420580 fn_420580                    # CONFIRMED: configures periodic timer callback (byte-matched in src/battery.c)
-0x453bcc byte_453bcc                  # SPECULATIVE: pause/modal flag checked by fn_4015b0
-0x4d58e4 dword_4d58e4                 # SPECULATIVE: flag checked by fn_4015b0
-0x4dac48 dword_4dac48                 # SPECULATIVE: flag checked by fn_4015b0
-0x4daba0 dword_4daba0                 # SPECULATIVE: flag checked by fn_4015b0
-0x40f570 fn_40f570                    # STRONGLY SUPPORTED: level keys and typed cheat words; matched in src/battery.c
-0x4097f0 fn_4097f0                    # SPECULATIVE: called by fn_4015b0
-0x414e50 fn_414e50                    # CONFIRMED: points each animated tile at its current frame; matched in src/battery.c
-0x416fa0 fn_416fa0                    # STRONGLY SUPPORTED: moves the particle slots one tick; near miss in src/battery.c
-0x419100 fn_419100                    # CONFIRMED: volume and panning of the 32 sound channels, once per tick; matched in src/battery.c
-0x4015b0 fn_4015b0                    # CONFIRMED: per-tick game update (byte-matched in src/battery.c)
-0x427810 fn_427810                    # CONFIRMED: notes the flip time and flips the primary surface; matched in src/battery.c
-0x428ca0 fn_428ca0                    # CONFIRMED: does a blit, or brings the back buffer to the screen; matched in src/battery.c
-0x40f060 fn_40f060                    # CONFIRMED: presents/flips backbuffer (byte-matched in src/battery.c)
-0x45274c byte_45274c                  # LIKELY: backbuffer lock mode flag checked by fn_40ef40
-0x452748 byte_452748                  # LIKELY: backbuffer lock mode flag checked by fn_40ef40
-0x4b00fc dword_4b00fc                 # LIKELY: backbuffer lock mode flag checked by fn_40ef40
-0x427940 fn_427940                    # CONFIRMED: locks a surface and notes pixels and pitch; matched in src/battery.c
-0x40ef40 fn_40ef40                    # CONFIRMED: locks backbuffer surface and stores pixels/pitch (byte-matched in src/battery.c)
-0x416120 fn_416120                    # CONFIRMED: spawns particle slot of kind 2, 3, or 4 (byte-matched in src/battery.c)
-0x419070 fn_419070                    # CONFIRMED: duplicates sound channel into free slot with attenuated volume (byte-matched in src/battery.c)
-0x44c628 dword_44c628                 # LIKELY: music fade start param 1 (fn_425350)
-0x44c62c dword_44c62c                 # LIKELY: music fade start param 2 (fn_425350)
-0x44c630 dword_44c630                 # LIKELY: music fade target param 1 (fn_425350)
-0x44c634 dword_44c634                 # LIKELY: music fade target param 2 (fn_425350)
-0x44c63c dword_44c63c                 # LIKELY: music fade last tick (fn_425350)
-0x453c88 dword_453c88                 # LIKELY: music fade step increment (fn_425350)
-0x453c8c dword_453c8c                 # LIKELY: music fade progress 0..100 (fn_425350)
-0x45ce0b byte_45ce0b                  # LIKELY: GALAXY music tick counter (fn_425350)
-0x45ce06 byte_45ce06                  # LIKELY: GALAXY music volume/speed byte (fn_425350)
-0x45cea0 dword_45cea0                 # LIKELY: GALAXY music fade output param 2 (fn_425350)
-0x425350 fn_425350                    # CONFIRMED: steps music fade interpolation (byte-matched in src/battery.c)
-0x4a77ac dword_4a77ac                 # CONFIRMED: running total of loaded animations (reset to 1 in fn_4100c0)
-0x4af3e4 dword_4af3e4                 # LIKELY: running total of loaded frames (reset to 1 in fn_4100c0)
-0x449ac4 title_449ac4                 # CONFIRMED: default window title string pointer passed to window_set_title by fn_4100c0
-0x4100c0 fn_4100c0                    # CONFIRMED: resets frames, anim sets, pools, objects, slots, and window title (byte-matched in src/battery.c)
-0x40e2e0 fn_40e2e0                    # CONFIRMED: fills backbuffer with byte color (byte-matched in src/battery.c)
-0x453788 kbd_hook_453788              # CONFIRMED: HHOOK from SetWindowsHookExA(WH_KEYBOARD, ...) (fn_41f770)
-0x41f810 keyboard_hook                # CONFIRMED: WH_KEYBOARD hook callback installed by fn_41f770; matched in src/battery.c
-0x41f770 fn_41f770                    # CONFIRMED: installs WH_KEYBOARD hook and initializes keys_4db2c0 (byte-matched in src/battery.c)
-0x4162a0 fn_4162a0                    # CONFIRMED: spawns type-5 particle slot (byte-matched in src/battery.c)
-0x429610 fn_429610                    # CONFIRMED: IDirectDrawSurface::Lock (vtable +0x64) with DDLOCK_NOSYSLOCK fallback and inlined ddraw_check (byte-matched in src/battery.c)
-0x4daba8 dword_4daba8                 # LIKELY: game/level exit state (set to 5 when player 0 runs out of lives in fn_409e30)
-0x409e30 fn_409e30                    # CONFIRMED: handles player 0 death / respawn (byte-matched in src/battery.c)
-0x452204 img_452204                   # LIKELY: 640-wide screen image buffer (+0x40c pixel offset) blitted by fn_40c430
-0x40c2f0 fn_40c2f0                    # CONFIRMED: draws one line of a menu picture from pic_452200; matched in src/battery.c
-0x40c430 fn_40c430                    # CONFIRMED: blits 640-wide background image + 4 layers to backbuffer and presents (byte-matched in src/battery.c)
-0x4164f0 fn_4164f0                    # CONFIRMED: spawns type-6 score popup particle slot (byte-matched in src/battery.c)
-0x453a24 ss_timeout_453a24            # CONFIRMED: screensaver timeout in ms (fn_424cd0)
-0x4537b8 pwr_timeout_4537b8           # CONFIRMED: low-power timeout in ms (fn_424cd0)
-0x4539c8 dword_4539c8                 # LIKELY: screensaver/power state zeroed by fn_424cd0
-0x453760 ss_next_453760               # CONFIRMED: next screensaver deadline timestamp (fn_424cd0)
-0x452c6c pwr_next_452c6c              # CONFIRMED: next low-power deadline timestamp (fn_424cd0)
-0x424cd0 fn_424cd0                    # CONFIRMED: queries screensaver/power timeouts via SystemParametersInfoA (byte-matched in src/battery.c)
-0x453b60 hinst_453b60                 # CONFIRMED: HINSTANCE passed to DialogBoxParamA in fn_424f00
-0x428650 fn_428650                    # CONFIRMED: leaves full screen, __fastcall(back): waits and restores when back; matched in src/battery.c
-0x4289c0 fn_4289c0                    # CONFIRMED: restores mode, surfaces, palette and music after 0x428650; matched in src/battery.c
-0x424f00 fn_424f00                    # CONFIRMED: shows modal dialog, suspending DirectDraw and pausing game timer (byte-matched in src/battery.c)
-0x4d7900 pal_4d7900                   # CONFIRMED: 256-entry RGBA palette used by fn_40c200
-0x427000 fn_427000                    # CONFIRMED: (entries, keep) sets the 256 colours; matched in src/battery.c
-0x4c57c0 fade_tick_4c57c0             # CONFIRMED: tick timestamp polled by palette fade fn_40c200
-0x420420 fn_420420                    # CONFIRMED: idle work: sound, periodic callback, window messages, lost surfaces; matched in src/battery.c
-0x40c200 fn_40c200                    # CONFIRMED: fades palette in or out over 32 steps (byte-matched in src/battery.c)
-0x4548c0 dword_4548c0                 # LIKELY: fullscreen/window mode flag checked by fn_41fb80
-0x44c910 dword_44c910                 # LIKELY: window scaling mode (2 or 3) checked by fn_41fb80
-0x453bd8 scale_count_453bd8           # CONFIRMED: entry count in scales_453660 (fn_41fb80)
-0x453660 scales_453660                # CONFIRMED: array of {MAKELONG(w,h), sx, sy} window scale entries (fn_41fb80)
-0x41fb80 fn_41fb80                    # CONFIRMED: resizes main_window to match screen dimensions and scale table (byte-matched in src/battery.c)
-0x44b8a0 dword_44b8a0                 # LIKELY: sound driver preference initialized to 1 if -1 (fn_424fe0)
-0x453c84 hwnd_453c84                  # CONFIRMED: main_window copy stored for GALAXY sound init (fn_424fe0)
-0x44c620 dword_44c620                 # LIKELY: GALAXY mixer parameter passed to galaxy_4383a0 (fn_424fe0)
+0x42ab10 file_open_read       # CONFIRMED: opens File for reading via CreateFileA (byte-matched in src/battery.c); was fn_42ab10
+0x42ab90 file_open_write      # CONFIRMED: opens File for writing via CreateFileA (byte-matched in src/battery.c); was fn_42ab90
+0x454928 mode_count_454928            # CONFIRMED: count of VideoMode38 entries in modes_45492c (dd_mode_callback)
+0x45492c modes_45492c                 # CONFIRMED: dynamic array of 0x38-byte VideoMode38 entries (dd_mode_callback)
+0x429760 dd_mode_callback     # CONFIRMED: __stdcall DirectDraw EnumDisplayModes callback (byte-matched in src/battery.c); was fn_429760
+0x44c90c byte_44c90c                  # LIKELY: DirectDraw2 interface available flag checked by dd_memory_query
+0x429800 dd_memory_query      # CONFIRMED: queries DirectDraw display mode and available video memory (byte-matched in src/battery.c); was fn_429800
+0x4d8304 dword_4d8304                 # SPECULATIVE: zeroed by player_level_reset
+0x4d8308 dword_4d8308                 # LIKELY: end-of-level / death counter (zeroed by player_level_reset, incremented in game_tick)
+0x409510 player_level_reset   # CONFIRMED: resets per-player state fields (byte-matched in src/battery.c); was fn_409510
+0x4af544 dword_4af544                 # LIKELY: requested video bpp when flag_452210 is set (video_mode_wanted)
+0x4af548 dword_4af548                 # LIKELY: requested video width when flag_452210 is set (video_mode_wanted)
+0x4af54c dword_4af54c                 # LIKELY: requested video height when flag_452210 is set (video_mode_wanted)
+0x452278 byte_452278                  # LIKELY: custom video mode flag checked by video_mode_wanted
+0x4db224 dword_4db224                 # LIKELY: requested video bpp when byte_452278 is set (video_mode_wanted)
+0x40ec40 video_mode_wanted    # CONFIRMED: video mode filter callback (byte-matched in src/battery.c); was fn_40ec40
+0x452e74 timer_freq_452e74            # CONFIRMED: QPC divisor for millisecond timer (timer_callback_set)
+0x4539d0 timer_base_4539d0            # CONFIRMED: millisecond timer base offset (timer_callback_set)
+0x453010 timer_last_453010            # CONFIRMED: timestamp when periodic callback was configured (timer_callback_set)
+0x453b98 timer_cb_453b98              # CONFIRMED: periodic timer callback pointer (timer_callback_set)
+0x453b9c timer_period_453b9c          # CONFIRMED: periodic timer period (timer_callback_set)
+0x453ba0 timer_flag_453ba0            # CONFIRMED: periodic timer flag (timer_callback_set)
+0x420580 timer_callback_set   # CONFIRMED: configures periodic timer callback (byte-matched in src/battery.c); was fn_420580
+0x453bcc byte_453bcc                  # SPECULATIVE: pause/modal flag checked by game_tick
+0x4d58e4 dword_4d58e4                 # SPECULATIVE: flag checked by game_tick
+0x4dac48 dword_4dac48                 # SPECULATIVE: flag checked by game_tick
+0x4daba0 dword_4daba0                 # SPECULATIVE: flag checked by game_tick
+0x40f570 level_keys           # STRONGLY SUPPORTED: level keys and typed cheat words; matched in src/battery.c; was fn_40f570
+0x4097f0 player_draw          # SPECULATIVE: called by game_tick; was fn_4097f0
+0x414e50 animated_tiles_update # CONFIRMED: points each animated tile at its current frame; matched in src/battery.c; was fn_414e50
+0x416fa0 particles_update     # STRONGLY SUPPORTED: moves the particle slots one tick; near miss in src/battery.c; was fn_416fa0
+0x419100 sounds_update        # CONFIRMED: volume and panning of the 32 sound channels, once per tick; matched in src/battery.c; was fn_419100
+0x4015b0 game_tick            # CONFIRMED: per-tick game update (byte-matched in src/battery.c); was fn_4015b0
+0x427810 screen_flip          # CONFIRMED: notes the flip time and flips the primary surface; matched in src/battery.c; was fn_427810
+0x428ca0 display_blit         # CONFIRMED: does a blit, or brings the back buffer to the screen; matched in src/battery.c; was fn_428ca0
+0x40f060 screen_present       # CONFIRMED: presents/flips backbuffer (byte-matched in src/battery.c); was fn_40f060
+0x45274c byte_45274c                  # LIKELY: backbuffer lock mode flag checked by screen_lock
+0x452748 byte_452748                  # LIKELY: backbuffer lock mode flag checked by screen_lock
+0x4b00fc dword_4b00fc                 # LIKELY: backbuffer lock mode flag checked by screen_lock
+0x427940 surface_lock         # CONFIRMED: locks a surface and notes pixels and pitch; matched in src/battery.c; was fn_427940
+0x40ef40 screen_lock          # CONFIRMED: locks backbuffer surface and stores pixels/pitch (byte-matched in src/battery.c); was fn_40ef40
+0x416120 particle_spawn_kind  # CONFIRMED: spawns particle slot of kind 2, 3, or 4 (byte-matched in src/battery.c); was fn_416120
+0x419070 sound_echo           # CONFIRMED: duplicates sound channel into free slot with attenuated volume (byte-matched in src/battery.c); was fn_419070
+0x44c628 dword_44c628                 # LIKELY: music fade start param 1 (music_fade_step)
+0x44c62c dword_44c62c                 # LIKELY: music fade start param 2 (music_fade_step)
+0x44c630 dword_44c630                 # LIKELY: music fade target param 1 (music_fade_step)
+0x44c634 dword_44c634                 # LIKELY: music fade target param 2 (music_fade_step)
+0x44c63c dword_44c63c                 # LIKELY: music fade last tick (music_fade_step)
+0x453c88 dword_453c88                 # LIKELY: music fade step increment (music_fade_step)
+0x453c8c dword_453c8c                 # LIKELY: music fade progress 0..100 (music_fade_step)
+0x45ce0b byte_45ce0b                  # LIKELY: GALAXY music tick counter (music_fade_step)
+0x45ce06 byte_45ce06                  # LIKELY: GALAXY music volume/speed byte (music_fade_step)
+0x45cea0 dword_45cea0                 # LIKELY: GALAXY music fade output param 2 (music_fade_step)
+0x425350 music_fade_step      # CONFIRMED: steps music fade interpolation (byte-matched in src/battery.c); was fn_425350
+0x4a77ac dword_4a77ac                 # CONFIRMED: running total of loaded animations (reset to 1 in anims_reset)
+0x4af3e4 dword_4af3e4                 # LIKELY: running total of loaded frames (reset to 1 in anims_reset)
+0x449ac4 title_449ac4                 # CONFIRMED: default window title string pointer passed to window_set_title by anims_reset
+0x4100c0 anims_reset          # CONFIRMED: resets frames, anim sets, pools, objects, slots, and window title (byte-matched in src/battery.c); was fn_4100c0
+0x40e2e0 screen_fill          # CONFIRMED: fills backbuffer with byte color (byte-matched in src/battery.c); was fn_40e2e0
+0x453788 kbd_hook_453788              # CONFIRMED: HHOOK from SetWindowsHookExA(WH_KEYBOARD, ...) (keyboard_hook_install)
+0x41f810 keyboard_hook                # CONFIRMED: WH_KEYBOARD hook callback installed by keyboard_hook_install; matched in src/battery.c
+0x41f770 keyboard_hook_install # CONFIRMED: installs WH_KEYBOARD hook and initializes keys_4db2c0 (byte-matched in src/battery.c); was fn_41f770
+0x4162a0 particle_spawn_5     # CONFIRMED: spawns type-5 particle slot (byte-matched in src/battery.c); was fn_4162a0
+0x429610 dd_surface_lock      # CONFIRMED: IDirectDrawSurface::Lock (vtable +0x64) with DDLOCK_NOSYSLOCK fallback and inlined ddraw_check (byte-matched in src/battery.c); was fn_429610
+0x4daba8 dword_4daba8                 # LIKELY: game/level exit state (set to 5 when player 0 runs out of lives in player_death)
+0x409e30 player_death         # CONFIRMED: handles player 0 death / respawn (byte-matched in src/battery.c); was fn_409e30
+0x452204 img_452204                   # LIKELY: 640-wide screen image buffer (+0x40c pixel offset) blitted by menu_background_draw
+0x40c2f0 menu_row_draw        # CONFIRMED: draws one line of a menu picture from pic_452200; matched in src/battery.c; was fn_40c2f0
+0x40c430 menu_background_draw # CONFIRMED: blits 640-wide background image + 4 layers to backbuffer and presents (byte-matched in src/battery.c); was fn_40c430
+0x4164f0 particle_spawn_score # CONFIRMED: spawns type-6 score popup particle slot (byte-matched in src/battery.c); was fn_4164f0
+0x453a24 ss_timeout_453a24            # CONFIRMED: screensaver timeout in ms (screensaver_deadlines)
+0x4537b8 pwr_timeout_4537b8           # CONFIRMED: low-power timeout in ms (screensaver_deadlines)
+0x4539c8 dword_4539c8                 # LIKELY: screensaver/power state zeroed by screensaver_deadlines
+0x453760 ss_next_453760               # CONFIRMED: next screensaver deadline timestamp (screensaver_deadlines)
+0x452c6c pwr_next_452c6c              # CONFIRMED: next low-power deadline timestamp (screensaver_deadlines)
+0x424cd0 screensaver_deadlines # CONFIRMED: queries screensaver/power timeouts via SystemParametersInfoA (byte-matched in src/battery.c); was fn_424cd0
+0x453b60 hinst_453b60                 # CONFIRMED: HINSTANCE passed to DialogBoxParamA in dialog_show
+0x428650 display_suspend      # CONFIRMED: leaves full screen, __fastcall(back): waits and restores when back; matched in src/battery.c; was fn_428650
+0x4289c0 display_resume       # CONFIRMED: restores mode, surfaces, palette and music after 0x428650; matched in src/battery.c; was fn_4289c0
+0x424f00 dialog_show          # CONFIRMED: shows modal dialog, suspending DirectDraw and pausing game timer (byte-matched in src/battery.c); was fn_424f00
+0x4d7900 pal_4d7900                   # CONFIRMED: 256-entry RGBA palette used by palette_fade
+0x427000 palette_set          # CONFIRMED: (entries, keep) sets the 256 colours; matched in src/battery.c; was fn_427000
+0x4c57c0 fade_tick_4c57c0             # CONFIRMED: tick timestamp polled by palette fade palette_fade
+0x420420 idle                 # CONFIRMED: idle work: sound, periodic callback, window messages, lost surfaces; matched in src/battery.c; was fn_420420
+0x40c200 palette_fade         # CONFIRMED: fades palette in or out over 32 steps (byte-matched in src/battery.c); was fn_40c200
+0x4548c0 dword_4548c0                 # LIKELY: fullscreen/window mode flag checked by window_resize
+0x44c910 dword_44c910                 # LIKELY: window scaling mode (2 or 3) checked by window_resize
+0x453bd8 scale_count_453bd8           # CONFIRMED: entry count in scales_453660 (window_resize)
+0x453660 scales_453660                # CONFIRMED: array of {MAKELONG(w,h), sx, sy} window scale entries (window_resize)
+0x41fb80 window_resize        # CONFIRMED: resizes main_window to match screen dimensions and scale table (byte-matched in src/battery.c); was fn_41fb80
+0x44b8a0 dword_44b8a0                 # LIKELY: sound driver preference initialized to 1 if -1 (sound_init)
+0x453c84 hwnd_453c84                  # CONFIRMED: main_window copy stored for GALAXY sound init (sound_init)
+0x44c620 dword_44c620                 # LIKELY: GALAXY mixer parameter passed to galaxy_4383a0 (sound_init)
 0x45b2d0 byte_45b2d0                  # CONFIRMED: detected GALAXY sound driver type (0xc=DirectSound, 0xd=WinMM, 0xe=none)
 0x4351f0 galaxy_4351f0                # CONFIRMED: GALAXY allocator registration (malloc, realloc, free)
 0x435770 galaxy_435770                # CONFIRMED: GALAXY init entry point
@@ -571,225 +571,225 @@
 0x435850 galaxy_435850                # CONFIRMED: GALAXY sound card autodetect
 0x438df0 galaxy_438df0                # CONFIRMED: GALAXY sound callback registration
 0x4383a0 galaxy_4383a0                # CONFIRMED: GALAXY mixer/config call
-0x424fe0 fn_424fe0                    # CONFIRMED: initializes GALAXY sound system (byte-matched in src/battery.c)
-0x424b80 fn_424b80                    # CONFIRMED: writes 4-byte REG_BINARY value to cached registry subkey (byte-matched in src/battery.c)
-0x44b880 reg_enabled_44b880           # CONFIRMED: registry read enable flag checked by fn_4249f0
-0x4249f0 fn_4249f0                    # CONFIRMED: reads 4-byte REG_BINARY value from cached registry subkey (byte-matched in src/battery.c)
-0x44c8c8 rmask_src_44c8c8             # CONFIRMED: source red bitmask (fn_427640)
-0x44c8cc gmask_src_44c8cc             # CONFIRMED: source green bitmask (fn_427640)
-0x44c8d0 bmask_src_44c8d0             # CONFIRMED: source blue bitmask (fn_427640)
-0x44c8b0 rmask_44c8b0                 # CONFIRMED: active red bitmask (fn_427640)
-0x44c8a4 gmask_44c8a4                 # CONFIRMED: active green bitmask (fn_427640)
-0x44c898 bmask_44c898                 # CONFIRMED: active blue bitmask (fn_427640)
-0x44c8a8 rshift_44c8a8                # CONFIRMED: red bit shift (fn_427640)
-0x44c8ac rbits_44c8ac                 # CONFIRMED: red bit width (fn_427640)
-0x44c89c gshift_44c89c                # CONFIRMED: green bit shift (fn_427640)
-0x44c8a0 gbits_44c8a0                 # CONFIRMED: green bit width (fn_427640)
-0x454868 bshift_454868                # CONFIRMED: blue bit shift (fn_427640)
-0x44c894 bbits_44c894                 # CONFIRMED: blue bit width (fn_427640)
-0x44c890 rgb_mode_44c890              # CONFIRMED: packed RGB bit widths (rbits<<8)+(gbits<<4)+bbits (fn_427640)
-0x427640 fn_427640                    # CONFIRMED: computes RGB shift/bit-width fields from r/g/b masks (byte-matched in src/battery.c)
-0x453b94 hmenu_453b94                 # CONFIRMED: HMENU created by fn_41d9f0
-0x453b68 hicon_453b68                 # CONFIRMED: HICON loaded from resource 0x66 by fn_41d9f0
-0x41e610 window_proc                  # CONFIRMED: DDWndClass WndProc registered by fn_41d9f0
-0x42cb90 fn_42cb90                    # CONFIRMED: DDWinSock WndProc registered by fn_41d9f0: data, connections, closed sockets
-0x41d9f0 fn_41d9f0                    # CONFIRMED: registers DDWndClass and DDWinSock window classes (byte-matched in src/battery.c)
-0x429380 fn_429380                    # CONFIRMED: attaches DirectDraw backbuffer surfaces to primary surface (byte-matched in src/battery.c)
-0x453c14 reg_default_453c14           # CONFIRMED: default empty subkey string for fn_4248a0
-0x453c18 reg_cur_453c18               # CONFIRMED: currently open registry subkey name cache (fn_4248a0)
-0x44b878 reg_root_44b878              # CONFIRMED: root HKEY (HKCU or HKLM) used by fn_4248a0
-0x453298 reg_path_453298              # CONFIRMED: formatted full registry path buffer (fn_4248a0)
-0x449ad4 app_company_449ad4           # CONFIRMED: company name string for Software\%s\%s\%s\%s (fn_4248a0)
-0x449ad8 app_name_449ad8              # CONFIRMED: app name string for Software\%s\%s\%s\%s (fn_4248a0)
-0x449adc app_ver_449adc               # CONFIRMED: version string for Software\%s\%s\%s\%s (fn_4248a0)
-0x4248a0 fn_4248a0                    # CONFIRMED: opens/creates cached registry subkey via RegCreateKeyExA (byte-matched in src/battery.c)
-0x427cd0 fn_427cd0                    # CONFIRMED: unlocks, releases, unlinks, zeroes, and frees a SurfaceWrap (byte-matched in src/battery.c)
-0x42d050 fn_42d050                    # CONFIRMED: calls the callback of each accepted connection (state 4); called in fn_420bc0
-0x420bc0 fn_420bc0                    # CONFIRMED: pumps messages, music fade, and periodic timer callback until matching msg (byte-matched in src/battery.c)
-0x4561c4 heap_dumping_4561c4          # CONFIRMED: re-entrancy guard for fn_42a0c0
+0x424fe0 sound_init           # CONFIRMED: initializes GALAXY sound system (byte-matched in src/battery.c); was fn_424fe0
+0x424b80 reg_write_int        # CONFIRMED: writes 4-byte REG_BINARY value to cached registry subkey (byte-matched in src/battery.c); was fn_424b80
+0x44b880 reg_enabled_44b880           # CONFIRMED: registry read enable flag checked by reg_read_int
+0x4249f0 reg_read_int         # CONFIRMED: reads 4-byte REG_BINARY value from cached registry subkey (byte-matched in src/battery.c); was fn_4249f0
+0x44c8c8 rmask_src_44c8c8             # CONFIRMED: source red bitmask (pixel_format_shifts)
+0x44c8cc gmask_src_44c8cc             # CONFIRMED: source green bitmask (pixel_format_shifts)
+0x44c8d0 bmask_src_44c8d0             # CONFIRMED: source blue bitmask (pixel_format_shifts)
+0x44c8b0 rmask_44c8b0                 # CONFIRMED: active red bitmask (pixel_format_shifts)
+0x44c8a4 gmask_44c8a4                 # CONFIRMED: active green bitmask (pixel_format_shifts)
+0x44c898 bmask_44c898                 # CONFIRMED: active blue bitmask (pixel_format_shifts)
+0x44c8a8 rshift_44c8a8                # CONFIRMED: red bit shift (pixel_format_shifts)
+0x44c8ac rbits_44c8ac                 # CONFIRMED: red bit width (pixel_format_shifts)
+0x44c89c gshift_44c89c                # CONFIRMED: green bit shift (pixel_format_shifts)
+0x44c8a0 gbits_44c8a0                 # CONFIRMED: green bit width (pixel_format_shifts)
+0x454868 bshift_454868                # CONFIRMED: blue bit shift (pixel_format_shifts)
+0x44c894 bbits_44c894                 # CONFIRMED: blue bit width (pixel_format_shifts)
+0x44c890 rgb_mode_44c890              # CONFIRMED: packed RGB bit widths (rbits<<8)+(gbits<<4)+bbits (pixel_format_shifts)
+0x427640 pixel_format_shifts  # CONFIRMED: computes RGB shift/bit-width fields from r/g/b masks (byte-matched in src/battery.c); was fn_427640
+0x453b94 hmenu_453b94                 # CONFIRMED: HMENU created by window_classes_register
+0x453b68 hicon_453b68                 # CONFIRMED: HICON loaded from resource 0x66 by window_classes_register
+0x41e610 window_proc                  # CONFIRMED: DDWndClass WndProc registered by window_classes_register
+0x42cb90 net_window_proc      # CONFIRMED: DDWinSock WndProc registered by window_classes_register: data, connections, closed sockets; was fn_42cb90
+0x41d9f0 window_classes_register # CONFIRMED: registers DDWndClass and DDWinSock window classes (byte-matched in src/battery.c); was fn_41d9f0
+0x429380 dd_backbuffers_attach # CONFIRMED: attaches DirectDraw backbuffer surfaces to primary surface (byte-matched in src/battery.c); was fn_429380
+0x453c14 reg_default_453c14           # CONFIRMED: default empty subkey string for reg_subkey_open
+0x453c18 reg_cur_453c18               # CONFIRMED: currently open registry subkey name cache (reg_subkey_open)
+0x44b878 reg_root_44b878              # CONFIRMED: root HKEY (HKCU or HKLM) used by reg_subkey_open
+0x453298 reg_path_453298              # CONFIRMED: formatted full registry path buffer (reg_subkey_open)
+0x449ad4 app_company_449ad4           # CONFIRMED: company name string for Software\%s\%s\%s\%s (reg_subkey_open)
+0x449ad8 app_name_449ad8              # CONFIRMED: app name string for Software\%s\%s\%s\%s (reg_subkey_open)
+0x449adc app_ver_449adc               # CONFIRMED: version string for Software\%s\%s\%s\%s (reg_subkey_open)
+0x4248a0 reg_subkey_open      # CONFIRMED: opens/creates cached registry subkey via RegCreateKeyExA (byte-matched in src/battery.c); was fn_4248a0
+0x427cd0 surface_free         # CONFIRMED: unlocks, releases, unlinks, zeroes, and frees a SurfaceWrap (byte-matched in src/battery.c); was fn_427cd0
+0x42d050 net_dispatch         # CONFIRMED: calls the callback of each accepted connection (state 4); called in message_wait; was fn_42d050
+0x420bc0 message_wait         # CONFIRMED: pumps messages, music fade, and periodic timer callback until matching msg (byte-matched in src/battery.c); was fn_420bc0
+0x4561c4 heap_dumping_4561c4          # CONFIRMED: re-entrancy guard for mem_dump
 0x4561b0 heap_mutex_4561b0            # CONFIRMED: mutex protecting heap operations
 0x45495c heap_end_45495c              # CONFIRMED: end pointer of main memory pool
-0x42a0c0 fn_42a0c0                    # CONFIRMED: dumps memory pools and heap block list to battery.log (byte-matched in src/battery.c)
-0x453bc4 win_mode_453bc4              # CONFIRMED: window mode (1=windowed, 2=fullscreen) (fn_41dab0)
-0x4db280 saved_x_4db280               # CONFIRMED: saved windowed-mode X coordinate (fn_41dab0)
-0x4db284 saved_y_4db284               # CONFIRMED: saved windowed-mode Y coordinate (fn_41dab0)
-0x4db288 saved_w_4db288               # CONFIRMED: saved windowed-mode width (fn_41dab0)
-0x4db28c saved_h_4db28c               # CONFIRMED: saved windowed-mode height (fn_41dab0)
-0x4db2a8 saved_rect_ok_4db2a8         # CONFIRMED: nonzero when saved windowed rect is valid (fn_41dab0)
+0x42a0c0 mem_dump             # CONFIRMED: dumps memory pools and heap block list to battery.log (byte-matched in src/battery.c); was fn_42a0c0
+0x453bc4 win_mode_453bc4              # CONFIRMED: window mode (1=windowed, 2=fullscreen) (window_set_fullscreen)
+0x4db280 saved_x_4db280               # CONFIRMED: saved windowed-mode X coordinate (window_set_fullscreen)
+0x4db284 saved_y_4db284               # CONFIRMED: saved windowed-mode Y coordinate (window_set_fullscreen)
+0x4db288 saved_w_4db288               # CONFIRMED: saved windowed-mode width (window_set_fullscreen)
+0x4db28c saved_h_4db28c               # CONFIRMED: saved windowed-mode height (window_set_fullscreen)
+0x4db2a8 saved_rect_ok_4db2a8         # CONFIRMED: nonzero when saved windowed rect is valid (window_set_fullscreen)
 0x41dc90 menu_build                   # CONFIRMED: empties the window menu and fills it from the table at 0x449af8 (DeleteMenu, InsertMenuItem, SetMenu); matched
-0x41dab0 fn_41dab0                    # CONFIRMED: switches main_window between fullscreen and windowed mode (byte-matched in src/battery.c)
-0x45ae40 net_pending_45ae40           # CONFIRMED: pending network callback flag polled by fn_42d050
-0x45ae44 net_mutex_45ae44             # CONFIRMED: mutex protecting net_list_44df14 (fn_42d050)
-0x44df14 net_list_44df14              # CONFIRMED: linked list of sockets, the next field of net_head_44df10 dispatched by fn_42d050
+0x41dab0 window_set_fullscreen # CONFIRMED: switches main_window between fullscreen and windowed mode (byte-matched in src/battery.c); was fn_41dab0
+0x45ae40 net_pending_45ae40           # CONFIRMED: pending network callback flag polled by net_dispatch
+0x45ae44 net_mutex_45ae44             # CONFIRMED: mutex protecting net_list_44df14 (net_dispatch)
+0x44df14 net_list_44df14              # CONFIRMED: linked list of sockets, the next field of net_head_44df10 dispatched by net_dispatch
 0x42b520 crc32                        # CONFIRMED (byte match): src/zlib, 624 bytes
-0x410170 fn_410170                    # CONFIRMED: computes CRC32 over len bytes of File* in 32KB chunks (byte-matched in src/battery.c)
+0x410170 file_crc32           # CONFIRMED: computes CRC32 over len bytes of File* in 32KB chunks (byte-matched in src/battery.c); was fn_410170
 0x4218b0 dlg_crash_proc               # CONFIRMED: dialog of the exception filter 0x41d8e0, its texts; matched in src/battery.c
-0x41d8e0 fn_41d8e0                    # CONFIRMED: SEH exception filter showing crash dialog 0x93 (byte-matched in src/battery.c)
-0x417810 fn_417810                    # CONFIRMED: draws 1x1/2x1/2x2/3x3+wings solid particle on locked surface (byte-matched in src/battery.c)
-0x40e800 fn_40e800                    # CONFIRMED: draws sprite frame with viewport culling and flip/mode dispatch (byte-matched in src/battery.c)
-0x4104c0 fn_4104c0                    # CONFIRMED: loads a tileset (palette, pictures, masks); matched in src/battery.c
-0x410410 fn_410410                    # CONFIRMED: opens and loads .j2t tileset file (byte-matched in src/battery.c)
-0x452848 shot_num_452848              # CONFIRMED: screenshot counter formatted as Batt%04u (fn_418d00)
-0x4c1404 dword_4c1404                 # LIKELY: screenshot-requested flag cleared by fn_418d00
-0x418a00 fn_418a00                    # LIKELY: writes 8bpp PCX screenshot (called by fn_418d00)
-0x418ba0 fn_418ba0                    # CONFIRMED: writes 16-bit pixels as a 24-bit Targa; matched in src/battery.c
-0x418d00 fn_418d00                    # CONFIRMED: captures screenshot to Batt%04u.pcx or .tga (byte-matched in src/battery.c)
-0x44b860 fnptr_44b860                 # LIKELY: fast memcpy function pointer called by fn_429fc0
-0x429fc0 fn_429fc0                    # CONFIRMED: software surface-to-surface blit (byte-matched in src/battery.c)
-0x446408 anims_info_446408            # CONFIRMED: Anims.j2a filename, expected size, and CRC (fn_40ff60)
-0x4522b8 anims_file_4522b8            # CONFIRMED: open File* for Anims.j2a (fn_40ff60)
-0x4522b4 anims_hdr_4522b4             # CONFIRMED: loaded Anims.j2a header buffer (fn_40ff60)
-0x40ff60 fn_40ff60                    # CONFIRMED: opens and validates Anims.j2a header and CRC (byte-matched in src/battery.c)
-0x4afce0 pal_save_4afce0              # CONFIRMED: saved 256-entry palette during loading screen (fn_41b010)
-0x4d8340 level_name_4d8340            # CONFIRMED: current level name inspected for BINNEN/RAIN loading screen (fn_41b010)
-0x452c54 pic_452c54                   # CONFIRMED: loaded level loading screen picture buffer (fn_41b010)
-0x40e8f0 fn_40e8f0                    # CONFIRMED: luminance tables of pal_4d7900, then sets the palette (byte-matched in src/battery.c)
-0x41b010 fn_41b010                    # CONFIRMED: loads and displays level loading screen picture (byte-matched in src/battery.c)
-0x408b50 fn_408b50                    # CONFIRMED: scans event map for start positions (0x1d) and places player (byte-matched in src/battery.c)
-0x408c60 fn_408c60                    # CONFIRMED: finds nearest active object matching event and optional state (byte-matched in src/battery.c)
-0x4a93e4 tile_gfx_4a93e4              # CONFIRMED: array of 32x32 tile pixel pointers (fn_415f80)
-0x4527d0 tile_rect_4527d0             # CONFIRMED: RECT returned by tile cache fn_415f80
-0x452808 tile_cache_452808            # CONFIRMED: 8-slot tile ID cache for surface_4527e4 (fn_415f80)
-0x45283c tile_cache_idx_45283c        # CONFIRMED: next eviction slot index for tile_cache_452808 (fn_415f80)
-0x427e30 fn_427e30                    # CONFIRMED: sets a surface's source colour key; matched in src/battery.c
-0x415f80 fn_415f80                    # CONFIRMED: looks up or uploads 32x32 tile into 8-slot surface_4527e4 cache (byte-matched in src/battery.c)
-0x4dabc0 joy_ok_4dabc0                # CONFIRMED: 4-slot 0x20-byte joystick state array initialized via joystick_present (fn_408460)
-0x408460 fn_408460                    # CONFIRMED: initializes default config, joystick presence, audio, and keybinds (byte-matched in src/battery.c)
-0x449ac8 version_449ac8               # CONFIRMED: pointer to version string whose +2 dword is BATTERY.CFG header (fn_4085c0, fn_408700)
-0x4b11d0 cfg_4b11d0                   # CONFIRMED: 12-byte config block persisted in BATTERY.CFG (fn_4085c0, fn_408700)
-0x44c61c dword_44c61c                 # CONFIRMED: audio channels/quality setting persisted in BATTERY.CFG (fn_4085c0, fn_408700)
-0x44ae94 flag_44ae94                  # CONFIRMED: "Textured Background" preference (fn_4085c0, fn_408700)
-0x44ae90 flag_44ae90                  # CONFIRMED: "Ambient Lighting" preference (fn_4085c0, fn_408700)
-0x4085c0 fn_4085c0                    # CONFIRMED: loads BATTERY.CFG and registry graphics preferences (byte-matched in src/battery.c)
-0x408700 fn_408700                    # CONFIRMED: saves BATTERY.CFG and registry graphics preferences (byte-matched in src/battery.c)
-0x44aadc plib_name_44aadc             # CONFIRMED: pointer to PLIB archive filename (fn_40faf0)
-0x452288 plib_hdr_452288              # CONFIRMED: 0x1c-byte PLIB archive header (fn_40faf0)
-0x40faf0 fn_40faf0                    # CONFIRMED: opens and validates PLIB archive and loads entry directory (byte-matched in src/battery.c)
-0x4091c0 fn_4091c0                    # LIKELY: game subsystem init called by fn_401c80
-0x40c4f0 fn_40c4f0                    # CONFIRMED: main menu loop called by fn_401c80; matched in src/battery.c
-0x41fde0 fn_41fde0                    # CONFIRMED: program shutdown, writes the settings to the registry; matched in src/battery.c
-0x45488c byte_45488c                  # CONFIRMED: preferred video driver byte passed in VideoMode.driver (fn_401c80)
-0x4c5424 dword_4c5424                 # CONFIRMED: skip-menu flag checked in fn_401c80 and cleared in fn_401ad0
-0x453bd0 quit_flag_453bd0             # CONFIRMED: application quit flag checked in fn_401c80 and fn_401ad0
-0x401c80 fn_401c80                    # CONFIRMED: top-level game entry (video init, menu/level loop, shutdown) (byte-matched in src/battery.c)
-0x4daba0 dword_4daba0                 # CONFIRMED: cleared at start of level loop fn_401ad0
-0x4d8384 dword_4d8384                 # CONFIRMED: in-level active flag set/cleared by fn_401ad0
-0x4b12e8 dword_4b12e8                 # CONFIRMED: network/download mode flag checked on level load error in fn_401ad0
-0x4b00f8 dword_4b00f8                 # CONFIRMED: saved-game event/slot parameter checked in fn_401ad0
-0x4dabac dword_4dabac                 # CONFIRMED: cleared after level init in fn_401ad0
-0x44c618 byte_44c618                  # CONFIRMED: sound/music enabled flag checked in fn_401ad0
-0x40e9f0 fn_40e9f0                    # LIKELY: viewport/splitscreen setup called by fn_401ad0
-0x407670 fn_407670                    # LIKELY: level/object setup called by fn_401ad0
-0x41b450 fn_41b450                    # CONFIRMED: loads SAVEGAME.%03u or SAVEGAME.TMP; matched in src/battery.c
-0x401860 fn_401860                    # LIKELY: main in-level gameplay loop called by fn_401ad0
-0x415220 fn_415220                    # LIKELY: level teardown called at end of fn_401ad0
-0x401ad0 fn_401ad0                    # CONFIRMED: loads and runs levels until exit or quit (byte-matched in src/battery.c)
-0x4106a0 fn_4106a0                    # STRONGLY SUPPORTED: loads a .j2l level (magic LEVL, version 0x202); near miss in src/battery.c
-0x410290 fn_410290                    # CONFIRMED: opens .j2l level file, parses via fn_4106a0, logs errors (byte-matched in src/battery.c)
-0x40bbe0 fn_40bbe0                    # CONFIRMED: checks solid floor ahead of player 0 and no nearby platforms (byte-matched in src/battery.c)
-0x4af440 dword_4af440                 # CONFIRMED: sound handle played on Picture.credits screen (fn_40c840)
-0x40c840 fn_40c840                    # CONFIRMED: displays Picture.credits screen for up to 8s or until keypress (byte-matched in src/battery.c)
-0x4527e0 cache_tick_4527e0            # CONFIRMED: tile cache timestamp clock (fn_415710)
-0x4527e8 tile_cache_4527e8            # CONFIRMED: struct CacheState1c: free slots, surfaces, counts and the entry table (fn_415710 matches only as one struct)
-0x4527f4 cache_free_cnt_4527f4        # CONFIRMED: free slot count for hardware tile cache (fn_415710)
-0x4527fc cache_cnt_4527fc             # CONFIRMED: total entries in cache_tbl_452800 (fn_415710)
-0x452800 cache_tbl_452800             # CONFIRMED: array of 0x1c-byte hardware tile cache entries (fn_415710)
-0x415840 fn_415840                    # CONFIRMED: brings the four tiles of a cache entry up to date; matched in src/battery.c
-0x4a87c8 dword_4a87c8                 # CONFIRMED: byte size of layer_words / section count*8 (fn_415a30)
-0x44ae98 max_cache_44ae98             # CONFIRMED: max VRAM section cache entries (fn_415a30)
-0x4527f8 cache_total_4527f8           # CONFIRMED: total allocated VRAM section cache entries (fn_415a30)
-0x415a30 fn_415a30                    # CONFIRMED: allocates hardware tile-cache and section-cache surfaces in VRAM (byte-matched in src/battery.c)
+0x41d8e0 crash_filter         # CONFIRMED: SEH exception filter showing crash dialog 0x93 (byte-matched in src/battery.c); was fn_41d8e0
+0x417810 particle_draw_solid  # CONFIRMED: draws 1x1/2x1/2x2/3x3+wings solid particle on locked surface (byte-matched in src/battery.c); was fn_417810
+0x40e800 frame_draw           # CONFIRMED: draws sprite frame with viewport culling and flip/mode dispatch (byte-matched in src/battery.c); was fn_40e800
+0x4104c0 tileset_load         # CONFIRMED: loads a tileset (palette, pictures, masks); matched in src/battery.c; was fn_4104c0
+0x410410 tileset_open         # CONFIRMED: opens and loads .j2t tileset file (byte-matched in src/battery.c); was fn_410410
+0x452848 shot_num_452848              # CONFIRMED: screenshot counter formatted as Batt%04u (screenshot_save)
+0x4c1404 dword_4c1404                 # LIKELY: screenshot-requested flag cleared by screenshot_save
+0x418a00 pcx_write            # LIKELY: writes 8bpp PCX screenshot (called by screenshot_save); was fn_418a00
+0x418ba0 tga_write            # CONFIRMED: writes 16-bit pixels as a 24-bit Targa; matched in src/battery.c; was fn_418ba0
+0x418d00 screenshot_save      # CONFIRMED: captures screenshot to Batt%04u.pcx or .tga (byte-matched in src/battery.c); was fn_418d00
+0x44b860 fnptr_44b860                 # LIKELY: fast memcpy function pointer called by soft_blt
+0x429fc0 soft_blt             # CONFIRMED: software surface-to-surface blit (byte-matched in src/battery.c); was fn_429fc0
+0x446408 anims_info_446408            # CONFIRMED: Anims.j2a filename, expected size, and CRC (anims_open)
+0x4522b8 anims_file_4522b8            # CONFIRMED: open File* for Anims.j2a (anims_open)
+0x4522b4 anims_hdr_4522b4             # CONFIRMED: loaded Anims.j2a header buffer (anims_open)
+0x40ff60 anims_open           # CONFIRMED: opens and validates Anims.j2a header and CRC (byte-matched in src/battery.c); was fn_40ff60
+0x4afce0 pal_save_4afce0              # CONFIRMED: saved 256-entry palette during loading screen (loading_screen_show)
+0x4d8340 level_name_4d8340            # CONFIRMED: current level name inspected for BINNEN/RAIN loading screen (loading_screen_show)
+0x452c54 pic_452c54                   # CONFIRMED: loaded level loading screen picture buffer (loading_screen_show)
+0x40e8f0 palette_apply        # CONFIRMED: luminance tables of pal_4d7900, then sets the palette (byte-matched in src/battery.c); was fn_40e8f0
+0x41b010 loading_screen_show  # CONFIRMED: loads and displays level loading screen picture (byte-matched in src/battery.c); was fn_41b010
+0x408b50 player_find_start    # CONFIRMED: scans event map for start positions (0x1d) and places player (byte-matched in src/battery.c); was fn_408b50
+0x408c60 object_find_nearest  # CONFIRMED: finds nearest active object matching event and optional state (byte-matched in src/battery.c); was fn_408c60
+0x4a93e4 tile_gfx_4a93e4              # CONFIRMED: array of 32x32 tile pixel pointers (tile_cache_get_tile)
+0x4527d0 tile_rect_4527d0             # CONFIRMED: RECT returned by tile cache tile_cache_get_tile
+0x452808 tile_cache_452808            # CONFIRMED: 8-slot tile ID cache for surface_4527e4 (tile_cache_get_tile)
+0x45283c tile_cache_idx_45283c        # CONFIRMED: next eviction slot index for tile_cache_452808 (tile_cache_get_tile)
+0x427e30 surface_set_colorkey # CONFIRMED: sets a surface's source colour key; matched in src/battery.c; was fn_427e30
+0x415f80 tile_cache_get_tile  # CONFIRMED: looks up or uploads 32x32 tile into 8-slot surface_4527e4 cache (byte-matched in src/battery.c); was fn_415f80
+0x4dabc0 joy_ok_4dabc0                # CONFIRMED: 4-slot 0x20-byte joystick state array initialized via joystick_present (config_defaults)
+0x408460 config_defaults      # CONFIRMED: initializes default config, joystick presence, audio, and keybinds (byte-matched in src/battery.c); was fn_408460
+0x449ac8 version_449ac8               # CONFIRMED: pointer to version string whose +2 dword is BATTERY.CFG header (config_load, config_save)
+0x4b11d0 cfg_4b11d0                   # CONFIRMED: 12-byte config block persisted in BATTERY.CFG (config_load, config_save)
+0x44c61c dword_44c61c                 # CONFIRMED: audio channels/quality setting persisted in BATTERY.CFG (config_load, config_save)
+0x44ae94 flag_44ae94                  # CONFIRMED: "Textured Background" preference (config_load, config_save)
+0x44ae90 flag_44ae90                  # CONFIRMED: "Ambient Lighting" preference (config_load, config_save)
+0x4085c0 config_load          # CONFIRMED: loads BATTERY.CFG and registry graphics preferences (byte-matched in src/battery.c); was fn_4085c0
+0x408700 config_save          # CONFIRMED: saves BATTERY.CFG and registry graphics preferences (byte-matched in src/battery.c); was fn_408700
+0x44aadc plib_name_44aadc             # CONFIRMED: pointer to PLIB archive filename (library_open)
+0x452288 plib_hdr_452288              # CONFIRMED: 0x1c-byte PLIB archive header (library_open)
+0x40faf0 library_open         # CONFIRMED: opens and validates PLIB archive and loads entry directory (byte-matched in src/battery.c); was fn_40faf0
+0x4091c0 command_line_parse   # LIKELY: game subsystem init called by game_main; was fn_4091c0
+0x40c4f0 menu_main            # CONFIRMED: main menu loop called by game_main; matched in src/battery.c; was fn_40c4f0
+0x41fde0 program_exit         # CONFIRMED: program shutdown, writes the settings to the registry; matched in src/battery.c; was fn_41fde0
+0x45488c byte_45488c                  # CONFIRMED: preferred video driver byte passed in VideoMode.driver (game_main)
+0x4c5424 dword_4c5424                 # CONFIRMED: skip-menu flag checked in game_main and cleared in levels_run
+0x453bd0 quit_flag_453bd0             # CONFIRMED: application quit flag checked in game_main and levels_run
+0x401c80 game_main            # CONFIRMED: top-level game entry (video init, menu/level loop, shutdown) (byte-matched in src/battery.c); was fn_401c80
+0x4daba0 dword_4daba0                 # CONFIRMED: cleared at start of level loop levels_run
+0x4d8384 dword_4d8384                 # CONFIRMED: in-level active flag set/cleared by levels_run
+0x4b12e8 dword_4b12e8                 # CONFIRMED: network/download mode flag checked on level load error in levels_run
+0x4b00f8 dword_4b00f8                 # CONFIRMED: saved-game event/slot parameter checked in levels_run
+0x4dabac dword_4dabac                 # CONFIRMED: cleared after level init in levels_run
+0x44c618 byte_44c618                  # CONFIRMED: sound/music enabled flag checked in levels_run
+0x40e9f0 viewports_setup      # LIKELY: viewport/splitscreen setup called by levels_run; was fn_40e9f0
+0x407670 objects_init         # LIKELY: level/object setup called by levels_run; was fn_407670
+0x41b450 savegame_read        # CONFIRMED: loads SAVEGAME.%03u or SAVEGAME.TMP; matched in src/battery.c; was fn_41b450
+0x401860 level_loop           # LIKELY: main in-level gameplay loop called by levels_run; was fn_401860
+0x415220 tile_strip_free      # LIKELY: named from what its code calls | LIKELY: level teardown called at end of levels_run; was fn_415220
+0x401ad0 levels_run           # CONFIRMED: loads and runs levels until exit or quit (byte-matched in src/battery.c); was fn_401ad0
+0x4106a0 level_load           # STRONGLY SUPPORTED: loads a .j2l level (magic LEVL, version 0x202); near miss in src/battery.c; was fn_4106a0
+0x410290 level_open           # CONFIRMED: opens .j2l level file, parses via level_load, logs errors (byte-matched in src/battery.c); was fn_410290
+0x40bbe0 player_floor_ahead   # CONFIRMED: checks solid floor ahead of player 0 and no nearby platforms (byte-matched in src/battery.c); was fn_40bbe0
+0x4af440 dword_4af440                 # CONFIRMED: sound handle played on Picture.credits screen (credits_show)
+0x40c840 credits_show         # CONFIRMED: displays Picture.credits screen for up to 8s or until keypress (byte-matched in src/battery.c); was fn_40c840
+0x4527e0 cache_tick_4527e0            # CONFIRMED: tile cache timestamp clock (tile_cache_take_slot)
+0x4527e8 tile_cache_4527e8            # CONFIRMED: struct CacheState1c: free slots, surfaces, counts and the entry table (tile_cache_take_slot matches only as one struct)
+0x4527f4 cache_free_cnt_4527f4        # CONFIRMED: free slot count for hardware tile cache (tile_cache_take_slot)
+0x4527fc cache_cnt_4527fc             # CONFIRMED: total entries in cache_tbl_452800 (tile_cache_take_slot)
+0x452800 cache_tbl_452800             # CONFIRMED: array of 0x1c-byte hardware tile cache entries (tile_cache_take_slot)
+0x415840 tile_cache_update    # CONFIRMED: brings the four tiles of a cache entry up to date; matched in src/battery.c; was fn_415840
+0x4a87c8 dword_4a87c8                 # CONFIRMED: byte size of layer_words / section count*8 (tile_cache_create)
+0x44ae98 max_cache_44ae98             # CONFIRMED: max VRAM section cache entries (tile_cache_create)
+0x4527f8 cache_total_4527f8           # CONFIRMED: total allocated VRAM section cache entries (tile_cache_create)
+0x415a30 tile_cache_create    # CONFIRMED: allocates hardware tile-cache and section-cache surfaces in VRAM (byte-matched in src/battery.c); was fn_415a30
 0x46ef28 layer_tex_flag_46ef28        # CONFIRMED: 8-byte layer flag bit 3 (textured bg)
-0x4c55c0 dword_4c55c0                 # CONFIRMED: local player count (1..4) checked by fn_40e9f0
-0x4d7d00 dword_4d7d00                 # CONFIRMED: cleared in 1-player mode by fn_40e9f0
-0x4d58e0 dword_4d58e0                 # CONFIRMED: cleared in 1-player mode by fn_40e9f0
-0x4b0104 vp_w_4b0104                  # CONFIRMED: viewport width set by fn_40e9f0
-0x4b0100 vp_h_4b0100                  # CONFIRMED: viewport height set by fn_40e9f0
-0x4d8328 split_vert_4d8328            # CONFIRMED: 2-player vertical splitscreen flag checked by fn_40e9f0
-0x40e9f0 fn_40e9f0                    # CONFIRMED: configures 1/2/3/4-player splitscreen viewport rectangles (byte-matched in src/battery.c)
-0x4548d0 fnptr_4548d0                 # CONFIRMED: video mode filter callback set by fn_426ce0
-0x4548e4 modes_4548e4                 # CONFIRMED: filtered/sorted VideoMode38 array built by fn_4265b0
-0x4548e8 mode_cnt_4548e8              # CONFIRMED: count of modes in modes_4548e4 (fn_4265b0)
-0x4548f0 mode_cap_4548f0              # CONFIRMED: capacity of modes_4548e4 (fn_4265b0)
-0x44c904 dd_ok_44c904                 # CONFIRMED: DirectDraw available flag (fn_4265b0)
-0x44c8fc dd_alt_44c8fc                # CONFIRMED: alternate DirectDraw flag (fn_4265b0)
-0x44c900 gdi_ok_44c900                # CONFIRMED: GDI modes available flag (fn_4265b0)
-0x4548ac flag_4548ac                  # CONFIRMED: fullscreen-only flag disabling GDI modes (fn_4265b0, fn_426ce0)
-0x44cd20 gdi_res_44cd20               # CONFIRMED: zero-terminated packed (w | h<<16) GDI resolution table (fn_4265b0)
-0x426560 fn_426560                    # CONFIRMED: qsort order of video modes; matched in src/battery.c
-0x4265b0 fn_4265b0                    # CONFIRMED: enumerates, filters, and sorts DirectDraw and GDI video modes (byte-matched in src/battery.c)
-0x4548b4 flag_4548b4                  # CONFIRMED: VideoCfg byte +2 (fn_426ce0)
-0x4548b8 flag_4548b8                  # CONFIRMED: VideoCfg byte +3 (fn_426ce0)
-0x4548d8 flag_4548d8                  # CONFIRMED: VideoCfg byte +4 (fn_426ce0)
-0x4548bc flag_4548bc                  # CONFIRMED: VideoCfg byte +5 (fn_426ce0)
-0x4548c4 dword_4548c4                 # CONFIRMED: VideoCfg field_08 (fn_426ce0)
-0x4548c8 dword_4548c8                 # CONFIRMED: VideoCfg field_0c (fn_426ce0)
-0x4548d4 fnptr_4548d4                 # CONFIRMED: VideoCfg fn_14 callback (fn_426ce0)
-0x4548cc fnptr_4548cc                 # CONFIRMED: VideoCfg fn_1c callback (fn_426ce0)
-0x426ce0 fn_426ce0                    # CONFIRMED: applies VideoCfg settings and enumerates video modes (byte-matched in src/battery.c)
-0x4b00e4 object_cap_4b00e4            # CONFIRMED: max object slots (512) allocated by fn_407670
-0x4b00e8 dword_4b00e8                 # CONFIRMED: initialized to 1 in fn_407670
-0x4d82e0 level_4d82e0                 # CONFIRMED: struct GameLevel, the level being played: sizes, end flag, name, playing flags (fn_40af90 matches its tail only as one struct)
-0x46ef0c layer3_w_46ef0c              # CONFIRMED: layer 3 tile width used for level bounds (fn_407670)
-0x470f4c layer3_h_470f4c              # CONFIRMED: layer 3 tile height used for level bounds (fn_407670)
-0x4d82f4 level_px_w_4d82f4            # CONFIRMED: level width in pixels - 1 (fn_407670)
-0x4d82f8 level_px_h_4d82f8            # CONFIRMED: level height in pixels - 1 (fn_407670)
-0x4d82fc level_fx_w_4d82fc            # CONFIRMED: level width in 16.16 fixed point - 1px (fn_407670)
-0x4d8300 level_fx_h_4d8300            # CONFIRMED: level height in 16.16 fixed point - 1px (fn_407670)
-0x4c1408 dword_4c1408                 # CONFIRMED: cleared in fn_407670
-0x407670 fn_407670                    # CONFIRMED: allocates objects, computes level bounds, preloads anim sets (byte-matched in src/battery.c)
-0x4b1120 dword_4b1120                 # CONFIRMED: initialized to 4 at start of gameloop fn_401860
-0x4d8388 dword_4d8388                 # CONFIRMED: frameskip flag (ticks > 0) set in gameloop fn_401860
-0x4521f0 dword_4521f0                 # CONFIRMED: paused-audio state flag toggled in gameloop fn_401860
-0x401650 fn_401650                    # CONFIRMED: draws one player's view; matched in src/battery.c
-0x41abf0 fn_41abf0                    # LIKELY: draws animated waving bitmap-font string (called for "PAUZE" by fn_401860)
-0x401860 fn_401860                    # CONFIRMED: main in-level gameplay loop (70Hz logic + render + pause/menu) (byte-matched in src/battery.c)
+0x4c55c0 dword_4c55c0                 # CONFIRMED: local player count (1..4) checked by viewports_setup
+0x4d7d00 dword_4d7d00                 # CONFIRMED: cleared in 1-player mode by viewports_setup
+0x4d58e0 dword_4d58e0                 # CONFIRMED: cleared in 1-player mode by viewports_setup
+0x4b0104 vp_w_4b0104                  # CONFIRMED: viewport width set by viewports_setup
+0x4b0100 vp_h_4b0100                  # CONFIRMED: viewport height set by viewports_setup
+0x4d8328 split_vert_4d8328            # CONFIRMED: 2-player vertical splitscreen flag checked by viewports_setup
+0x40e9f0 viewports_setup      # CONFIRMED: configures 1/2/3/4-player splitscreen viewport rectangles (byte-matched in src/battery.c); was fn_40e9f0
+0x4548d0 fnptr_4548d0                 # CONFIRMED: video mode filter callback set by video_configure
+0x4548e4 modes_4548e4                 # CONFIRMED: filtered/sorted VideoMode38 array built by video_modes_list
+0x4548e8 mode_cnt_4548e8              # CONFIRMED: count of modes in modes_4548e4 (video_modes_list)
+0x4548f0 mode_cap_4548f0              # CONFIRMED: capacity of modes_4548e4 (video_modes_list)
+0x44c904 dd_ok_44c904                 # CONFIRMED: DirectDraw available flag (video_modes_list)
+0x44c8fc dd_alt_44c8fc                # CONFIRMED: alternate DirectDraw flag (video_modes_list)
+0x44c900 gdi_ok_44c900                # CONFIRMED: GDI modes available flag (video_modes_list)
+0x4548ac flag_4548ac                  # CONFIRMED: fullscreen-only flag disabling GDI modes (video_modes_list, video_configure)
+0x44cd20 gdi_res_44cd20               # CONFIRMED: zero-terminated packed (w | h<<16) GDI resolution table (video_modes_list)
+0x426560 video_mode_compare   # CONFIRMED: qsort order of video modes; matched in src/battery.c; was fn_426560
+0x4265b0 video_modes_list     # CONFIRMED: enumerates, filters, and sorts DirectDraw and GDI video modes (byte-matched in src/battery.c); was fn_4265b0
+0x4548b4 flag_4548b4                  # CONFIRMED: VideoCfg byte +2 (video_configure)
+0x4548b8 flag_4548b8                  # CONFIRMED: VideoCfg byte +3 (video_configure)
+0x4548d8 flag_4548d8                  # CONFIRMED: VideoCfg byte +4 (video_configure)
+0x4548bc flag_4548bc                  # CONFIRMED: VideoCfg byte +5 (video_configure)
+0x4548c4 dword_4548c4                 # CONFIRMED: VideoCfg field_08 (video_configure)
+0x4548c8 dword_4548c8                 # CONFIRMED: VideoCfg field_0c (video_configure)
+0x4548d4 fnptr_4548d4                 # CONFIRMED: VideoCfg fn_14 callback (video_configure)
+0x4548cc fnptr_4548cc                 # CONFIRMED: VideoCfg fn_1c callback (video_configure)
+0x426ce0 video_configure      # CONFIRMED: applies VideoCfg settings and enumerates video modes (byte-matched in src/battery.c); was fn_426ce0
+0x4b00e4 object_cap_4b00e4            # CONFIRMED: max object slots (512) allocated by objects_init
+0x4b00e8 dword_4b00e8                 # CONFIRMED: initialized to 1 in objects_init
+0x4d82e0 level_4d82e0                 # CONFIRMED: struct GameLevel, the level being played: sizes, end flag, name, playing flags (player_move matches its tail only as one struct)
+0x46ef0c layer3_w_46ef0c              # CONFIRMED: layer 3 tile width used for level bounds (objects_init)
+0x470f4c layer3_h_470f4c              # CONFIRMED: layer 3 tile height used for level bounds (objects_init)
+0x4d82f4 level_px_w_4d82f4            # CONFIRMED: level width in pixels - 1 (objects_init)
+0x4d82f8 level_px_h_4d82f8            # CONFIRMED: level height in pixels - 1 (objects_init)
+0x4d82fc level_fx_w_4d82fc            # CONFIRMED: level width in 16.16 fixed point - 1px (objects_init)
+0x4d8300 level_fx_h_4d8300            # CONFIRMED: level height in 16.16 fixed point - 1px (objects_init)
+0x4c1408 dword_4c1408                 # CONFIRMED: cleared in objects_init
+0x407670 objects_init         # CONFIRMED: allocates objects, computes level bounds, preloads anim sets (byte-matched in src/battery.c); was fn_407670
+0x4b1120 dword_4b1120                 # CONFIRMED: initialized to 4 at start of gameloop level_loop
+0x4d8388 dword_4d8388                 # CONFIRMED: frameskip flag (ticks > 0) set in gameloop level_loop
+0x4521f0 dword_4521f0                 # CONFIRMED: paused-audio state flag toggled in gameloop level_loop
+0x401650 player_view_draw     # CONFIRMED: draws one player's view; matched in src/battery.c; was fn_401650
+0x41abf0 text_draw_wavy       # LIKELY: draws animated waving bitmap-font string (called for "PAUZE" by level_loop); was fn_41abf0
+0x401860 level_loop           # CONFIRMED: main in-level gameplay loop (70Hz logic + render + pause/menu) (byte-matched in src/battery.c); was fn_401860
 0x4533f4 buf_4533f4                   # LIKELY: LocalAlloc buffer for tile/data strip (0x41c040)
 0x4533ec count_4533ec                 # LIKELY: count of 128-byte blocks in buf_4533f4 (0x41c040)
 0x41c1d0 dlg_memory_proc              # CONFIRMED: dialog for a failed allocation, its texts; 5 rows from a match
-0x41abf0 fn_41abf0                    # CONFIRMED: draw sine-waving sprite-font text string (byte-matched in src/battery.c)
-0x418a00 fn_418a00                    # CONFIRMED: write 8-bit RLE-compressed PCX image with optional palette (byte-matched in src/battery.c)
-0x4283d0 fn_4283d0                    # CONFIRMED: alt-tab / minimize suspend and restore of DirectDraw and audio (byte-matched in src/battery.c)
-0x4548e0 flags_4548e0                 # LIKELY: bitmask of suspend/restore state in fn_4283d0
-0x427240 fn_427240                    # CONFIRMED: opens the display in a given video mode; matched in src/battery.c
-0x428e60 fn_428e60                    # CONFIRMED: (set) restores lost DirectDraw surfaces; matched in src/battery.c
-0x4242b0 fn_4242b0                    # CONFIRMED: DialogProc for message/asterisk dialog with custom title bar (byte-matched in src/battery.c)
-0x4533f8 dlg_state_4533f8             # LIKELY: 40-byte TitleState for fn_4242b0
+0x41abf0 text_draw_wavy       # CONFIRMED: draw sine-waving sprite-font text string (byte-matched in src/battery.c); was fn_41abf0
+0x418a00 pcx_write            # CONFIRMED: write 8-bit RLE-compressed PCX image with optional palette (byte-matched in src/battery.c); was fn_418a00
+0x4283d0 display_switch_away  # CONFIRMED: alt-tab / minimize suspend and restore of DirectDraw and audio (byte-matched in src/battery.c); was fn_4283d0
+0x4548e0 flags_4548e0                 # LIKELY: bitmask of suspend/restore state in display_switch_away
+0x427240 display_open         # CONFIRMED: opens the display in a given video mode; matched in src/battery.c; was fn_427240
+0x428e60 display_restore_lost # CONFIRMED: (set) restores lost DirectDraw surfaces; matched in src/battery.c; was fn_428e60
+0x4242b0 dlg_message          # CONFIRMED: DialogProc for message/asterisk dialog with custom title bar (byte-matched in src/battery.c); was fn_4242b0
+0x4533f8 dlg_state_4533f8             # LIKELY: 40-byte TitleState for dlg_message
 0x453b88 cursor_cnt_453b88            # LIKELY: ShowCursor return count saved by dialogs
 0x453b64 hdc_453b64                   # LIKELY: screen HDC passed to GetDeviceCaps(BITSPIXEL)
 0x453b7c bpp_453b7c                   # LIKELY: desktop BITSPIXEL from GetDeviceCaps
-0x452c68 icon_452c68                  # LIKELY: cached IDI_ASTERISK HICON for fn_4242b0
-0x42ba30 fn_42ba30                    # CONFIRMED: draws the game's own title bar over the one of Windows (BitBlt into GetWindowDC); called by the dialog procedures
-0x4229f0 fn_4229f0                    # CONFIRMED: DialogProc for simple info/about dialog with custom title bar (byte-matched in src/battery.c)
-0x422ea0 fn_422ea0                    # CONFIRMED: DialogProc for command-line options help dialog (byte-matched in src/battery.c)
-0x422430 fn_422430                    # CONFIRMED: DialogProc for Fatal Application Error dialog (byte-matched in src/battery.c)
+0x452c68 icon_452c68                  # LIKELY: cached IDI_ASTERISK HICON for dlg_message
+0x42ba30 title_bar_draw       # CONFIRMED: draws the game's own title bar over the one of Windows (BitBlt into GetWindowDC); called by the dialog procedures; was fn_42ba30
+0x4229f0 dlg_about            # CONFIRMED: DialogProc for simple info/about dialog with custom title bar (byte-matched in src/battery.c); was fn_4229f0
+0x422ea0 dlg_options_help     # CONFIRMED: DialogProc for command-line options help dialog (byte-matched in src/battery.c); was fn_422ea0
+0x422430 dlg_fatal_error      # CONFIRMED: DialogProc for Fatal Application Error dialog (byte-matched in src/battery.c); was fn_422430
 0x453a28 dlg_state_453a28             # LIKELY: 40-byte TitleState shared by DialogProcs (0x4229f0, 0x422ea0)
-0x453790 dlg_state_453790             # LIKELY: 40-byte TitleState for fn_422430
+0x453790 dlg_state_453790             # LIKELY: 40-byte TitleState for dlg_fatal_error
 0x449acc str_449acc                   # LIKELY: command-line usage suffix string (0x422ea0)
 0x449aec str_449aec                   # LIKELY: executable name string (0x422ea0)
 0x44b9d8 str_44b9d8                   # CONFIRMED: "Fatal Application Error" string (0x422430)
-0x423a80 fn_423a80                    # CONFIRMED: poll joystick via joyGetPosEx and reset idle timers on activity (byte-matched in src/battery.c)
+0x423a80 joystick_poll        # CONFIRMED: poll joystick via joyGetPosEx and reset idle timers on activity (byte-matched in src/battery.c); was fn_423a80
 0x453018 joy_prev_453018              # LIKELY: array of previous 20-byte JoyState structs per joystick (0x423a80)
-0x424da0 fn_424da0                    # CONFIRMED: show modal dialog (param=0) suspending DirectDraw and pausing timer (byte-matched in src/battery.c)
-0x425830 fn_425830                    # CONFIRMED: DialogProc for Sound Device Busy retry dialog (byte-matched in src/battery.c)
-0x453c58 dlg_state_453c58             # LIKELY: 40-byte TitleState for fn_425830
+0x424da0 dialog_show_param    # CONFIRMED: show modal dialog (param=0) suspending DirectDraw and pausing timer (byte-matched in src/battery.c); was fn_424da0
+0x425830 dlg_sound_busy       # CONFIRMED: DialogProc for Sound Device Busy retry dialog (byte-matched in src/battery.c); was fn_425830
+0x453c58 dlg_state_453c58             # LIKELY: 40-byte TitleState for dlg_sound_busy
 0x44c614 byte_44c614                  # LIKELY: show "Sound Device Busy" dialog flag (0x4255b0, 0x425830)
 0x44c624 dword_44c624                 # LIKELY: Galaxy output buffer/flags arg passed to 0x435b90 (0x4255b0, 0x425830)
 0x435b90 galaxy_435b90                # LIKELY: GalaxyStartOutput(hwnd, mode, flags) (0x4255b0, 0x425830)
-0x408e10 fn_408e10                    # CONFIRMED: award object's point value to player and spawn score popup (byte-matched in src/battery.c)
-0x4c5430 game_mode_4c5430             # LIKELY: game mode checked against 2/3/4 in fn_408e10
-0x429190 fn_429190                    # CONFIRMED: create DirectDraw primary or offscreen surface (byte-matched in src/battery.c)
+0x408e10 object_award_points  # CONFIRMED: award object's point value to player and spawn score popup (byte-matched in src/battery.c); was fn_408e10
+0x4c5430 game_mode_4c5430             # LIKELY: game mode checked against 2/3/4 in object_award_points
+0x429190 dd_surface_create    # CONFIRMED: create DirectDraw primary or offscreen surface (byte-matched in src/battery.c); was fn_429190
 0x446420 dd_caps_446420               # LIKELY: DDSCAPS lookup table indexed by SurfaceWrap::mem_type (0x429190)
 0x453cb4 dd_alpha_mask_453cb4         # LIKELY: RGB alpha bitmask for >8bpp DirectDraw surfaces (0x429190)
-0x4294d0 fn_4294d0                    # CONFIRMED: update or create DirectDraw 8-bit palette and attach to primary surfaces (byte-matched in src/battery.c)
+0x4294d0 dd_palette_set       # CONFIRMED: update or create DirectDraw 8-bit palette and attach to primary surfaces (byte-matched in src/battery.c); was fn_4294d0
 0x454938 ddpal_454938                 # LIKELY: IDirectDrawPalette* for 8-bit DirectDraw mode (0x4294d0)
 0x44c91c dd_pal_entries_44c91c        # LIKELY: 256 PALETTEENTRY array for DirectDraw palette (0x4294d0)
-0x427ed0 fn_427ed0                    # CONFIRMED: __fastcall WM_PAINT handler for main window (byte-matched in src/battery.c)
-0x429b50 fn_429b50                    # CONFIRMED: GDI present: StretchBlt over the window, then a frame (byte-matched in src/battery.c)
-0x40f2a0 fn_40f2a0                    # CONFIRMED: poll joystick and keyboard input into player input bitfield (byte-matched in src/battery.c)
-0x40f100 fn_40f100                    # CONFIRMED: tests the two joystick bindings of an action; matched in src/battery.c
+0x427ed0 window_paint         # CONFIRMED: __fastcall WM_PAINT handler for main window (byte-matched in src/battery.c); was fn_427ed0
+0x429b50 gdi_present          # CONFIRMED: GDI present: StretchBlt over the window, then a frame (byte-matched in src/battery.c); was fn_429b50
+0x40f2a0 player_input_poll    # CONFIRMED: poll joystick and keyboard input into player input bitfield (byte-matched in src/battery.c); was fn_40f2a0
+0x40f100 joystick_action_held # CONFIRMED: tests the two joystick bindings of an action; matched in src/battery.c; was fn_40f100
 0x452280 dword_452280                 # LIKELY: unpause fire-button debounce latch (0x40f2a0)
-0x411450 fn_411450                    # CONFIRMED: __fastcall configure viewport bounds/grid and dispatch layer renderer (byte-matched in src/battery.c)
+0x411450 layers_draw          # CONFIRMED: __fastcall configure viewport bounds/grid and dispatch layer renderer (byte-matched in src/battery.c); was fn_411450
 0x4526f4 vp_cur_4526f4                # LIKELY: current viewport index (0x411450)
 0x471080 vp_w_471080                  # LIKELY: active viewport width in pixels (0x411450)
 0x46ee80 vp_w_m128_46ee80             # LIKELY: active viewport width minus 128 (0x411450)
@@ -800,24 +800,24 @@
 0x452738 vp_rows_452738               # LIKELY: active viewport 32px row count (0x411450)
 0x4526f8 pitch_4526f8                 # LIKELY: software surface pitch for tile blitters (0x411450)
 0x4526f0 pitch32_4526f0               # LIKELY: pitch_4526f8 * 32 (0x411450)
-0x412df0 fn_412df0                    # LIKELY: viewport tile/section setup called by fn_411450
-0x412f70 fn_412f70                    # STRONGLY SUPPORTED: the masks of what each layer has to draw, front to back (src/layermask.c)
-0x415230 fn_415230                    # CONFIRMED: draws the 8 layers from the hardware tile cache, objects after each; matched in src/battery.c
-0x412160 fn_412160                    # LIKELY: MMX software layer renderer called by fn_411450
-0x4115a0 fn_4115a0                    # LIKELY: non-MMX software layer renderer called by fn_411450
-0x408eb0 fn_408eb0                    # CONFIRMED: damage to object n, with deflection, score and death (byte-matched in src/battery.c)
-0x409c00 fn_409c00                    # CONFIRMED: select and trigger player animation from movement, water and input (byte-matched in src/battery.c)
+0x412df0 layer_sections_collect # LIKELY: viewport tile/section setup called by layers_draw; was fn_412df0
+0x412f70 layer_masks_make     # STRONGLY SUPPORTED: the masks of what each layer has to draw, front to back (src/layermask.c); was fn_412f70
+0x415230 layers_draw_cached   # CONFIRMED: draws the 8 layers from the hardware tile cache, objects after each; matched in src/battery.c; was fn_415230
+0x412160 layers_draw_mmx      # LIKELY: MMX software layer renderer called by layers_draw; was fn_412160
+0x4115a0 layers_draw_soft     # LIKELY: non-MMX software layer renderer called by layers_draw; was fn_4115a0
+0x408eb0 object_damage        # CONFIRMED: damage to object n, with deflection, score and death (byte-matched in src/battery.c); was fn_408eb0
+0x409c00 player_anim_choose   # CONFIRMED: select and trigger player animation from movement, water and input (byte-matched in src/battery.c); was fn_409c00
 0x4255b0 music_4255b0                 # CONFIRMED: start Galaxy audio output, busy-device dialog, log errors (byte-matched in src/battery.c)
-0x4267f0 fn_4267f0                    # CONFIRMED: query DirectDraw hardware capability bitmask (byte-matched in src/battery.c)
-0x427b80 fn_427b80                    # CONFIRMED: __fastcall allocate and initialize a SurfaceWrap and push it on the list (byte-matched in src/battery.c)
-0x41b240 fn_41b240                    # CONFIRMED: write compressed savegame SAVEGAME.%03u or SAVEGAME.TMP (byte-matched in src/battery.c)
-0x41c040 fn_41c040                    # CONFIRMED: allocate the tile/data buffer with an OOM retry dialog and copy into it (byte-matched in src/battery.c)
-0x417700 fn_417700                    # CONFIRMED: draw a translucent particle through trans_lut_4c58e0 (byte-matched in src/battery.c)
-0x410be0 fn_410be0                    # CONFIRMED: render an 8x8-tile textured background layer into tex_bg_4b1400 (byte-matched in src/battery.c)
-0x40e980 fn_40e980                    # CONFIRMED: game start-up: clear and fill the event templates, 8 bpp (byte-matched in src/battery.c)
-0x42aa40 fn_42aa40                    # CONFIRMED: end a pool allocation: shrink the saved slot, drop it below 32 bytes (byte-matched in src/battery.c)
+0x4267f0 directdraw_caps      # CONFIRMED: query DirectDraw hardware capability bitmask (byte-matched in src/battery.c); was fn_4267f0
+0x427b80 surface_create       # CONFIRMED: __fastcall allocate and initialize a SurfaceWrap and push it on the list (byte-matched in src/battery.c); was fn_427b80
+0x41b240 savegame_write       # CONFIRMED: write compressed savegame SAVEGAME.%03u or SAVEGAME.TMP (byte-matched in src/battery.c); was fn_41b240
+0x41c040 tile_strip_set       # CONFIRMED: allocate the tile/data buffer with an OOM retry dialog and copy into it (byte-matched in src/battery.c); was fn_41c040
+0x417700 particle_draw_translucent # CONFIRMED: draw a translucent particle through trans_lut_4c58e0 (byte-matched in src/battery.c); was fn_417700
+0x410be0 texture_background_draw # CONFIRMED: render an 8x8-tile textured background layer into tex_bg_4b1400 (byte-matched in src/battery.c); was fn_410be0
+0x40e980 game_init            # CONFIRMED: game start-up: clear and fill the event templates, 8 bpp (byte-matched in src/battery.c); was fn_40e980
+0x42aa40 pool_end             # CONFIRMED: end a pool allocation: shrink the saved slot, drop it below 32 bytes (byte-matched in src/battery.c); was fn_42aa40
 0x4252b0 music_4252b0                 # CONFIRMED: fade both volumes to their settings or to 0, optionally waiting (byte-matched in src/battery.c)
-0x40bd00 fn_40bd00                    # CONFIRMED: player a touches object n: enemy, hazard or item (byte-matched in src/battery.c)
+0x40bd00 player_touch_object  # CONFIRMED: player a touches object n: enemy, hazard or item (byte-matched in src/battery.c); was fn_40bd00
 0x46eee0 layer_scrollx_46eee0         # LIKELY: per-layer x scroll (0x412df0)
 0x46eea0 layer_scrolly_46eea0         # LIKELY: per-layer y scroll (0x412df0)
 0x46ede0 layer_offx_46ede0            # LIKELY: per-layer x offset (0x412df0)
@@ -840,22 +840,22 @@
 0x4daba4 dword_4daba4                 # SPECULATIVE: role unknown, set to 1 at start-up (0x40e980)
 0x45ce4f byte_45ce4f                  # LIKELY: GALAXY current volume set through 0x438d52 (0x4252b0 waits for it)
 0x45ce52 byte_45ce52                  # LIKELY: GALAXY current volume set through 0x438da1 (0x4252b0 waits for it)
-0x407870 fn_407870                    # LIKELY: bullet n against every object: damages it, puts it in state 0x17 or pushes a loose item (near miss)
-0x407a40 fn_407a40                    # CONFIRMED: is any pixel of a row solid (byte-matched in src/battery.c)
-0x407ba0 fn_407ba0                    # CONFIRMED: pixels down to the first solid one, at most h (byte-matched in src/battery.c)
-0x4110b0 fn_4110b0                    # LIKELY: nearest palette colour of like luminance for an RGB555 cell (near miss)
-0x414f80 fn_414f80                    # LIKELY: copies the 8 layers' settings from the level header (near miss)
-0x4150c0 fn_4150c0                    # CONFIRMED: builds a 32-bit strip of the tiles of type 4 and up for 0x41c040 (byte-matched in src/battery.c)
-0x4239a0 fn_4239a0                    # CONFIRMED: is a word a whole option in a string, optionally cutting it out (byte-matched in src/battery.c)
-0x424770 fn_424770                    # CONFIRMED: mouse message: scales the position, queues an event (byte-matched in src/battery.c)
-0x407cc0 fn_407cc0                    # CONFIRMED: counts common pixels of two sprite masks, up to 8 (byte-matched in src/battery.c)
-0x401000 fn_401000                    # CONFIRMED: moves the camera of a player; matched in src/battery.c
+0x407870 bullet_collide       # LIKELY: bullet n against every object: damages it, puts it in state 0x17 or pushes a loose item (near miss); was fn_407870
+0x407a40 mask_solid_row       # CONFIRMED: is any pixel of a row solid (byte-matched in src/battery.c); was fn_407a40
+0x407ba0 mask_floor_distance  # CONFIRMED: pixels down to the first solid one, at most h (byte-matched in src/battery.c); was fn_407ba0
+0x4110b0 colour_nearest       # LIKELY: nearest palette colour of like luminance for an RGB555 cell (near miss); was fn_4110b0
+0x414f80 layers_setup         # LIKELY: copies the 8 layers' settings from the level header (near miss); was fn_414f80
+0x4150c0 tile_strip_upload    # CONFIRMED: builds a 32-bit strip of the tiles of type 4 and up for 0x41c040 (byte-matched in src/battery.c); was fn_4150c0
+0x4239a0 option_find          # CONFIRMED: is a word a whole option in a string, optionally cutting it out (byte-matched in src/battery.c); was fn_4239a0
+0x424770 mouse_message        # CONFIRMED: mouse message: scales the position, queues an event (byte-matched in src/battery.c); was fn_424770
+0x407cc0 player_object_overlap # CONFIRMED: counts common pixels of two sprite masks, up to 8 (byte-matched in src/battery.c); was fn_407cc0
+0x401000 camera_move          # CONFIRMED: moves the camera of a player; matched in src/battery.c; was fn_401000
 0x409f00 player_input_anim            # STRONGLY SUPPORTED: reads the input bits of a player, picks the animation state and frame
-0x40af90 fn_40af90                    # CONFIRMED: movement of the player, matched in src/battery.c
+0x40af90 player_move          # CONFIRMED: movement of the player, matched in src/battery.c; was fn_40af90
 0x40c9d0 layer_draw_persp             # CONFIRMED: draws a layer as a plane in perspective; matched in src/battery.c
-0x40d2b0 fn_40d2b0                    # STRONGLY SUPPORTED: draws a layer as floor and ceiling with the 256 x 256 texture (src/persp.c)
-0x40fc80 fn_40fc80                    # CONFIRMED: loads one set of the animation library ("ANIM" magic, its error texts); matched in src/battery.c
-0x42ded0 fn_42ded0                    # CONFIRMED: takes the splash screen away
+0x40d2b0 layer_draw_persp_mmx # STRONGLY SUPPORTED: draws a layer as floor and ceiling with the 256 x 256 texture (src/persp.c); was fn_40d2b0
+0x40fc80 anim_set_load        # CONFIRMED: loads one set of the animation library ("ANIM" magic, its error texts); matched in src/battery.c; was fn_40fc80
+0x42ded0 splash_close         # CONFIRMED: takes the splash screen away; was fn_42ded0
 0x42d170 spy_line_42d170              # CONFIRMED: adds a line of the log to the list of the spy window; called by log_printf
 0x435050 galaxy_435050                # SPECULATIVE: GALAXY library, called from src/battery.c
 0x435100 galaxy_435100                # SPECULATIVE: GALAXY library, called from src/battery.c
@@ -910,71 +910,71 @@
 0x46ee40 layer_46ee40                 # SPECULATIVE: per-layer renderer table set by 0x414f80
 0x46eec0 layer_46eec0                 # SPECULATIVE: per-layer renderer table set by 0x414f80
 0x470f68 layer_470f68                 # SPECULATIVE: per-layer renderer table set by 0x414f80
-0x40beb0 fn_40beb0                    # STRONGLY SUPPORTED: draws the HUD of one player; near miss in src/battery.c
-0x410e60 fn_410e60                    # CONFIRMED: MakePaletteTables (its log line); matched in src/battery.c
-0x411960 fn_411960                    # CONFIRMED: draws the four tiles of a layer word with clipping; matched in src/battery.c
-0x411b60 fn_411b60                    # STRONGLY SUPPORTED: (tile, dst, mask) unclipped masked tile, asm (called by fn_411960)
-0x411c80 fn_411c80                    # STRONGLY SUPPORTED: masked tile clipped at the left, asm (called by fn_411960)
-0x411dc0 fn_411dc0                    # STRONGLY SUPPORTED: masked tile clipped at the right, asm (called by fn_411960)
-0x411ee0 fn_411ee0                    # STRONGLY SUPPORTED: masked tile clipped at the top, asm (called by fn_411960)
-0x412040 fn_412040                    # STRONGLY SUPPORTED: masked tile clipped at the bottom, asm (called by fn_411960)
-0x414b80 fn_414b80                    # LIKELY: tile drawing routine, asm
-0x414cb0 fn_414cb0                    # LIKELY: draws a tile of type 1, asm (called by fn_411960)
-0x415710 fn_415710                    # CONFIRMED: gives a tile cache entry a slot, taking the oldest; matched in src/battery.c
-0x417cc0 fn_417cc0                    # STRONGLY SUPPORTED: draws a textured Quad, colour 0 see-through; near miss in src/battery.c
-0x418230 fn_418230                    # STRONGLY SUPPORTED: draws a textured Quad through trans_lut; near miss in src/battery.c
-0x4187f0 fn_4187f0                    # LIKELY: draws a queued sprite turned and scaled
-0x41aa50 fn_41aa50                    # STRONGLY SUPPORTED: (x, y, text, set) draws text in a sprite font
+0x40beb0 hud_draw             # STRONGLY SUPPORTED: draws the HUD of one player; near miss in src/battery.c; was fn_40beb0
+0x410e60 colour_search_init   # CONFIRMED: MakePaletteTables (its log line); matched in src/battery.c; was fn_410e60
+0x411960 tile_block_draw      # CONFIRMED: draws the four tiles of a layer word with clipping; matched in src/battery.c; was fn_411960
+0x411b60 tile_draw            # STRONGLY SUPPORTED: (tile, dst, mask) unclipped masked tile, asm (called by tile_block_draw); was fn_411b60
+0x411c80 tile_draw_clip_top   # STRONGLY SUPPORTED: masked tile clipped at the left, asm (called by tile_block_draw); was fn_411c80
+0x411dc0 tile_draw_clip_bottom # STRONGLY SUPPORTED: masked tile clipped at the right, asm (called by tile_block_draw); was fn_411dc0
+0x411ee0 tile_draw_clip_left  # STRONGLY SUPPORTED: masked tile clipped at the top, asm (called by tile_block_draw); was fn_411ee0
+0x412040 tile_draw_clip_right # STRONGLY SUPPORTED: masked tile clipped at the bottom, asm (called by tile_block_draw); was fn_412040
+0x414b80 layer_positions      # LIKELY: tile drawing routine, asm; was fn_414b80
+0x414cb0 tile_draw_translucent # LIKELY: draws a tile of type 1, asm (called by tile_block_draw); was fn_414cb0
+0x415710 tile_cache_take_slot # CONFIRMED: gives a tile cache entry a slot, taking the oldest; matched in src/battery.c; was fn_415710
+0x417cc0 quad_draw            # STRONGLY SUPPORTED: draws a textured Quad, colour 0 see-through; near miss in src/battery.c; was fn_417cc0
+0x418230 quad_draw_translucent # STRONGLY SUPPORTED: draws a textured Quad through trans_lut; near miss in src/battery.c; was fn_418230
+0x4187f0 sprite_draw_rotated  # LIKELY: draws a queued sprite turned and scaled; was fn_4187f0
+0x41aa50 text_draw            # STRONGLY SUPPORTED: (x, y, text, set) draws text in a sprite font; was fn_41aa50
 0x42a230 mem_init                     # STRONGLY SUPPORTED: allocates the memory pool, one free block and an end block
 0x434c70 galaxy_434c70                # LIKELY: GALAXY loader for a music File (called by music_open)
 0x449ad0 heap_want_449ad0             # LIKELY: bytes mem_init asks for
 0x44a764 triple_ok_44a764             # LIKELY: three buffers allowed (video_try_mode)
-0x44ae0c tset_magic_44ae0c            # STRONGLY SUPPORTED: tileset header compared by fn_4104c0
-0x44ae74 luts_todo_44ae74             # CONFIRMED: the luminance tables are still to be made (fn_410e60 clears it)
-0x44c8bc mode_w_44c8bc                # CONFIRMED: width passed to SetDisplayMode (fn_4289c0)
-0x44c8c0 mode_h_44c8c0                # CONFIRMED: height passed to SetDisplayMode (fn_4289c0)
-0x44c918 log_pal_44c918               # STRONGLY SUPPORTED: LOGPALETTE header before the 256 entries (fn_427000)
-0x44cda0 flip_blt_44cda0              # LIKELY: blit that brings the back buffer to the screen (fn_428ca0)
+0x44ae0c tset_magic_44ae0c            # STRONGLY SUPPORTED: tileset header compared by tileset_load
+0x44ae74 luts_todo_44ae74             # CONFIRMED: the luminance tables are still to be made (colour_search_init clears it)
+0x44c8bc mode_w_44c8bc                # CONFIRMED: width passed to SetDisplayMode (display_resume)
+0x44c8c0 mode_h_44c8c0                # CONFIRMED: height passed to SetDisplayMode (display_resume)
+0x44c918 log_pal_44c918               # STRONGLY SUPPORTED: LOGPALETTE header before the 256 entries (palette_set)
+0x44cda0 flip_blt_44cda0              # LIKELY: blit that brings the back buffer to the screen (display_blit)
 0x453b70 in_error_453b70              # CONFIRMED: error_dialog runs only once
-0x453ba4 lost_453ba4                  # LIKELY: fn_420420 then calls fn_4283d0
-0x453ba8 lost_453ba8                  # LIKELY: fn_420420 then calls fn_4285f0
-0x453bf4 busy_453bf4                  # CONFIRMED: fn_420420 is running (guard against reentry)
-0x453cd4 fnptr_453cd4                 # LIKELY: function called by fn_428ca0
+0x453ba4 lost_453ba4                  # LIKELY: idle then calls display_switch_away
+0x453ba8 lost_453ba8                  # LIKELY: idle then calls pause_until_active
+0x453bf4 busy_453bf4                  # CONFIRMED: idle is running (guard against reentry)
+0x453cd4 fnptr_453cd4                 # LIKELY: function called by display_blit
 0x45488e byte_45488e                  # LIKELY: flag_1e of the current video mode (video_try_mode)
 0x454968 heap_last_454968             # STRONGLY SUPPORTED: end block of the memory pool (mem_init)
 0x4561c0 heap_left_4561c0             # LIKELY: bytes free in the memory pool (mem_init)
-0x470f80 anim_tile_now_470f80         # LIKELY: tile now shown for each animated tile (fn_414e50)
+0x470f80 anim_tile_now_470f80         # LIKELY: tile now shown for each animated tile (animated_tiles_update)
 0x49f44b lvl_hdr_49f44b               # STRONGLY SUPPORTED: level header block, holds lvl_name_49f453
-0x4a87e0 tset_info_4a87e0             # STRONGLY SUPPORTED: tileset info block (fn_4104c0)
+0x4a87e0 tset_info_4a87e0             # STRONGLY SUPPORTED: tileset info block (tileset_load)
 0x4a8be4 tile_flag_4a8be4             # LIKELY: one flag byte per tile, in tset_info_4a87e0
 0x4ab3e4 tile_alt_4ab3e4              # LIKELY: masks per tile, 0x400 on for mirrored ones, in tset_info_4a87e0
-0x4b12e0 vp_end_4b12e0                # LIKELY: end of the viewport's pixels (fn_401650)
-0x4c1400 save_pixels_4c1400           # CONFIRMED: dword_4db264 kept while fn_401650 draws
-0x4c5428 vp_bytes_4c5428              # LIKELY: size of the viewport in bytes (fn_401650)
-0x4dabb0 save_h_4dabb0                # LIKELY: screen height kept while fn_401650 draws
-0x4dac40 save_w_4dac40                # LIKELY: screen width kept while fn_401650 draws
-0x4db220 val_4db220                   # LIKELY: shift applied to the viewport x (fn_401650)
+0x4b12e0 vp_end_4b12e0                # LIKELY: end of the viewport's pixels (player_view_draw)
+0x4c1400 save_pixels_4c1400           # CONFIRMED: dword_4db264 kept while player_view_draw draws
+0x4c5428 vp_bytes_4c5428              # LIKELY: size of the viewport in bytes (player_view_draw)
+0x4dabb0 save_h_4dabb0                # LIKELY: screen height kept while player_view_draw draws
+0x4dac40 save_w_4dac40                # LIKELY: screen width kept while player_view_draw draws
+0x4db220 val_4db220                   # LIKELY: shift applied to the viewport x (player_view_draw)
 0x42af10 file_exists                  # CONFIRMED: GetFileAttributesA says there is a file, not a directory
-0x411180 fn_411180                    # CONFIRMED: makes the colour tables from the palette
-0x452200 pic_452200                   # LIKELY: 640-wide menu picture (fn_40c2f0)
-0x4dac44 record_4dac44                # CONFIRMED: set by the -RECORD option (fn_4091c0)
-0x4b00f4 val_4b00f4                   # SPECULATIVE: with it fn_4091c0 makes a .J2M name from the command line
-0x4d8320 val_4d8320                   # SPECULATIVE: set to 2 when a level is given (fn_4091c0)
-0x4b12e4 val_4b12e4                   # SPECULATIVE: cleared by fn_4091c0
-0x4d7da0 val_4d7da0                   # SPECULATIVE: cleared by fn_4091c0
-0x4b1140 macro_name_4b1140            # STRONGLY SUPPORTED: file name ending in .J2M (fn_4091c0)
-0x44ab68 no_mask_44ab68               # STRONGLY SUPPORTED: mask offset that means no mask (fn_40fc80)
-0x4a87c0 sound_num_4a87c0             # CONFIRMED: samples loaded (fn_40fc80)
-0x4a87c4 sound_bytes_4a87c4           # CONFIRMED: bytes of samples loaded (fn_40fc80)
-0x4d5900 shade_4d5900                 # CONFIRMED: 32 shade tables of 256 (fn_411180)
-0x452834 cache_work_452834            # LIKELY: tiles redrawn in the cache (fn_415840)
-0x426960 fn_426960                    # CONFIRMED: lists the video modes that fit a wanted one; matched in src/battery.c
-0x40e3f0 fn_40e3f0                    # CONFIRMED: draws the queued sprites of one layer; matched in src/battery.c
-0x429c40 fn_429c40                    # CONFIRMED: sets up a video mode on GDI with one DIB section (byte-matched in src/battery.c)
-0x4178a0 fn_4178a0                    # STRONGLY SUPPORTED: draws the particle slots; near miss in src/battery.c
-0x410cf0 fn_410cf0                    # LIKELY: called last but one by the level loader 0x4106a0; hand-written asm
+0x411180 colour_tables_make   # CONFIRMED: makes the colour tables from the palette; was fn_411180
+0x452200 pic_452200                   # LIKELY: 640-wide menu picture (menu_row_draw)
+0x4dac44 record_4dac44                # CONFIRMED: set by the -RECORD option (command_line_parse)
+0x4b00f4 val_4b00f4                   # SPECULATIVE: with it command_line_parse makes a .J2M name from the command line
+0x4d8320 val_4d8320                   # SPECULATIVE: set to 2 when a level is given (command_line_parse)
+0x4b12e4 val_4b12e4                   # SPECULATIVE: cleared by command_line_parse
+0x4d7da0 val_4d7da0                   # SPECULATIVE: cleared by command_line_parse
+0x4b1140 macro_name_4b1140            # STRONGLY SUPPORTED: file name ending in .J2M (command_line_parse)
+0x44ab68 no_mask_44ab68               # STRONGLY SUPPORTED: mask offset that means no mask (anim_set_load)
+0x4a87c0 sound_num_4a87c0             # CONFIRMED: samples loaded (anim_set_load)
+0x4a87c4 sound_bytes_4a87c4           # CONFIRMED: bytes of samples loaded (anim_set_load)
+0x4d5900 shade_4d5900                 # CONFIRMED: 32 shade tables of 256 (colour_tables_make)
+0x452834 cache_work_452834            # LIKELY: tiles redrawn in the cache (tile_cache_update)
+0x426960 video_modes_find     # CONFIRMED: lists the video modes that fit a wanted one; matched in src/battery.c; was fn_426960
+0x40e3f0 sprite_queue_draw    # CONFIRMED: draws the queued sprites of one layer; matched in src/battery.c; was fn_40e3f0
+0x429c40 gdi_open             # CONFIRMED: sets up a video mode on GDI with one DIB section (byte-matched in src/battery.c); was fn_429c40
+0x4178a0 particles_draw       # STRONGLY SUPPORTED: draws the particle slots; near miss in src/battery.c; was fn_4178a0
+0x410cf0 tiles_mirror         # LIKELY: called last but one by the level loader 0x4106a0; hand-written asm; was fn_410cf0
 0x415cb0 tile_draw_quarter            # CONFIRMED: __fastcall(x, y, dword, byte), draws particle kinds from 0x40 up (0x4178a0): a quarter of a 32x32 tile (byte-matched in src/battery.c)
-0x41ad70 fn_41ad70                    # STRONGLY SUPPORTED: (x, y, object, below) tints the box of a water object; matched in src/battery.c
+0x41ad70 water_tint           # STRONGLY SUPPORTED: (x, y, object, below) tints the box of a water object; matched in src/battery.c; was fn_41ad70
 0x44a9b8 cheat_words_44a9b8           # CONFIRMED: 12 pointers to the hh... cheat words (read from the binary)
 0x44ac74 level_magic_44ac74           # CONFIRMED: "LEVL" and 4 bytes, compared with the start of a .j2l file (0x4106a0)
 0x44c8b8 video_mode_cur_44c8b8        # STRONGLY SUPPORTED: copy of the chosen 0x38-byte video mode (0x427240)
@@ -1003,16 +1003,16 @@
 0x4d8334 val_4d8334                   # SPECULATIVE: level info byte 10 (0x4106a0)
 0x4d8338 val_4d8338                   # SPECULATIVE: 1 at level load (0x4106a0)
 0x4db250 val_4db250                   # SPECULATIVE: used by 0x429c40
-0x416ce0 fn_416ce0                    # CONFIRMED: what a projectile slot hits: object index, -1 player, 0 nothing; matched in src/battery.c
-0x412cd0 fn_412cd0                    # SPECULATIVE: hand-written MMX code by its listing, role unknown
-0x41b680 fn_41b680                    # STRONGLY SUPPORTED: (picture, buffer) unpacks a picture (0x416850)
+0x416ce0 particle_hit_test    # CONFIRMED: what a projectile slot hits: object index, -1 player, 0 nothing; matched in src/battery.c; was fn_416ce0
+0x412cd0 tile_draw_mmx_clip_right # SPECULATIVE: hand-written MMX code by its listing, role unknown; was fn_412cd0
+0x41b680 picture_unpack       # STRONGLY SUPPORTED: (picture, buffer) unpacks a picture (0x416850); was fn_41b680
 0x44b7f4 unpack_lines_44b7f4          # CONFIRMED: lines left in the picture unpackers 0x41b680 to 0x41bdff (src/unpack.c)
 0x44b7f8 unpack_width_44b7f8          # CONFIRMED: width of the picture there (src/unpack.c)
 0x46ec80 spans_46ec80                 # STRONGLY SUPPORTED: 32 (x, width) pairs for the slanted top of the water box (0x41ad70)
-0x425fa0 fn_425fa0                    # STRONGLY SUPPORTED: detects DirectDraw and Direct3D (its log texts) and lists the video modes
-0x42c920 fn_42c920                    # CONFIRMED: closes every socket, then WSACleanup; logs NET: Closing network system
-0x42d130 fn_42d130                    # CONFIRMED: closes the spy window and the handle of its thread
-0x42d290 fn_42d290                    # CONFIRMED: keeps the place of the spy window in 0x4db294 to 0x4db2a4, for the registry
+0x425fa0 directdraw_detect    # STRONGLY SUPPORTED: detects DirectDraw and Direct3D (its log texts) and lists the video modes; was fn_425fa0
+0x42c920 net_shutdown         # CONFIRMED: closes every socket, then WSACleanup; logs NET: Closing network system; was fn_42c920
+0x42d130 spy_close            # CONFIRMED: closes the spy window and the handle of its thread; was fn_42d130
+0x42d290 spy_save_position    # CONFIRMED: keeps the place of the spy window in 0x4db294 to 0x4db2a4, for the registry; was fn_42d290
 0x435b10 galaxy_435b10                # CONFIRMED (byte match): GALAXY: gives the memory and DSOUND.DLL back (0x41fde0)
 0x446450 iid_d3d2_446450              # STRONGLY SUPPORTED: interface id asked for before the log says Direct3D found (0x425fa0)
 0x446460 iid_dd2_446460               # CONFIRMED: IDirectDraw2 interface id (0x425fa0)
@@ -1047,9 +1047,9 @@
 0x438edc cpu_id                       # CONFIRMED: cpuid, writes 0x44f2da..0x44f2f0
 0x438f73 fpu_id                       # CONFIRMED: fninit/fnstsw test, writes 0x44f2db
 0x439068 memcpy_fpu                   # CONFIRMED: block copy with fild/fistp, used on a Pentium (0x4233d0)
-0x42c5d0 fn_42c5d0                    # CONFIRMED: starts WinSock 1.1, the network thread and one datagram socket for IPX and one for UDP; called by WinMain
-0x42d0e0 fn_42d0e0                    # CONFIRMED: starts the thread 0x42d1e0 when the spy option is on, called by WinMain
-0x42dcc0 fn_42dcc0                    # CONFIRMED: shows the splash screen, bitmap 0x70, when 0x449ae4 is set; called by WinMain
+0x42c5d0 net_init             # CONFIRMED: starts WinSock 1.1, the network thread and one datagram socket for IPX and one for UDP; called by WinMain; was fn_42c5d0
+0x42d0e0 spy_start            # CONFIRMED: starts the thread 0x42d1e0 when the spy option is on, called by WinMain; was fn_42d0e0
+0x42dcc0 splash_show          # CONFIRMED: shows the splash screen, bitmap 0x70, when 0x449ae4 is set; called by WinMain; was fn_42dcc0
 0x449ae0 log_on_449ae0                # CONFIRMED: WinMain -log/-nolog
 0x449af0 log_default_449af0           # CONFIRMED: name of the log when -log= gives none (0x41cfb0)
 0x449af4 no_browser_449af4            # LIKELY: tested by the window procedure 0x41e610
@@ -1096,16 +1096,16 @@
 0x4db2a0 saved_field_4db2a0           # SPECULATIVE: 0x90000000 at the start (0x41cfb0)
 0x4db2a4 saved_field_4db2a4           # SPECULATIVE: 0 at the start (0x41cfb0)
 0x44a75c persp_height_44a75c          # CONFIRMED: height the light table 0x4af560 was made for (0x40da00)
-0x4413d0 memmove                      # CONFIRMED: called for memmove by fn_4239a0 (matched)
-0x440c20 _chkstk                      # CONFIRMED: stack probe called by fn_418a00 (matched)
+0x4413d0 memmove                      # CONFIRMED: called for memmove by option_find (matched)
+0x440c20 _chkstk                      # CONFIRMED: stack probe called by pcx_write (matched)
 0x440716 GetFileVersionInfoSizeA      # CONFIRMED: jmp through the VERSION.dll import 0x4462e8
 0x440710 GetFileVersionInfoA          # CONFIRMED: jmp through the VERSION.dll import 0x4462ec
 0x44070a VerQueryValueA               # CONFIRMED: jmp through the VERSION.dll import 0x4462f0
-0x42c9a0 fn_42c9a0                    # CONFIRMED: netClose, the name in its own error message
-0x42cb00 fn_42cb00                    # CONFIRMED: the network thread: makes the hidden DDWinSock window and runs its message loop
-0x42d1e0 fn_42d1e0                    # CONFIRMED: the thread of the spy window: dialog 0x66 and its message loop
-0x42d310 fn_42d310                    # CONFIRMED: the dialog procedure of the spy window: the log in colour, memory in use every 250 ms
-0x42df20 fn_42df20                    # CONFIRMED: DDSplashClass WndProc, registered by 0x42dcc0
+0x42c9a0 net_close            # CONFIRMED: netClose, the name in its own error message; was fn_42c9a0
+0x42cb00 net_thread           # CONFIRMED: the network thread: makes the hidden DDWinSock window and runs its message loop; was fn_42cb00
+0x42d1e0 spy_thread           # CONFIRMED: the thread of the spy window: dialog 0x66 and its message loop; was fn_42d1e0
+0x42d310 spy_dialog_proc      # CONFIRMED: the dialog procedure of the spy window: the log in colour, memory in use every 250 ms; was fn_42d310
+0x42df20 splash_window_proc   # CONFIRMED: DDSplashClass WndProc, registered by 0x42dcc0; was fn_42df20
 0x446430 net_families_446430          # CONFIRMED: used as such by the matched code of src/net.c
 0x446440 net_protos_446440            # CONFIRMED: used as such by the matched code of src/net.c
 0x449ae4 splash_on_449ae4             # CONFIRMED: used as such by the matched code of src/splash.c
@@ -1164,3 +1164,16 @@
 0x43ebd0 _tr_align                    # CONFIRMED (byte match): src/zlib, 884 bytes
 0x43ef50 _tr_flush_block              # CONFIRMED (byte match): src/zlib, 1441 bytes
 0x43f500 build_tree                   # CONFIRMED (byte match): src/zlib, 1179 bytes
+0x412520 tile_block_draw_mmx  # LIKELY: from what its code does (byte-matched in src/); was fn_412520
+0x412720 tile_draw_mmx        # LIKELY: from what its code does (byte-matched in src/); was fn_412720
+0x412880 tile_draw_mmx_clip_top # LIKELY: from what its code does (byte-matched in src/); was fn_412880
+0x412a10 tile_draw_mmx_clip_bottom # LIKELY: from what its code does (byte-matched in src/); was fn_412a10
+0x412b70 tile_draw_mmx_clip_left # LIKELY: from what its code does (byte-matched in src/); was fn_412b70
+0x41b879 picture_unpack_mirror # LIKELY: from what its code does (byte-matched in src/); was fn_41b879
+0x41b8df picture_unpack_holes # LIKELY: from what its code does (byte-matched in src/); was fn_41b8df
+0x41bade picture_unpack_128   # LIKELY: from what its code does (byte-matched in src/); was fn_41bade
+0x41bcdf picture_unpack_holes_128 # LIKELY: from what its code does (byte-matched in src/); was fn_41bcdf
+0x41bdff picture_unpack_holes_256 # LIKELY: from what its code does (byte-matched in src/); was fn_41bdff
+0x41bf1f texture_line_draw    # LIKELY: from what its code does (byte-matched in src/); was fn_41bf1f
+0x41bf9d texture_line_draw_16 # LIKELY: from what its code does (byte-matched in src/); was fn_41bf9d
+0x41b9f3 picture_unpack_nibbles # LIKELY: unpacks, then combines 4 bits of a pixel with 4 bits of the next one (byte-matched in src/unpack4.s); was fn_41b9f3

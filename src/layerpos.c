@@ -24,7 +24,7 @@ __inline int fixmul_in(int a, int b)
 }
 
 /* 0x414b80: the scroll position of each layer for a view at x, y: by its own speed over time, or by the view times its factor */
-void __fastcall fn_414b80(int n, int x, int y, RECT *rc)
+void __fastcall layer_positions(int n, int x, int y, RECT *rc)
 {
     int t = timer_get();
     int w = rc->right - rc->left;

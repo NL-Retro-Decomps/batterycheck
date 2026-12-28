@@ -1,10 +1,10 @@
 # Particles
 
-Status: OPEN (read from the code only; `fn_416fa0` and `fn_4178a0` are near misses)
+Status: OPEN (read from the code only; `particles_update` and `particles_draw` are near misses)
 
 ## Summary
 
-512 slots in `slots`. `fn_416fa0` moves them once a tick, `fn_4178a0` draws them
+512 slots in `slots`. `particles_update` moves them once a tick, `particles_draw` draws them
 for one player. A slot that was not drawn since the last tick is freed, so
 particles outside every view disappear.
 

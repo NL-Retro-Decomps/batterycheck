@@ -8,7 +8,7 @@
 
 extern unsigned int mem_get_heap_size(void);    /* 0x42a7d0 */
 extern unsigned int mem_free_total(void);       /* 0x42a7e0 */
-extern void fn_42a0c0(void);                    /* 0x42a0c0 */
+extern void mem_dump(void);                    /* 0x42a0c0 */
 
 extern int spy_on_44b868;               /* 0x44b868 */
 extern LV_ITEM spy_item_44e550;         /* 0x44e550 */
@@ -34,22 +34,22 @@ extern int saved_field_4db29c;          /* 0x4db29c: width */
 extern int saved_field_4db2a0;          /* 0x4db2a0: height */
 extern int saved_field_4db2a4;          /* 0x4db2a4: 1 maximized, 2 minimized */
 
-DWORD fn_42d1e0(HANDLE ready);
+DWORD spy_thread(HANDLE ready);
 
 /* 0x42d0e0: start the thread of the spy window, when the option is on */
-void fn_42d0e0(void)
+void spy_start(void)
 {
     HANDLE ready;
     if (!spy_on_44b868)
         return;
     ready = CreateEventA(0, 0, 0, 0);
-    spy_thread_45ae9c = CreateThread(0, 0, (LPTHREAD_START_ROUTINE)fn_42d1e0, ready, 0, &spy_thread_id_45ae90);
+    spy_thread_45ae9c = CreateThread(0, 0, (LPTHREAD_START_ROUTINE)spy_thread, ready, 0, &spy_thread_id_45ae90);
     WaitForSingleObject(ready, INFINITE);
     CloseHandle(ready);
 }
 
 /* 0x42d130: close the spy window */
-void fn_42d130(void)
+void spy_close(void)
 {
     if (spy_window_45ae98) {
         HWND w = spy_window_45ae98;
@@ -76,22 +76,22 @@ void spy_line_42d170(char *text)
     spy_lines_45aea0++;
 }
 
-BOOL CALLBACK fn_42d310(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
+BOOL CALLBACK spy_dialog_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
 /* 0x42d1e0: the thread of the spy window */
-DWORD fn_42d1e0(HANDLE ready)
+DWORD spy_thread(HANDLE ready)
 {
     MSG msg;
-    spy_window_45ae98 = CreateDialogParamA(hinst_453b60, MAKEINTRESOURCE(0x66), 0, fn_42d310, 0);
+    spy_window_45ae98 = CreateDialogParamA(hinst_453b60, MAKEINTRESOURCE(0x66), 0, spy_dialog_proc, 0);
     SetEvent(ready);
     while (GetMessageA(&msg, spy_window_45ae98, 0, 0))
         DispatchMessageA(&msg);
-    fn_42d130();
+    spy_close();
     return 0;
 }
 
 /* 0x42d290: remember where the spy window is */
-void fn_42d290(void)
+void spy_save_position(void)
 {
     RECT rc;
     if (!spy_window_45ae98)
@@ -108,7 +108,7 @@ void fn_42d290(void)
 }
 
 /* 0x42d310: the dialog procedure of the spy window */
-BOOL CALLBACK fn_42d310(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+BOOL CALLBACK spy_dialog_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     RECT rc, list_rc, in;
     HWND list;
@@ -116,7 +116,7 @@ BOOL CALLBACK fn_42d310(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     switch (msg) {
     case WM_ACTIVATE:
         if (spy_title_45ae68.drawn) {
-            fn_42ba30(hwnd, &spy_title_45ae68, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
+            title_bar_draw(hwnd, &spy_title_45ae68, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
             return 1;
         }
         break;
@@ -129,14 +129,14 @@ BOOL CALLBACK fn_42d310(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             GetClientRect(list, &in);
             spy_column_44e580.cx = in.right - GetSystemMetrics(SM_CXVSCROLL);
             ListView_SetColumn(list, 0, &spy_column_44e580);
-            fn_42d290();
+            spy_save_position();
             return 1;
         }
     case WM_CLOSE:
         spy_window_45ae98 = 0;
         EndDialog(hwnd, 0);
         KillTimer(hwnd, spy_timer_45ae64);
-        fn_42d290();
+        spy_save_position();
         PostQuitMessage(0);
         return 0;
     case WM_INITDIALOG:
@@ -222,7 +222,7 @@ BOOL CALLBACK fn_42d310(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             spy_lines_45aea0 = 0;
             return 1;
         case 0x414:
-            fn_42a0c0();
+            mem_dump();
             return 1;
         }
         break;
@@ -234,7 +234,7 @@ BOOL CALLBACK fn_42d310(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         return 1;
     case WM_NCACTIVATE:
         if (spy_title_45ae68.drawn) {
-            fn_42ba30(hwnd, &spy_title_45ae68, wParam, 0);
+            title_bar_draw(hwnd, &spy_title_45ae68, wParam, 0);
             return wParam;
         }
         break;
@@ -247,12 +247,12 @@ BOOL CALLBACK fn_42d310(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             }
             if (wParam <= 1) {
                 HRGN rgn = CreateRectRgnIndirect(&rc);
-                fn_42ba30(hwnd, &spy_title_45ae68, GetActiveWindow() == hwnd, rgn);
+                title_bar_draw(hwnd, &spy_title_45ae68, GetActiveWindow() == hwnd, rgn);
                 DefWindowProcA(hwnd, WM_NCPAINT, (WPARAM)rgn, lParam);
                 DeleteObject(rgn);
                 return 1;
             } else {
-                fn_42ba30(hwnd, &spy_title_45ae68, GetActiveWindow() == hwnd, (HRGN)wParam);
+                title_bar_draw(hwnd, &spy_title_45ae68, GetActiveWindow() == hwnd, (HRGN)wParam);
                 DefWindowProcA(hwnd, WM_NCPAINT, wParam, lParam);
                 return 1;
             }
@@ -261,7 +261,7 @@ BOOL CALLBACK fn_42d310(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_NCLBUTTONDOWN:
         if (spy_title_45ae68.drawn) {
             DefWindowProcA(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
-            fn_42ba30(hwnd, &spy_title_45ae68, GetActiveWindow() == hwnd, 0);
+            title_bar_draw(hwnd, &spy_title_45ae68, GetActiveWindow() == hwnd, 0);
             return 1;
         }
         break;

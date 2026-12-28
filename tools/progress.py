@@ -307,7 +307,7 @@ def main():
     w('')
     w('## Every function')
     w('')
-    w('In address order. Names without a meaning yet keep their address (`fn_40fa70`); the evidence for')
+    w('In address order. Names without a meaning yet keep their address (`library_load`); the evidence for')
     w('each name is in `data/battery_names.txt`. Sizes of functions not written yet run to the next')
     w('known start.')
     w('')

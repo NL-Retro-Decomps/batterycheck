@@ -29,7 +29,7 @@ void persp_shade_build(void);
  * Only where the layer's masks have a bit, 32 pixels per bit. The distance is 0x3c0000 / (lines from the middle + 8). 16 texels are read per
  * 32 pixels; the second line is the first one with 1 added and subtracted in turn.
  * STRONGLY SUPPORTED: that the inner part was __asm: it uses rcr, rol and MMX, which this compiler does not write by itself. */
-void fn_40d2b0(int layer, int player)
+void layer_draw_persp_mmx(int layer, int player)
 {
     int map_y;
     int dy;

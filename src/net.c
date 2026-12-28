@@ -7,7 +7,7 @@
 extern void log_printf(char *fmt, ...);         /* 0x420d00 */
 extern void *mem_alloc_zero(unsigned int size); /* 0x41ce20 */
 extern void mem_release(void *p);               /* 0x41cfa0 */
-extern unsigned int fn_41fcd0(void);            /* 0x41fcd0 */
+extern unsigned int time_ms(void);            /* 0x41fcd0 */
 
 #define NET_MAGIC 0x4b434f53                    /* "SOCK" */
 #define WM_NET_TCP (WM_USER + 1)
@@ -171,10 +171,10 @@ static __inline void net_addr(NetAddr *a, struct sockaddr *sa)
     }
 }
 
-DWORD fn_42cb00(HANDLE ready);
+DWORD net_thread(HANDLE ready);
 
 /* 0x42c5d0: start WinSock, the network thread and a datagram socket for IPX and one for UDP */
-void fn_42c5d0(void)
+void net_init(void)
 {
     WSADATA wsa;
     HANDLE ready;
@@ -195,7 +195,7 @@ void fn_42c5d0(void)
                wsa.szDescription, wsa.szSystemStatus, net_host_456d30);
     net_mutex_45ae44 = CreateMutexA(0, 0, 0);
     ready = CreateEventA(0, 0, 0, 0);
-    net_thread_456df8 = CreateThread(0, 0, (LPTHREAD_START_ROUTINE)fn_42cb00, ready, 0, &net_thread_id_456d28);
+    net_thread_456df8 = CreateThread(0, 0, (LPTHREAD_START_ROUTINE)net_thread, ready, 0, &net_thread_id_456d28);
     SetThreadPriority(net_thread_456df8, THREAD_PRIORITY_TIME_CRITICAL);
     WaitForSingleObject(ready, INFINITE);
     CloseHandle(ready);
@@ -224,10 +224,10 @@ void fn_42c5d0(void)
     net_up_45ae54 = 1;
 }
 
-unsigned char fn_42c9a0(NetSock *s);
+unsigned char net_close(NetSock *s);
 
 /* 0x42c920: close every socket and stop WinSock */
-void fn_42c920(void)
+void net_shutdown(void)
 {
     NetSock *s, *next;
     int i;
@@ -236,10 +236,10 @@ void fn_42c920(void)
     log_printf("NET: Closing network system");
     for (i = 0; i < 2; i++)
         if (net_socks_45ae48[i])
-            fn_42c9a0(net_socks_45ae48[i]);
+            net_close(net_socks_45ae48[i]);
     for (s = net_head_44df10.next; s; s = next) {
         next = s->next;
-        fn_42c9a0(s);
+        net_close(s);
     }
     WSACleanup();
     CloseHandle(net_mutex_45ae44);
@@ -248,7 +248,7 @@ void fn_42c920(void)
 }
 
 /* 0x42c9a0: netClose: close a socket and free what it still holds; 0 when it is not one of ours */
-unsigned char fn_42c9a0(NetSock *s)
+unsigned char net_close(NetSock *s)
 {
     NetSock *p;
     NetData *d;
@@ -284,7 +284,7 @@ unsigned char fn_42c9a0(NetSock *s)
 }
 
 /* 0x42cb00: the network thread: a hidden window for the socket messages */
-DWORD fn_42cb00(HANDLE ready)
+DWORD net_thread(HANDLE ready)
 {
     MSG msg;
     net_window_456dfc = CreateWindowExA(0, "DDWinSock", "WinSock Window", 0, 0, 0, 0, 0, 0, 0, hinst_453b60, 0);
@@ -295,7 +295,7 @@ DWORD fn_42cb00(HANDLE ready)
 }
 
 /* 0x42cb90: the window procedure of DDWinSock: data, connections and closed sockets */
-LRESULT CALLBACK fn_42cb90(HWND wnd, WORD msg, WPARAM wp, LPARAM lp)
+LRESULT CALLBACK net_window_proc(HWND wnd, WORD msg, WPARAM wp, LPARAM lp)
 {
     struct sockaddr sa;
     WORD err = HIWORD(lp);
@@ -376,7 +376,7 @@ LRESULT CALLBACK fn_42cb90(HWND wnd, WORD msg, WPARAM wp, LPARAM lp)
                             s->first = old->next;
                             mem_release(old);
                         }
-                        p->time = fn_41fcd0();
+                        p->time = time_ms();
                         net_addr(&p->from, &sa);
                     } else
                         mem_release(p);

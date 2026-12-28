@@ -4,7 +4,7 @@
     tools/vc5/nearrefs.py [NAME...]
 
 `objmatch.py --diff` masks relocated fields and `hybrid.py` checks them for matched functions only,
-so a wrong global in a near miss shows up nowhere (fn_4106a0 compared a level's magic with the wrong
+so a wrong global in a near miss shows up nowhere (level_load compared a level's magic with the wrong
 address: the hybrid called every level damaged). For each DIFFER of the last src/check.sh run this
 prints the addresses and string literals our code uses and the game's function does not (`ours`),
 and the other way round (`game`; numbers that only look like addresses can end up here).

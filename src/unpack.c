@@ -2,8 +2,8 @@
  *
  * STRONGLY SUPPORTED: that it was a file of its own for an assembler. The nine functions stand without padding between them, where the
  * compiler starts each one at a multiple of 16; they save the registers with pushad, and reach their variables through ss:, which no
- * compiler does and an assembler does for an address it assumes in the stack segment. Here eight are naked functions; fn_41b9f3 is in
- * unpack4.s (see there). Only fn_41b680 has a caller (fn_416850); the others are not reached by any call or pointer in the game. */
+ * compiler does and an assembler does for an address it assumes in the stack segment. Here eight are naked functions; picture_unpack_nibbles is in
+ * unpack4.s (see there). Only picture_unpack has a caller (object_shatter); the others are not reached by any call or pointer in the game. */
 
 #define ASM_FILE __declspec(naked)
 
@@ -14,7 +14,7 @@ extern unsigned char trans_lut_4c58e0[]; /* 0x4c58e0 */
 extern int save_pixels_4c1400;          /* 0x4c1400 */
 
 /* 0x41b680: unpack a picture into width * height bytes, its holes as 0 */
-ASM_FILE void fn_41b680(const void *pic, void *dst)
+ASM_FILE void picture_unpack(const void *pic, void *dst)
 {
     __asm {
         push ebp
@@ -228,7 +228,7 @@ ASM_FILE void fn_41b680(const void *pic, void *dst)
 }
 
 /* 0x41b879: the same from right to left, holes left alone; no caller */
-ASM_FILE void fn_41b879(const void *pic, void *dst)
+ASM_FILE void picture_unpack_mirror(const void *pic, void *dst)
 {
     __asm {
         push ebp
@@ -280,8 +280,8 @@ ASM_FILE void fn_41b879(const void *pic, void *dst)
     }
 }
 
-/* 0x41b8df: as fn_41b680, but holes left alone; no caller */
-ASM_FILE void fn_41b8df(const void *pic, void *dst)
+/* 0x41b8df: as picture_unpack, but holes left alone; no caller */
+ASM_FILE void picture_unpack_holes(const void *pic, void *dst)
 {
     __asm {
         push ebp
@@ -395,8 +395,8 @@ ASM_FILE void fn_41b8df(const void *pic, void *dst)
     }
 }
 
-/* 0x41bade: as fn_41b680, into lines of 128 bytes; no caller */
-ASM_FILE void fn_41bade(const void *pic, void *dst)
+/* 0x41bade: as picture_unpack, into lines of 128 bytes; no caller */
+ASM_FILE void picture_unpack_128(const void *pic, void *dst)
 {
     __asm {
         push ebp
@@ -611,8 +611,8 @@ ASM_FILE void fn_41bade(const void *pic, void *dst)
     }
 }
 
-/* 0x41bcdf: as fn_41b8df, into lines of 128 bytes; no caller */
-ASM_FILE void fn_41bcdf(const void *pic, void *dst)
+/* 0x41bcdf: as picture_unpack_holes, into lines of 128 bytes; no caller */
+ASM_FILE void picture_unpack_holes_128(const void *pic, void *dst)
 {
     __asm {
         push ebp
@@ -730,8 +730,8 @@ ASM_FILE void fn_41bcdf(const void *pic, void *dst)
     }
 }
 
-/* 0x41bdff: as fn_41b8df, into lines of 256 bytes; no caller */
-ASM_FILE void fn_41bdff(const void *pic, void *dst)
+/* 0x41bdff: as picture_unpack_holes, into lines of 256 bytes; no caller */
+ASM_FILE void picture_unpack_holes_256(const void *pic, void *dst)
 {
     __asm {
         push ebp
@@ -850,7 +850,7 @@ ASM_FILE void fn_41bdff(const void *pic, void *dst)
 }
 
 /* 0x41bf1f: draw count * 4 pixels of a line of the texture tex_bg_4b1400, its 0 pixels left out; no caller */
-ASM_FILE void fn_41bf1f(void *dst, int u, int v, int du, int dv, int count)
+ASM_FILE void texture_line_draw(void *dst, int u, int v, int du, int dv, int count)
 {
     __asm {
         push ebp
@@ -913,7 +913,7 @@ ASM_FILE void fn_41bf1f(void *dst, int u, int v, int du, int dv, int count)
 
 /* 0x41bf9d: draw 320 pixels of a line of a 16 by 16 texture through trans_lut_4c58e0; no caller. LIKELY: a leftover, its texture address
  * is save_pixels_4c1400 now */
-ASM_FILE void fn_41bf9d(void *dst, int u, int v, int du, int dv, int count)
+ASM_FILE void texture_line_draw_16(void *dst, int u, int v, int du, int dv, int count)
 {
     __asm {
         push ebp
