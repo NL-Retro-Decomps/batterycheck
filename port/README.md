@@ -1,6 +1,25 @@
 # The port
 
-**Not started.** This page has conventions from our earlier ports (redcat: C + SDL2 + Emscripten; cold: C + SDL2 with a
+**Just started (2026-12-28): nothing to play yet.** First goal: a Linux window that shows the menu.
+
+## Plan
+
+The port compiles the same `src/` that matches the original, for 32-bit Linux, 32-bit Windows (MinGW) and wasm32, with SDL3. What the
+source needs from outside, counted from the objects of `tools/check.sh`:
+
+| What | How much | In the port |
+|---|---|---|
+| The game's variables that `src/` does not define | 668 | `src/vars.S`: one block with a label for each, written by `tools/vars.py`. Works on 32-bit Linux; not tried for Windows and wasm yet |
+| Their first values | `.rdata` and `.data` | read from the player's own `Battery.exe` at the start, never shipped. To do, with the pointers in them corrected |
+| Windows functions | 164 imports, and WSOCK32 and VERSION | a small `windows.h` of our own and the few that matter on SDL3: window, messages, time, files, palette. To do |
+| Assembler | 22 files with `__asm` | C, compared with the original's routine on the same random memory. To do, the 8-bit drawing first |
+| Sound | GALAXY's mixer and `waveOut` | the mixer in C, SDL3 for the output. To do |
+
+The game starts in 640 x 480 with 8 bits per pixel (`game_main`, 0x401c80), so the menu needs only the 8-bit drawing.
+
+## Conventions
+
+This page has conventions from our earlier ports (redcat: C + SDL2 + Emscripten; cold: C + SDL2 with a
 self-check binary), for whoever begins. The tools it names under `tools/real/` and `tools/le/` belong to those projects.
 
 ## Code
