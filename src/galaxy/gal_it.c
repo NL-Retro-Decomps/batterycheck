@@ -2,8 +2,9 @@
 #include "galaxy.h"
 #include "gal_it.h"
 
-/* 0x42f0c0: differs: 50 rows: the instructions are nearly all right, some variables have each other's stack slots.
- * One more distinct constant that leaves no code moves many registers in the note parser (MATCHING.md); where the original has it is not known. */
+/* 0x42f0c0: differs: 7 rows: after `vol &= x`, twice, ours loads the mask early and jumps over the load in the next test (3 rows are the filler after the tables).
+ * The loop over the orders has its own counter (j): with i there, eleven variables had other stack slots (50 rows).
+ * Tried on the mask: 60 forms of the two tests, S3M's locals, equal comparisons, 1 to 610 more names (MATCHING.md). */
 int gal_load_it(void *f)
 {
     unsigned char parmem[64], volmem[64], fxmem[64], notemem[64], maskmem[64], insmem[64];
@@ -178,8 +179,8 @@ int gal_load_it(void *f)
     memset(insmem, 0, 64);
     memset(volmem, 0, 64);
     memset(maskmem, 0, 64);
-    for (i = 0; i < gal_last_45ce4d + 1; i++) {
-        pat = gal_orders_45c8fc[i];
+    for (j = 0; j < gal_last_45ce4d + 1; j++) {
+        pat = gal_orders_45c8fc[j];
         if (pat < 254 && !gal_patterns_45c9fc[pat] && patterns[pat]) {
             src = data->notes;
             dst = gal_patterns_45c9fc[pat] = gal_malloc_44e5c8(0xc101);
@@ -194,10 +195,10 @@ int gal_load_it(void *f)
                 while ((c = *src) != 0) {
                     param = 0;
                     fx = 0;
-                    src++;
-                    ch = (c - 1) & 0x3f;
                     inst = 0;
                     note = 0;
+                    src++;
+                    ch = (c - 1) & 0x3f;
                     vol = 0xff;
                     if (c & 0x80)
                         mask = *src++;
@@ -228,8 +229,8 @@ int gal_load_it(void *f)
                     }
                     if (mask & 8) {
                         fx = *src++;
-                        param = *src++;
                         fxmem[ch] = fx;
+                        param = *src++;
                         if (fx != 1 && fx != 11 && fx != 12 && (fx < 4 || fx > 6))
                             parmem[ch] = param;
                     }

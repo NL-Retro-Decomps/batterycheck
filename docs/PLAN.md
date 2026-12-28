@@ -64,5 +64,5 @@ scripts do not play; which functions they reach was not measured.
 3. The questions in [research/open-questions.md](research/open-questions.md).
 4. The parts of the linked exe that are still copied from the original ([research/linking.md](research/linking.md)): the data tables as C, the
    resources as a script, the padding of the assembler files, and what is left of GALAXY.
-5. GALAXY ([research/sound.md](research/sound.md)): all of its C is written, and four loaders do not match yet (PTM, MTM, IT, ULT). The assembler half matches completely.
+5. GALAXY ([research/sound.md](research/sound.md)): all of its C is written, and three loaders do not match yet (IT, MTM, PTM). The assembler half matches completely.
 6. A port ([port/README.md](../port/README.md)).

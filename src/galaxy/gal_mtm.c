@@ -6,7 +6,8 @@
 #include "gal_mtm.h"
 
 /* 0x432370: differs: 8 rows: the pointer in the tracks is one byte further, and is moved after the count.
- * Tried, none moves the IV base (nearmiss.txt): expression spellings, pointer locals, array-cast view, symbol sweep, flags. */
+ * LIKELY: the original moves a pointer by hand there (src += 192), as gal_ult.c does. With that and the first byte in a local the note loop is
+ * right, but the first seek adds its terms in another order, and 44 rows differ (MATCHING.md). */
 int gal_load_mtm(void *f)
 {
     unsigned short rates[16] = {

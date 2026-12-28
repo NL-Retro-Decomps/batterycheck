@@ -1,17 +1,20 @@
 /* GALAXY: music from UltraTracker (.ult) */
 #include "galaxy.h"
+#include <windows.h>
+#include <mmsystem.h>
+#include <dsound.h>
 #include "gal_ult.h"
 
-/* 0x434190: differs: 325 rows: the original keeps the orders in ebp, ours the file */
+/* 0x434190: UltraTracker. A pattern stands in the file channel by channel, so the places of all tracks are looked up first */
 int gal_load_ult(void *f)
 {
     UltHeader *h;
     UltOrders *o;
     UltSample *smp;
     UltTrack *tracks;
+    int nsamples, i, j, n, pat, row, ch, err;
     unsigned char *data, *src, *dst, *p;
     unsigned char note, ins, fx, param, fx1, fx2, par1, par2;
-    int nsamples, i, j, n, pat, row, ch, err;
 
     h = gal_malloc_44e5c8(sizeof(UltHeader));
     if (!h)
@@ -78,9 +81,9 @@ int gal_load_ult(void *f)
     for (ch = 0; ch < o->last_channel + 1; ch++) {
         for (pat = 0; pat < o->last_pattern + 1; pat++) {
             tracks[ch * (o->last_pattern + 1) + pat].pos = gal_tell_44e5e0(f);
-            gal_read_44e5d8(data, 1, 320, f);
             n = 0;
             row = 0;
+            gal_read_44e5d8(data, 1, 320, f);
             while (row < 64) {
                 if (data[n] == 0xfc) {
                     row += data[n + 1];
@@ -96,10 +99,10 @@ int gal_load_ult(void *f)
     }
     for (pat = 0; pat < o->last_pattern + 1; pat++) {
         for (ch = 0; ch < o->last_channel + 1; ch++) {
-            gal_seek_44e5d4(f, tracks[ch * (o->last_pattern + 1) + pat].pos, SEEK_SET);
-            gal_read_44e5d8(data, 1, tracks[ch * (o->last_pattern + 1) + pat].size, f);
             n = 0;
             row = 0;
+            gal_seek_44e5d4(f, tracks[ch * (o->last_pattern + 1) + pat].pos, SEEK_SET);
+            gal_read_44e5d8(data, 1, tracks[ch * (o->last_pattern + 1) + pat].size, f);
             while (row < 64) {
                 if (data[n] == 0xfc) {          /* the same row a number of times */
                     while (data[n + 1]--) {
@@ -119,14 +122,14 @@ int gal_load_ult(void *f)
             return 10;
         *dst++ = 63;
         for (row = 0; row < 64; row++) {
+            src = &data[(64 + row) * 5];
             for (ch = 0; ch < o->last_channel + 1; ch++) {
-                src = &data[((ch + 1) * 64 + row) * 5];
                 note = src[0];
                 ins = src[1];
-                fx1 = src[2] & 0xf;
                 fx2 = src[2] >> 4;
-                par1 = src[3];
+                fx1 = src[2] & 0xf;
                 par2 = src[4];
+                par1 = src[3];
                 if (note > 0 && note < 73)
                     note += 0x24;
                 else
@@ -169,6 +172,7 @@ int gal_load_ult(void *f)
                     gal_loaded_45ce57 = MAX(ch, gal_loaded_45ce57);
                 else
                     dst = p;
+                src += 320;
             }
             *dst++ = 0;
         }
