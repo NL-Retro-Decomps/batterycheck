@@ -8,7 +8,7 @@ import sys
 import zlib
 
 HDR = 0x52
-LAYERS = 0x20d3         # lvl_layers_4a1513 in the unpacked header at 0x49f440
+LAYERS = 0x20d3         # lvl_layers in the unpacked header at 0x49f440
 
 
 def read(path):

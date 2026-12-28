@@ -123,11 +123,11 @@ class Replay(winmem.Game):
         self.poke32(ACK, self.seq)
 
     def clock_start(self):
-        ms, tick = self.u32("timer_freq_452e74"), self.u32("timer_qpc_div")
+        ms, tick = self.u32("timer_freq"), self.u32("timer_qpc_div")
         self.step = tick
         self.now = tick * 1000000
-        self.bases = self.u32("timer_base_4539d0"), self.u32("timer_base")
-        self.poke32("timer_base_4539d0", self.now // ms - START_MS)
+        self.bases = self.u32("timer_base_ms"), self.u32("timer_base")
+        self.poke32("timer_base_ms", self.now // ms - START_MS)
         self.poke32("timer_base", 1000000 - START_MS * 70 // 1000)
         self.clock_set()
         self.poke32(MODE, 1)
@@ -136,7 +136,7 @@ class Replay(winmem.Game):
         self.write(CLOCK, struct.pack("<Q", self.now))
 
     def clock_stop(self):
-        self.poke32("timer_base_4539d0", self.bases[0])
+        self.poke32("timer_base_ms", self.bases[0])
         self.poke32("timer_base", self.bases[1])
         self.poke32(MODE, 0)
 
@@ -147,14 +147,14 @@ class Replay(winmem.Game):
             f = struct.unpack_from("<I", objs, i * 0x80)[0]
             struct.pack_into("<I", objs, i * 0x80, self.back.get(f, f))
         return {"players": self.read(P, 0, 0x1E0), "objects": bytes(objs), "flags": self.read("flags_4b11e0", 0, 256),
-                "triggers": self.read("triggers_4d7dc0", 0, 256), "id_objects": self.read("id_objects", 0, 0x400),
+                "triggers": self.read("trigger_counts", 0, 256), "id_objects": self.read("id_objects", 0, 0x400),
                 "water_ids": self.read("water_ids", 0, 0x80), "slots": self.read("slots", 0, 0x4000),
                 "random": self.read("rnd_table", 0, 0x104) + self.read("rnd_index", 0, 4),
-                "level": self.read("level_4d82e0", 0, 0xA0), "ticks": self.read("game_ticks", 0, 4)}
+                "level": self.read("cur_level", 0, 0xA0), "ticks": self.read("game_ticks", 0, 4)}
 
     def pixels(self):
-        w, h, pitch = self.u32("screen_width"), self.u32("screen_height"), self.u32("dword_4db260")
-        b = self.read(self.u32("dword_4db264"), 0, pitch * h)
+        w, h, pitch = self.u32("screen_width"), self.u32("screen_height"), self.u32("screen_pitch")
+        b = self.read(self.u32("screen_pixels"), 0, pitch * h)
         return b if pitch == w else b"".join(b[y * pitch:y * pitch + w] for y in range(h))
 
 
@@ -190,7 +190,7 @@ class Script:
             elif w[0] == "set":
                 g.poke32(P, int(w[2]), FIELD[w[1]])
             elif w[0] == "nommx":
-                g.poke8("flag_44ae8c", 0)
+                g.poke8("mmx_on", 0)
             elif w[0] == "type":
                 for c in w[1]:
                     yield [], c
@@ -250,7 +250,7 @@ def record(script, out, exe=None, broken=None):
                 except StopIteration:
                     break
                 for k, vk in KEYS.items():
-                    g.write(g.addr("keys_4db2c0", vk), bytes([k in keys]))
+                    g.write(g.addr("keys_held", vk), bytes([k in keys]))
                 if letter:
                     for q, n, v in (("key_queue", 1, ord(letter)), ("key2_queue", 2, ord(letter.upper()))):
                         i = g.u32(q + "_count")
@@ -262,7 +262,7 @@ def record(script, out, exe=None, broken=None):
                 rec.append(pack(item))
                 g.now += g.step
                 g.clock_set()
-                if g.u32("dword_4daba8"):
+                if g.u32("game_exit_state"):
                     g.clock_stop()
             g.go()
         soft = g.u32(COUNT)

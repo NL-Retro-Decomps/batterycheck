@@ -76,61 +76,61 @@ typedef struct NetErr {
     char *text;
 } NetErr;
 
-extern char network_on_44b86c;                  /* 0x44b86c */
-extern HINSTANCE hinst_453b60;                  /* 0x453b60 */
-extern NetSock net_head_44df10;                 /* 0x44df10 */
-extern NetWsaErr net_wsa_errs_44df58[31];       /* 0x44df58 */
-extern NetErr net_errs_44e0d0[3];               /* 0x44e0d0 */
-extern unsigned int net_magic_44e438;           /* 0x44e438 */
-extern const unsigned short net_families_446430[2]; /* 0x446430 */
-extern const int net_protos_446440[2];          /* 0x446440 */
-extern unsigned char net_pending_45ae40;        /* 0x45ae40 */
-extern HANDLE net_mutex_45ae44;                 /* 0x45ae44 */
-extern NetSock *net_socks_45ae48[2];            /* 0x45ae48 */
-extern unsigned short net_msg_45ae50;           /* 0x45ae50 */
-extern unsigned char net_up_45ae54;             /* 0x45ae54 */
-extern char *net_err_text_45ae58;               /* 0x45ae58 */
-extern int net_err_45ae5c;                      /* 0x45ae5c */
-extern DWORD net_thread_id_456d28;              /* 0x456d28 */
-extern char net_host_456d30[128];               /* 0x456d30 */
-extern unsigned short net_msg_err_456db0;       /* 0x456db0 */
-extern char net_err_buf_456db8[];               /* 0x456db8 */
-extern HANDLE net_thread_456df8;                /* 0x456df8 */
-extern HWND net_window_456dfc;                  /* 0x456dfc */
+extern char network_on;                  /* 0x44b86c */
+extern HINSTANCE app_instance;                  /* 0x453b60 */
+extern NetSock net_head;                 /* 0x44df10 */
+extern NetWsaErr net_wsa_errs[31];       /* 0x44df58 */
+extern NetErr net_errs[3];               /* 0x44e0d0 */
+extern unsigned int net_magic;           /* 0x44e438 */
+extern const unsigned short net_families[2]; /* 0x446430 */
+extern const int net_protos[2];          /* 0x446440 */
+extern unsigned char net_pending;        /* 0x45ae40 */
+extern HANDLE net_mutex;                 /* 0x45ae44 */
+extern NetSock *net_socks[2];            /* 0x45ae48 */
+extern unsigned short net_msg;           /* 0x45ae50 */
+extern unsigned char net_up;             /* 0x45ae54 */
+extern char *net_err_text;               /* 0x45ae58 */
+extern int net_err;                      /* 0x45ae5c */
+extern DWORD net_thread_id;              /* 0x456d28 */
+extern char net_host[128];               /* 0x456d30 */
+extern unsigned short net_msg_err;       /* 0x456db0 */
+extern char net_err_buf[];               /* 0x456db8 */
+extern HANDLE net_thread_handle;                /* 0x456df8 */
+extern HWND net_window;                  /* 0x456dfc */
 
 static __inline void net_wsa_error(NetSock *s)
 {
     int e = WSAGetLastError();
     unsigned int i;
     for (i = 0; i < 31; i++)
-        if (net_wsa_errs_44df58[i].wsa == e) {
-            net_err_45ae5c = net_wsa_errs_44df58[i].code;
-            net_err_text_45ae58 = net_wsa_errs_44df58[i].text;
-            if (net_wsa_errs_44df58[i].fatal && s)
+        if (net_wsa_errs[i].wsa == e) {
+            net_err = net_wsa_errs[i].code;
+            net_err_text = net_wsa_errs[i].text;
+            if (net_wsa_errs[i].fatal && s)
                 s->closed = 1;
             break;
         }
     if (i == 31) {
-        sprintf(net_err_buf_456db8, "Unknown Error %u", e);
-        net_err_45ae5c = 1;
-        net_err_text_45ae58 = net_err_buf_456db8;
+        sprintf(net_err_buf, "Unknown Error %u", e);
+        net_err = 1;
+        net_err_text = net_err_buf;
     }
 }
 
 static __inline void net_error(int code)
 {
     unsigned int i;
-    net_err_45ae5c = code;
+    net_err = code;
     for (i = 0; i < 3; i++)
-        if (net_errs_44e0d0[i].code == code) {
-            net_err_text_45ae58 = net_errs_44e0d0[i].text;
+        if (net_errs[i].code == code) {
+            net_err_text = net_errs[i].text;
             break;
         }
 }
 
 static __inline void net_insert(NetSock *s)
 {
-    NetSock *p = &net_head_44df10;
+    NetSock *p = &net_head;
     SOCKET k = s->s;
     while (p->next && p->next->s < k)
         p = p->next;
@@ -140,7 +140,7 @@ static __inline void net_insert(NetSock *s)
 
 static __inline NetSock *net_find(SOCKET s)
 {
-    NetSock *p = net_head_44df10.next;
+    NetSock *p = net_head.next;
     while (p && p->next && p->s < s)
         p = p->next;
     if (p->s == s)
@@ -179,7 +179,7 @@ void net_init(void)
     WSADATA wsa;
     HANDLE ready;
     int i;
-    if (!network_on_44b86c)
+    if (!network_on)
         return;
     if (WSAStartup(0x101, &wsa)) {
         log_printf("NET: WinSock not found or could not initialize, no network support");
@@ -190,38 +190,38 @@ void net_init(void)
         WSACleanup();
         return;
     }
-    gethostname(net_host_456d30, 127);
+    gethostname(net_host, 127);
     log_printf("NET: WinSock v%u.%u \"%s\", Status: %s, Host: %s", LOBYTE(wsa.wHighVersion), HIBYTE(wsa.wHighVersion),
-               wsa.szDescription, wsa.szSystemStatus, net_host_456d30);
-    net_mutex_45ae44 = CreateMutexA(0, 0, 0);
+               wsa.szDescription, wsa.szSystemStatus, net_host);
+    net_mutex = CreateMutexA(0, 0, 0);
     ready = CreateEventA(0, 0, 0, 0);
-    net_thread_456df8 = CreateThread(0, 0, (LPTHREAD_START_ROUTINE)net_thread, ready, 0, &net_thread_id_456d28);
-    SetThreadPriority(net_thread_456df8, THREAD_PRIORITY_TIME_CRITICAL);
+    net_thread_handle = CreateThread(0, 0, (LPTHREAD_START_ROUTINE)net_thread, ready, 0, &net_thread_id);
+    SetThreadPriority(net_thread_handle, THREAD_PRIORITY_TIME_CRITICAL);
     WaitForSingleObject(ready, INFINITE);
     CloseHandle(ready);
     for (i = 0; i < 2; i++) {
         struct sockaddr sa = {0, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
         int len = sizeof sa, on = 1;
         NetSock *s = mem_alloc_zero(sizeof(NetSock));
-        s->s = socket(net_families_446430[i], SOCK_DGRAM, net_protos_446440[i]);
+        s->s = socket(net_families[i], SOCK_DGRAM, net_protos[i]);
         if (s->s == INVALID_SOCKET) {
             net_wsa_error(s);
             mem_release(s);
         } else {
-            net_socks_45ae48[i] = s;
-            WSAAsyncSelect(s->s, net_window_456dfc, WM_NET_UDP, FD_READ | FD_WRITE);
+            net_socks[i] = s;
+            WSAAsyncSelect(s->s, net_window, WM_NET_UDP, FD_READ | FD_WRITE);
             setsockopt(s->s, SOL_SOCKET, SO_BROADCAST, (char *)&on, sizeof on);
-            s->magic = net_magic_44e438;
+            s->magic = net_magic;
             s->state = 2;
             s->max_packets = 550;
-            sa.sa_family = net_families_446430[i];
+            sa.sa_family = net_families[i];
             bind(s->s, &sa, sizeof sa);
             getsockname(s->s, &sa, &len);
             net_addr(&s->local, &sa);
             net_insert(s);
         }
     }
-    net_up_45ae54 = 1;
+    net_up = 1;
 }
 
 unsigned char net_close(NetSock *s);
@@ -231,20 +231,20 @@ void net_shutdown(void)
 {
     NetSock *s, *next;
     int i;
-    if (!net_up_45ae54)
+    if (!net_up)
         return;
     log_printf("NET: Closing network system");
     for (i = 0; i < 2; i++)
-        if (net_socks_45ae48[i])
-            net_close(net_socks_45ae48[i]);
-    for (s = net_head_44df10.next; s; s = next) {
+        if (net_socks[i])
+            net_close(net_socks[i]);
+    for (s = net_head.next; s; s = next) {
         next = s->next;
         net_close(s);
     }
     WSACleanup();
-    CloseHandle(net_mutex_45ae44);
-    CloseHandle(net_thread_456df8);
-    net_up_45ae54 = 0;
+    CloseHandle(net_mutex);
+    CloseHandle(net_thread_handle);
+    net_up = 0;
 }
 
 /* 0x42c9a0: netClose: close a socket and free what it still holds; 0 when it is not one of ours */
@@ -254,18 +254,18 @@ unsigned char net_close(NetSock *s)
     NetData *d;
     if (!s || s->state >= 5 || !net_is_sock(s)) {
         net_error(22);
-        log_printf("NET: %s failed: %s", "netClose", net_err_text_45ae58);
+        log_printf("NET: %s failed: %s", "netClose", net_err_text);
         return 0;
     }
-    WaitForSingleObject(net_mutex_45ae44, INFINITE);
+    WaitForSingleObject(net_mutex, INFINITE);
     closesocket(s->s);
-    p = &net_head_44df10;
+    p = &net_head;
     while (p->next && p->next != s)
         p = p->next;
     if (!p->next) {
-        ReleaseMutex(net_mutex_45ae44);
+        ReleaseMutex(net_mutex);
         net_error(22);
-        log_printf("NET: %s failed: %s", "netClose", net_err_text_45ae58);
+        log_printf("NET: %s failed: %s", "netClose", net_err_text);
         return 0;
     }
     p->next = s->next;
@@ -279,7 +279,7 @@ unsigned char net_close(NetSock *s)
         mem_release(s->buf);
     memset(s, 0, sizeof *s);
     mem_release(s);
-    ReleaseMutex(net_mutex_45ae44);
+    ReleaseMutex(net_mutex);
     return 1;
 }
 
@@ -287,9 +287,9 @@ unsigned char net_close(NetSock *s)
 DWORD net_thread(HANDLE ready)
 {
     MSG msg;
-    net_window_456dfc = CreateWindowExA(0, "DDWinSock", "WinSock Window", 0, 0, 0, 0, 0, 0, 0, hinst_453b60, 0);
+    net_window = CreateWindowExA(0, "DDWinSock", "WinSock Window", 0, 0, 0, 0, 0, 0, 0, app_instance, 0);
     SetEvent(ready);
-    while (GetMessageA(&msg, net_window_456dfc, 0, 0))
+    while (GetMessageA(&msg, net_window, 0, 0))
         DispatchMessageA(&msg);
     return 0;
 }
@@ -301,11 +301,11 @@ LRESULT CALLBACK net_window_proc(HWND wnd, WORD msg, WPARAM wp, LPARAM lp)
     WORD err = HIWORD(lp);
     if (msg >= WM_USER + 1 && msg <= WM_USER + 5) {
         if (msg >= WM_USER + 3) {
-            net_msg_err_456db0 = err;
-            net_msg_45ae50 = msg;
+            net_msg_err = err;
+            net_msg = msg;
             return 0;
         }
-        WaitForSingleObject(net_mutex_45ae44, INFINITE);
+        WaitForSingleObject(net_mutex, INFINITE);
         if (msg == WM_NET_TCP) {
             if (LOWORD(lp) == FD_READ) {
                 NetSock *s = net_find(wp);
@@ -336,21 +336,21 @@ LRESULT CALLBACK net_window_proc(HWND wnd, WORD msg, WPARAM wp, LPARAM lp)
                 if (c != INVALID_SOCKET) {
                     NetSock *s = net_find(wp), *n;
                     if (s) {
-                        WSAAsyncSelect(c, net_window_456dfc, WM_NET_TCP, FD_READ | FD_WRITE | FD_CLOSE);
+                        WSAAsyncSelect(c, net_window, WM_NET_TCP, FD_READ | FD_WRITE | FD_CLOSE);
                         n = mem_alloc_zero(sizeof(NetSock));
                         n->s = c;
                         n->state = 4;
                         n->max_packets = s->max_packets;
                         n->cb = s->cb;
-                        n->magic = net_magic_44e438;
+                        n->magic = net_magic;
                         net_addr(&n->remote, &sa);
                         net_insert(n);
-                        net_pending_45ae40 = 1;
+                        net_pending = 1;
                     }
                 }
             } else if (LOWORD(lp) == FD_CONNECT) {
-                net_msg_err_456db0 = err;
-                net_msg_45ae50 = WM_USER + 64;
+                net_msg_err = err;
+                net_msg = WM_USER + 64;
             }
         } else if (msg == WM_NET_UDP) {
             if (LOWORD(lp) == FD_READ) {
@@ -383,7 +383,7 @@ LRESULT CALLBACK net_window_proc(HWND wnd, WORD msg, WPARAM wp, LPARAM lp)
                 }
             }
         }
-        ReleaseMutex(net_mutex_45ae44);
+        ReleaseMutex(net_mutex);
         return 0;
     }
     return DefWindowProcA(wnd, msg, wp, lp);

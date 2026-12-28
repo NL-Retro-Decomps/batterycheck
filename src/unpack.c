@@ -7,11 +7,11 @@
 
 #define ASM_FILE __declspec(naked)
 
-extern int unpack_lines_44b7f4;         /* 0x44b7f4 */
-extern int unpack_width_44b7f8;         /* 0x44b7f8 */
-extern unsigned char tex_bg_4b1400[];   /* 0x4b1400 */
-extern unsigned char trans_lut_4c58e0[]; /* 0x4c58e0 */
-extern int save_pixels_4c1400;          /* 0x4c1400 */
+extern int unpack_lines;         /* 0x44b7f4 */
+extern int unpack_width;         /* 0x44b7f8 */
+extern unsigned char tex_bg[];   /* 0x4b1400 */
+extern unsigned char trans_lut[]; /* 0x4c58e0 */
+extern int save_pixels;          /* 0x4c1400 */
 
 /* 0x41b680: unpack a picture into width * height bytes, its holes as 0 */
 ASM_FILE void picture_unpack(const void *pic, void *dst)
@@ -27,8 +27,8 @@ ASM_FILE void picture_unpack(const void *pic, void *dst)
         mov ebx, eax
         shr eax, 16
         and ebx, 07fffh
-        mov ss:unpack_lines_44b7f4, eax
-        mov ss:unpack_width_44b7f8, ebx
+        mov ss:unpack_lines, eax
+        mov ss:unpack_width, ebx
         xor ecx, ecx
     L1:
         mov cl, [esi]
@@ -162,8 +162,8 @@ ASM_FILE void picture_unpack(const void *pic, void *dst)
         dec ebx
         je L7
     L7:
-        mov ebx, ss:unpack_width_44b7f8
-        dec ss:unpack_lines_44b7f4
+        mov ebx, ss:unpack_width
+        dec ss:unpack_lines
         jne L1
         jmp L11
     L8:
@@ -241,8 +241,8 @@ ASM_FILE void picture_unpack_mirror(const void *pic, void *dst)
         mov ebx, eax
         shr eax, 16
         and ebx, 07fffh
-        mov ss:unpack_lines_44b7f4, eax
-        mov ss:unpack_width_44b7f8, ebx
+        mov ss:unpack_lines, eax
+        mov ss:unpack_width, ebx
         add edi, ebx
         xor ecx, ecx
     L1:
@@ -263,9 +263,9 @@ ASM_FILE void picture_unpack_mirror(const void *pic, void *dst)
         jmp L1
     L3:
         sub edi, ebx
-        mov ebx, ss:unpack_width_44b7f8
+        mov ebx, ss:unpack_width
         lea edi, [edi + ebx*2]
-        dec ss:unpack_lines_44b7f4
+        dec ss:unpack_lines
         jne L1
         jmp L5
     L4:
@@ -294,8 +294,8 @@ ASM_FILE void picture_unpack_holes(const void *pic, void *dst)
         mov ebx, eax
         shr eax, 16
         and ebx, 07fffh
-        mov ss:unpack_lines_44b7f4, eax
-        mov ss:unpack_width_44b7f8, ebx
+        mov ss:unpack_lines, eax
+        mov ss:unpack_width, ebx
         xor ecx, ecx
     L1:
         mov cl, [esi]
@@ -379,8 +379,8 @@ ASM_FILE void picture_unpack_holes(const void *pic, void *dst)
         jmp L1
     L4:
         add edi, ebx
-        mov ebx, ss:unpack_width_44b7f8
-        dec ss:unpack_lines_44b7f4
+        mov ebx, ss:unpack_width
+        dec ss:unpack_lines
         jne L1
         jmp L6
     L5:
@@ -409,8 +409,8 @@ ASM_FILE void picture_unpack_128(const void *pic, void *dst)
         mov ebx, eax
         shr eax, 16
         and ebx, 07fffh
-        mov ss:unpack_lines_44b7f4, eax
-        mov ss:unpack_width_44b7f8, ebx
+        mov ss:unpack_lines, eax
+        mov ss:unpack_width, ebx
         xor ecx, ecx
     L1:
         mov cl, [esi]
@@ -545,9 +545,9 @@ ASM_FILE void picture_unpack_128(const void *pic, void *dst)
         je L7
     L7:
         add edi, 128
-        mov ebx, ss:unpack_width_44b7f8
+        mov ebx, ss:unpack_width
         sub edi, ebx
-        dec ss:unpack_lines_44b7f4
+        dec ss:unpack_lines
         jne L1
         jmp L11
     L8:
@@ -625,8 +625,8 @@ ASM_FILE void picture_unpack_holes_128(const void *pic, void *dst)
         mov ebx, eax
         shr eax, 16
         and ebx, 07fffh
-        mov ss:unpack_lines_44b7f4, eax
-        mov ss:unpack_width_44b7f8, ebx
+        mov ss:unpack_lines, eax
+        mov ss:unpack_width, ebx
         xor ecx, ecx
     L1:
         mov cl, [esi]
@@ -712,9 +712,9 @@ ASM_FILE void picture_unpack_holes_128(const void *pic, void *dst)
         xor eax, eax
         add edi, ebx
         add edi, 128
-        mov ebx, ss:unpack_width_44b7f8
+        mov ebx, ss:unpack_width
         sub edi, ebx
-        dec ss:unpack_lines_44b7f4
+        dec ss:unpack_lines
         jne L1
         jmp L6
     L5:
@@ -744,8 +744,8 @@ ASM_FILE void picture_unpack_holes_256(const void *pic, void *dst)
         mov ebx, eax
         shr eax, 16
         and ebx, 07fffh
-        mov ss:unpack_lines_44b7f4, eax
-        mov ss:unpack_width_44b7f8, ebx
+        mov ss:unpack_lines, eax
+        mov ss:unpack_width, ebx
         xor ecx, ecx
     L1:
         mov cl, [esi]
@@ -831,9 +831,9 @@ ASM_FILE void picture_unpack_holes_256(const void *pic, void *dst)
         xor eax, eax
         add edi, ebx
         add edi, 256
-        mov ebx, ss:unpack_width_44b7f8
+        mov ebx, ss:unpack_width
         sub edi, ebx
-        dec ss:unpack_lines_44b7f4
+        dec ss:unpack_lines
         jne L1
         jmp L6
     L5:
@@ -849,7 +849,7 @@ ASM_FILE void picture_unpack_holes_256(const void *pic, void *dst)
     }
 }
 
-/* 0x41bf1f: draw count * 4 pixels of a line of the texture tex_bg_4b1400, its 0 pixels left out; no caller */
+/* 0x41bf1f: draw count * 4 pixels of a line of the texture tex_bg, its 0 pixels left out; no caller */
 ASM_FILE void texture_line_draw(void *dst, int u, int v, int du, int dv, int count)
 {
     __asm {
@@ -880,7 +880,7 @@ ASM_FILE void texture_line_draw(void *dst, int u, int v, int du, int dv, int cou
         js L3
     L1:
         add ecx, esi
-        mov al, ss:tex_bg_4b1400[ebx]
+        mov al, ss:tex_bg[ebx]
         adc bl, 0
         mov bh, ch
         test al, al
@@ -893,7 +893,7 @@ ASM_FILE void texture_line_draw(void *dst, int u, int v, int du, int dv, int cou
         jmp L5
     L3:
         add ecx, esi
-        mov al, ss:tex_bg_4b1400[ebx]
+        mov al, ss:tex_bg[ebx]
         adc bl, 255
         mov bh, ch
         test al, al
@@ -911,8 +911,8 @@ ASM_FILE void texture_line_draw(void *dst, int u, int v, int du, int dv, int cou
     }
 }
 
-/* 0x41bf9d: draw 320 pixels of a line of a 16 by 16 texture through trans_lut_4c58e0; no caller. LIKELY: a leftover, its texture address
- * is save_pixels_4c1400 now */
+/* 0x41bf9d: draw 320 pixels of a line of a 16 by 16 texture through trans_lut; no caller. LIKELY: a leftover, its texture address
+ * is save_pixels now */
 ASM_FILE void texture_line_draw_16(void *dst, int u, int v, int du, int dv, int count)
 {
     __asm {
@@ -941,12 +941,12 @@ ASM_FILE void texture_line_draw_16(void *dst, int u, int v, int du, int dv, int 
         mov ebp, 320
     L1:
         add ecx, esi
-        mov al, byte ptr ss:save_pixels_4c1400[ebx]
+        mov al, byte ptr ss:save_pixels[ebx]
         adc bl, dl
         mov bh, ch
         and ebx, 0f0fh
         mov ah, [edi]
-        mov al, ss:trans_lut_4c58e0[eax]
+        mov al, ss:trans_lut[eax]
         mov [edi], al
         inc edi
         dec ebp

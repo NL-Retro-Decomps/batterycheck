@@ -247,7 +247,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   54 ticks it is back at rest. It is a battery holder, and what flies is the empty
   battery. The player's kick (0x409f00) sets state 0x10 (gameplay.md; WRONG, corrected 2026-12-26: it was taken for a charging point).
 - LIKELY (code 0x403580, near miss of registers): event 56 is the boss.
-  Every tick it counts the trigger bytes 0-3 of triggers_4d7dc0 that are
+  Every tick it counts the trigger bytes 0-3 of trigger_counts that are
   set (field_70). On creation (state 0) it moves 32 px up and 15 px right,
   clears player 0's fields 0x140 and 0x148 (batteries?) and makes itself
   object_4c1408. Idle (0x1c): a body (anim set 0 + 1) with an eye (0 + 7)
@@ -285,7 +285,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   direction (that step is stored into x); `object_box_at` on the new position
   puts it in water (state 3, anim anim_next + 5). It turns when the two
   `mask_solid_at` probes disagree: 48 px ahead of the front foot, and 2 px ahead
-  at the y given by `frames_481f80[frame].field_0a - field_06` (a per-frame
+  at the y given by `sprite_frames[frame].field_0a - field_06` (a per-frame
   foot offset, CONFIRMED as offsets, LIKELY as "foot").
   When `players[0].energy > 0`, player 0 is within 64 px in y, both
   `field_10c` and `field_154` are 0 and player 0 is 0-160 px ahead in the
@@ -312,7 +312,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   `[eax + ebx*4 + 0x1c]`), stores the running anim total 0x4a77ac into
   `[ebx*4 + 0x4a7740]` and adds the set's anim count, with "Out of
   Tanimations" past 0x200. Event 51 uses set 22 (0x4a7798, port:
-  `anim_next_4a7798`), event 52 set 4 (0x4a7750, port: `anim_base_4a7750`).
+  `anim_set_22`), event 52 set 4 (0x4a7750, port: `anim_set_4`).
   WRONG, corrected: an earlier note here read 0x4a7798 as an id counter that
   only moves up; it is a per-set base, fixed after loading.
 - STRONGLY SUPPORTED (code 0x404250, near miss in `src/battery.c`): event 52

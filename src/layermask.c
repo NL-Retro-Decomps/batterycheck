@@ -18,31 +18,31 @@ typedef struct LayerMask {              /* one layer while the lines are being c
 typedef struct Line { unsigned int bits[26]; } Line;
 
 extern void *shift_452750[32];          /* 0x452750 */
-extern unsigned char byte_452748;       /* 0x452748 */
-extern int vp_h_470f70;                 /* 0x470f70 */
-extern int vp_w_471080;                 /* 0x471080 */
+extern unsigned char hw_accel;       /* 0x452748 */
+extern int layer_view_h;                 /* 0x470f70 */
+extern int layer_view_w;                 /* 0x471080 */
 extern int screen_height;               /* 0x4db258 */
-extern int vp_cols_452710;              /* 0x452710 */
-extern int layer_offy_46edc0[8];        /* 0x46edc0 */
-extern int layer_offx_46ede0[8];        /* 0x46ede0 */
-extern unsigned char layer_vis_46eda8[8]; /* 0x46eda8 */
+extern int vp_cols;              /* 0x452710 */
+extern int layer_offy[8];        /* 0x46edc0 */
+extern int layer_offx[8];        /* 0x46ede0 */
+extern unsigned char layer_vis[8]; /* 0x46eda8 */
 extern unsigned short (*layer_words)[4]; /* 0x46ef20 */
-extern int layer_grid_46ef40[8][256];   /* 0x46ef40 */
-extern unsigned int layer_masks_4710a0[8][32][32]; /* 0x4710a0 */
-extern unsigned char tile_type_4a2aad[]; /* 0x4a2aad */
-extern unsigned char tile_flag_4a8be4[]; /* 0x4a8be4 */
-extern unsigned int *tile_alt_4ab3e4[]; /* 0x4ab3e4 */
+extern int layer_grid[8][256];   /* 0x46ef40 */
+extern unsigned int layer_masks[8][32][32]; /* 0x4710a0 */
+extern unsigned char tile_types[]; /* 0x4a2aad */
+extern unsigned char tile_flag[]; /* 0x4a8be4 */
+extern unsigned int *tile_alt[]; /* 0x4ab3e4 */
 
 /* 0x412f70: the masks of all layers for this frame
  *
  * `rows` has a bit for each pixel of 32 screen lines that is still open. For each tile of each layer, front to back, the routine takes the
- * tile's solid pixels out of it; when nothing was open where the tile has pixels, the bit of that line in layer_masks_4710a0 becomes 0 and the
+ * tile's solid pixels out of it; when nothing was open where the tile has pixels, the bit of that line in layer_masks becomes 0 and the
  * tile is not drawn there. `any` loses the columns that a wholly solid tile has closed, so that later layers skip them.
  * LIKELY: a mistake in the original: the last byte of `full` is shifted by the width & 3, not & 7. It shows only at a width that is not a
  * multiple of 8. */
 void layer_masks_make(void)
 {
-    unsigned char flip = byte_452748 == 0;
+    unsigned char flip = hw_accel == 0;
     int ymax;
     LayerMask layers[8];
     Line rows[32];
@@ -64,7 +64,7 @@ void layer_masks_make(void)
     int skip2;
     unsigned int *runs2;
 
-    n = (vp_h_470f70 + 31) >> 5;
+    n = (layer_view_h + 31) >> 5;
     ymax = n * 32 - 32;
     __asm {
         cmp shift_452750[0], 0
@@ -2391,22 +2391,22 @@ void layer_masks_make(void)
     }
     for (i = 0; i < 8; i++) {
         layers[i].unused = 0;
-        layers[i].upper = layer_offy_46edc0[i] & 31;
+        layers[i].upper = layer_offy[i] & 31;
         if (layers[i].upper == 0)
             layers[i].upper = 32;
         layers[i].lower = 32 - layers[i].upper;
-        layers[i].grid = layer_grid_46ef40[i];
-        layers[i].masks = layer_masks_4710a0[i][0];
-        layers[i].shift = shift_452750[layer_offx_46ede0[i] & 31];
-        layers[i].col = (-layer_offx_46ede0[i] >> 5) < 0 ? 0 : -layer_offx_46ede0[i] >> 5;
-        layers[i].mask = -1 << (layer_offx_46ede0[i] & 31);
+        layers[i].grid = layer_grid[i];
+        layers[i].masks = layer_masks[i][0];
+        layers[i].shift = shift_452750[layer_offx[i] & 31];
+        layers[i].col = (-layer_offx[i] >> 5) < 0 ? 0 : -layer_offx[i] >> 5;
+        layers[i].mask = -1 << (layer_offx[i] & 31);
         if (layers[i].mask == -1)
             layers[i].mask = 0;
     }
-    n = vp_w_471080 >> 3;
+    n = layer_view_w >> 3;
     memset(full.bits, 0, 104);
     memset(&full.bits[1], 0xff, n);
-    ((unsigned char *)&full.bits[1])[n] = 0xff >> (vp_w_471080 & 3);
+    ((unsigned char *)&full.bits[1])[n] = 0xff >> (layer_view_w & 3);
     for (y = 0; y <= ymax; y += 32) {
         int lay;
 
@@ -2435,10 +2435,10 @@ void layer_masks_make(void)
             mask2 = ~mask1;
             x = l->col;
 
-            if (layer_vis_46eda8[lay]) {
+            if (layer_vis[lay]) {
                 int c;
 
-                for (c = 0; c < vp_cols_452710; c++, grid++) {
+                for (c = 0; c < vp_cols; c++, grid++) {
                     int t1 = grid[0];
                     int t2 = grid[8];
 
@@ -2453,8 +2453,8 @@ void layer_masks_make(void)
                         for (k = 0; k < 4; k++) {
                             int a = p1[k];
                             int b = p2[k];
-                            unsigned char f1 = flip && tile_type_4a2aad[a & 0x3ff] == 1;
-                            unsigned char f2 = flip && tile_type_4a2aad[b & 0x3ff] == 1;
+                            unsigned char f1 = flip && tile_types[a & 0x3ff] == 1;
+                            unsigned char f2 = flip && tile_types[b & 0x3ff] == 1;
 
                             see1[k] = f1 ? -1 : 0;
                             see2[k] = f2 ? -1 : 0;
@@ -2496,16 +2496,16 @@ void layer_masks_make(void)
         mov skip1, ecx
         add ecx, edx
         jg L1
-        mov cl, byte ptr tile_flag_4a8be4[eax]
+        mov cl, byte ptr tile_flag[eax]
         mov skip2, edx
-        and cl, byte ptr tile_flag_4a8be4[ebx]
+        and cl, byte ptr tile_flag[ebx]
         jne L4
         mov edx, [esi+20]
-        mov ecx, tile_alt_4ab3e4[ebx*4]
+        mov ecx, tile_alt[ebx*4]
         mov ebx, [esi+24]
         mov runs2, ecx
         mov ecx, [esi]
-        mov esi, tile_alt_4ab3e4[eax*4]
+        mov esi, tile_alt[eax*4]
         mov eax, masks
         mov s, edx
         mov edx, x
@@ -2667,7 +2667,7 @@ void layer_masks_make(void)
         unsigned int *p = layers[i].masks;
         int up = layers[i].upper;
 
-        for (n = vp_cols_452710 * 4; n; n--)
+        for (n = vp_cols * 4; n; n--)
             *p++ <<= up;
     }
 }

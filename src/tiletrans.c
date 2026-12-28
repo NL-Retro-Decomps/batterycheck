@@ -1,16 +1,16 @@
-extern int pitch_4526f8;                /* 0x4526f8 */
-extern int dword_4db224;                /* 0x4db224: bits per pixel */
-extern unsigned char *tile_gfx_4a93e4[]; /* 0x4a93e4 */
-extern unsigned char *tile_alt_4ab3e4[]; /* 0x4ab3e4 */
-extern unsigned char trans_lut_4c58e0[256][256]; /* 0x4c58e0 */
+extern int tile_pitch;                /* 0x4526f8 */
+extern int screen_bpp;                /* 0x4db224: bits per pixel */
+extern unsigned char *tile_gfx[]; /* 0x4a93e4 */
+extern unsigned char *tile_alt[]; /* 0x4ab3e4 */
+extern unsigned char trans_lut[256][256]; /* 0x4c58e0 */
 
 /* 0x414cb0: draw a translucent tile, clipped as in tile_block_draw: by the pixels when a side is cut off, else by the runs
  *
  * STRONGLY SUPPORTED: that the inner loop was __asm: it builds the table index in cl and ch and counts in dh and dl */
 void tile_draw_translucent(unsigned char *dst, int yclip, int yoff, int xclip, int xoff, int x, int tile)
 {
-    unsigned char *src = tile_gfx_4a93e4[tile];
-    unsigned char *runs = tile_alt_4ab3e4[tile] + 128;
+    unsigned char *src = tile_gfx[tile];
+    unsigned char *runs = tile_alt[tile] + 128;
     int rows = 32;
 
     if (yclip == -1) {
@@ -26,19 +26,19 @@ void tile_draw_translucent(unsigned char *dst, int yclip, int yoff, int xclip, i
 
         if (xclip == -1) {
             w = 32 - xoff;
-            dst += dword_4db224 == 16 ? xoff * 2 : xoff;
+            dst += screen_bpp == 16 ? xoff * 2 : xoff;
             src += xoff;
         } else if (xclip == 1) {
             w = xoff;
         }
         while (rows--) {
-            unsigned char *next = dst + pitch_4526f8;
+            unsigned char *next = dst + tile_pitch;
             unsigned char *next_src = src + 32;
             int n;
 
             for (n = w; n; n--) {
                 if (*src)
-                    *dst = trans_lut_4c58e0[*src][*dst];
+                    *dst = trans_lut[*src][*dst];
                 dst++;
                 src++;
             }
@@ -47,7 +47,7 @@ void tile_draw_translucent(unsigned char *dst, int yclip, int yoff, int xclip, i
         }
     } else {
         while (rows--) {
-            unsigned char *next = dst + pitch_4526f8;
+            unsigned char *next = dst + tile_pitch;
 
             __asm {
                 mov esi, runs
@@ -72,7 +72,7 @@ void tile_draw_translucent(unsigned char *dst, int yclip, int yoff, int xclip, i
                 mov ch, [ebx]
                 inc ebx
                 inc edi
-                mov cl, byte ptr trans_lut_4c58e0[ecx]
+                mov cl, byte ptr trans_lut[ecx]
                 dec dh
                 mov [edi-1], cl
                 jg L18

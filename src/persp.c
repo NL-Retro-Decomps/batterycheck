@@ -8,23 +8,23 @@
 #include <windows.h>
 
 typedef struct LevelLayers { char pad_00[0x138]; int autox[8]; int autoy[8]; } LevelLayers;
-extern LevelLayers lvl_layers_4a1513;   /* 0x4a1513 */
-extern int dword_4db260;                /* 0x4db260 */
-extern int dword_4db264;                /* 0x4db264 */
+extern LevelLayers lvl_layers;   /* 0x4a1513 */
+extern int screen_pitch;                /* 0x4db260 */
+extern int screen_pixels;                /* 0x4db264 */
 extern int game_ticks;                  /* 0x4b11c0 */
-extern int layer_scrollx_46eee0[8];     /* 0x46eee0 */
-extern int layer_scrolly_46eea0[8];     /* 0x46eea0 */
-extern int vp_h_470f70;                 /* 0x470f70 */
-extern int vp_w_471080;                 /* 0x471080 */
-extern int layer_masks_4710a0[8][32][32]; /* 0x4710a0 */
-extern int persp_shade_4af560[];        /* 0x4af560 */
-extern unsigned char tex_bg_4b1400[];   /* 0x4b1400 */
-extern unsigned char shade_4d5900[];    /* 0x4d5900 */
-extern const __int64 persp_step_446400; /* 0x446400 */
+extern int layer_scrollx[8];     /* 0x46eee0 */
+extern int layer_scrolly[8];     /* 0x46eea0 */
+extern int layer_view_h;                 /* 0x470f70 */
+extern int layer_view_w;                 /* 0x471080 */
+extern int layer_masks[8][32][32]; /* 0x4710a0 */
+extern int persp_shade[];        /* 0x4af560 */
+extern unsigned char tex_bg[];   /* 0x4b1400 */
+extern unsigned char shade_tables[];    /* 0x4d5900 */
+extern const __int64 persp_step; /* 0x446400 */
 int fixmul(int a, int b);
 void persp_shade_build(void);
 
-/* 0x40d2b0: draw a layer as a floor and a ceiling with the 256 x 256 texture tex_bg_4b1400, two screen lines at a time
+/* 0x40d2b0: draw a layer as a floor and a ceiling with the 256 x 256 texture tex_bg, two screen lines at a time
  *
  * Only where the layer's masks have a bit, 32 pixels per bit. The distance is 0x3c0000 / (lines from the middle + 8). 16 texels are read per
  * 32 pixels; the second line is the first one with 1 added and subtracted in turn.
@@ -43,19 +43,19 @@ void layer_draw_persp_mmx(int layer, int player)
     int time;
     int pitch32;
 
-    dest = (unsigned char *)dword_4db264;
-    pitch32 = dword_4db260 << 5;
+    dest = (unsigned char *)screen_pixels;
+    pitch32 = screen_pitch << 5;
     map_y = 0;
     time = game_ticks << 16;
-    x0 = layer_scrollx_46eee0[4] + fixmul(time, lvl_layers_4a1513.autox[layer]);
-    sy = layer_scrolly_46eea0[4] + fixmul(time, lvl_layers_4a1513.autoy[layer]);
-    middle = vp_h_470f70 / 2;
+    x0 = layer_scrollx[4] + fixmul(time, lvl_layers.autox[layer]);
+    sy = layer_scrolly[4] + fixmul(time, lvl_layers.autoy[layer]);
+    middle = layer_view_h / 2;
     top = -middle;
-    w = (vp_w_471080 + 31) >> 5;
+    w = (layer_view_w + 31) >> 5;
     persp_shade_build();
     y = 0;
     dy = top;
-    while (y < vp_h_470f70) {
+    while (y < layer_view_h) {
         int yend;
         int m;
         int du;
@@ -68,7 +68,7 @@ void layer_draw_persp_mmx(int layer, int player)
         int bits;
         int light;
 
-        maskp = layer_masks_4710a0[layer][map_y];
+        maskp = layer_masks[layer][map_y];
         map_y++;
         yend = y + 32;
         for (i = w - 1; i >= 0; i--)
@@ -79,7 +79,7 @@ void layer_draw_persp_mmx(int layer, int player)
         dest += pitch32;
         continue;
     draw:
-        for (; y < yend; y += 2, dy += 2, dest += dword_4db260 * 2) {
+        for (; y < yend; y += 2, dy += 2, dest += screen_pitch * 2) {
             int ya;
             int dist;
 
@@ -92,9 +92,9 @@ void layer_draw_persp_mmx(int layer, int player)
             }
             ya = abs(dy);
             dist = 0x3c0000 / (ya + 8);
-            light = persp_shade_4af560[y] >> 1;
+            light = persp_shade[y] >> 1;
             __asm {
-        mov edi, vp_w_471080
+        mov edi, layer_view_w
         mov esi, x0
         shr edi, 1
         mov ecx, dy
@@ -123,9 +123,9 @@ void layer_draw_persp_mmx(int layer, int player)
                 unsigned char *d;
 
                 bits = m;
-                w2 = vp_w_471080;
+                w2 = layer_view_w;
                 d = dest;
-                d2 = dest + dword_4db260;
+                d2 = dest + screen_pitch;
                 prev = 0;
                 dstep = du << 1;
                 acc = dstep + 0x8000;
@@ -164,19 +164,19 @@ void layer_draw_persp_mmx(int layer, int player)
         mov ah, byte ptr light
         and esi, 0ff00h
         and edi, 255
-        add esi, offset tex_bg_4b1400
+        add esi, offset tex_bg
         xor edx, edx
         xor ebx, ebx
         mov dl, [edi+esi]
         add edi, offs[0]
-        mov bl, byte ptr shade_4d5900[eax+edx]
+        mov bl, byte ptr shade_tables[eax+edx]
         and edi, 255
         xor edx, edx
         xor ecx, ecx
         mov dl, [edi+esi]
         add edi, offs[4]
         and edi, 255
-        mov ch, byte ptr shade_4d5900[eax+edx]
+        mov ch, byte ptr shade_tables[eax+edx]
         or ebx, ecx
         xor edx, edx
         shl ebx, 16
@@ -184,14 +184,14 @@ void layer_draw_persp_mmx(int layer, int player)
         add edi, offs[8]
         xor ecx, ecx
         and edi, 255
-        mov cl, byte ptr shade_4d5900[eax+edx]
+        mov cl, byte ptr shade_tables[eax+edx]
         or ebx, ecx
         xor edx, edx
         mov dl, [edi+esi]
         add edi, offs[12]
         and edi, 255
         xor ecx, ecx
-        mov ch, byte ptr shade_4d5900[eax+edx]
+        mov ch, byte ptr shade_tables[eax+edx]
         xor edx, edx
         or ebx, ecx
         mov dl, [edi+esi]
@@ -201,14 +201,14 @@ void layer_draw_persp_mmx(int layer, int player)
         and edi, 255
         xor ecx, ecx
         xor ebx, ebx
-        mov cl, byte ptr shade_4d5900[eax+edx]
+        mov cl, byte ptr shade_tables[eax+edx]
         xor edx, edx
         or ebx, ecx
         mov dl, [edi+esi]
         add edi, offs[20]
         xor ecx, ecx
         and edi, 255
-        mov ch, byte ptr shade_4d5900[eax+edx]
+        mov ch, byte ptr shade_tables[eax+edx]
         xor edx, edx
         or ebx, ecx
         mov dl, [edi+esi]
@@ -216,13 +216,13 @@ void layer_draw_persp_mmx(int layer, int player)
         add edi, offs[24]
         xor ecx, ecx
         and edi, 255
-        mov cl, byte ptr shade_4d5900[eax+edx]
+        mov cl, byte ptr shade_tables[eax+edx]
         xor edx, edx
         or ebx, ecx
         mov dl, [edi+esi]
         add edi, offs[28]
         xor ecx, ecx
-        mov ch, byte ptr shade_4d5900[eax+edx]
+        mov ch, byte ptr shade_tables[eax+edx]
         and edi, 255
         or ebx, ecx
         rol ebx, 16
@@ -233,14 +233,14 @@ void layer_draw_persp_mmx(int layer, int player)
         add edi, offs[32]
         xor ecx, ecx
         and edi, 255
-        mov cl, byte ptr shade_4d5900[eax+edx]
+        mov cl, byte ptr shade_tables[eax+edx]
         or ebx, ecx
         xor edx, edx
         mov dl, [edi+esi]
         add edi, offs[36]
         and edi, 255
         xor ecx, ecx
-        mov ch, byte ptr shade_4d5900[eax+edx]
+        mov ch, byte ptr shade_tables[eax+edx]
         or ebx, ecx
         shl ebx, 16
         xor edx, edx
@@ -248,14 +248,14 @@ void layer_draw_persp_mmx(int layer, int player)
         add edi, offs[40]
         and edi, 255
         xor ecx, ecx
-        mov cl, byte ptr shade_4d5900[eax+edx]
+        mov cl, byte ptr shade_tables[eax+edx]
         xor edx, edx
         or ebx, ecx
         mov dl, [edi+esi]
         add edi, offs[44]
         xor ecx, ecx
         and edi, 255
-        mov ch, byte ptr shade_4d5900[eax+edx]
+        mov ch, byte ptr shade_tables[eax+edx]
         or ebx, ecx
         rol ebx, 16
         mov dword ptr line_buf[8], ebx
@@ -265,14 +265,14 @@ void layer_draw_persp_mmx(int layer, int player)
         add edi, offs[48]
         xor ecx, ecx
         and edi, 255
-        mov cl, byte ptr shade_4d5900[eax+edx]
+        mov cl, byte ptr shade_tables[eax+edx]
         or ebx, ecx
         xor edx, edx
         mov dl, [edi+esi]
         add edi, offs[52]
         and edi, 255
         xor ecx, ecx
-        mov ch, byte ptr shade_4d5900[eax+edx]
+        mov ch, byte ptr shade_tables[eax+edx]
         or ebx, ecx
         xor edx, edx
         shl ebx, 16
@@ -280,20 +280,20 @@ void layer_draw_persp_mmx(int layer, int player)
         add edi, offs[56]
         xor ecx, ecx
         and edi, 255
-        mov cl, byte ptr shade_4d5900[eax+edx]
+        mov cl, byte ptr shade_tables[eax+edx]
         or ebx, ecx
         xor edx, edx
         mov dl, [edi+esi]
         add edi, offs[60]
         and edi, 255
         xor ecx, ecx
-        mov ch, byte ptr shade_4d5900[eax+edx]
+        mov ch, byte ptr shade_tables[eax+edx]
         or ebx, ecx
         rol ebx, 16
         xor edx, edx
         mov dword ptr line_buf[12], ebx
         mov dl, [edi+esi]
-        mov bl, byte ptr shade_4d5900[eax+edx]
+        mov bl, byte ptr shade_tables[eax+edx]
         mov byte ptr line_buf[16], bl
         cmp w2, 32
         jl tail
@@ -315,7 +315,7 @@ void layer_draw_persp_mmx(int layer, int player)
         por mm1, mm6
         por mm0, mm6
         movq mm3, mm1
-        movq mm7, qword ptr persp_step_446400
+        movq mm7, qword ptr persp_step
         punpckhbw mm1, mm0
         punpcklbw mm0, mm3
         por mm5, mm6

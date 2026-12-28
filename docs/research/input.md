@@ -4,7 +4,7 @@ Status: OPEN (the joystick is read, not run)
 
 ## Summary
 
-There is no DirectInput. A keyboard hook (0x41f810) keeps a table of held keys, `keys_4db2c0`, and two queues. Once a tick 0x40f2a0 turns the
+There is no DirectInput. A keyboard hook (0x41f810) keeps a table of held keys, `keys_held`, and two queues. Once a tick 0x40f2a0 turns the
 held keys into the bits at 0x1d0 of the player, and 0x40f570 takes one key from each queue for pause, escape and the cheats. "Run" means
 measured with `tools/experiments/rules.py keys` and `cheats`; the output is in `data/captures/rules.txt`.
 
