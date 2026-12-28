@@ -23,3 +23,13 @@ tables from the palette at 0x4d7900; the log line comes when a level loads.
   colour at 7/8 plus a rising amount of white. `shade` 0x4d5900 has 32 rows; each moves
   colours 48 to 79 a further step towards 78 (176 to 207 are mapped to the same
   range) and leaves the others alone.
+
+## Traps
+
+- CONFIRMED (`port/tests/drawtest.c`, which runs the original's routines): a mirrored picture that reaches over the right edge of the screen is
+  drawn one pixel too far to the left (0x419820 and the four other mirrored routines: the first column is `screen_width - 1`, but only
+  `x - screen_width` pixels are skipped).
+- CONFIRMED (the same test, with a known value left on the stack): `layer_masks_make` (0x412f70) can use `out2` before it has a value, when a layer
+  stands exactly on a multiple of 32 lines and a tile is empty with one below it. LIKELY harmless: it can only mark too much as visible.
+- CONFIRMED (0x40c9d0, the same test): the plane in perspective is drawn in whole bands of 32 lines, also below a view whose height is no multiple
+  of 32.

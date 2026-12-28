@@ -1,0 +1,34 @@
+/* port.h: what the files of the port know of each other. */
+#ifndef PORT_H
+#define PORT_H
+
+#include <stdint.h>
+#include <stdio.h>
+
+extern char game_memory[];                      /* vars.S: the original's 0x446000 to 0x4dd000 */
+#define GAME_MEMORY_START 0x446000
+#define GAME_MEMORY_SIZE 0x97000
+
+/* data.c: the first values of the game's variables, from Battery.exe; 0 and a message in `why` when that fails */
+int data_load(const char *exe, char *why, size_t size);
+
+/* files.c: the player's game is only read; what the game writes goes to a folder of its own. Names don't mind capitals. */
+void files_init(const char *game, const char *save);
+FILE *files_open(const char *name, int writing);
+int files_exists(const char *name);
+const char *files_game(void);
+
+/* video.c: SDL3 */
+int video_start(int fullscreen);
+void video_stop(void);
+void video_size(int width, int height);         /* of the game's picture */
+void video_client(int *width, int *height);     /* of the window */
+void video_show(const void *pixels, int pitch, int width, int height, const uint32_t *colours);
+void video_message(const char *title, const char *text);
+void video_events(void);                        /* hands what happened to win32.c */
+
+/* win32.c: called by video_events */
+void win_post(unsigned int message, unsigned int wParam, int lParam);
+void win_key(int vk, int extended, int down, int repeat);
+
+#endif

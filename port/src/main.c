@@ -1,0 +1,59 @@
+/* main.c: options, the player's files, and then the original's WinMain. */
+#include <SDL3/SDL.h>
+#include <stdlib.h>
+#include <string.h>
+#include "port.h"
+
+extern int game_WinMain(void *instance, void *previous, char *command_line, int show);
+
+static const char help[] =
+    "Battery Check\n\n"
+    "  --game FOLDER   the folder with Battery.exe; without it the current one, or else the program's own. It is only read\n"
+    "  --save FOLDER   where saved games go; without it a folder of your own (--help names it)\n"
+    "  --fullscreen    start on the whole screen; Alt+Enter switches\n"
+    "  --help          this text\n\n"
+    "Anything else goes to the game as its own command line.\n";
+
+int main(int argc, char **argv)
+{
+    /* What the port doesn't have: DirectDraw, sound, the network, the registry, MMX and the crash dialog. */
+    static char line[1024] = "-noddraw -noddrawwin -nosound -nonetwork -noreg -nocpucheck -noerrtrap -nojoy";
+    static char why[1536];
+    const char *game = NULL, *save = NULL;
+    char *own = SDL_GetPrefPath("", "batterycheck");
+    int fullscreen = 0;
+
+    for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "--game") == 0 && i + 1 < argc) {
+            game = argv[++i];
+        } else if (strcmp(argv[i], "--save") == 0 && i + 1 < argc) {
+            save = argv[++i];
+        } else if (strcmp(argv[i], "--fullscreen") == 0) {
+            fullscreen = 1;
+        } else if (strcmp(argv[i], "--help") == 0) {
+            printf("%s\nSaved games: %s\n", help, own ? own : ".");
+            return 0;
+        } else {
+            size_t n = strlen(line);
+
+            snprintf(line + n, sizeof line - n, " %s", argv[i]);
+        }
+    }
+    if (!save)
+        save = own ? own : ".";
+    files_init(game ? game : ".", save);
+    if (!game && !files_exists("Battery.exe") && SDL_GetBasePath())
+        files_init(SDL_GetBasePath(), save);
+    if (!data_load("Battery.exe", why, sizeof why)) {
+        size_t n = strlen(why);
+
+        snprintf(why + n, sizeof why - n, "\nStart the port with --game and the folder of your copy of the game.");
+        video_message("Battery Check", why);
+        return 1;
+    }
+    if (!video_start(fullscreen)) {
+        video_message("Battery Check", SDL_GetError());
+        return 1;
+    }
+    return game_WinMain(NULL, NULL, line, 1);
+}

@@ -3,7 +3,7 @@
 <!-- status -->
 | Matching | Port | Progress |
 |---|---|---|
-| 413 of 413 functions (100.0%) | Not started | [All functions](https://nl-retro-decomps.github.io/batterycheck/progress/BATTERYPROGRESS.HTML) |
+| 413 of 413 functions (100.0%) | [Linux: the first level plays, no sound yet](port/README.md) | [All functions](https://nl-retro-decomps.github.io/batterycheck/progress/BATTERYPROGRESS.HTML) |
 <!-- /status -->
 
 **The game is not included.** You need your own copy of the Battery Check CD. Nothing here changes or redistributes the original files.
@@ -30,7 +30,9 @@ All of these are the original `Battery.exe`, captured under Wine.
 
 ## Play
 
-There is no port yet, and no standalone build of `src/`. What runs is a hybrid: `tools/vc5/hybrid.py` links every function we have written
+The port for Linux is being made: the menu and the first level work, without sound. [port/README.md](port/README.md) says how to build it.
+
+The matching source also runs inside the original, as a hybrid: `tools/vc5/hybrid.py` links every function we have written
 into a new section of the original `Battery.exe` and jumps there from each original function, so the game plays with our code in it. After
 the [setup](#setup):
 
@@ -110,7 +112,7 @@ files the notes were made with, and `tools/setup.sh` compares yours with it.
 | `docs/research/` | [What has been established](docs/research/INDEX.md) about the game, by subsystem, and [open questions](docs/research/open-questions.md) |
 | `docs/reference/` | [Running the original](docs/reference/running-the-original.md), and traps from earlier projects |
 | `docs/progress/` | The generated progress pages |
-| `port/` | Conventions for a port; there is no code yet |
+| `port/` | [The port](port/README.md): `src/` on SDL3, for now on Linux only |
 
 ## Contributing
 

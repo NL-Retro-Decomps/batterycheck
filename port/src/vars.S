@@ -4,7 +4,12 @@
 #else
 #define NAME(x) _##x
 #endif
-#define VAR(name, at) .globl NAME(name); .set NAME(name), NAME(game_memory) + at - 0x446000
+#ifdef __ELF__
+#define HIDE(x) .hidden x
+#else
+#define HIDE(x)
+#endif
+#define VAR(name, at) .globl NAME(name); HIDE(NAME(name)); .set NAME(name), NAME(game_memory) + at - 0x446000
     .bss
     .balign 4096
     .globl NAME(game_memory)

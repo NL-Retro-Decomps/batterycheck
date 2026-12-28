@@ -1,0 +1,76 @@
+# Battery Check for Linux: the matching source (src/) on SDL3.
+#
+#   cmake --preset linux && cmake --build --preset linux -j 4        (in this folder; port/README.md)
+cmake_minimum_required(VERSION 3.24)
+project(batterycheck C ASM)
+
+# The game's structures hold pointers of four bytes.
+if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
+    message(FATAL_ERROR "The game is a 32-bit program. In the port folder: cmake --preset linux")
+endif()
+if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE RelWithDebInfo)
+endif()
+
+# ---- the original source: a copy, with C for its few lines of assembler (tools/source.py)
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+set(ORIGINAL ${CMAKE_CURRENT_SOURCE_DIR}/../src)
+set(COPY ${CMAKE_CURRENT_BINARY_DIR}/original)
+execute_process(COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/source.py ${COPY} COMMAND_ERROR_IS_FATAL ANY)
+file(GLOB GAME ${COPY}/*.c)
+file(GLOB sources ${ORIGINAL}/*.[ch])
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${sources} ${CMAKE_CURRENT_SOURCE_DIR}/tools/source.py)
+file(GLOB ZLIB ${ORIGINAL}/zlib/*.c)
+
+# As VC5 did: integers wrap, 8-byte numbers are aligned to 8. -O0: some variables have two names, and gcc takes it that two names are two
+# variables. signed char is the default on x86, and not everywhere.
+add_library(original OBJECT ${GAME} ${ZLIB})
+target_compile_options(original PRIVATE -std=gnu89 -w -O0 -fno-builtin -fwrapv -fno-strict-aliasing -fsigned-char -fno-stack-protector
+    -malign-double)
+target_compile_definitions(original PRIVATE WinMain=game_WinMain)
+target_include_directories(original PRIVATE compat)
+
+# ---- SDL3
+if(NOT WIN32)
+    include(cmake/lib32.cmake)
+endif()
+include(FetchContent)
+set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+set(SDL_STATIC ON CACHE BOOL "" FORCE)
+set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
+set(SDL_X11_XTEST OFF CACHE BOOL "" FORCE)
+set(SDL_INSTALL OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(SDL3
+    URL https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22.tar.gz
+    URL_HASH SHA256=60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427
+    SYSTEM
+)
+FetchContent_MakeAvailable(SDL3)
+
+# ---- the port
+add_executable(batterycheck src/main.c src/data.c src/draw.c src/files.c src/stubs.c src/video.c src/win32.c src/vars.S)
+target_compile_options(batterycheck PRIVATE $<$<COMPILE_LANGUAGE:C>:-std=gnu11 -Wall -Wextra -fno-strict-aliasing>)
+target_include_directories(batterycheck PRIVATE compat src)
+target_link_libraries(batterycheck PRIVATE original SDL3::SDL3 m)
+# the names of the game's functions stay inside: libraries have some of the same
+set_target_properties(original batterycheck PROPERTIES C_VISIBILITY_PRESET hidden)
+
+# ---- tests that need nothing of the game
+enable_testing()
+add_test(NAME help COMMAND batterycheck --help)
+add_test(NAME no_game COMMAND batterycheck --game ${CMAKE_CURRENT_SOURCE_DIR})
+set_tests_properties(no_game PROPERTIES WILL_FAIL ON ENVIRONMENT PORT_QUIET=1)
+
+# ---- src/draw.c against the original's own machine code: only for who has the game, on 32-bit x86 Linux
+set(GAME_EXE ${CMAKE_CURRENT_SOURCE_DIR}/../original/game/Battery.exe CACHE FILEPATH "The original, for the test of the drawing")
+if(CMAKE_SYSTEM_NAME STREQUAL Linux AND EXISTS ${GAME_EXE})
+    add_executable(drawtest EXCLUDE_FROM_ALL tests/drawtest.c src/draw.c src/vars.S)
+    target_compile_options(drawtest PRIVATE $<$<COMPILE_LANGUAGE:C>:-std=gnu11 -Wall -Wextra -Wno-builtin-declaration-mismatch
+        -fno-strict-aliasing -fno-pie>)
+    # out of the way of 0x400000, where the original goes
+    target_link_options(drawtest PRIVATE -no-pie -Wl,-Ttext-segment=0x10000000)
+    add_test(NAME drawtest_build COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target drawtest)
+    add_test(NAME draw COMMAND drawtest ${GAME_EXE})
+    set_tests_properties(drawtest_build PROPERTIES FIXTURES_SETUP drawtest)
+    set_tests_properties(draw PROPERTIES FIXTURES_REQUIRED drawtest)
+endif()
