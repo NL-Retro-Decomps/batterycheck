@@ -63,7 +63,9 @@ def main():
                     if level:
                         note = '%s: %s%s' % (level, why, ' | ' + note if note else '')
                     line = '%s%-20s # %s%swas %s\n' % (m[1], n, note, '; ' if note else '', m[2])
-                out.append(line)
+                    out.append(line)
+                else:       # another line's note can name it; what follows "was" is history
+                    out.append(re.sub(r'(?<!was )' + pattern.pattern, lambda m: m[1] + new[m[2]][0], line))
             done = ''.join(out)
         else:
             done, n = pattern.subn(lambda m: m[1] + new[m[2]][0], t)

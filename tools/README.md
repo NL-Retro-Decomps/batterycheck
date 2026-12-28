@@ -21,6 +21,7 @@ Every tool prints its usage with no arguments.
 | `vc5/gas.py FILE.s FILE.OBJ` | assemble a `src/*.s` file with GNU as into a Win32 object; `src/check.sh` runs it |
 | `winrun.py start --exe PATH` | run another build (the hybrid) as `Hybrid.exe` in the game folder |
 | `winmem.py EXPERIMENT.py` | start the original and read or write its variables while it plays (`experiments/rules.py`: keys, cheats, batteries, the boss) |
+| `rename.py [-n] LIST` | give functions and variables other names in the source, the notes and the tools at once, and keep the evidence in `data/battery_names.txt` |
 | `relink.py [--ours]` | link `.work/src` into a complete `.work/link/Battery.exe` with the game's linker and compare it with the original; `--ours`: also our version of functions that do not match |
 | `replay.py check SCRIPT` | play a script of `data/replays/` tick by tick in the original and the hybrid, and compare the state and every pixel; `self` compares the original with itself |
 | `vc5/variants.py FUNC 0xADDR FILE.py` | compile many spellings of one function (copies of battery.c that FILE.py puts in `V`) and print each one's differing-row count |
