@@ -43,14 +43,14 @@ void obj_suction_tube(int n)
 
     o = &objects[n];
     if (o->state) {
-        if (o->state == 0x1c) {
-            if (players[0].state != 0x3a) {
-                o->anim = anim_sets[0x19];
+        if (o->state == STATE_IDLE) {
+            if (players[0].state != PLAYER_TUBE_OUT) {
+                o->anim = anim_sets[SET_SUCTION_TUBE];
                 o->frame = anims[o->anim].frames[0];
                 sprite_draw(o->x + 16*65536, o->y + ((32 - o->xspeed) << 16), 3, 0, 0, 0, o->frame);
             }
-            if (players[0].state != 0x3b) {
-                o->anim = anim_sets[0x19] + 1;
+            if (players[0].state != PLAYER_TUBE_IN) {
+                o->anim = anim_sets[SET_SUCTION_TUBE] + 1;
                 o->frame = anims[o->anim].frames[0];
                 sprite_draw(o->x + 16*65536, o->y - 5*65536, 3, 0, 0, 0, o->frame);
             }
@@ -66,7 +66,7 @@ void obj_suction_tube(int n)
         o->xspeed = (event_param(x, y, 6, 4) + 2) * 32;
         o->yspeed = event_param(x, y, 10, 4) * 70;
         o->field_5c = event_param(x, y, 14, 4) + 4;
-        o->state = 0x1c;
+        o->state = STATE_IDLE;
     }
     v = charge_levels[o->field_50];
     if (v != 0 && music_on) {
@@ -81,19 +81,19 @@ void obj_suction_tube(int n)
             y = o->y;
         else if (y < o->y - (o->xspeed << 16))
             y = o->y - (o->xspeed << 16);
-        o->sound_channel = sound_loop(o->x, o->y, 0x42, 100, freq, o->sound_channel);
+        o->sound_channel = sound_loop(o->x, o->y, SOUND_SUCTION, 100, freq, o->sound_channel);
     }
     if (players[0].x > o->x + 21*65536 && players[0].x < o->x + 43*65536
         && players[0].y > o->y - (o->xspeed << 16) && players[0].y < o->y + 64*65536
         && charge_levels[o->field_50] > 0 && players[0].y > o->y - 32*65536
         && players[0].in_tube != n) {
-        player_anim_set(&players[0], 0x3b, 0);
+        player_anim_set(&players[0], PLAYER_TUBE_IN, 0);
         players[0].in_tube = n;
         players[0].platform_vy = 0;
         players[0].belt_speed = 0;
         players[0].xspeed = 0;
         players[0].yspeed = 0;
-        sound_play(0, 0, 0x1b, 0, 0);
+        sound_play(0, 0, SOUND_TUBE_IN, 0, 0);
     }
 }
 
@@ -108,19 +108,19 @@ void obj_charging_gate(int n)
     int a;
 
     o = &objects[n];
-    if (o->state == 0) {
+    if (o->state == STATE_START) {
         o->direction = event_param(o->x / 0x200000, o->y / 0x200000, 0, 1) * 2 - 1;
-        o->anim = anim_sets[0x13];
+        o->anim = anim_sets[SET_CHARGING_GATE];
         o->anim_frame = 0;
-        o->state = 0x1c;
+        o->state = STATE_IDLE;
         o->y += 22*65536;
     }
     o->counter++;
-    a = anim_sets[0x13];
+    a = anim_sets[SET_CHARGING_GATE];
     sprite_draw(o->x, o->y, 3, o->direction, 0, 0, anims[a].frames[0]);
     if (rnd() & 1)
         sprite_draw(o->x, o->y, 3, o->direction, 0, 0, anims[a].frames[(rnd() & 1) + 1]);
-    a = anim_sets[0x13];
+    a = anim_sets[SET_CHARGING_GATE];
     sprite_draw(o->x, o->y, 3, o->direction, 9, 0, anims[a].frames[3]);
     sprite_draw(o->x, o->y, 3, o->direction, 9, 0, anims[a].frames[((o->counter / 16) & 3) + 4]);
     sprite_draw(o->x, o->y, 3, o->direction, 9, 0, anims[a].frames[(rnd() & 3) + 8]);
@@ -130,11 +130,11 @@ void obj_charging_gate(int n)
             players[0].xspeed = 0;
             players[0].yspeed = 0;
             if (players[0].station != n)
-                sound_play(o->x, o->y, 0x1e, 0, 0);
+                sound_play(o->x, o->y, SOUND_CHARGE, 0, 0);
             players[0].station = n;
-            player_anim_set(&players[0], 7, 0);
+            player_anim_set(&players[0], PLAYER_CHARGE, 0);
         } else
-            players[0].energy = 7000;
+            players[0].energy = ENERGY_FULL;
     }
 }
 
@@ -154,7 +154,7 @@ void obj_pump(int n)
     int done_b;
 
     o = &objects[n];
-    if (o->state == 0) {
+    if (o->state == STATE_START) {
         tx = o->x / 0x200000;
         ty = o->y / 0x200000;
         o->field_50 = event_difficulty(tx, ty) + event_param(tx, ty, 0, 6);
@@ -162,7 +162,7 @@ void obj_pump(int n)
         o->yspeed = event_param(tx, ty, 12, 6);
         if (o->xspeed == o->yspeed)
             error_dialog("pomp at %i,%i heeft 2x zelfde water id", tx, ty);
-        o->state = 0x1c;
+        o->state = STATE_IDLE;
         o->field_60 = trigger_counts[o->field_50];
         o->field_64 = 0;
     }
@@ -205,12 +205,12 @@ void obj_pump(int n)
             o->field_64 = 0;
         else {
             o->field_64 = 1;
-            o->sound_channel = sound_loop(o->x, o->y, 0x39, 0x80, 0, o->sound_channel);
+            o->sound_channel = sound_loop(o->x, o->y, SOUND_WATER_LEVEL, 0x80, 0, o->sound_channel);
         }
         if (!done_a)
-            a->sound_channel = sound_loop(a->x, a->y, 0x3a, 0x80, 0, a->sound_channel);
+            a->sound_channel = sound_loop(a->x, a->y, SOUND_PUMP, 0x80, 0, a->sound_channel);
         if (!done_b)
-            b->sound_channel = sound_loop(b->x, b->y, 0x3a, 0x80, 0, b->sound_channel);
+            b->sound_channel = sound_loop(b->x, b->y, SOUND_PUMP, 0x80, 0, b->sound_channel);
     }
 }
 
@@ -218,7 +218,7 @@ void obj_pump(int n)
  * difficulty), direction (1 bit). It registers in id_objects[id]. Its
  * level is charge_levels[id], which drops by one every 4 ticks. In its rest
  * state it draws its base (anim set 3), a lamp (anim set 13 + 4 when
- * empty, else + 6, or + 0x3f while object_4c1408 is set), and while
+ * empty, else + 6, or + 0x3f while boss_object is set), and while
  * charged an animation running faster the higher the level and a bar of
  * frame 24 cut to (256 - level) / 256 of its height. State 0x10 (set from
  * outside) runs 34 ticks of an animation, then fills the level (0xff),
@@ -240,7 +240,7 @@ void obj_battery_holder(int n)
     unsigned int i;
 
     o = &objects[n];
-    if (o->state == 0) {
+    if (o->state == STATE_START) {
         tx = o->x / (32*65536);
         ty = o->y / (32*65536);
         o->field_50 = event_difficulty(tx, ty) + event_param(tx, ty, 0, 6);
@@ -248,27 +248,27 @@ void obj_battery_holder(int n)
         id_objects[o->field_50] = n;
         charge_levels[o->field_50] = 0;
         o->y += 11*65536;
-        o->state = 0x1c;
+        o->state = STATE_IDLE;
         o->health = 0;
     }
     if (charge_levels[o->field_50] > 0 && (game_ticks & 3) == 0)
         charge_levels[o->field_50]--;
     v = charge_levels[o->field_50];
-    if (o->state == 0x10 && o->counter >= 0x22) {
+    if (o->state == STATE_ACTION && o->counter >= 0x22) {
         charge_levels[o->field_50] = 0xff;
         trigger_counts[o->field_50]++;
-        o->state = 8;
+        o->state = STATE_FLY;
     }
-    if (o->state != 8 && o->state != 0x10) {
-        o->anim = anim_sets[3];
+    if (o->state != STATE_FLY && o->state != STATE_ACTION) {
+        o->anim = anim_sets[SET_HOLDER];
         o->frame = anims[o->anim].frames[0];
         sprite_draw(o->x, o->y, 3, o->direction, 0, 0, o->frame);
         if (v <= 0)
-            a = anim_sets[13] + 4;
-        else if (object_4c1408)
-            a = anim_sets[13] + 0x3f;
+            a = anim_sets[SET_PLAYER] + PIC_EMPTY_BATTERY;
+        else if (boss_object)
+            a = anim_sets[SET_PLAYER] + PIC_SUPER_BATTERY;
         else
-            a = anim_sets[13] + 6;
+            a = anim_sets[SET_PLAYER] + PIC_FULL_BATTERY;
         sprite_draw(o->x - (o->direction << 20), o->y - 31*65536, 3, 0, 0, 0, anims[a].frames[0]);
         if (v > 0 && cur_level.skip_frame == 0) {
             sprite_draw(o->x, o->y, 3, o->direction, 0, 0,
@@ -279,23 +279,23 @@ void obj_battery_holder(int n)
         return;
     }
     if (o->counter < 0) {
-        o->anim = anim_sets[3];
+        o->anim = anim_sets[SET_HOLDER];
         o->frame = anims[o->anim].frames[0];
         sprite_draw(o->x, o->y, 3, o->direction, 0, 0, o->frame);
-        sprite_draw(o->x - (o->direction << 20), o->y - 31*65536, 3, 0, 0, 0, anims[anim_sets[13] + 4].frames[0]);
+        sprite_draw(o->x - (o->direction << 20), o->y - 31*65536, 3, 0, 0, 0, anims[anim_sets[SET_PLAYER] + PIC_EMPTY_BATTERY].frames[0]);
     } else {
         if (o->counter < 0x22) {
-            o->anim = anim_sets[3];
+            o->anim = anim_sets[SET_HOLDER];
             o->frame = anims[o->anim].frames[o->counter / 2];
             sprite_draw(o->x, o->y, 3, o->direction, 0, 0, o->frame);
         } else {
-            o->anim = anim_sets[3];
+            o->anim = anim_sets[SET_HOLDER];
             o->frame = anims[o->anim].frames[0];
             sprite_draw(o->x, o->y, 3, o->direction, 0, 0, o->frame);
-            if (object_4c1408)
-                a = anim_sets[13] + 0x3f;
+            if (boss_object)
+                a = anim_sets[SET_PLAYER] + PIC_SUPER_BATTERY;
             else
-                a = anim_sets[13] + 6;
+                a = anim_sets[SET_PLAYER] + PIC_FULL_BATTERY;
             sprite_draw(o->x - (o->direction << 20), o->y - 31*65536, 3, 0, 0, 0, anim_frame_in(a, 0));
         }
         t = o->counter;
@@ -303,22 +303,22 @@ void obj_battery_holder(int n)
         x += (players[0].x - x) * t / 54;
         y = o->y - (sine[((t << 9) / 64) & 0x3ff] + 0x3e00) * 128;
         if (t < 4) {
-            a = anim_sets[13] + 4;
+            a = anim_sets[SET_PLAYER] + PIC_EMPTY_BATTERY;
             i = 0;
         } else if (t < 16) {
-            a = anim_sets[13] + 3;
+            a = anim_sets[SET_PLAYER] + PIC_EMPTY_SPARKS;
             i = frame_count % anims[a].count;
         } else {
-            a = anim_sets[13] + 2;
+            a = anim_sets[SET_PLAYER] + PIC_EMPTY_FLYING;
             i = (frame_count >> 2) % anims[a].count;
         }
         sprite_draw(x, y, 3, o->direction, 0, 0, anim_frame_in(a, i));
     }
     if (++o->counter == 4)
-        sound_play(0, 0, 0x20, 0, 0);
+        sound_play(0, 0, SOUND_SWAP, 0, 0);
     if (o->counter >= 0x36) {
         o->counter = 0;
-        o->state = 0x1c;
+        o->state = STATE_IDLE;
     }
 }
 
@@ -336,7 +336,7 @@ void obj_umbrella(int n)
     int e;
 
     o = &objects[n];
-    if (o->state == 0) {
+    if (o->state == STATE_START) {
         tx = o->x / 0x200000;
         ty = o->y / 0x200000;
         o->field_50 = event_difficulty(tx, ty) + event_param(tx, ty, 0, 6);
@@ -348,19 +348,19 @@ void obj_umbrella(int n)
         o->field_60 = trigger_counts[o->field_50];
         o->vy = 0;
         o->vx = 0;
-        o->state = 0x1c;
+        o->state = STATE_IDLE;
         o->field_6c = o->y;
         o->field_70 = 0;
     }
     if (trigger_counts[o->field_50] != o->field_60) {
-        o->state = 8;
+        o->state = STATE_FLY;
         o->field_60 = trigger_counts[o->field_50];
         o->accel = o->yspeed << 11;
         o->vx = 0;
         o->field_64 = 0;
     }
-    if (o->state == 8) {
-        o->sound_channel = sound_loop(o->x, o->y, 0x38, 0x80, abs(o->vx) / 64 + 8000,
+    if (o->state == STATE_FLY) {
+        o->sound_channel = sound_loop(o->x, o->y, SOUND_PROPELLER, 0x80, abs(o->vx) / 64 + 8000,
                                       o->sound_channel);
         s = sign(o->vx);
         if (s != sign(o->accel))
@@ -381,14 +381,14 @@ void obj_umbrella(int n)
                 x = o->x + 80*65536;
             y0 = o->y0;
             e = event_get(x >> 21, y0 >> 21);
-            if (e == 0x27 || mask_solid_at(x, y0)) {
+            if (e == EVENT_TURN || mask_solid_at(x, y0)) {
                 if (o->vx > 0)
                     o->accel = -abs(o->accel);
                 else
                     o->accel = abs(o->accel);
                 o->field_70 = 1;
                 if (++o->field_64 >= o->xspeed) {
-                    o->state = 0x1c;
+                    o->state = STATE_IDLE;
                     o->field_64 = 0;
                 }
             }
@@ -403,7 +403,7 @@ void obj_umbrella(int n)
         o->x += o->vx;
     }
     o->y = o->field_6c + sine[(game_ticks * 8) & 0x3ff] * 8;
-    o->anim = anim_sets[0xf];
+    o->anim = anim_sets[SET_UMBRELLA];
     o->frame = anims[o->anim].frames[((unsigned)game_ticks >> 2) & 3];
     sprite_draw(o->x, o->y, 3, 0, 9, 0, o->frame);
 }
@@ -418,8 +418,8 @@ void obj_freddy(int n)
 
     o = &objects[n];
     switch (o->state) {
-    case 0x1c:
-        o->anim = anim_sets[0xa];
+    case STATE_IDLE:
+        o->anim = anim_sets[SET_FREDDY];
         if ((game_ticks & 7) == 0)
             o->anim_frame++;
         if (o->anim_frame >= anims[o->anim].count)
@@ -427,11 +427,11 @@ void obj_freddy(int n)
         o->frame = anims[o->anim].frames[o->anim_frame];
         sprite_draw(o->x, o->y, 3, 0, 0, 0, o->frame);
         if (players[0].empty_batteries > 0 && object_nearest_player(n, 0x1000) == 0) {
-            o->state = 0x10;
+            o->state = STATE_ACTION;
             o->field_50 = 0;
         }
         break;
-    case 0x10:
+    case STATE_ACTION:
         if ((o->counter & 0x1f) == 0) {
             if (players[0].empty_batteries > 0) {
                 players[0].empty_batteries--;
@@ -439,16 +439,16 @@ void obj_freddy(int n)
             }
             if (players[0].empty_batteries <= 0) {
                 players[0].empty_batteries = 0;
-                o->state = 0x1c;
+                o->state = STATE_IDLE;
             }
-            object_create(players[0].x, players[0].y, 0x43, n);
+            object_create(players[0].x, players[0].y, EVENT_FLY_TO_CREATOR, n);
             if (o->field_50 == 3) {
                 o->field_50 = 0;
-                object_create(players[0].x, players[0].y, 0x3e, 0);
+                object_create(players[0].x, players[0].y, EVENT_FULL_BATTERY, 0);
             }
         }
         o->counter++;
-        o->anim = anim_sets[0xa] + 1;
+        o->anim = anim_sets[SET_FREDDY] + 1;
         if ((o->counter & 7) == 0)
             o->anim_frame++;
         if (o->anim_frame >= anims[o->anim].count)
@@ -456,12 +456,12 @@ void obj_freddy(int n)
         o->frame = anims[o->anim].frames[o->anim_frame];
         sprite_draw(o->x, o->y, 3, 0, 0, 0, o->frame);
         break;
-    case 0:
-        o->state = 0x1c;
+    case STATE_START:
+        o->state = STATE_IDLE;
         o->y = o->y0 - 20*65536;
         break;
     default:
-        o->state = 0x1c;
+        o->state = STATE_IDLE;
         break;
     }
 }
@@ -490,14 +490,14 @@ void obj_conveyor(int n)
     int i;
 
     o = &objects[n];
-    if (o->state == 0) {
+    if (o->state == STATE_START) {
         tx = o->x / (32*65536);
         ty = o->y / (32*65536);
         o->field_50 = event_difficulty(tx, ty) + event_param(tx, ty, 0, 6);
         o->vx = event_param(tx, ty, 6, -5);
         o->xspeed = event_param(tx, ty, 11, 4);
         o->field_5c = event_param(tx, ty, 15, 5) * 70;
-        o->state = 0x1c;
+        o->state = STATE_IDLE;
         o->field_60 = (o->xspeed + 2) * 64;
         o->y -= 7*65536;
         o->field_64 = trigger_counts[o->field_50];
@@ -519,9 +519,9 @@ void obj_conveyor(int n)
             freq = 22050;
         }
         if (players[0].standing_on == n)
-            o->sound_channel = sound_loop(0, 0, 8, 0x40, freq, o->sound_channel);
+            o->sound_channel = sound_loop(0, 0, SOUND_CONVEYOR, 0x40, freq, o->sound_channel);
         else
-            o->sound_channel = sound_loop(o->x, o->y, 8, 0x80, freq, o->sound_channel);
+            o->sound_channel = sound_loop(o->x, o->y, SOUND_CONVEYOR, 0x80, freq, o->sound_channel);
         if (speed != 0) {
             o->counter -= speed;
             if (o->counter < 0)
@@ -531,17 +531,17 @@ void obj_conveyor(int n)
     o->anim_frame = o->counter / 7 % 3;
     x = o->x - 15*65536;
     y = o->y - 8*65536;
-    o->anim = anim_sets[2];
+    o->anim = anim_sets[SET_CONVEYOR];
     o->frame = anims[o->anim].frames[o->anim_frame];
     sprite_draw(x, y, 3, 0, 0, 0, o->frame);
     x += 62*65536;
     for (i = 0; i < o->xspeed; i++) {
-        o->anim = anim_sets[2] + 1;
+        o->anim = anim_sets[SET_CONVEYOR] + 1;
         o->frame = anims[o->anim].frames[o->anim_frame];
         sprite_draw(x, y, 3, 0, 0, 0, o->frame);
         x += 63*65536;
     }
-    o->anim = anim_sets[2] + 2;
+    o->anim = anim_sets[SET_CONVEYOR] + 2;
     o->frame = anims[o->anim].frames[o->anim_frame];
     sprite_draw(x, y, 3, 0, 0, 0, o->frame);
     object_make_solid(n, o->x, o->y, o->field_60 - 16, 14, 1);
@@ -562,9 +562,9 @@ void obj_sucker_orange(int n)
 
     o = &objects[n];
     switch (o->state) {
-    case 0:                                         /* 0x401f82 */
+    case STATE_START:                                         /* 0x401f82 */
         if (event_param(o->x / 0x200000, o->y / 0x200000, 0, 1) != 0) {
-            o->state = 0x24;
+            o->state = STATE_ASLEEP;
             o->anim = (unsigned short)(anim_set_22 + 1);
             o->counter = 0;
             o->y += 8*65536;
@@ -574,11 +574,11 @@ void obj_sucker_orange(int n)
         o->anim = (unsigned short)(anim_set_22 + 6);
         o->frame = anims[o->anim].frames[0];
         object_drop_to_ground(n);
-        o->state = 5;
+        o->state = STATE_WALK;
         o->vy = 0;
         o->direction = 1;
         return;
-    case 0x24:                                      /* 0x402011: waiting, before waking up */
+    case STATE_ASLEEP:                                      /* 0x402011: waiting, before waking up */
         o->counter++;
         if (o->counter > 7) {
             o->counter = 0;
@@ -593,12 +593,12 @@ void obj_sucker_orange(int n)
         if (object_nearest_player(n, 0x10000) != 0)
             return;
         o->anim = (unsigned short)(anim_set_22 + 2);
-        o->state = 0x13;
+        o->state = STATE_FALL;
         o->field_50 = 0;
         o->counter = 0;
         return;
 
-    case 0x13:                                      /* 0x4020aa */
+    case STATE_FALL:                                      /* 0x4020aa */
         o->counter++;
         if (o->field_50 == 0) {
             if (o->counter > 4) {
@@ -619,7 +619,7 @@ void obj_sucker_orange(int n)
             if (mask_solid_at(o->x, o->y + 0x140000) != 0) {
                 o->anim = (unsigned short)(anim_set_22 + 6);
                 object_drop_to_ground(n);
-                o->state = 5;
+                o->state = STATE_WALK;
                 o->vy = 0;
                 o->anim_frame = 0;
                 o->vx = 0x100000;
@@ -632,8 +632,8 @@ void obj_sucker_orange(int n)
         o->frame = anims[o->anim].frames[o->anim_frame];
         object_draw(n);
         return;
-    case 5:                                         /* 0x4021ab: walking */
-        o->sound_channel = (unsigned char)sound_loop(o->x, o->y, 0x3f, 0x40, 0, o->sound_channel);
+    case STATE_WALK:                                         /* 0x4021ab: walking */
+        o->sound_channel = (unsigned char)sound_loop(o->x, o->y, SOUND_ORANGE_WALK, 0x40, 0, o->sound_channel);
         o->anim = (unsigned short)(anim_set_22 + 6);
         o->vx = 0x100000;
         o->counter++;
@@ -643,7 +643,7 @@ void obj_sucker_orange(int n)
             o->x += o->direction << 20;
             o->field_6c = object_box_at(o->x, o->y);
             if (o->field_6c != 0) {
-                o->state = 3;
+                o->state = STATE_KILL;
                 o->anim = (unsigned short)(anim_set_22 + 5);
                 o->anim_frame = 0;
                 o->counter = 0;
@@ -657,15 +657,15 @@ void obj_sucker_orange(int n)
         if (below == 0 || ahead != 0)
             o->direction = (char)-o->direction;
         if (players[0].energy <= 0)
-            o->state = 5;
+            o->state = STATE_WALK;
         else if (players[0].y > o->y - 64*65536 && players[0].y < o->y + 64*65536) {
-            o->state = 5;
+            o->state = STATE_WALK;
             if (players[0].in_tube == 0 && players[0].grabbed_by == 0
                 && ((o->direction > 0 && players[0].x > o->x
                      && players[0].x < o->x + 160*65536)
                     || (o->direction < 0 && players[0].x < o->x
                         && players[0].x > o->x - 160*65536))) {
-                o->state = 6;
+                o->state = STATE_JUMP;
                 o->vy = -0x60000;
                 o->anim_frame = 0;
                 o->anim = (unsigned short)(anim_set_22 + 6);
@@ -681,8 +681,8 @@ void obj_sucker_orange(int n)
         o->frame = anims[o->anim].frames[o->anim_frame];
         sprite_draw(o->x, o->y, 3, -o->direction, 0, 0, o->frame);
         break;
-    case 6:                                         /* 0x4023b3: lunging */
-        o->sound_channel = (unsigned char)sound_loop(o->x, o->y, 0x3f, 0x40, 0, o->sound_channel);
+    case STATE_JUMP:                                         /* 0x4023b3: lunging */
+        o->sound_channel = (unsigned char)sound_loop(o->x, o->y, SOUND_ORANGE_WALK, 0x40, 0, o->sound_channel);
         o->counter++;
         if (o->counter > 4) {
             o->counter = 0;
@@ -695,7 +695,7 @@ void obj_sucker_orange(int n)
         o->vy += 0x4000;
         o->field_6c = object_box_at(o->x, o->y);
         if (o->field_6c != 0) {
-            o->state = 3;
+            o->state = STATE_KILL;
             o->anim = (unsigned short)(anim_set_22 + 5);
             o->anim_frame = 0;
             o->counter = 0;
@@ -703,7 +703,7 @@ void obj_sucker_orange(int n)
         } else if (o->anim_frame == (int)anims[o->anim].count - 2) {
             if (object_nearest_player(n, 0x1000) < 0 || players[0].grabbed_by != 0
                 || players[0].in_tube != 0)
-                o->state = 0x14;
+                o->state = STATE_FLOATFALL;
         }
         if (o->anim_frame < anims[o->anim].count) {
             o->frame = anims[o->anim].frames[o->anim_frame];
@@ -711,29 +711,29 @@ void obj_sucker_orange(int n)
             break;
         }
         o->anim_frame = 0;
-        o->state = 0x1d;
+        o->state = STATE_EXTRA;
         players[0].grabbed_by = n;
         players[0].xspeed = 0;
         players[0].accel = 0;
         players[0].yspeed = 0;
         players[0].in_tube = 0;
         players[0].energy -= 700;
-        player_anim_set(&players[0], 0x17, 0);
+        player_anim_set(&players[0], PLAYER_GRABBED_ORANGE, 0);
         o->frame = 0;
         return;
-    case 0x1d:                                      /* 0x40251a: holding the player */
+    case STATE_EXTRA:                                      /* 0x40251a: holding the player */
         if (players[0].grabbed_by != 0)
             return;
         o->vy = 0;
         o->vx = 0;
-        o->state = 0x20;
+        o->state = STATE_LAND;
         o->anim = (unsigned short)anim_set_22;
         o->anim_frame = 0;
         o->counter = 0;
         o->field_50 = 0;
         o->frame = anims[o->anim].frames[0];
         return;
-    case 0x20:                                      /* 0x40255f: carrying the player down */
+    case STATE_LAND:                                      /* 0x40255f: carrying the player down */
         o->counter++;
         if (o->field_50 == 0) {
             if (o->counter > 4) {
@@ -754,7 +754,7 @@ void obj_sucker_orange(int n)
             if (mask_solid_at(o->x, o->y + 0x140000) != 0) {
                 o->anim = (unsigned short)(anim_set_22 + 5);
                 object_drop_to_ground(n);
-                o->state = 0x1c;
+                o->state = STATE_IDLE;
                 o->vy = 0;
                 o->anim_frame = 0;
             }
@@ -762,21 +762,21 @@ void obj_sucker_orange(int n)
         o->frame = anims[o->anim].frames[o->anim_frame];
         object_draw(n);
         return;
-    case 0x1c:                                      /* 0x40263e */
+    case STATE_IDLE:                                      /* 0x40263e */
         o->counter++;
         if (o->counter > 4) {
             o->counter = 0;
             o->anim_frame++;
             if (o->anim_frame == 1)
-                sound_play(o->x, o->y, 0x40, 0, 0);
+                sound_play(o->x, o->y, SOUND_ORANGE_SPIT_1, 0, 0);
             else if (o->anim_frame == 0xa)
-                sound_play(o->x, o->y, 0x41, 0, 0);
+                sound_play(o->x, o->y, SOUND_ORANGE_SPIT_2, 0, 0);
         }
         if (o->anim_frame >= anims[o->anim].count) {
             o->field_50++;
             if (o->field_50 > 0x23) {
                 o->anim_frame = 0;
-                o->state = 5;
+                o->state = STATE_WALK;
                 o->anim = (unsigned short)(anim_set_22 + 6);
                 o->counter = 0;
             } else {
@@ -786,7 +786,7 @@ void obj_sucker_orange(int n)
         o->frame = anims[o->anim].frames[o->anim_frame];
         sprite_draw(o->x, o->y, 3, -o->direction, 0, 0, o->frame);
         break;
-    case 0x14:                                      /* 0x4026e2: falling to the player */
+    case STATE_FLOATFALL:                                      /* 0x4026e2: falling to the player */
         if (mask_solid_at(o->x + (o->direction * 3 << 20), o->y) != 0)
             o->vx = 0;
         o->x += o->vx;
@@ -796,7 +796,7 @@ void obj_sucker_orange(int n)
             o->vy = 0x60000;
         o->field_6c = object_box_at(o->x, o->y);
         if (o->field_6c != 0) {
-            o->state = 3;
+            o->state = STATE_KILL;
             o->anim = (unsigned short)(anim_set_22 + 5);
             o->anim_frame = 0;
             o->counter = 0;
@@ -804,7 +804,7 @@ void obj_sucker_orange(int n)
         } else if (mask_solid_at(o->x + (o->direction * 5 << 18), o->y + 0x140000) != 0) {
             o->anim = (unsigned short)(anim_set_22 + 6);
             object_drop_to_ground(n);
-            o->state = 5;
+            o->state = STATE_WALK;
             o->vy = 0;
             o->anim_frame = 0;
             o->vx = 0x100000;
@@ -816,14 +816,14 @@ void obj_sucker_orange(int n)
         o->frame = anims[o->anim].frames[o->anim_frame];
         sprite_draw(o->x, o->y, 3, -o->direction, 0, 0, o->frame);
         break;
-    case 3:                                         /* 0x402814: in water */
+    case STATE_KILL:                                         /* 0x402814: in water */
         o->y = objects[o->field_6c].y;
         o->counter++;
         if (o->counter > 4) {
             o->anim_frame++;
             o->counter = 0;
             if (o->anim_frame == 8)
-                sound_play(o->x, o->y, 0x16, 0x20, 0);
+                sound_play(o->x, o->y, SOUND_SPLASH, 0x20, 0);
         }
         if (o->anim_frame >= anims[o->anim].count) {
             o->anim_frame = (char)((unsigned char)anims[o->anim].count - 1);
@@ -850,13 +850,13 @@ void obj_checkpoint(int n)
     int d;
 
     o = &objects[n];
-    if (o->state == 0) {
+    if (o->state == STATE_START) {
         tx = o->x / 0x200000;
         ty = o->y / 0x200000;
         d = event_difficulty(tx, ty);
         o->field_50 = d + event_param(tx, ty, 0, 6);
         o->field_60 = trigger_counts[o->field_50];
-        o->state = 0x1c;
+        o->state = STATE_IDLE;
         o->field_64 = 0;
     }
     o->direction = objects[id_objects[o->field_50]].direction;
@@ -867,12 +867,12 @@ void obj_checkpoint(int n)
         o->field_60 = trigger_counts[o->field_50];
         players[0].start_x = players[0].x;
         players[0].start_y = players[0].y;
-        sound_play(o->x, o->y, 0x3b, 0, 0);
+        sound_play(o->x, o->y, SOUND_CHECKPOINT, 0, 0);
     }
     if (o->field_64)
         charge_levels[o->field_50] = 0xff;
     if (cur_level.skip_frame == 0) {
-        o->anim = anim_sets[3] + 1;
+        o->anim = anim_sets[SET_HOLDER] + 1;
         o->frame = anims[o->anim].frames[0];
         sprite_draw(o->x, o->y, 3, o->direction, 0, 0, o->frame);
         if (o->field_64) {
@@ -896,7 +896,7 @@ void obj_water(int n)
     int wave;
 
     o = &objects[n];
-    if (o->state == 0) {
+    if (o->state == STATE_START) {
         tx = o->x / 0x200000;
         o->x -= 15*65536;
         ty = o->y / 0x200000;
@@ -913,7 +913,7 @@ void obj_water(int n)
         if (water_ids[o->field_50] && o->field_50)
             log_printf("Water met ID %i bestaat al", o->field_50);
         water_ids[o->field_50] = n;
-        o->state = 1;
+        o->state = STATE_SLEEP;
     }
     if (o->field_6c > 0) {
         wave = sine[(game_ticks * 4) & 0x3ff] / 8192 + 8;
@@ -942,7 +942,7 @@ void obj_water(int n)
         && players[0].y < o->y + (o->field_68 << 16)) {
         if (players[0].y + 32*65536 > o->y) {
             if (players[0].in_water != n)
-                sound_play(0, 0, 0x16, 0, 0);
+                sound_play(0, 0, SOUND_SPLASH, 0, 0);
             players[0].in_water = n;
             players[0].near_water = n;
         } else {
@@ -960,7 +960,7 @@ void obj_water(int n)
 
 /* 0x403090 (event 66): waits for a flag of charge_levels, plays anim 8 of set
  * 0, then idles; player 0 close by pressing fire triggers
- * object_4c1408 */
+ * boss_object */
 void obj_red_button(int n)
 {
     Object *o;
@@ -971,52 +971,52 @@ void obj_red_button(int n)
         if (charge_levels[i] > 0)
             charge_levels[i] = 0xff;
     switch (o->state) {
-    case 0:
+    case STATE_START:
         o->y += 41*65536;
         o->x += 54*65536;
-        o->state = 0x1c;
+        o->state = STATE_IDLE;
         /* fall through */
-    case 0x1c:
+    case STATE_IDLE:
         for (i = 0; i < 4; i++)
             if (charge_levels[i]) {
-                o->state = 0x10;
+                o->state = STATE_ACTION;
                 break;
             }
         break;
-    case 0x10:
-        o->anim = anim_sets[0] + 8;
+    case STATE_ACTION:
+        o->anim = anim_sets[SET_BOSS] + BOSS_BUTTON_RISE;
         o->frame = anims[o->anim].frames[o->anim_frame];
         sprite_draw(o->x, o->y, 3, 0, 10, 0, o->frame);
         o->counter++;
         if ((o->counter & 3) == 0)
             if (++o->anim_frame >= anims[o->anim].count) {
                 o->anim_frame = 0;
-                o->state = 0x1f;
+                o->state = STATE_WAIT;
             }
         break;
-    case 0x1f:
+    case STATE_WAIT:
         o->anim_frame = (time_ms() >> 7) & 1;
-        o->anim = anim_sets[0] + 9;
+        o->anim = anim_sets[SET_BOSS] + BOSS_BUTTON_FLASH;
         o->frame = anims[o->anim].frames[o->anim_frame];
         sprite_draw(o->x, o->y, 3, 0, 10, 0, o->frame);
         if (object_nearest_player(n, 0x1900) == 0 && players[0].fire) {
-            o->state = 0x1d;
-            if (objects[object_4c1408].health >= 0) {
-                objects[object_4c1408].state = 0x10;
-                objects[object_4c1408].counter = 0;
-                objects[object_4c1408].anim_frame = 0;
+            o->state = STATE_EXTRA;
+            if (objects[boss_object].health >= 0) {
+                objects[boss_object].state = STATE_ACTION;
+                objects[boss_object].counter = 0;
+                objects[boss_object].anim_frame = 0;
                 o->counter = 0;
-                sound_play(0, 0, 1, 0, 0);
+                sound_play(0, 0, SOUND_ELECTRIC, 0, 0);
             }
         }
         break;
-    case 0x1d:
-        o->anim = anim_sets[0] + 10;
+    case STATE_EXTRA:
+        o->anim = anim_sets[SET_BOSS] + BOSS_BUTTON_PRESSED;
         o->frame = anims[o->anim].frames[0];
         sprite_draw(o->x, o->y, 3, 0, 10, 0, o->frame);
-        if (objects[object_4c1408].health >= 0)
+        if (objects[boss_object].health >= 0)
             if (++o->counter > 140)
-                o->state = 0x1f;
+                o->state = STATE_WAIT;
         break;
     }
 }
@@ -1033,35 +1033,35 @@ void obj_thrown(int n)
 
     o = &objects[n];
     switch (o->state) {
-    case 0:
-        o->state = 0x1c;
-        sound_play(o->x, o->y, 2, 0x100, 0);
-    case 0x1c:
-        o->anim = anim_sets[0] + 15;
+    case STATE_START:
+        o->state = STATE_IDLE;
+        sound_play(o->x, o->y, SOUND_BALL_GROW, 0x100, 0);
+    case STATE_IDLE:
+        o->anim = anim_sets[SET_BOSS] + BOSS_BALL_GROW;
         o->frame = anims[o->anim].frames[o->anim_frame];
         sprite_draw(o->x, o->y, 3, o->direction, 9, 0, o->frame);
         o->counter++;
         if ((o->counter & 3) == 0) {
             if (++o->anim_frame >= anims[o->anim].count) {
-                o->state = 7;
+                o->state = STATE_FIRE;
                 o->field_50 = 0;
                 o->xspeed = (players[0].x - o->x) / 64;
                 o->yspeed = (players[0].y - o->y) / 64;
             }
         }
         break;
-    case 7:
+    case STATE_FIRE:
         o->x += o->xspeed;
         o->y += o->yspeed;
         if (mask_solid_at(o->x, o->y))
-            o->state = 0xa;
+            o->state = STATE_EXPLODE;
         o->counter++;
-        o->anim = anim_sets[0] + 16;
+        o->anim = anim_sets[SET_BOSS] + BOSS_BALL_FLY;
         o->anim_frame = o->counter % anims[o->anim].count;
         o->frame = anims[o->anim].frames[o->anim_frame];
         sprite_draw(o->x, o->y, 3, o->direction, 0, 0, o->frame);
         break;
-    case 0xa:
+    case STATE_EXPLODE:
         for (i = 0; i < 16; i++)
             particle_spawn_9(o->x + (((rnd() & 0x1f) - 15) << 16), o->y + (((rnd() & 0x1f) - 15) << 16), -1);
         object_free(n);
@@ -1083,14 +1083,14 @@ void obj_television(int n)
     int dy;
 
     o = &objects[n];
-    if (o->state == 0) {
+    if (o->state == STATE_START) {
         tx = o->x / (32*65536);
         ty = o->y / (32*65536);
         o->field_50 = event_param(tx, ty, 0, 1);
-        o->anim = anim_sets[1] + o->field_50;
+        o->anim = anim_sets[SET_TELEVISION] + o->field_50;
         o->frame = anims[o->anim].frames[0];
         o->direction = event_param(tx, ty, 1, 1) * 2 - 1;
-        o->state = 0x1c;
+        o->state = STATE_IDLE;
     }
     o->counter++;
     if (cur_level.skip_frame == 0) {
@@ -1107,7 +1107,7 @@ void obj_television(int n)
             dy = -0x20000;
         else if (dy > 0x20000)
             dy = 0x20000;
-        sprite_draw(o->x + dx, o->y + dy, 3, o->direction, 0, 0, anims[anim_sets[1] + 2].frames[0]);
+        sprite_draw(o->x + dx, o->y + dy, 3, o->direction, 0, 0, anims[anim_sets[SET_TELEVISION] + 2].frames[0]);
     }
 }
 
@@ -1128,9 +1128,9 @@ void obj_sucker_red(int n)
 
     o = &objects[n];
     switch (o->state) {
-    case 0:                                         /* 0x404287 */
+    case STATE_START:                                         /* 0x404287 */
         if (event_param(o->x / 0x200000, o->y / 0x200000, 0, 1) != 0) {
-            o->state = 0x24;
+            o->state = STATE_ASLEEP;
             o->anim = (unsigned short)(anim_set_4 + 1);
             o->counter = 0;
             o->y += 8*65536;
@@ -1140,11 +1140,11 @@ void obj_sucker_red(int n)
         o->anim = (unsigned short)(anim_set_4 + 7);
         o->frame = anims[o->anim].frames[0];
         object_drop_to_ground(n);
-        o->state = 5;
+        o->state = STATE_WALK;
         o->vy = 0;
         o->direction = 1;
         return;
-    case 0x24:                                      /* 0x404316: waiting, before waking up */
+    case STATE_ASLEEP:                                      /* 0x404316: waiting, before waking up */
         o->counter++;
         if (o->counter > 7) {
             o->counter = 0;
@@ -1159,12 +1159,12 @@ void obj_sucker_red(int n)
         if (object_nearest_player(n, 0x10000) != 0)
             return;
         o->anim = (unsigned short)(anim_set_4 + 2);
-        o->state = 0x13;
+        o->state = STATE_FALL;
         o->field_50 = 0;
         o->counter = 0;
         return;
 
-    case 0x13:                                      /* 0x4043af */
+    case STATE_FALL:                                      /* 0x4043af */
         o->counter++;
         if (o->field_50 == 0) {
             if (o->counter > 4) {
@@ -1185,7 +1185,7 @@ void obj_sucker_red(int n)
             if (mask_solid_at(o->x, o->y + 0x140000) != 0) {
                 o->anim = (unsigned short)(anim_set_4 + 7);
                 object_drop_to_ground(n);
-                o->state = 5;
+                o->state = STATE_WALK;
                 o->vy = 0;
                 o->anim_frame = 0;
                 o->vx = 0x100000;
@@ -1198,9 +1198,9 @@ void obj_sucker_red(int n)
         o->frame = anims[o->anim].frames[o->anim_frame];
         object_draw(n);
         return;
-    case 5:                                         /* 0x4044b0: walking */
-    case 0x1b:                                      /* walking, slower, with a sound */
-        if (o->state == 5) {
+    case STATE_WALK:                                         /* 0x4044b0: walking */
+    case STATE_TURN:                                      /* walking, slower, with a sound */
+        if (o->state == STATE_WALK) {
             o->anim = (unsigned short)(anim_set_4 + 7);
             o->vx = 0x100000;
             every = 6;
@@ -1208,7 +1208,7 @@ void obj_sucker_red(int n)
             o->anim = (unsigned short)(anim_set_4 + 6);
             o->vx = 0xe0000;
             every = 3;
-            o->sound_channel = (unsigned char)sound_loop(o->x, o->y, 9, 0x80, 0, o->sound_channel);
+            o->sound_channel = (unsigned char)sound_loop(o->x, o->y, SOUND_RED_WALK, 0x80, 0, o->sound_channel);
         }
         o->counter++;
         if (o->counter > every) {
@@ -1223,21 +1223,21 @@ void obj_sucker_red(int n)
         if (every == 0 || ahead != 0)
             o->direction = (char)-o->direction;
         if (players[0].energy <= 0)
-            o->state = 5;
+            o->state = STATE_WALK;
         else if (players[0].y > o->y - 64*65536 && players[0].y < o->y + 64*65536) {
             if ((o->direction > 0 && players[0].x > o->x
                  && players[0].x < o->x + 400*65536)
                 || (o->direction < 0 && players[0].x < o->x
                     && players[0].x > o->x - 400*65536))
-                o->state = 0x1b;
+                o->state = STATE_TURN;
             else
-                o->state = 5;
+                o->state = STATE_WALK;
             if (players[0].in_tube == 0 && players[0].grabbed_by == 0
                 && ((o->direction > 0 && players[0].x > o->x
                      && players[0].x < o->x + 160*65536)
                     || (o->direction < 0 && players[0].x < o->x
                         && players[0].x > o->x - 160*65536))) {
-                o->state = 6;
+                o->state = STATE_JUMP;
                 o->vy = -0x60000;
                 o->anim_frame = 0;
                 o->anim = (unsigned short)(anim_set_4 + 3);
@@ -1253,8 +1253,8 @@ void obj_sucker_red(int n)
         o->frame = anims[o->anim].frames[o->anim_frame];
         sprite_draw(o->x, o->y, 3, -o->direction, 0, 0, o->frame);
         break;
-    case 6:                                         /* 0x4046d5: lunging */
-        o->sound_channel = (unsigned char)sound_loop(o->x, o->y, 9, 0x80, 0, o->sound_channel);
+    case STATE_JUMP:                                         /* 0x4046d5: lunging */
+        o->sound_channel = (unsigned char)sound_loop(o->x, o->y, SOUND_RED_WALK, 0x80, 0, o->sound_channel);
         o->counter++;
         if (o->counter > 4) {
             o->counter = 0;
@@ -1267,7 +1267,7 @@ void obj_sucker_red(int n)
         o->vy += 0x4000;
         o->field_6c = object_box_at(o->x, o->y);
         if (o->field_6c != 0) {
-            o->state = 3;
+            o->state = STATE_KILL;
             o->anim = (unsigned short)(anim_set_4 + 5);
             o->anim_frame = 0;
             o->counter = 0;
@@ -1275,7 +1275,7 @@ void obj_sucker_red(int n)
         } else if (o->anim_frame == (int)anims[o->anim].count - 2) {
             if (object_nearest_player(n, 0x1000) < 0 || players[0].in_tube != 0
                 || players[0].grabbed_by != 0)
-                o->state = 0x14;
+                o->state = STATE_FLOATFALL;
         }
         if (o->anim_frame < anims[o->anim].count) {
             o->frame = anims[o->anim].frames[o->anim_frame];
@@ -1283,29 +1283,29 @@ void obj_sucker_red(int n)
             break;
         }
         o->anim_frame = 0;
-        o->state = 0x1d;
+        o->state = STATE_EXTRA;
         players[0].grabbed_by = n;
         players[0].xspeed = 0;
         players[0].accel = 0;
         players[0].yspeed = 0;
         players[0].in_tube = 0;
         players[0].energy -= 1400;
-        player_anim_set(&players[0], 0x18, 0);
+        player_anim_set(&players[0], PLAYER_GRABBED_RED, 0);
         o->frame = 0;
         return;
-    case 0x1d:                                      /* 0x404842: holding the player */
+    case STATE_EXTRA:                                      /* 0x404842: holding the player */
         if (players[0].grabbed_by != 0)
             return;
         o->vy = 0;
         o->vx = 0;
-        o->state = 0x20;
+        o->state = STATE_LAND;
         o->anim = (unsigned short)anim_set_4;
         o->anim_frame = 0;
         o->counter = 0;
         o->field_50 = 0;
         o->frame = anims[o->anim].frames[0];
         return;
-    case 0x20:                                      /* 0x404887: carrying the player down */
+    case STATE_LAND:                                      /* 0x404887: carrying the player down */
         o->counter++;
         if (o->field_50 == 0) {
             if (o->counter > 4) {
@@ -1326,7 +1326,7 @@ void obj_sucker_red(int n)
             if (mask_solid_at(o->x, o->y + 0x140000) != 0) {
                 o->anim = (unsigned short)(anim_set_4 + 5);
                 object_drop_to_ground(n);
-                o->state = 0x1c;
+                o->state = STATE_IDLE;
                 o->vy = 0;
                 o->anim_frame = 0;
             }
@@ -1334,21 +1334,21 @@ void obj_sucker_red(int n)
         o->frame = anims[o->anim].frames[o->anim_frame];
         object_draw(n);
         return;
-    case 0x1c:                                      /* 0x404966 */
+    case STATE_IDLE:                                      /* 0x404966 */
         o->counter++;
         if (o->counter > 4) {
             o->counter = 0;
             o->anim_frame++;
             if (o->anim_frame == 1)
-                sound_play(o->x, o->y, 0xa, 0, 0);
+                sound_play(o->x, o->y, SOUND_RED_SPIT_1, 0, 0);
             else if (o->anim_frame == 0xa)
-                sound_play(o->x, o->y, 0xb, 0, 0);
+                sound_play(o->x, o->y, SOUND_RED_SPIT_2, 0, 0);
         }
         if (o->anim_frame >= anims[o->anim].count) {
             o->field_50++;
             if (o->field_50 > 0x23) {
                 o->anim_frame = 0;
-                o->state = 5;
+                o->state = STATE_WALK;
                 o->anim = (unsigned short)(anim_set_4 + 7);
                 o->counter = 0;
             } else {
@@ -1358,7 +1358,7 @@ void obj_sucker_red(int n)
         o->frame = anims[o->anim].frames[o->anim_frame];
         sprite_draw(o->x, o->y, 3, -o->direction, 0, 0, o->frame);
         break;
-    case 0x14:                                      /* 0x404a0a: falling to the player */
+    case STATE_FLOATFALL:                                      /* 0x404a0a: falling to the player */
         if (mask_solid_at(o->x + (o->direction * 3 << 20), o->y) != 0)
             o->vx = 0;
         o->x += o->vx;
@@ -1368,7 +1368,7 @@ void obj_sucker_red(int n)
             o->vy = 0x60000;
         o->field_6c = object_box_at(o->x, o->y);
         if (o->field_6c != 0) {
-            o->state = 3;
+            o->state = STATE_KILL;
             o->anim = (unsigned short)(anim_set_4 + 5);
             o->anim_frame = 0;
             o->counter = 0;
@@ -1376,7 +1376,7 @@ void obj_sucker_red(int n)
         } else if (mask_solid_at(o->x + (o->direction * 5 << 18), o->y + 0x140000) != 0) {
             o->anim = (unsigned short)(anim_set_4 + 7);
             object_drop_to_ground(n);
-            o->state = 5;
+            o->state = STATE_WALK;
             o->vy = 0;
             o->anim_frame = 0;
             o->vx = 0x100000;
@@ -1388,14 +1388,14 @@ void obj_sucker_red(int n)
         o->frame = anims[o->anim].frames[o->anim_frame];
         sprite_draw(o->x, o->y, 3, -o->direction, 0, 0, o->frame);
         break;
-    case 3:                                         /* 0x404b3c: in water */
+    case STATE_KILL:                                         /* 0x404b3c: in water */
         o->y = objects[o->field_6c].y;
         o->counter++;
         if (o->counter > 4) {
             o->anim_frame++;
             o->counter = 0;
             if (o->anim_frame == 8)
-                sound_play(o->x, o->y, 0x16, 0x20, 0);
+                sound_play(o->x, o->y, SOUND_SPLASH, 0x20, 0);
         }
         if (o->anim_frame >= anims[o->anim].count) {
             o->anim_frame = (char)((unsigned char)anims[o->anim].count - 1);
@@ -1429,16 +1429,16 @@ void obj_boss(int n)
         if (trigger_counts[i])
             o->field_70++;
     switch (o->state) {
-    case 0:
-        o->state = 0x1c;
+    case STATE_START:
+        o->state = STATE_IDLE;
         o->y -= 32*65536;
         o->x += 15*65536;
         players[0].full_batteries = 0;
         players[0].empty_batteries = 0;
-        object_4c1408 = n;
+        boss_object = n;
         break;
-    case 0x1c:
-        sprite_draw(o->x, o->y, 3, 0, 0, 0, anims[anim_sets[0] + 1].frames[0]);
+    case STATE_IDLE:
+        sprite_draw(o->x, o->y, 3, 0, 0, 0, anims[anim_sets[SET_BOSS] + BOSS_IDLE].frames[0]);
         dx = (players[0].x - o->x) / 0x100000;
         if (dx < -4)
             dx = -4;
@@ -1449,8 +1449,8 @@ void obj_boss(int n)
             dy = -4;
         else if (dy > 4)
             dy = 4;
-        sprite_draw(o->x + (dx << 16), o->y + (dy << 16), 3, 0, 0, 0, anims[anim_sets[0] + 7].frames[0]);
-        o->anim = anim_sets[0] + 1;
+        sprite_draw(o->x + (dx << 16), o->y + (dy << 16), 3, 0, 0, 0, anims[anim_sets[SET_BOSS] + BOSS_EYES].frames[0]);
+        o->anim = anim_sets[SET_BOSS] + BOSS_IDLE;
         o->frame = anims[o->anim].frames[1];
         sprite_draw(o->x, o->y, 3, 0, 0, 0, o->frame);
         if (++o->counter > 0x46) {
@@ -1460,23 +1460,23 @@ void obj_boss(int n)
             switch (o->yspeed) {
             case 0:
             case 2:
-                o->state = 7;
+                o->state = STATE_FIRE;
                 o->field_50 = rnd() & 3;
                 break;
             case 1:
-                o->anim = anim_sets[0] + 2;
-                o->state = 0x1f;
+                o->anim = anim_sets[SET_BOSS] + BOSS_TAUNT_1;
+                o->state = STATE_WAIT;
                 o->field_5c = (rnd() & 3) + 2;
                 break;
             case 3:
-                o->anim = anim_sets[0] + 3;
-                o->state = 0x1f;
+                o->anim = anim_sets[SET_BOSS] + BOSS_TAUNT_2;
+                o->state = STATE_WAIT;
                 o->field_5c = (rnd() & 3) + 2;
                 break;
             }
         }
         break;
-    case 0x1f:
+    case STATE_WAIT:
         o->frame = anims[o->anim].frames[o->anim_frame];
         sprite_draw(o->x, o->y, 3, 0, 0, 0, o->frame);
         if (++o->counter > 5) {
@@ -1485,39 +1485,39 @@ void obj_boss(int n)
             if (o->anim_frame >= anims[o->anim].count) {
                 o->anim_frame = 0;
                 if (--o->field_5c < 0)
-                    o->state = 0x1c;
+                    o->state = STATE_IDLE;
             }
         }
         break;
-    case 7:
-        o->anim = anim_sets[0] + 14;
+    case STATE_FIRE:
+        o->anim = anim_sets[SET_BOSS] + BOSS_THROW;
         o->frame = anims[o->anim].frames[o->anim_frame];
         sprite_draw(o->x, o->y, 3, 0, 0, 0, o->frame);
         if (++o->counter > 4) {
             o->counter = 0;
             if (++o->anim_frame == 10) {
-                sound_play(o->x, o->y, 1, 0x80, 0);
-                object_create(o->x, o->y - 100*65536, 0x44, n);
+                sound_play(o->x, o->y, SOUND_ELECTRIC, 0x80, 0);
+                object_create(o->x, o->y - 100*65536, EVENT_THROWN, n);
                 if (--o->field_50 >= 0) {
                     o->anim_frame = 9;
                     o->counter = -10;
                 }
             } else if (o->anim_frame >= anims[o->anim].count)
-                o->state = 0x1c;
+                o->state = STATE_IDLE;
         }
         break;
-    case 16:
+    case STATE_ACTION:
         if (o->field_70 == 1)
-            sound_play(0, 0, 4, 0x80, 0);
+            sound_play(0, 0, SOUND_BOSS_HURT_1, 0x80, 0);
         else if (o->field_70 == 2)
-            sound_play(0, 0, 5, 0x80, 0);
+            sound_play(0, 0, SOUND_BOSS_HURT_2, 0x80, 0);
         else if (o->field_70 >= 3)
-            sound_play(0, 0, 6, 0x80, 0);
-        o->state = 14;
+            sound_play(0, 0, SOUND_BOSS_HURT_3, 0x80, 0);
+        o->state = STATE_HIT;
         /* fall through */
-    case 14:
+    case STATE_HIT:
         o->anim_frame = frame_count & 1;
-        o->anim = anim_sets[0] + 6;
+        o->anim = anim_sets[SET_BOSS] + BOSS_SHOCKED;
         o->frame = anims[o->anim].frames[o->anim_frame];
         sprite_draw(o->x, o->y, 3, 0, 0, 0, o->frame);
         for (i = 0; i < 4; i++) {
@@ -1527,40 +1527,40 @@ void obj_boss(int n)
                 charge_levels[i] = 0;
         }
         if (++o->counter > o->field_70 * 70 / 2) {
-            o->state = 0x1d;
+            o->state = STATE_EXTRA;
             o->anim_frame = 0;
             o->counter = 0;
             if (o->field_70 == 1) {
-                o->anim = anim_sets[0] + 11;
+                o->anim = anim_sets[SET_BOSS] + BOSS_HURT_1;
                 o->field_6c = 3;
             } else if (o->field_70 == 2) {
-                o->anim = anim_sets[0] + 12;
+                o->anim = anim_sets[SET_BOSS] + BOSS_HURT_2;
                 o->field_6c = 3;
             } else if (o->field_70 >= 3) {
                 o->health = -1;
-                o->anim = anim_sets[0] + 5;
+                o->anim = anim_sets[SET_BOSS] + BOSS_BEATEN;
                 o->field_6c = 6;
             }
         }
         o->direction = 1;
         break;
-    case 0x1d:
-        if (o->anim == anim_sets[0] + 13 && o->anim_frame != 0) {
+    case STATE_EXTRA:
+        if (o->anim == anim_sets[SET_BOSS] + BOSS_HURT_3 && o->anim_frame != 0) {
             o->frame = anims[o->anim].frames[0];
             sprite_draw(o->x, o->y, 3, 0, 0, 0, o->frame);
         }
         if (o->field_74 != 0) {
-            a = anim_sets[0] + 18;
+            a = anim_sets[SET_BOSS] + BOSS_SMOKE;
             if ((game_ticks & 3) == 0)
                 o->field_74++;
             if (o->field_74 < anims[a].count + 1) {
                 sprite_draw(o->x, o->y - 100*65536, 3, 0, 0, 0, anim_frame_in(a, o->field_74 - 1));
-                o->anim = anim_sets[0];
+                o->anim = anim_sets[SET_BOSS];
                 o->anim_frame = anims[o->anim].count - 1;
             } else {
                 o->field_74 = 0;
                 o->direction = -1;
-                o->anim = anim_sets[0];
+                o->anim = anim_sets[SET_BOSS];
                 o->anim_frame = anims[o->anim].count - 2;
             }
         }
@@ -1570,10 +1570,10 @@ void obj_boss(int n)
             o->anim_frame += o->direction;
             if (o->anim_frame < 0) {
                 o->anim_frame = 0;
-                o->state = 0x1c;
+                o->state = STATE_IDLE;
                 o->counter = 0;
             } else if (o->anim_frame >= anims[o->anim].count) {
-                if (o->anim == anim_sets[0]) {
+                if (o->anim == anim_sets[SET_BOSS]) {
                     if (o->field_74 == 0)
                         o->field_74 = 1;
                 } else {
@@ -1581,39 +1581,39 @@ void obj_boss(int n)
                     o->anim_frame = 0;
                     if (o->field_6c <= 0) {
                         if (o->field_70 == 1) {
-                            if (o->anim == anim_sets[0] + 11) {
-                                o->anim = anim_sets[0] + 12;
+                            if (o->anim == anim_sets[SET_BOSS] + BOSS_HURT_1) {
+                                o->anim = anim_sets[SET_BOSS] + BOSS_HURT_2;
                                 o->field_6c = 3;
-                            } else if (o->anim == anim_sets[0] + 12) {
-                                o->anim = anim_sets[0] + 13;
+                            } else if (o->anim == anim_sets[SET_BOSS] + BOSS_HURT_2) {
+                                o->anim = anim_sets[SET_BOSS] + BOSS_HURT_3;
                                 o->field_6c = 3;
                             } else {
-                                o->state = 0x1c;
+                                o->state = STATE_IDLE;
                                 o->counter = 0;
                             }
                         } else if (o->field_70 == 2) {
-                            if (o->anim == anim_sets[0] + 12) {
-                                o->anim = anim_sets[0];
+                            if (o->anim == anim_sets[SET_BOSS] + BOSS_HURT_2) {
+                                o->anim = anim_sets[SET_BOSS];
                                 o->field_6c = 1;
-                            } else if (o->anim == anim_sets[0]) {
-                                o->anim = anim_sets[0] + 13;
+                            } else if (o->anim == anim_sets[SET_BOSS]) {
+                                o->anim = anim_sets[SET_BOSS] + BOSS_HURT_3;
                                 o->field_6c = 1;
                             } else {
-                                o->state = 0x1c;
+                                o->state = STATE_IDLE;
                                 o->counter = 0;
                             }
                         } else if (o->field_70 >= 3) {
-                            o->state = 3;
+                            o->state = STATE_KILL;
                             o->field_70 = 0;
-                            sound_play(0, 0, 0, 0x80, 0);
+                            sound_play(0, 0, SOUND_BOSS_BEATEN, 0x80, 0);
                         }
                     }
                 }
             }
         }
         break;
-    case 3:
-        o->anim = anim_sets[0] + 4;
+    case STATE_KILL:
+        o->anim = anim_sets[SET_BOSS] + BOSS_FALL;
         o->frame = anims[o->anim].frames[o->anim_frame];
         sprite_draw(o->x, o->y, 3, 0, 0, 0, o->frame);
         if ((++o->counter & 3) == 0) {
@@ -1632,7 +1632,7 @@ void obj_boss(int n)
                 a = 0xe10000;
                 o->counter = 0x230;
             }
-            sprite_draw(320*65536, a, 3, 0, 9, 0, anims[anim_sets[0] + 17].frames[0]);
+            sprite_draw(320*65536, a, 3, 0, 9, 0, anims[anim_sets[SET_BOSS] + BOSS_TEXT].frames[0]);
         }
         break;
     }
@@ -1644,20 +1644,20 @@ void obj_fly_to_creator(int n)
     Object *o;
 
     o = &objects[n];
-    if (o->state == 0) {
-        o->state = 8;
+    if (o->state == STATE_START) {
+        o->state = STATE_FLY;
         o->xspeed = (objects[o->creator].x - o->x + 0x500000) / 64;
         o->yspeed = (objects[o->creator].y - o->y) / 64;
     }
-    if (o->state == 8) {
+    if (o->state == STATE_FLY) {
         o->counter++;
         o->x += o->xspeed;
         o->y += o->yspeed;
         if (o->counter > 63) {
-            sound_play(o->x, o->y, 12, 64, 0);
+            sound_play(o->x, o->y, SOUND_BATTERY_IN, 64, 0);
             object_free(n);
         }
-        o->anim = anim_set_5 + 8;
+        o->anim = anim_set_5 + PANEL_EMPTY_SMALL;
         o->anim_frame = (o->counter / 4) % anims[o->anim].count;
         o->frame = anims[o->anim].frames[o->anim_frame];
         sprite_draw(o->x, o->y, 2, o->direction, 9, 0, o->frame);
@@ -1672,7 +1672,7 @@ void obj_sound_near(int n)
     o = &objects[n];
     if (players[0].x > o->x - 128*65536 && players[0].x < o->x + 128*65536
         && players[0].y > o->y - 128*65536 && players[0].y < o->y + 128*65536)
-        o->sound_channel = sound_loop(o->x, o->y, 0x38, 16, 0, o->sound_channel);
+        o->sound_channel = sound_loop(o->x, o->y, SOUND_PROPELLER, 16, 0, o->sound_channel);
 }
 
 /* 0x404f50: reads two 8-bit parameters of its event tile into globals, then goes */
@@ -1717,14 +1717,14 @@ void obj_drip(int n)
     int ty;
 
     o = &objects[n];
-    if (o->state == 0) {
+    if (o->state == STATE_START) {
         tx = o->x / 0x200000;
         ty = o->y / 0x200000;
         o->field_50 = event_param(tx, ty, 0, 8) * 70;
         if (o->field_50 < 70)
             o->field_50 = 70;
         o->counter = event_param(tx, ty, 8, 8) * 7;
-        o->state = 0x1c;
+        o->state = STATE_IDLE;
     }
     if (++o->counter >= o->field_50) {
         o->counter = 0;
@@ -1742,12 +1742,12 @@ void obj_float(int n)
     Object *w;
 
     o = &objects[n];
-    if (o->state == 0) {
+    if (o->state == STATE_START) {
         o->field_50 = event_param(o->x / 0x200000, o->y / 0x200000, 0, 6);
         o->field_5c = 0;
-        o->state = 0x1c;
+        o->state = STATE_IDLE;
     }
-    o->anim = anim_sets[7];
+    o->anim = anim_sets[SET_FLOAT];
     w = &objects[(unsigned short)water_ids[o->field_50]];
     o->y = w->y - 8*65536;
     if (o->y > w->field_64 - 16*65536) {
@@ -1787,9 +1787,9 @@ void obj_rain(int n)
     int y;
 
     o = &objects[n];
-    if (o->state == 0) {
+    if (o->state == STATE_START) {
         rain_rate = event_param(o->x / 0x200000, o->y / 0x200000, 0, 5) << 4;
-        o->state = 8;
+        o->state = STATE_FLY;
     }
     x = players[0].view_x + (rnd() & 0x7fff) * num_in(screen_width + 256) * 2 - 128 * 65536;
     tx = x / 0x200000;
@@ -1817,7 +1817,7 @@ void obj_lift(int n)
     int s;
 
     o = &objects[n];
-    if (o->state == 0) {
+    if (o->state == STATE_START) {
         tx = o->x / 0x200000;
         ty = o->y / 0x200000;
         o->field_50 = event_difficulty(tx, ty) + event_param(tx, ty, 0, 6);
@@ -1830,16 +1830,16 @@ void obj_lift(int n)
         o->vy = 0;
         o->vx = 0;
         o->field_70 = 0;
-        o->state = 0x1c;
+        o->state = STATE_IDLE;
     }
     if (trigger_counts[o->field_50] != o->field_60) {
-        o->state = 8;
+        o->state = STATE_FLY;
         o->field_60 = trigger_counts[o->field_50];
         o->accel_y = o->yspeed << 11;
         o->vy = 0;
         o->field_64 = 0;
     }
-    if (o->state == 8) {
+    if (o->state == STATE_FLY) {
         s = sign(o->vy);
         if (s != sign(o->accel_y))
             o->vy += o->accel_y * 16;
@@ -1852,27 +1852,27 @@ void obj_lift(int n)
         else if (o->vy < -o->field_5c)
             o->vy = -o->field_5c;
         o->field_6c += o->vy;
-        o->sound_channel = sound_loop(o->x, o->y, 0xd, 0x80, abs(o->vy) / 32, o->sound_channel);
+        o->sound_channel = sound_loop(o->x, o->y, SOUND_LIFT, 0x80, abs(o->vy) / 32, o->sound_channel);
         if (o->field_70 == 0) {
             x = o->x;
             if (o->vy < 0)
                 y = o->y - 80*65536;
             else
                 y = o->y + 80*65536;
-            if (event_get(x >> 21, y >> 21) == 0x27 || mask_solid_at(x, y)) {
+            if (event_get(x >> 21, y >> 21) == EVENT_TURN || mask_solid_at(x, y)) {
                 if (o->vy > 0)
                     o->accel_y = -abs(o->accel_y);
                 else
                     o->accel_y = abs(o->accel_y);
                 o->field_70 = 1;
                 if (++o->field_64 >= o->xspeed) {
-                    o->state = 0x1c;
+                    o->state = STATE_IDLE;
                     o->field_64 = 0;
                 }
             }
         }
         o->y = o->field_6c;
-    } else if (o->state == 0x1c) {
+    } else if (o->state == STATE_IDLE) {
         if (o->field_70 && (s = sign(o->vy)) != sign(o->accel_y))
             o->vy += o->accel_y * 16;
         else {
@@ -1882,7 +1882,7 @@ void obj_lift(int n)
         o->field_6c += o->vy;
         o->y = o->field_6c + sine[(game_ticks * 8) & 0x3ff] * 4;
     }
-    o->anim = anim_sets[0xc];
+    o->anim = anim_sets[SET_LIFT];
     o->frame = anims[o->anim].frames[0];
     sprite_draw(o->x, o->y, 3, 0, 0, 0, o->frame);
     if ((unsigned)(game_ticks & 0x1f) < 0xf) {
@@ -1906,23 +1906,23 @@ void obj_pickup(int n)
 
     o = &objects[n];
     switch (o->state) {
-    case 0x1f:
-        if (o->event == 0x3c) {
+    case STATE_WAIT:
+        if (o->event == EVENT_HEAD) {
             tx = players[0].view_x + 32*65536;
             ty = ((screen_height - 32) << 16) + players[0].view_y;
-            o->anim = anim_set_5 + 9;
-        } else if (o->event == 0x3e) {
+            o->anim = anim_set_5 + PANEL_HEAD_SMALL;
+        } else if (o->event == EVENT_FULL_BATTERY) {
             tx = players[0].view_x + 32*65536;
             ty = players[0].view_y + 32*65536;
-            o->anim = anim_set_5 + 11;
-        } else if (o->event == 0x3f) {
+            o->anim = anim_set_5 + PANEL_FULL_SMALL;
+        } else if (o->event == EVENT_SUPER_BATTERY) {
             tx = ((screen_width - 32) << 16) + players[0].view_x;
             ty = ((screen_height - 32) << 16) + players[0].view_y;
-            o->anim = anim_set_5 + 10;
-        } else if (o->event == 0x45) {
+            o->anim = anim_set_5 + PANEL_SUPER_SMALL;
+        } else if (o->event == EVENT_EMPTY_BATTERY) {
             tx = ((screen_width - 32) << 16) + players[0].view_x;
             ty = players[0].view_y + 32*65536;
-            o->anim = anim_set_5 + 8;
+            o->anim = anim_set_5 + PANEL_EMPTY_SMALL;
         }
         o->x = tx / 64 * o->field_50 + o->x0 / 64 * (64 - o->field_50);
         o->y = ty / 64 * o->field_50 + o->y0 / 64 * (64 - o->field_50);
@@ -1933,7 +1933,7 @@ void obj_pickup(int n)
         if (++o->field_50 > 60)
             object_free(n);
         break;
-    case 0x1c:
+    case STATE_IDLE:
         o->y = o->y0 + sine[(game_ticks * 4) & 0x3ff] * 8;
         if ((game_ticks & 7) == 0) {
             if (++o->anim_frame >= anims[o->anim].count)
@@ -1942,8 +1942,8 @@ void obj_pickup(int n)
         o->frame = anims[o->anim].frames[o->anim_frame];
         sprite_draw(o->x, o->y, 3, 0, 0, 0, o->frame);
         break;
-    case 0:
-        o->state = 0x1c;
+    case STATE_START:
+        o->state = STATE_IDLE;
         o->field_50 = 0;
         break;
     }
@@ -1965,7 +1965,7 @@ void obj_flying_platform(int n)
     int s;
 
     o = &objects[n];
-    if (o->state == 0) {
+    if (o->state == STATE_START) {
         tx = o->x / 0x200000;
         ty = o->y / 0x200000;
         o->field_50 = event_difficulty(tx, ty) + event_param(tx, ty, 0, 6);
@@ -1978,18 +1978,18 @@ void obj_flying_platform(int n)
         o->vy = 0;
         o->vx = 0;
         o->field_68 = 0x24;
-        o->state = 0x1c;
+        o->state = STATE_IDLE;
         o->field_6c = o->y;
         o->field_70 = 0;
     }
     if (trigger_counts[o->field_50] != o->field_60) {
-        o->state = 8;
+        o->state = STATE_FLY;
         o->field_60 = trigger_counts[o->field_50];
         o->accel = o->yspeed << 11;
         o->vx = 0;
         o->field_64 = 0;
     }
-    if (o->state == 8) {
+    if (o->state == STATE_FLY) {
         s = sign(o->vx);
         if (s != sign(o->accel))
             o->vx += o->accel * 8;
@@ -2002,7 +2002,7 @@ void obj_flying_platform(int n)
         else if (o->vx < -o->field_5c)
             o->vx = -o->field_5c;
         o->x += o->vx;
-        o->sound_channel = sound_loop(o->x, o->y, 0x38, 0x80, abs(o->vx) / 64 + 8000,
+        o->sound_channel = sound_loop(o->x, o->y, SOUND_PROPELLER, 0x80, abs(o->vx) / 64 + 8000,
                                       o->sound_channel);
         if (o->field_70 == 0) {
             if (o->vx < 0)
@@ -2010,14 +2010,14 @@ void obj_flying_platform(int n)
             else
                 x = o->x + 80*65536;
             y0 = o->y0;
-            if (event_get(x >> 21, y0 >> 21) == 0x27 || mask_solid_at(x, y0)) {
+            if (event_get(x >> 21, y0 >> 21) == EVENT_TURN || mask_solid_at(x, y0)) {
                 if (o->vx > 0)
                     o->accel = -abs(o->accel);
                 else
                     o->accel = abs(o->accel);
                 o->field_70 = 1;
                 if (++o->field_64 >= o->xspeed) {
-                    o->state = 0x1c;
+                    o->state = STATE_IDLE;
                     o->field_64 = 0;
                 }
             }
@@ -2039,7 +2039,7 @@ void obj_flying_platform(int n)
         if (o->field_68 < 0x44)
             o->field_68++;
     }
-    o->anim = anim_sets[0x11];
+    o->anim = anim_sets[SET_FLYING_PLATFORM];
     o->frame = anims[o->anim].frames[o->field_68 / 4 - 9];
     sprite_draw(o->x, o->y, 3, 0, 0, 0, o->frame);
     sprite_draw(o->x, o->y, 3, 0, 9, 0, anims[o->anim].frames[o->field_68 / 4]);

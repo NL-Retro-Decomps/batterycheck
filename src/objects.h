@@ -9,7 +9,7 @@ extern int object_cap_4b00e4;           /* 0x4b00e4 */
 extern int dword_4b00e8;                /* 0x4b00e8 */
 extern int layer3_w;             /* 0x46ef0c */
 extern int layer3_h;             /* 0x470f4c */
-extern int dword_4c1408;                /* 0x4c1408 */
+extern int boss_present;                /* 0x4c1408 */
 extern void event_info_setup(void);     /* 0x407170 */
 extern int game_mode;            /* 0x4c5430 */
 void object_pre_update(int n);                          /* 0x4095a0 */

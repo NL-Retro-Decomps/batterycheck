@@ -322,7 +322,7 @@
 0x416360 particle_spawn_9     # CONFIRMED: spawns a type-9 particle; matched in src/battery.c; was fn_416360
 0x4166b0 particle_spawn_7     # CONFIRMED: spawns a type-7 particle falling slowly (byte-matched in src/battery.c); was fn_4166b0
 0x4b11e0 charge_levels        # STRONGLY SUPPORTED: the level of each battery holder, by id; obj_battery_holder lowers it every 4 ticks | SPECULATIVE: 4 bytes; obj_403090 waits for one; was flags_4b11e0
-0x4c1408 object_4c1408                # SPECULATIVE: an object index that obj_red_button triggers
+0x4c1408 boss_object          # CONFIRMED: the boss's object index, 0 without a boss: obj_boss sets it to its own number, obj_red_button triggers it, objects_init clears it | SPECULATIVE: an object index that obj_red_button triggers; was object_4c1408
 0x41fcd0 time_ms              # CONFIRMED: milliseconds since timer_base_ms (byte-matched in src/battery.c); was fn_41fcd0
 0x409880 player_anim_set      # CONFIRMED: (player, 7, 0) from obj_charging_gate; matched in src/battery.c; was fn_409880
 0x4b11c0 game_ticks                   # LIKELY: drives the water's sine wave and every-8-ticks events
@@ -736,7 +736,7 @@
 0x4d82f8 level_px_h_4d82f8            # CONFIRMED: level height in pixels - 1 (objects_init)
 0x4d82fc level_fx_w_4d82fc            # CONFIRMED: level width in 16.16 fixed point - 1px (objects_init)
 0x4d8300 level_fx_h_4d8300            # CONFIRMED: level height in 16.16 fixed point - 1px (objects_init)
-0x4c1408 dword_4c1408                 # CONFIRMED: cleared in objects_init
+0x4c1408 boss_present         # CONFIRMED: boss_object under a second name: a level with a boss uses the super batteries and hides the counters | CONFIRMED: cleared in objects_init; was dword_4c1408
 0x407670 objects_init         # CONFIRMED: allocates objects, computes level bounds, preloads anim sets (byte-matched in src/battery.c); was fn_407670
 0x4b1120 dword_4b1120                 # CONFIRMED: initialized to 4 at start of gameloop level_loop
 0x4d8388 dword_4d8388                 # CONFIRMED: frameskip flag (ticks > 0) set in gameloop level_loop
@@ -1025,11 +1025,11 @@
 0x45435c dd_create            # CONFIRMED: DirectDrawCreate from GetProcAddress (0x425fa0); was dd_create_45435c
 0x454940 d3d_454940                   # STRONGLY SUPPORTED: Direct3D interface (0x425fa0)
 0x45ae98 spy_window           # STRONGLY SUPPORTED: gets WM_CLOSE under the text SPY: Closing spy (0x41fde0); was spy_window_45ae98
-0x4af43c snd_level_menu_open  # LIKELY: sound played when the menu opens in a level (0x40c4f0); was val_4af43c
-0x4af444 snd_level_menu_move  # LIKELY: menu move sound in a level (0x40c4f0); was val_4af444
-0x4af448 snd_level_menu_choose # LIKELY: menu choice sound in a level (0x40c4f0); was val_4af448
-0x4af494 snd_menu_move        # LIKELY: menu move sound of the main menu (0x40c4f0); was val_4af494
-0x4af4a4 snd_menu_choose      # LIKELY: menu choice sound of the main menu (0x40c4f0); was val_4af4a4
+0x4af43c snd_main_menu_open   # LIKELY: sound played when the main menu opens; menu_main(1) is called by WinMain at start-up, menu_main(0) in a level; the old name had it the wrong way round | LIKELY: sound played when the menu opens in a level (0x40c4f0); was val_4af43c; was snd_level_menu_open
+0x4af444 snd_main_menu_move   # LIKELY: move sound of the main menu; menu_main(1) is called by WinMain at start-up, menu_main(0) in a level; the old name had it the wrong way round | LIKELY: menu move sound in a level (0x40c4f0); was val_4af444; was snd_level_menu_move
+0x4af448 snd_main_menu_choose # LIKELY: choice sound of the main menu; menu_main(1) is called by WinMain at start-up, menu_main(0) in a level; the old name had it the wrong way round | LIKELY: menu choice sound in a level (0x40c4f0); was val_4af448; was snd_level_menu_choose
+0x4af494 snd_level_menu_move  # LIKELY: move sound of the menu in a level; menu_main(1) is called by WinMain at start-up, menu_main(0) in a level; the old name had it the wrong way round | LIKELY: menu move sound of the main menu (0x40c4f0); was val_4af494; was snd_menu_move
+0x4af4a4 snd_level_menu_choose # LIKELY: choice sound of the menu in a level; menu_main(1) is called by WinMain at start-up, menu_main(0) in a level; the old name had it the wrong way round | LIKELY: menu choice sound of the main menu (0x40c4f0); was val_4af4a4; was snd_menu_choose
 0x4db26c main_thread_id       # STRONGLY SUPPORTED: compared with GetCurrentThreadId (0x41fde0); was main_thread_id_4db26c
 0x4db274 main_thread          # STRONGLY SUPPORTED: suspended when another thread shuts down (0x41fde0); was main_thread_4db274
 0x4db290 saved_zoomed         # CONFIRMED: IsZoomed of the window at shutdown (0x41fde0); was saved_zoomed_4db290

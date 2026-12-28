@@ -32,7 +32,7 @@ void obj_stamper_long(int n)
     Player *q1;
 
     o = &objects[n];
-    if (o->state == 0) {
+    if (o->state == STATE_START) {
         tx = o->x / (32 * 65536);
         ty = o->y / (32 * 65536);
         o->field_50 = event_param(tx, ty, 0, 6) + event_difficulty(tx, ty);
@@ -41,9 +41,9 @@ void obj_stamper_long(int n)
         o->field_5c = event_param(tx, ty, 9, 3) * 2;
         o->field_60 = event_param(tx, ty, 12, 6);
         o->field_64 = 0;
-        o->anim = anim_sets[21];
+        o->anim = anim_sets[SET_STAMPER_LONG];
         o->counter = o->xspeed;
-        o->state = 0x1c;
+        o->state = STATE_IDLE;
         if (o->counter > 0x1ff)
             o->y = o->y0 + (1024 - o->counter) * 15000 - 120 * 65536;
         else
@@ -56,7 +56,7 @@ void obj_stamper_long(int n)
         o->field_6c = (o->field_60 << 10) - o->yspeed + o->counter;
     }
     if (o->field_6c > 0) {
-        o->sound_channel = sound_loop(o->x, o->y, 0x37, 0, 0, o->sound_channel);
+        o->sound_channel = sound_loop(o->x, o->y, SOUND_STAMPER, 0, 0, o->sound_channel);
         o->field_6c -= abs(o->field_5c);
         if (o->field_6c < 0)
             o->counter = o->yspeed;
@@ -67,9 +67,9 @@ void obj_stamper_long(int n)
             players[0].y -= 4 * 65536;
             if (players[0].in_tube == 0 && players[0].crushed_by == 0)
                 if (players[0].xdir)
-                    player_anim_set(&players[0], 0x2b, 0);
+                    player_anim_set(&players[0], PLAYER_LEAP_FALL, 0);
                 else
-                    player_anim_set(&players[0], 0x49, 0);
+                    player_anim_set(&players[0], PLAYER_JUMP_FALL, 0);
         }
         if (o->counter > 0x1ff) {
             o->vy = -4 * 65536;
@@ -136,7 +136,7 @@ void obj_stamper(int n)
     int k;
 
     o = &objects[n];
-    if (o->state == 0) {
+    if (o->state == STATE_START) {
         tx = o->x / (32*65536);
         ty = o->y / (32*65536);
         o->field_50 = event_difficulty(tx, ty) + event_param(tx, ty, 0, 6);
@@ -145,9 +145,9 @@ void obj_stamper(int n)
         o->field_5c = event_param(tx, ty, 9, 3) * 2;
         o->field_60 = event_param(tx, ty, 12, 6);
         o->field_64 = 0;
-        o->anim = anim_sets[26];
+        o->anim = anim_sets[SET_STAMPER];
         o->counter = o->xspeed;
-        o->state = 0x1c;
+        o->state = STATE_IDLE;
         k = o->counter;
         if (k > 0x1ff)
             o->y = o->y0 + (1024 - k) * 10000 - 80*65536;
@@ -161,7 +161,7 @@ void obj_stamper(int n)
         o->field_6c = (o->field_60 << 10) - o->yspeed + o->counter;
     }
     if (o->field_6c > 0) {
-        o->sound_channel = sound_loop(o->x, o->y, 0x37, 0, 0, o->sound_channel);
+        o->sound_channel = sound_loop(o->x, o->y, SOUND_STAMPER, 0, 0, o->sound_channel);
         o->field_6c -= abs(o->field_5c);
         if (o->field_6c < 0)
             o->counter = o->yspeed;
@@ -172,9 +172,9 @@ void obj_stamper(int n)
             players[0].y -= 4*65536;
             if (players[0].in_tube == 0 && players[0].crushed_by == 0)
                 if (players[0].xdir)
-                    player_anim_set(&players[0], 0x2b, 0);
+                    player_anim_set(&players[0], PLAYER_LEAP_FALL, 0);
                 else
-                    player_anim_set(&players[0], 0x49, 0);
+                    player_anim_set(&players[0], PLAYER_JUMP_FALL, 0);
         }
         if (o->counter > 0x1ff) {
             o->vy = -4*65536;

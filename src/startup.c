@@ -364,11 +364,11 @@ int game_main(void)
     do {
         if (!skip_menu)
             menu_main(1);
-        if (game_exit_state != 4) {
+        if (game_exit_state != EXIT_QUIT) {
             if (!quit_flag)
                 levels_run();
         }
-    } while (game_exit_state != 4 && !quit_flag);
+    } while (game_exit_state != EXIT_QUIT && !quit_flag);
     reg_flush();
     log_printf("total memory %u, largest block %u", mem_free_largest(), mem_free_total());
     log_printf("Normally exiting program");
@@ -392,7 +392,7 @@ void game_init(void)
     ((void (*)(void))nothing_401560)();
     sprite_drawers_install(8);
     idle();
-    game_exit_state = 0;
+    game_exit_state = EXIT_NONE;
 }
 
 /* 0x4091c0: read the command line: options, then the level to start with (binnen.j2l when there is none) */

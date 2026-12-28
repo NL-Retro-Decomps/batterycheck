@@ -12,7 +12,7 @@ extern int dword_4dac48;                /* 0x4dac48 */
 extern int game_paused;                /* 0x4d58e4 */
 extern int screen_width;                /* 0x4db25c */
 extern int (*blit_hook)(void);       /* 0x453cd4 */
-extern int dword_4c1408;                /* 0x4c1408 */
+extern int boss_present;                /* 0x4c1408 */
 extern int desktop_pixfmt[8];            /* 0x453c98: DDPIXELFORMAT */
 extern unsigned char pause_key;  /* 0x453bec */
 extern void picture_unpack(void *, void *);  /* 0x41b680: unpack a picture */

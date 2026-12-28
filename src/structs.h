@@ -206,7 +206,7 @@ typedef struct Slot {                   /* 0x20 bytes, 512 of them at 0x4c1420 *
     int vx;                             /* 0x08 */
     int vy;                             /* 0x0c */
     int pad_10;
-    unsigned char used;                          /* 0x14 */
+    unsigned char kind;                          /* 0x14 */
     unsigned char field_15;                      /* 0x15 */
     unsigned char draws;                      /* 0x16 */
     unsigned char field_17;                      /* 0x17 */

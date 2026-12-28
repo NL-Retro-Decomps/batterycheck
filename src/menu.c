@@ -337,35 +337,35 @@ void hud_draw(int n)
     int font, f, t;
 
     p->hud_tick = fade_tick;
-    font = anim_sets[9] + 1;
-    frame_draw(20, screen_height - 30, 1, 0, anims[anim_sets[16] + 1].frames[((unsigned int)game_ticks >> 3) % anims[anim_sets[16] + 1].count]);
+    font = anim_sets[SET_FONT] + 1;
+    frame_draw(20, screen_height - 30, 1, 0, anims[anim_sets[SET_PICKUPS] + 1].frames[((unsigned int)game_ticks >> 3) % anims[anim_sets[SET_PICKUPS] + 1].count]);
     if (p->lives <= 0)
         strcpy(text, "X 0");
     else
         sprintf(text, "X %i", p->lives);
     text_draw(40, screen_height - 30, text, font);
     t = (unsigned int)game_ticks >> 2;
-    f = anims[anim_sets[16] + 2].frames[t % anims[anim_sets[16] + 2].count];
+    f = anims[anim_sets[SET_PICKUPS] + 2].frames[t % anims[anim_sets[SET_PICKUPS] + 2].count];
     frame_draw(sprite_frames[f].pad_08 + screen_width - 100, screen_height - 50, 1, 0, f);
     if (p->super_batteries <= 0)
         strcpy(text, "X 0");
     else
         sprintf(text, "X %i", p->super_batteries);
     text_draw(screen_width - 60, screen_height - 30, text, font);
-    if (!dword_4c1408) {
-        frame_draw(50, 30, 1, 0, anims[anim_sets[5] + 5].frames[0]);
-        frame_draw(50, 30, 1, 0, anims[anim_sets[5] + 6].frames[p->full_batteries / 10]);
-        frame_draw(50, 30, 1, 0, anims[anim_sets[5] + 7].frames[p->full_batteries % 10]);
-        frame_draw(screen_width - 50, 30, 1, 0, num_in(anims[num_in(anim_sets[5])].frames[0]));
-        frame_draw(screen_width - 50, 30, 1, 0, anims[anim_sets[5] + 1].frames[p->empty_batteries / 10]);
-        frame_draw(screen_width - 50, 30, 1, 0, anims[anim_sets[5] + 2].frames[p->empty_batteries % 10]);
+    if (!boss_present) {
+        frame_draw(50, 30, 1, 0, anims[anim_sets[SET_PANEL] + PANEL_FULL].frames[0]);
+        frame_draw(50, 30, 1, 0, anims[anim_sets[SET_PANEL] + PANEL_FULL_TENS].frames[p->full_batteries / 10]);
+        frame_draw(50, 30, 1, 0, anims[anim_sets[SET_PANEL] + PANEL_FULL_ONES].frames[p->full_batteries % 10]);
+        frame_draw(screen_width - 50, 30, 1, 0, num_in(anims[num_in(anim_sets[SET_PANEL])].frames[0]));
+        frame_draw(screen_width - 50, 30, 1, 0, anims[anim_sets[SET_PANEL] + PANEL_EMPTY_TENS].frames[p->empty_batteries / 10]);
+        frame_draw(screen_width - 50, 30, 1, 0, anims[anim_sets[SET_PANEL] + PANEL_EMPTY_ONES].frames[p->empty_batteries % 10]);
     }
-    frame_draw(screen_width / 2, 30, 1, 0, anims[anim_sets[5] + 3].frames[0]);
+    frame_draw(screen_width / 2, 30, 1, 0, anims[anim_sets[SET_PANEL] + PANEL_ENERGY].frames[0]);
     if (p->energy > 0) {
         int save;
         int x;
 
-        f = anims[anim_sets[5] + 4].frames[0];
+        f = anims[anim_sets[SET_PANEL] + PANEL_ENERGY_BAR].frames[0];
         save = screen_width;
         x = sprite_frames[f].pad_08 + screen_width / 2;
         screen_width = sprite_frames[f].width * p->energy / 7000 + x;
@@ -376,8 +376,8 @@ void hud_draw(int n)
         fps_draw();
 }
 
-/* 0x40c4f0: the main menu; in_game leaves out one line. Sets game_exit_state to what was chosen */
-void menu_main(int in_game)
+/* 0x40c4f0: the menu: at_start the main menu (start, load, quit), else the one in a level (save, load, quit, back). Sets game_exit_state to what was chosen */
+void menu_main(int at_start)
 {
     int done;
     int sel, key;
@@ -393,49 +393,49 @@ void menu_main(int in_game)
     background_pic = (unsigned char *)library_load((int)"Picture.basisscherm", 10);
     idle();
     memcpy(game_palette, menu_text_pic + 12, 0x400);
-    game_exit_state = 0;
+    game_exit_state = EXIT_NONE;
     while (key2_queue_pop())
         idle();
     while (key_queue_pop())
         idle();
-    if (in_game && byte_44c618) {
-        anim_set_load_all(14, 10);
+    if (at_start && byte_44c618) {
+        anim_set_load_all(SET_MENU, 10);
         sample_channels_set(8);
         audio_output_start();
         sleep_ms(dword_44c624);
-        sample_play(snd_level_menu_open, -1, 0xff, 0x20, 0);
+        sample_play(snd_main_menu_open, -1, 0xff, 0x20, 0);
     }
     sel = 0;
-    menu_background_draw(in_game, 0);
+    menu_background_draw(at_start, 0);
     palette_fade(1);
     done = 0;
     do {
         idle();
-        menu_background_draw(in_game, sel);
+        menu_background_draw(at_start, sel);
         key = (unsigned short)key2_queue_pop();
         key_queue_pop();
         if (key == 0x126) {
             sel--;
             if (sel < 0)
                 sel = 0;
-            sample_play(in_game ? snd_level_menu_move : snd_menu_move, -1, 0xff, 0x20, 0);
+            sample_play(at_start ? snd_main_menu_move : snd_level_menu_move, -1, 0xff, 0x20, 0);
         } else if (key == 0x128) {
             sel++;
-            if (sel >= 3 - in_game)
-                sel = 3 - in_game;
-            sample_play(in_game ? snd_level_menu_move : snd_menu_move, -1, 0xff, 0x20, 0);
+            if (sel >= 3 - at_start)
+                sel = 3 - at_start;
+            sample_play(at_start ? snd_main_menu_move : snd_level_menu_move, -1, 0xff, 0x20, 0);
         } else if (key == VK_ESCAPE) {
-            if (sel != 3 - in_game) {
-                sel = 3 - in_game;
+            if (sel != 3 - at_start) {
+                sel = 3 - at_start;
             } else {
                 done = 1;
-                if (in_game)
-                    game_exit_state = 4;
+                if (at_start)
+                    game_exit_state = EXIT_QUIT;
             }
         } else if (key == VK_RETURN) {
             done = 1;
-            sample_play(in_game ? snd_level_menu_choose : snd_menu_choose, -1, 0xff, 0x20, 0);
-            if (in_game) {
+            sample_play(at_start ? snd_main_menu_choose : snd_level_menu_choose, -1, 0xff, 0x20, 0);
+            if (at_start) {
                 if (sel == 0) {
                     strcpy(cur_level.name, "binnen.j2l");
                 } else if (sel == 1) {
@@ -446,7 +446,7 @@ void menu_main(int in_game)
                         done = 0;
                     }
                 } else if (sel == 2) {
-                    game_exit_state = 4;
+                    game_exit_state = EXIT_QUIT;
                 }
             } else {
                 if (sel == 0) {
@@ -455,20 +455,20 @@ void menu_main(int in_game)
                     if (file_exists("SAVEGAME.000")) {
                         savegame_read(0);
                         savegame_slot = 0x100;
-                        game_exit_state = 6;
+                        game_exit_state = EXIT_LEVEL;
                     } else {
                         done = 0;
                     }
                 } else if (sel == 2) {
-                    game_exit_state = 4;
+                    game_exit_state = EXIT_QUIT;
                 }
             }
         } else if (quit_flag) {
             done = 1;
-            game_exit_state = 4;
+            game_exit_state = EXIT_QUIT;
         }
     } while (!done);
-    if (game_exit_state == 4 && in_game) {
+    if (game_exit_state == EXIT_QUIT && at_start) {
         palette_fade(-1);
         credits_show();
     }

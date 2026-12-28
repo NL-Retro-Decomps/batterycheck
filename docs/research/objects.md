@@ -235,7 +235,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   is charge_levels[id] (0..255; 0 at creation), which drops by one every 4
   ticks. At rest it draws a base (anim set 3, frame 0), a lamp 16 px
   behind it and 31 px up (anim set 13 + 4 when empty, + 6 when not, + 0x3f
-  while object_4c1408 is set), and, while the level is above 0, an
+  while boss_object is set), and, while the level is above 0, an
   animation (frames 18-23) that runs faster the higher the level and frame
   24 as a bar cut to (256 - level) / 256 of its height (Frame.height,
   0x481f82). State 0x10 is set from outside (not by this code): its
@@ -250,7 +250,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   Every tick it counts the trigger bytes 0-3 of trigger_counts that are
   set (field_70). On creation (state 0) it moves 32 px up and 15 px right,
   clears player 0's fields 0x140 and 0x148 (batteries?) and makes itself
-  object_4c1408. Idle (0x1c): a body (anim set 0 + 1) with an eye (0 + 7)
+  boss_object. Idle (0x1c): a body (anim set 0 + 1) with an eye (0 + 7)
   that looks towards player 0 by up to 4 px each way; every 70 ticks the
   next of four attacks (object field 0x58 cycles 0-3): attacks 0 and 2
   (state 7) throw 1-4 event 68 projectiles from 100 px above it (sound 1,
@@ -348,3 +348,14 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   order and write the cases in that order: obj_sucker_orange 0x401f50 went 1386 ->
   324 rows that way (the game's order was 0, 0x24, 0x13, 5, 6, 0x1d, 0x20,
   0x1c, 0x14, 3). [generic VC5]
+
+## The engine's own words for states and classes
+
+STRONGLY SUPPORTED. The scripting documentation of JJ2+, an extension of Jazz Jackrabbit 2, lists the object states by name and in order, without
+numbers (https://jj2.plus/plus-angelscript.html, "STATE::State", read 2026-12-28): START, SLEEP, WAKE, KILL, DEACTIVATE, WALK, JUMP, FIRE, FLY,
+BOUNCE, EXPLODE, ROCKETFLY, STILL, FLOAT, HIT, SPRING, ACTION, DONE, PUSH, FALL, FLOATFALL, CIRCLE, ATTACK, FREEZE, FADEIN, FADEOUT, HIDE, TURN,
+IDLE, EXTRA, STOP, WAIT, LAND, DELAYEDSTART, ROTATE, DUCK. Counted from 0 they fit what this game does with the numbers: 3 an object without health
+left (0x408eb0), 5 the suckers walk, 6 they lunge, 7 the boss throws, 10 a bullet or ball ends, 14 the boss is hit, 19 a sucker drops from the
+ceiling, 23 a frozen object (0x407870), 28 at rest. That is another build of the engine, so the code here decides where they disagree.
+Known limits: 36, a sucker hanging asleep, is past the end of the list; 1 (SLEEP) is only the water after its first tick; 29 (EXTRA) and
+31 (WAIT) mean something else in each behaviour.

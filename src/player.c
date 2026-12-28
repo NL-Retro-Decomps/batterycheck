@@ -33,7 +33,7 @@ void player_reset(int n)
 
     p = &players[n];
     memset(p, 0, sizeof(Player));
-    p->energy = 7000;
+    p->energy = ENERGY_FULL;
     p->lives = 5;
     p->health = 5;
     p->full_batteries = 15;
@@ -55,7 +55,7 @@ void player_level_reset(int n)
     Player *p = &players[n];
 
     p->health = 5;
-    p->energy = 7000;
+    p->energy = ENERGY_FULL;
     p->view_pan_dy = 0;
     p->view_pan_dx = 0;
     p->hurt_ticks = 0;
@@ -123,7 +123,7 @@ void player_draw(int n)
     Player *p = &players[n];
     int y;
 
-    if (p->state == 0x39)
+    if (p->state == PLAYER_TUBE_RISE)
         return;
     y = p->y;
     if (p->fly_cheat == -1)
@@ -141,23 +141,23 @@ void player_death(int flag)
     players[0].accel_y = 0;
     if (players[0].energy < 0 && (players[0].anim_done || !flag) && players[0].jump) {
         if (players[0].lives < 0) {
-            game_exit_state = 5;
+            game_exit_state = EXIT_NO_LIVES;
             return;
         }
-        if (players[0].state == 0xe) {
-            player_anim_set(&players[0], 0xf, 0);
+        if (players[0].state == PLAYER_DROWN) {
+            player_anim_set(&players[0], PLAYER_DROWN_FADE, 0);
             return;
         }
-        if (players[0].state == 0xc) {
-            player_anim_set(&players[0], 0xd, 0);
+        if (players[0].state == PLAYER_COLLAPSE) {
+            player_anim_set(&players[0], PLAYER_FADE, 0);
             return;
         }
         players[0].x = players[0].start_x;
         players[0].y = players[0].start_y;
         players[0].crushed_by = 0;
-        players[0].energy = 7000;
+        players[0].energy = ENERGY_FULL;
         players[0].in_water = 0;
-        player_anim_set(&players[0], 0x3e, 0);
+        player_anim_set(&players[0], PLAYER_APPEAR, 0);
     }
 }
 
@@ -171,7 +171,7 @@ void player_input_anim(int n)
     char ud;
     Object *o;
 
-    if (p->state != 1 && p->state != 5) {
+    if (p->state != PLAYER_SWAP_FULL && p->state != PLAYER_SWAP_SUPER) {
         if (p->in_tube > 0) {
             o = &objects[p->in_tube];
             p->xdir = 0;
@@ -185,58 +185,58 @@ void player_input_anim(int n)
             p->belt_speed = 0;
             p->direction = 1;
             p->state = p->state_wanted;
-            if (p->state == 0x3b) {
+            if (p->state == PLAYER_TUBE_IN) {
                 p->x = o->x + 16*65536;
                 p->y = o->y + 44*65536;
                 if (p->anim_done) {
                     p->yspeed = -o->field_5c << 16;
-                    player_anim_set(p, 0x39, 1);
+                    player_anim_set(p, PLAYER_TUBE_RISE, ANIM_ONCE);
                 }
-            } else if (p->state == 0x39) {
+            } else if (p->state == PLAYER_TUBE_RISE) {
                 p->x = o->x + 23*65536;
                 k = o->y - (o->xspeed << 16);
                 p->yspeed = -o->field_5c << 16;
                 if (p->y < k) {
-                    player_anim_set(p, 0x3a, 0);
+                    player_anim_set(p, PLAYER_TUBE_OUT, 0);
                     p->yspeed = 0;
                 }
-            } else if (p->state == 0x3a) {
+            } else if (p->state == PLAYER_TUBE_OUT) {
                 p->x = o->x + 23*65536;
                 p->y = o->y - (o->xspeed + 39) * 65536;
                 if (p->anim_frame == 10 && p->anim_ticks == 0)
-                    sound_play(0, 0, 0x1c, 0, 0);
+                    sound_play(0, 0, SOUND_TUBE_OUT, 0, 0);
                 p->yspeed = 0;
                 if (p->anim_done) {
                     p->launch_ticks = 0;
                     p->yspeed = o->field_5c * -40000;
-                    player_anim_set(p, 0x47, 1);
+                    player_anim_set(p, PLAYER_JUMP_RISE, ANIM_ONCE);
                 }
             } else {
                 p->in_tube = 0;
-                player_anim_set(p, 0x23, 0x10);
+                player_anim_set(p, PLAYER_REST, ANIM_REST);
             }
         } else if (p->crushed_by) {
             p->energy -= 350;
             if (p->standing_on)
-                player_anim_set(p, 10, 0);
+                player_anim_set(p, PLAYER_CRUSHED_STANDING, 0);
             else if (objects[p->crushed_by].behavior == obj_stamper)
-                player_anim_set(p, 9, 0);
+                player_anim_set(p, PLAYER_CRUSHED_STAMPER, 0);
             else
-                player_anim_set(p, 11, 0);
+                player_anim_set(p, PLAYER_CRUSHED, 0);
             player_death(1);
         } else if (!p->grabbed_by && !p->station) {
             if (p->energy <= 0 && !p->free_below) {
                 if (p->in_water > 0) {
-                    if (p->state != 0xe && p->state != 0xf)
-                        player_anim_set(p, 0xe, 0);
+                    if (p->state != PLAYER_DROWN && p->state != PLAYER_DROWN_FADE)
+                        player_anim_set(p, PLAYER_DROWN, 0);
                     else
                         player_death(0);
                 } else {
                     p->xspeed = 0;
                     p->accel = 0;
-                    if (p->state != 0xc && p->state != 0xd) {
-                        sound_play(0, 0, 0x27, 0, 0);
-                        player_anim_set(p, 0xc, 0);
+                    if (p->state != PLAYER_COLLAPSE && p->state != PLAYER_FADE) {
+                        sound_play(0, 0, SOUND_COLLAPSE, 0, 0);
+                        player_anim_set(p, PLAYER_COLLAPSE, 0);
                     } else {
                         player_death(1);
                     }
@@ -263,11 +263,11 @@ void player_input_anim(int n)
                     p->yspeed = -8*65536;
                     if (p->standing_on && objects[p->standing_on].behavior == obj_conveyor && p->belt_speed)
                         p->yspeed = -10*65536;
-                    sound_play(0, 0, 0x13, 0x20, 0);
+                    sound_play(0, 0, SOUND_JUMP, 0x20, 0);
                     if (p->xdir) {
-                        player_anim_set(p, 0x28, 2);
+                        player_anim_set(p, PLAYER_LEAP_START, ANIM_KEEP_FRAME);
                     } else {
-                        player_anim_set(p, 0x46, 2);
+                        player_anim_set(p, PLAYER_JUMP_START, ANIM_KEEP_FRAME);
                         p->yspeed += 65536;
                     }
                     if (p->in_water) {
@@ -277,21 +277,21 @@ void player_input_anim(int n)
                     p->energy -= 17;
                 }
                 if (p->fire && !p->free_below && p->energy > 0
-                    && ((dword_4c1408 && p->super_batteries > 0) || (!dword_4c1408 && p->full_batteries > 0))) {
-                    k = object_find_nearest(p->x, p->y, 8100, 0x21, 0x1c);
+                    && ((boss_present && p->super_batteries > 0) || (!boss_present && p->full_batteries > 0))) {
+                    k = object_find_nearest(p->x, p->y, 8100, EVENT_BATTERY_HOLDER, STATE_IDLE);
                     if (k > 0) {
                         int off = k * sizeof(Object);
 
                         if (p->direction == object_at(off)->direction
                             && ((object_at(off)->direction > 0 && p->x < object_at(off)->x - 8*65536)
                                 || (object_at(off)->direction < 0 && p->x > object_at(off)->x + 8*65536))) {
-                            object_at(off)->state = 0x10;
+                            object_at(off)->state = STATE_ACTION;
                             object_at(off)->counter = -40;
-                            if (dword_4c1408) {
-                                player_anim_set(p, 5, 0);
+                            if (boss_present) {
+                                player_anim_set(p, PLAYER_SWAP_SUPER, 0);
                                 p->super_batteries--;
                             } else {
-                                player_anim_set(p, 1, 0);
+                                player_anim_set(p, PLAYER_SWAP_FULL, 0);
                                 p->full_batteries--;
                             }
                             p->energy -= 140;
@@ -323,31 +323,31 @@ void player_input_anim(int n)
         p->hurt_ticks--;
     p->anim_period = 7;
     p->state = p->state_wanted;
-    p->anim = anim_sets[13] + p->state;
+    p->anim = anim_sets[SET_PLAYER] + p->state;
     drain = 0;
     switch (p->state) {
-    case 0xd:
-    case 0xf:
+    case PLAYER_FADE:
+    case PLAYER_DROWN_FADE:
         if (p->anim_done) {
             p->x = p->start_x;
             p->y = p->start_y;
             p->crushed_by = 0;
-            p->energy = 7000;
+            p->energy = ENERGY_FULL;
             p->in_water = 0;
-            player_anim_set(p, 0x3e, 0);
+            player_anim_set(p, PLAYER_APPEAR, 0);
         }
         break;
-    case 0x3e:
+    case PLAYER_APPEAR:
         if (!p->anim_done)
             break;
-        player_anim_set(p, 0x22, 0);
+        player_anim_set(p, PLAYER_STAND, 0);
         break;
-    case 0x39:
-    case 0x3a:
-    case 0x3b:
+    case PLAYER_TUBE_RISE:
+    case PLAYER_TUBE_OUT:
+    case PLAYER_TUBE_IN:
         break;
-    case 7:
-        if (p->energy < 7000)
+    case PLAYER_CHARGE:
+        if (p->energy < ENERGY_FULL)
             p->energy += 70;
         k = p->energy;
         p->anim_frame = k / 700 + (((unsigned)game_ticks >> 2) & 1);
@@ -356,68 +356,68 @@ void player_input_anim(int n)
         else if (p->anim_frame > 9)
             p->anim_frame = 9;
         p->frame = anims[p->anim].frames[p->anim_frame];
-        if (k < 7000)
+        if (k < ENERGY_FULL)
             return;
-        p->energy = 7000;
+        p->energy = ENERGY_FULL;
         p->station = 0;
-        player_anim_set(p, 0x23, 0x10);
+        player_anim_set(p, PLAYER_REST, ANIM_REST);
         break;
-    case 0x18:
-        p->anim_sound_channel = sound_loop(0, 0, 0x1d, 0, 0, p->anim_sound_channel);
+    case PLAYER_GRABBED_RED:
+        p->anim_sound_channel = sound_loop(0, 0, SOUND_GRABBED, 0, 0, p->anim_sound_channel);
         p->anim_period = 7;
         if (p->anim_done) {
             p->grabbed_by = 0;
-            player_anim_set(p, 0x23, 0x10);
+            player_anim_set(p, PLAYER_REST, ANIM_REST);
         }
         break;
-    case 0x17:
-        p->anim_sound_channel = sound_loop(0, 0, 0x1d, 0, 0, p->anim_sound_channel);
+    case PLAYER_GRABBED_ORANGE:
+        p->anim_sound_channel = sound_loop(0, 0, SOUND_GRABBED, 0, 0, p->anim_sound_channel);
         p->anim_period = 7;
         if (p->anim_done) {
             p->grabbed_by = 0;
-            player_anim_set(p, 0x23, 0x10);
+            player_anim_set(p, PLAYER_REST, ANIM_REST);
         }
         break;
-    case 0xa:
+    case PLAYER_CRUSHED_STANDING:
         p->y = objects[p->crushed_by].y0 - 130*65536;
         p->anim_period = 14;
         break;
-    case 9:
-    case 0xb:
+    case PLAYER_CRUSHED_STAMPER:
+    case PLAYER_CRUSHED:
         p->anim_period = 7;
         break;
-    case 0x1b:
+    case PLAYER_TONGUE_START:
         p->anim_period = 4;
         if (p->anim_done) {
             p->idle_ticks = 1;
-            player_anim_set(p, 0x1c, 1);
+            player_anim_set(p, PLAYER_TONGUE, ANIM_ONCE);
         }
         break;
-    case 0x1c:
+    case PLAYER_TONGUE:
         p->anim_period = 4;
         p->idle_ticks++;
         if (any_key((InputBits *)((char *)p + 0x1d0)) || p->idle_ticks >= anims[p->anim].count * 12)
-            player_anim_set(p, 0x1d, 0);
+            player_anim_set(p, PLAYER_IDLE_END, 0);
         break;
-    case 0x1e:
+    case PLAYER_DANCE_START:
         p->anim_period = 4;
         if (p->anim_done) {
             p->idle_ticks = 1;
-            player_anim_set(p, 0x1f, 1);
+            player_anim_set(p, PLAYER_DANCE, ANIM_ONCE);
         }
         break;
-    case 0x1f:
+    case PLAYER_DANCE:
         p->anim_period = 4;
         p->idle_ticks++;
         if (any_key((InputBits *)((char *)p + 0x1d0)) || p->idle_ticks >= anims[p->anim].count * 12)
-            player_anim_set(p, 0x1d, 0);
+            player_anim_set(p, PLAYER_IDLE_END, 0);
         break;
-    case 0x32:
+    case PLAYER_POSE:
         if (p->anim_ticks == 0) {
             if (p->anim_frame == 11)
-                sound_play(0, 0, 0x34, 0, 0);
+                sound_play(0, 0, SOUND_POSE_1, 0, 0);
             else if (p->anim_frame == 15 || p->anim_frame == 35)
-                sound_play(0, 0, 0x35, 0, 0);
+                sound_play(0, 0, SOUND_POSE_2, 0, 0);
         }
         p->anim_period = 3;
         if (p->anim_done) {
@@ -430,228 +430,228 @@ void player_input_anim(int n)
             player_anim_choose(p);
         }
         break;
-    case 1:
-    case 5:
+    case PLAYER_SWAP_FULL:
+    case PLAYER_SWAP_SUPER:
         p->xspeed = 0;
         p->yspeed = 0;
         p->anim_period = 2;
         if (p->anim_done)
             player_anim_choose(p);
         break;
-    case 0x41:
-        p->anim_sound_channel = sound_loop(0, 0, 0x17, 0, 0, p->anim_sound_channel);
+    case PLAYER_FLOAT:
+        p->anim_sound_channel = sound_loop(0, 0, SOUND_SWIM, 0, 0, p->anim_sound_channel);
         drain = 25;
         player_anim_choose(p);
         break;
-    case 0x42:
-        p->anim_sound_channel = sound_loop(0, 0, 0x17, 0, 0, p->anim_sound_channel);
+    case PLAYER_SWIM:
+        p->anim_sound_channel = sound_loop(0, 0, SOUND_SWIM, 0, 0, p->anim_sound_channel);
         drain = 25;
         player_anim_choose(p);
         break;
-    case 0x19:
+    case PLAYER_FALL_NEAR_WATER:
         p->anim_period = 7;
         if (p->in_water > 0)
-            player_anim_set(p, 0x1a, 0);
+            player_anim_set(p, PLAYER_SPLASH, 0);
         else if (p->standing_on || !p->near_water || !p->free_below)
             player_anim_choose(p);
         break;
-    case 0x1a:
+    case PLAYER_SPLASH:
         p->anim_period = 3;
         if (p->anim_done) {
             if (p->xspeed == 0)
-                player_anim_set(p, 0x42, 1);
+                player_anim_set(p, PLAYER_SWIM, ANIM_ONCE);
             else
-                player_anim_set(p, 0x41, 1);
+                player_anim_set(p, PLAYER_FLOAT, ANIM_ONCE);
         }
         break;
-    case 0xe:
-        p->anim_sound_channel = sound_loop(0, 0, 0x18, 0, 0, p->anim_sound_channel);
+    case PLAYER_DROWN:
+        p->anim_sound_channel = sound_loop(0, 0, SOUND_DROWN, 0, 0, p->anim_sound_channel);
         player_death(1);
         break;
-    case 0x20:
+    case PLAYER_YAWN:
         if (p->anim_frame == 8 && p->anim_ticks == 0)
-            sound_play(0, 0, 0x31, 0, 0);
+            sound_play(0, 0, SOUND_YAWN, 0, 0);
         player_anim_choose(p);
         break;
-    case 0x21:
+    case PLAYER_TIRED:
         if (p->anim_frame == 8 && p->anim_ticks == 0)
-            sound_play(0, 0, 0x31, 0, 0);
+            sound_play(0, 0, SOUND_YAWN, 0, 0);
         player_anim_choose(p);
         break;
-    case 0:
+    case PLAYER_TEETER:
         player_anim_choose(p);
         if (!p->at_ledge)
-            player_anim_set(p, 0x23, 0x10);
+            player_anim_set(p, PLAYER_REST, ANIM_REST);
         break;
-    case 0x25:
-    case 0x26:
-    case 0x27:
+    case PLAYER_START_WALK:
+    case PLAYER_START_TIRED:
+    case PLAYER_START_RUN:
         p->anim_period = 3;
         if (p->anim_done) {
             p->resting = 0;
-            player_anim_set(p, 0, 4);
+            player_anim_set(p, 0, ANIM_WALK);
         }
         break;
-    case 0x28:
+    case PLAYER_LEAP_START:
         drain = 3;
         p->anim_period = 3;
         if (p->anim_done)
-            player_anim_set(p, 0x29, 1);
+            player_anim_set(p, PLAYER_LEAP_RISE, ANIM_ONCE);
         break;
-    case 0x29:
+    case PLAYER_LEAP_RISE:
         drain = 4;
         if (p->yspeed >= -0x10000)
-            player_anim_set(p, 0x2a, 0);
+            player_anim_set(p, PLAYER_LEAP_TURN, 0);
         break;
-    case 0x2a:
+    case PLAYER_LEAP_TURN:
         drain = 1;
         p->anim_period = 3;
         if (p->anim_done) {
             if (p->near_water > 0)
-                player_anim_set(p, 0x19, 0);
+                player_anim_set(p, PLAYER_FALL_NEAR_WATER, 0);
             else
-                player_anim_set(p, 0x2b, 0);
+                player_anim_set(p, PLAYER_LEAP_FALL, 0);
         }
         break;
-    case 0x2b:
+    case PLAYER_LEAP_FALL:
         drain = -1;
         if (p->near_water > 0) {
-            player_anim_set(p, 0x19, 0);
+            player_anim_set(p, PLAYER_FALL_NEAR_WATER, 0);
         } else if (p->in_water > 0) {
-            player_anim_set(p, 0x1a, 0);
+            player_anim_set(p, PLAYER_SPLASH, 0);
         } else if (!p->free_below) {
             if (p->xspeed == 0)
-                player_anim_set(p, 0x2c, 0);
+                player_anim_set(p, PLAYER_LEAP_LAND, 0);
             else
-                player_anim_set(p, 0, 4);
+                player_anim_set(p, 0, ANIM_WALK);
         }
         break;
-    case 0x46:
+    case PLAYER_JUMP_START:
         drain = 3;
         p->anim_period = 3;
         if (p->anim_done)
-            player_anim_set(p, 0x47, 1);
+            player_anim_set(p, PLAYER_JUMP_RISE, ANIM_ONCE);
         break;
-    case 0x47:
+    case PLAYER_JUMP_RISE:
         drain = 4;
         if (p->yspeed >= -0x10000)
-            player_anim_set(p, 0x48, 0);
+            player_anim_set(p, PLAYER_JUMP_TURN, 0);
         break;
-    case 0x48:
+    case PLAYER_JUMP_TURN:
         drain = 1;
         p->anim_period = 3;
         if (p->anim_done) {
             if (p->near_water > 0)
-                player_anim_set(p, 0x19, 0);
+                player_anim_set(p, PLAYER_FALL_NEAR_WATER, 0);
             else
-                player_anim_set(p, 0x49, 0);
+                player_anim_set(p, PLAYER_JUMP_FALL, 0);
         }
         break;
-    case 0x49:
+    case PLAYER_JUMP_FALL:
         drain = -1;
         if (p->near_water > 0) {
-            player_anim_set(p, 0x19, 0);
+            player_anim_set(p, PLAYER_FALL_NEAR_WATER, 0);
         } else if (p->in_water > 0) {
-            player_anim_set(p, 0x19, 0);
+            player_anim_set(p, PLAYER_FALL_NEAR_WATER, 0);
         } else if (!p->free_below) {
             if (p->xspeed == 0)
-                player_anim_set(p, 0x4a, 0);
+                player_anim_set(p, PLAYER_JUMP_LAND, 0);
             else
-                player_anim_set(p, 0, 4);
+                player_anim_set(p, 0, ANIM_WALK);
         }
         break;
-    case 0x4a:
+    case PLAYER_JUMP_LAND:
         p->anim_period = 3;
-    case 0x2c:
+    case PLAYER_LEAP_LAND:
         drain = -1;
         if (p->xspeed)
-            player_anim_set(p, 0, 4);
+            player_anim_set(p, 0, ANIM_WALK);
         else if (p->anim_done)
-            player_anim_set(p, 0, 0x10);
+            player_anim_set(p, 0, ANIM_REST);
         break;
-    case 0x3c:
+    case PLAYER_WALK_TIRED:
         p->anim_period = 6;
         drain = 1;
         player_anim_choose(p);
         break;
-    case 0x38:
+    case PLAYER_WALK:
         p->anim_period = 9 - (p->xspeed > 0 ? p->xspeed : -p->xspeed) / 65536;
         drain = 1;
         player_anim_choose(p);
         break;
-    case 0x40:
+    case PLAYER_RUN:
         p->anim_period = 9 - (p->xspeed > 0 ? p->xspeed : -p->xspeed) / 65536;
         drain = 1;
         player_anim_choose(p);
         break;
-    case 0x1d:
-    case 0x35:
-    case 0x36:
-    case 0x37:
+    case PLAYER_IDLE_END:
+    case PLAYER_STOP_SLOW:
+    case PLAYER_STOP:
+    case PLAYER_STOP_FAST:
         p->anim_period = 3;
         if (p->anim_done)
             player_anim_choose(p);
         break;
-    case 0xc:
+    case PLAYER_COLLAPSE:
         p->anim_period = 10;
         if (p->anim_frame == 19 && p->anim_ticks == 0)
-            sound_play(0, 0, 0x28, 0, 0);
+            sound_play(0, 0, SOUND_COLLAPSE_END, 0, 0);
         player_death(1);
         break;
-    case 0x43:
+    case PLAYER_LOOK_UP:
         if (p->anim_done)
-            player_anim_set(p, 0x44, 1);
+            player_anim_set(p, PLAYER_LOOK_UP_HOLD, ANIM_ONCE);
         break;
-    case 0x44:
+    case PLAYER_LOOK_UP_HOLD:
         if (p->look_y > 0)
             p->look_y -= 4;
         else if (p->look_y > -150)
             p->look_y -= 4;
         if (ud > -16)
-            player_anim_set(p, 0x22, 0);
+            player_anim_set(p, PLAYER_STAND, 0);
         player_anim_choose(p);
         break;
-    case 0x45:
+    case PLAYER_LOOK_UP_END:
         p->look_y /= 2;
         if (p->anim_done) {
             p->look_y = 0;
-            player_anim_set(p, 0x23, 0);
+            player_anim_set(p, PLAYER_REST, 0);
         }
         if (p->ydir > -1)
-            player_anim_set(p, 0x22, 0);
+            player_anim_set(p, PLAYER_STAND, 0);
         break;
-    case 0x10:
+    case PLAYER_LOOK_DOWN:
         if (p->anim_done)
-            player_anim_set(p, 0x11, 1);
+            player_anim_set(p, PLAYER_LOOK_DOWN_HOLD, ANIM_ONCE);
         break;
-    case 0x11:
+    case PLAYER_LOOK_DOWN_HOLD:
         if (p->look_y < 0)
             p->look_y += 8;
         else if (p->look_y < 150)
             p->look_y += 4;
         if (ud < 16)
-            player_anim_set(p, 0x22, 0);
+            player_anim_set(p, PLAYER_STAND, 0);
         player_anim_choose(p);
         break;
-    case 0x12:
+    case PLAYER_LOOK_DOWN_END:
         p->look_y /= 2;
         if (p->anim_done) {
             p->look_y = 0;
-            player_anim_set(p, 0x23, 0);
+            player_anim_set(p, PLAYER_REST, 0);
         }
         if (p->ydir < 1)
-            player_anim_set(p, 0x22, 0);
+            player_anim_set(p, PLAYER_STAND, 0);
         break;
-    case 0x16:
+    case PLAYER_SHOCKED:
         if (p->hurt_ticks)
             break;
-    case 0x22:
-    case 0x23:
-    case 0x24:
+    case PLAYER_STAND:
+    case PLAYER_REST:
+    case PLAYER_REST_BLINK:
         player_anim_choose(p);
         break;
     default:
-        player_anim_set(p, 0x22, 0);
+        player_anim_set(p, PLAYER_STAND, 0);
         break;
     }
     if (players[0].smoke_cheat) {
@@ -677,11 +677,11 @@ void player_input_anim(int n)
     if (p->anim_ticks > p->anim_period) {
         p->anim_ticks = 0;
         p->anim_frame++;
-        if (p->anim == anim_sets[13] + 0x40 || p->anim == anim_sets[13] + 0x38 || p->anim == anim_sets[13] + 0x3c) {
+        if (p->anim == anim_sets[SET_PLAYER] + PLAYER_RUN || p->anim == anim_sets[SET_PLAYER] + PLAYER_WALK || p->anim == anim_sets[SET_PLAYER] + PLAYER_WALK_TIRED) {
             if (p->anim_frame == 4)
-                sound_play(0, 0, 0x24, 0x10, 0);
+                sound_play(0, 0, SOUND_STEP_1, 0x10, 0);
             else if (p->anim_frame == 8)
-                sound_play(0, 0, 0x25, 0x10, 0);
+                sound_play(0, 0, SOUND_STEP_2, 0x10, 0);
         }
         if (p->anim_frame >= anims[p->anim].count) {
             if (p->anim_once == 0) {
@@ -713,7 +713,7 @@ void player_find_start(int player_idx)
     count = 0;
     for (y = 0; y <= cur_level.map_h; y++) {
         for (x = 0; x <= cur_level.map_w; x++) {
-            if ((unsigned char)event_map_rows[y][x] == 0x1d && count < 2048) {
+            if ((unsigned char)event_map_rows[y][x] == EVENT_START && count < 2048) {
                 log_printf("found (%i,%i)", x, y);
                 positions[count].x = x << 21;
                 positions[count].y = y << 21;
@@ -774,20 +774,20 @@ void player_anim_choose(Player *p)
 
     if (p->in_water > 0) {
         if (p->yspeed > 0x10000) {
-            player_anim_set(p, 0x19, 1);
+            player_anim_set(p, PLAYER_FALL_NEAR_WATER, ANIM_ONCE);
             return;
         }
         if (!in->jump) {
             if (p->xspeed == 0)
-                player_anim_set(p, 0x42, 1);
+                player_anim_set(p, PLAYER_SWIM, ANIM_ONCE);
             else
-                player_anim_set(p, 0x41, 1);
+                player_anim_set(p, PLAYER_FLOAT, ANIM_ONCE);
             return;
         }
         if (in->xdir != 0)
-            player_anim_set(p, 0x28, 0);
+            player_anim_set(p, PLAYER_LEAP_START, 0);
         else
-            player_anim_set(p, 0x46, 0);
+            player_anim_set(p, PLAYER_JUMP_START, 0);
         return;
     } else {
         int f7c = *(int *)((char *)p + 0x7c);
@@ -795,53 +795,53 @@ void player_anim_choose(Player *p)
             if (f7c < 0) {
                 if (!in->jump && in->xdir == 0 && in->ydir <= 0)
                     return;
-                player_anim_set(p, 0x45, 0);
+                player_anim_set(p, PLAYER_LOOK_UP_END, 0);
                 return;
             }
             if (f7c > 0) {
                 if (!in->jump && in->xdir == 0 && in->ydir >= 0)
                     return;
-                player_anim_set(p, 0x12, 0);
+                player_anim_set(p, PLAYER_LOOK_DOWN_END, 0);
                 return;
             }
             return;
         }
         if (in->jump) {
             if (in->xdir != 0)
-                player_anim_set(p, 0x28, 0);
+                player_anim_set(p, PLAYER_LEAP_START, 0);
             else
-                player_anim_set(p, 0x46, 0);
+                player_anim_set(p, PLAYER_JUMP_START, 0);
             return;
         }
         if (in->xdir != 0) {
             if (p->free_below == 0) {
                 if (in->xdir > 0 && *(int *)((char *)p + 0xb8) != 0) {
                     if (p->xspeed < -0x20000) {
-                        player_anim_set(p, 0, 8);
+                        player_anim_set(p, 0, ANIM_STOP);
                         return;
                     }
-                    player_anim_set(p, 0, 6);
+                    player_anim_set(p, 0, ANIM_WALK | ANIM_KEEP_FRAME);
                     return;
                 }
                 if (in->xdir < 0 && *(int *)((char *)p + 0xb4) != 0) {
                     if (p->xspeed > 0x20000) {
-                        player_anim_set(p, 0, 8);
+                        player_anim_set(p, 0, ANIM_STOP);
                         return;
                     }
-                    player_anim_set(p, 0, 6);
+                    player_anim_set(p, 0, ANIM_WALK | ANIM_KEEP_FRAME);
                     return;
                 }
-                player_anim_set(p, 0, 0x12);
+                player_anim_set(p, 0, ANIM_REST | ANIM_KEEP_FRAME);
                 return;
             }
-            player_anim_set(p, 0x2b, 0);
+            player_anim_set(p, PLAYER_LEAP_FALL, 0);
             return;
         }
         if (p->free_below != 0) {
             if (p->xspeed != 0)
-                player_anim_set(p, 0x2b, 0);
+                player_anim_set(p, PLAYER_LEAP_FALL, 0);
             else
-                player_anim_set(p, 0x49, 0);
+                player_anim_set(p, PLAYER_JUMP_FALL, 0);
             return;
         }
         {
@@ -849,19 +849,19 @@ void player_anim_choose(Player *p)
             if (sp <= 0)
                 sp = -(p->xspeed / 0x10000);
             if (sp > 2) {
-                player_anim_set(p, 0, 10);
+                player_anim_set(p, 0, ANIM_STOP | ANIM_KEEP_FRAME);
                 return;
             }
         }
         if (in->ydir < 0) {
-            player_anim_set(p, 0x43, 0);
+            player_anim_set(p, PLAYER_LOOK_UP, 0);
             return;
         }
         if (in->ydir > 0) {
-            player_anim_set(p, 0x10, 0);
+            player_anim_set(p, PLAYER_LOOK_DOWN, 0);
             return;
         }
-        player_anim_set(p, 0, 0x12);
+        player_anim_set(p, 0, ANIM_REST | ANIM_KEEP_FRAME);
     }
 }
 
@@ -950,39 +950,39 @@ int player_touch_object(int n, int a, int b)
     int ret = 0;
     unsigned char k = o->kind & 0xf;
 
-    if ((o->kind & 0xf) == 0) {
+    if ((o->kind & 0xf) == KIND_ENEMY) {
         ((void (*)(int, int))nothing_401560)(a, n);
         ret = 7;
-    } else if (k == 2) {
+    } else if (k == KIND_HAZARD) {
         players[0].energy -= 1400;
         players[0].hurt_ticks = 35;
         ret = 8;
-        sound_play(0, 0, 3, 0, 0);
-        o->state = 0xa;
-        player_anim_set(&players[0], 0x16, 1);
-    } else if (k == 8) {
+        sound_play(0, 0, SOUND_BALL_HIT, 0, 0);
+        o->state = STATE_EXPLODE;
+        player_anim_set(&players[0], PLAYER_SHOCKED, ANIM_ONCE);
+    } else if (k == KIND_SPECIAL) {
         ret = 0;
-    } else if (k == 5) {
+    } else if (k == KIND_PICKUP) {
         switch (o->event) {
-        case 0x33:
+        case EVENT_SUCKER_ORANGE:
             break;
-        case 0x3c:
-            sound = 0x2e;
+        case EVENT_HEAD:
+            sound = SOUND_HEAD;
             p->lives++;
-            o->state = 0x1f;
-            o->kind = 6;
+            o->state = STATE_WAIT;
+            o->kind = KIND_TAKEN;
             break;
-        case 0x3e:
+        case EVENT_FULL_BATTERY:
             p->full_batteries++;
-            sound = 0x2c;
-            o->state = 0x1f;
-            o->kind = 6;
+            sound = SOUND_FULL_BATTERY;
+            o->state = STATE_WAIT;
+            o->kind = KIND_TAKEN;
             break;
-        case 0x3f:
+        case EVENT_SUPER_BATTERY:
             p->super_batteries++;
-            o->state = 0x1f;
-            o->kind = 6;
-            sound = 0x2d;
+            o->state = STATE_WAIT;
+            o->kind = KIND_TAKEN;
+            sound = SOUND_SUPER_BATTERY;
             break;
         }
         ret = 9;
@@ -1001,31 +1001,31 @@ void player_anim_set(Player *p, int a, int b)
         return;
     p->prev_state = p->state;
     p->state_wanted = a;
-    if (b & 1)
+    if (b & ANIM_ONCE)
         p->anim_once = 1;
     else
         p->anim_once = 0;
-    if (!(b & 2)) {
+    if (!(b & ANIM_KEEP_FRAME)) {
         p->anim_frame = 0;
         p->anim_ticks = 0;
         p->anim_done = 0;
     }
-    if (b & 4) {
+    if (b & ANIM_WALK) {
         if (p->resting) {
-            if (p->energy <= 0x41a)
-                p->state_wanted = 0x26;
+            if (p->energy <= ENERGY_LOW)
+                p->state_wanted = PLAYER_START_TIRED;
             else
-                p->state_wanted = p->energy <= 0xdac ? 0x25 : 0x27;
+                p->state_wanted = p->energy <= ENERGY_HALF ? PLAYER_START_WALK : PLAYER_START_RUN;
             p->resting = 0;
             p->anim_frame = 0;
             p->anim_ticks = 0;
             p->anim_once = 0;
         } else {
             p->resting = 0;
-            if (p->energy <= 0x41a)
-                p->state_wanted = 0x3c;
+            if (p->energy <= ENERGY_LOW)
+                p->state_wanted = PLAYER_WALK_TIRED;
             else
-                p->state_wanted = p->energy <= 0xdac ? 0x38 : 0x40;
+                p->state_wanted = p->energy <= ENERGY_HALF ? PLAYER_WALK : PLAYER_RUN;
             if (p->state_wanted != p->state) {
                 p->anim_frame = 0;
                 p->anim_ticks = 0;
@@ -1033,39 +1033,39 @@ void player_anim_set(Player *p, int a, int b)
             p->anim_once = 1;
         }
     }
-    if (b & 8) {
+    if (b & ANIM_STOP) {
         speed = p->xspeed / 65536 > 0 ? p->xspeed / 65536 : -(p->xspeed / 65536);
         if (p->free_below) {
             if (p->xspeed)
-                player_anim_set(p, 0x2b, 0);
+                player_anim_set(p, PLAYER_LEAP_FALL, 0);
             else
-                player_anim_set(p, 0x49, 0);
-        } else if (p->state != 0x35 && p->state != 0x36 && p->state != 0x37 && p->state != 0x23) {
+                player_anim_set(p, PLAYER_JUMP_FALL, 0);
+        } else if (p->state != PLAYER_STOP_SLOW && p->state != PLAYER_STOP && p->state != PLAYER_STOP_FAST && p->state != PLAYER_REST) {
             if (speed >= 6) {
-                p->state_wanted = 0x37;
-                sound_play(0, 0, 0x3c, 0x14, 0);
+                p->state_wanted = PLAYER_STOP_FAST;
+                sound_play(0, 0, SOUND_BRAKE, 0x14, 0);
             } else if (speed >= 4) {
-                p->state_wanted = 0x36;
+                p->state_wanted = PLAYER_STOP;
             } else if (speed >= 2) {
-                p->state_wanted = 0x35;
+                p->state_wanted = PLAYER_STOP_SLOW;
             } else {
                 p->resting = 1;
-                p->state_wanted = 0x23;
+                p->state_wanted = PLAYER_REST;
             }
             p->anim_frame = 0;
             p->anim_ticks = 0;
             p->anim_once = 0;
         }
     }
-    if (b & 0x10) {
+    if (b & ANIM_REST) {
         if (p->resting == 0) {
-            p->idle_state = 0x21;
+            p->idle_state = PLAYER_TIRED;
             p->anim_once = 0;
             if (p->at_ledge) {
-                p->idle_state = 0;
+                p->idle_state = PLAYER_TEETER;
                 p->anim_once = 1;
-            } else if (p->energy > 0x41a) {
-                p->idle_state = 0x22;
+            } else if (p->energy > ENERGY_LOW) {
+                p->idle_state = PLAYER_STAND;
             }
             p->resting = 1;
             p->anim_frame = 0;
@@ -1074,30 +1074,30 @@ void player_anim_set(Player *p, int a, int b)
         } else {
             p->anim_once = 1;
             p->idle_ticks++;
-            if (p->energy <= 0x41a) {
-                p->idle_state = 0x21;
+            if (p->energy <= ENERGY_LOW) {
+                p->idle_state = PLAYER_TIRED;
             } else if (p->anim_done) {
                 r = rnd() & 0x3f;
                 p->anim_done = 0;
                 if (r > 0x32) {
-                    p->idle_state = 0x23;
+                    p->idle_state = PLAYER_REST;
                 } else if (p->idle_ticks > 0x46) {
                     if (r < 10) {
-                        p->idle_state = 0x1b;
-                        sound_play(p->x, p->y, 0x14, 0, 0);
+                        p->idle_state = PLAYER_TONGUE_START;
+                        sound_play(p->x, p->y, SOUND_TONGUE, 0, 0);
                     } else if (r < 20) {
-                        p->idle_state = 0x1e;
-                        sound_play(p->x, p->y, 0x15, 0, 0);
+                        p->idle_state = PLAYER_DANCE_START;
+                        sound_play(p->x, p->y, SOUND_DANCE, 0, 0);
                     } else if (r < 30 && player_floor_ahead()) {
-                        p->idle_state = 0x32;
+                        p->idle_state = PLAYER_POSE;
                     } else {
-                        p->idle_state = 0x24;
+                        p->idle_state = PLAYER_REST_BLINK;
                     }
                 } else {
-                    p->idle_state = 0x24;
+                    p->idle_state = PLAYER_REST_BLINK;
                 }
-            } else if (p->at_ledge == 0 && p->idle_state == 0) {
-                p->idle_state = 0x23;
+            } else if (p->at_ledge == 0 && p->idle_state == PLAYER_TEETER) {
+                p->idle_state = PLAYER_REST;
             }
         }
         p->state_wanted = p->idle_state;
@@ -1305,7 +1305,7 @@ void player_move(int n)
     if (p->in_water) {
         max = 0x20000;
     } else {
-        max = p->energy > 3500 ? 0x60000 : p->energy > 1050 ? 0x40000 : p->energy > 0 ? 0x20000 : 0;
+        max = p->energy > ENERGY_HALF ? 0x60000 : p->energy > ENERGY_LOW ? 0x40000 : p->energy > 0 ? 0x20000 : 0;
         if (p->launch_ticks > 0)
             max += (p->launch_ticks + 16) << 12;
         if (p->belt_jump_ticks > 0) {
@@ -1346,7 +1346,7 @@ void player_move(int n)
             f = 44100 - (p->fall_ticks * 128);
             if (f < 11025)
                 f = 11025;
-            p->fall_sound_channel = sound_loop(0, 0, 0x2f, v, f, p->fall_sound_channel);
+            p->fall_sound_channel = sound_loop(0, 0, SOUND_FALLING, v, f, p->fall_sound_channel);
         }
     } else {
         p->fall_ticks = 0;
@@ -1449,13 +1449,13 @@ void player_move(int n)
     if (p->head_object)
         p->free_above = 0;
     if (p->in_water > 0) {
-        if (p->state == 0x41 || (p->state == 0x1a && p->anim_frame > 2))
+        if (p->state == PLAYER_FLOAT || (p->state == PLAYER_SPLASH && p->anim_frame > 2))
             p->free_below = 0;
     } else {
         if (p->platform_kind > 0)
             p->free_below = 0;
         if (p->free_below == 0 && dyt > 0x10000)
-            sound_play(0, 0, 0x30, dyt / 32768 + 10, 0);
+            sound_play(0, 0, SOUND_LAND, dyt / 32768 + 10, 0);
         if (p->free_below == 0 && p->platform_kind <= 0) {
             if (p->direction < 0 && p->free_left) {
                 if (mask_floor_distance(tx + 8, ty, 0x7c) > 0x78)
@@ -1466,9 +1466,9 @@ void player_move(int n)
             }
         }
     }
-    if (event_get(p->x / 0x200000, p->y / 0x200000) == 0x11 && !cur_level.won) {
+    if (event_get(p->x / 0x200000, p->y / 0x200000) == EVENT_EXIT && !cur_level.won) {
         log_printf("einde vh level");
-        game_exit_state = 6;
+        game_exit_state = EXIT_LEVEL;
         strcpy(cur_level.name, next_level);
         cur_level.won = 1;
         cur_level.won_ticks = 1;
