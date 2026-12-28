@@ -33,4 +33,4 @@ the icons, dialogs and version info. In the header: the date, and the list that 
 ## Traps
 
 - `/ORDER` works on COMDATs only. Objects compiled with `/Od`, and those of GNU as, have none: the tool splits them, a section per function.
-- The number of declarations in a source file changes the code further down: the two for `""` could not go (`unused_decl_4522bc`).
+- The number of declarations in a source file changes the code further down: the two for `""` could not go (`unused_decl`).

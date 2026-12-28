@@ -45,7 +45,7 @@ it can be copied back into DREA.
   before the memset in the source (slots_clear 0x416090).
 - A loop variable in eax: the function returns it.
 - `mov al, [g]` / `and eax, 0xff` / `cmp eax, esi` instead of a byte compare: the global is
-  `volatile` (music_4252b0 0x4252b0 waits on a byte another thread changes; 13 -> 0 rows).
+  `volatile` (music_fade 0x4252b0 waits on a byte another thread changes; 13 -> 0 rows).
 - A value stored and then re-read through a second pointer (`mov [ecx+edx*4+4], esi`,
   `cmp [eax], 0x20`): an inlined helper given the array element's address, not the caller's
   own pointer local (pool_end 0x42aa40: `helper(&pool[idx], slot)`, 23 -> 0 rows).

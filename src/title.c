@@ -40,13 +40,13 @@ void title_bar_draw(HWND wnd, TitleBar *t, unsigned char active, HRGN rgn)
     ReleaseDC(wnd, dc);
 }
 
-extern int bpp_453b7c;                  /* 0x453b7c */
-extern void (__cdecl *fnptr_44b860)(void *, const void *, unsigned int); /* 0x44b860 */
-extern unsigned char title_dither_44dea8[64];   /* 0x44dea8: 8 rows of 8, 0 to 15 */
-extern unsigned char title_level_456b10[16];    /* 0x456b10 */
-extern unsigned char title_quot_456b20[256];    /* 0x456b20: a colour rounded down to a multiple of 17 */
-extern unsigned char title_rem_456c20[256];     /* 0x456c20: what is left of it */
-extern unsigned char title_ready_456d20;        /* 0x456d20 */
+extern int desktop_bpp;                  /* 0x453b7c */
+extern void (__cdecl *fast_memcpy)(void *, const void *, unsigned int); /* 0x44b860 */
+extern unsigned char title_dither[64];   /* 0x44dea8: 8 rows of 8, 0 to 15 */
+extern unsigned char title_level[16];    /* 0x456b10 */
+extern unsigned char title_quot[256];    /* 0x456b20: a colour rounded down to a multiple of 17 */
+extern unsigned char title_rem[256];     /* 0x456c20: what is left of it */
+extern unsigned char title_ready;        /* 0x456d20 */
 
 /* 0x42bbb0: make the picture of the title bar, for an inactive and an active window
  * Which loops share a counter decides the stack slots, and the number of variables the order of two loads (MATCHING.md). */
@@ -82,7 +82,7 @@ void window_update_title(HWND wnd, TitleBar *t)
     ncm.cbSize = sizeof ncm;
     SystemParametersInfoA(SPI_GETNONCLIENTMETRICS, 0, &ncm, 0);
     t->drawn = 0;
-    if (bpp_453b7c == 8)
+    if (desktop_bpp == 8)
         return;
     dc = GetDC(wnd);
     if (t->dc) {
@@ -174,7 +174,7 @@ void window_update_title(HWND wnd, TitleBar *t)
             }
         }
         for (y = 1; y < ncm.iCaptionHeight; y++)
-            fnptr_44b860(t->bits + (row * ncm.iCaptionHeight + y) * t->pitch, t->bits + row * ncm.iCaptionHeight * t->pitch,
+            fast_memcpy(t->bits + (row * ncm.iCaptionHeight + y) * t->pitch, t->bits + row * ncm.iCaptionHeight * t->pitch,
                          bytes);
         SetBkMode(t->dc, TRANSPARENT);
         SelectObject(t->dc, font);
@@ -223,13 +223,13 @@ void window_update_title(HWND wnd, TitleBar *t)
         SetTextColor(t->dc, fore[row]);
         TextOutA(t->dc, (t->icon != 0) * ncm.iCaptionWidth + 3, rc.top + text_y - 1, text, strlen(text));
 
-        if (bpp_453b7c < 24) {
+        if (desktop_bpp < 24) {
             unsigned char *d = (unsigned char *)(t->bits + row * ncm.iCaptionHeight * t->pitch);
             int n;
-            if (!title_ready_456d20) {
+            if (!title_ready) {
                 unsigned char b = 0, v = 0;
                 for (c = 0; c < 256; c++) {
-                    title_quot_456b20[c] = v;
+                    title_quot[c] = v;
                     if (++b == 17) {
                         b = 0;
                         v += 17;
@@ -237,22 +237,22 @@ void window_update_title(HWND wnd, TitleBar *t)
                 }
                 b = 0;
                 for (i = 0; i < 256; i++) {
-                    title_rem_456c20[i] = b;
+                    title_rem[i] = b;
                     if (++b == 17)
                         b = 0;
                 }
                 b = 0;
                 for (i = 0; i < 16; i++) {
-                    title_level_456b10[i] = b;
+                    title_level[i] = b;
                     b += 17;
                 }
-                title_ready_456d20 = 1;
+                title_ready = 1;
             }
             dither = 0;
             for (n = ncm.iCaptionHeight; n > 0; n--) {
                 unsigned char *m;
                 x = 0;
-                m = title_dither_44dea8 + dither;
+                m = title_dither + dither;
                 while (x < t->pitch) {
                     unsigned char r, g, b, *q;
                     while (t->pitch - x >= 8) {
@@ -260,9 +260,9 @@ void window_update_title(HWND wnd, TitleBar *t)
                             b = d[0];
                             g = d[1];
                             r = d[2];
-                            d[0] = title_quot_456b20[b] + (title_rem_456c20[b] > *m ? 17 : 0);
-                            d[1] = title_quot_456b20[g] + (title_rem_456c20[g] > *m ? 17 : 0);
-                            d[2] = title_quot_456b20[r] + (title_rem_456c20[r] > *m ? 17 : 0);
+                            d[0] = title_quot[b] + (title_rem[b] > *m ? 17 : 0);
+                            d[1] = title_quot[g] + (title_rem[g] > *m ? 17 : 0);
+                            d[2] = title_quot[r] + (title_rem[r] > *m ? 17 : 0);
                             d += 4;
                             m++;
                         }
@@ -275,9 +275,9 @@ void window_update_title(HWND wnd, TitleBar *t)
                             b = d[0];
                             g = d[1];
                             r = d[2];
-                            d[0] = title_quot_456b20[b] + (title_rem_456c20[b] > *q ? 17 : 0);
-                            d[1] = title_quot_456b20[g] + (title_rem_456c20[g] > *q ? 17 : 0);
-                            d[2] = title_quot_456b20[r] + (title_rem_456c20[r] > *q ? 17 : 0);
+                            d[0] = title_quot[b] + (title_rem[b] > *q ? 17 : 0);
+                            d[1] = title_quot[g] + (title_rem[g] > *q ? 17 : 0);
+                            d[2] = title_quot[r] + (title_rem[r] > *q ? 17 : 0);
                             d += 4;
                             q++;
                             x += 2;

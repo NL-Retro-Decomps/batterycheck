@@ -34,7 +34,7 @@ animation. `players` is at 0x4c55e0, 0x1e0 bytes each. Speeds are 16.16 pixels p
 - CONFIRMED (0x40af90): a strip hit on event 1 is ignored below and above while moving up, so event 1
   marks tiles to jump through from below (one way).
 - CONFIRMED (0x40af90): event 0x11 under the player ends the level: it logs "einde vh level",
-  copies the next level's name from the level header (0x49f4b3) and sets `level_4d82e0.won`.
+  copies the next level's name from the level header (0x49f4b3) and sets `cur_level.won`.
 
 ### Standing on objects (0x40b800)
 

@@ -283,9 +283,9 @@ void screen_fill(int a);                                  /* 0x40e2e0 */
 unsigned char screen_unlock(int a);                         /* 0x40efe0 */
 void screen_present(int a);                                  /* 0x40f060 */
 const char *video_driver_name(int driver);              /* 0x426fb0 */
-unsigned char music_4255b0(void);                       /* 0x4255b0 */
+unsigned char audio_output_start(void);                       /* 0x4255b0 */
 char music_start(void);                                 /* 0x425490 */
-void music_4252b0(int a);                               /* 0x4252b0 */
+void music_fade(int a);                               /* 0x4252b0 */
 char video_try_mode(VideoMode *m);                      /* 0x40edf0 */
 void viewports_setup(void);                                   /* 0x40e9f0 */
 void tile_draw_mmx_clip_right(void);                                   /* 0x412cd0: hand-written; here for its symbol number, see obj_405db0 */
@@ -330,12 +330,12 @@ typedef struct GameLevel {              /* 0x4d82e0: the level being played (one
     int in_level;                       /* 0xa4 */
     int skip_frame;                     /* 0xa8 */
 } GameLevel;
-extern GameLevel level_4d82e0;          /* 0x4d82e0 */
+extern GameLevel cur_level;          /* 0x4d82e0 */
 extern int game_ticks;                  /* 0x4b11c0 */
 extern int sine[1024];                  /* 0x448030 */
-extern Frame frames_481f80[];           /* 0x481f80 */
+extern Frame sprite_frames[];           /* 0x481f80 */
 extern short water_ids[];               /* 0x4d7d20: object index per water id */
-extern unsigned char triggers_4d7dc0[];  /* 0x4d7dc0 */
+extern unsigned char trigger_counts[];  /* 0x4d7dc0 */
 extern int object_max;                  /* 0x4b00e4: records in objects */
 extern int object_count;                /* 0x4b00e0: objects in use go up to this index */
 extern int event_value_4dac4c;          /* 0x4dac4c */
@@ -363,10 +363,10 @@ extern char sound_on;                   /* 0x453c94 */
 extern char music_on;                   /* 0x44c618 */
 extern int value_453b8c;                /* 0x453b8c */
 extern HKEY reg_key;                    /* 0x453b90 */
-extern ListNode *list_4548f8;           /* 0x4548f8 */
-extern char flag_44ae8c;                /* 0x44ae8c */
+extern ListNode *surface_list;           /* 0x4548f8 */
+extern char mmx_on;                /* 0x44ae8c */
 extern char flag_453b58;                /* 0x453b58 */
-extern int flag_4b11d4;                 /* 0x4b11d4 */
+extern int key_set;                 /* 0x4b11d4 */
 extern int joystick_found;              /* 0x4b11d8 */
 extern char joystick_enabled;           /* 0x44b874 */
 extern char level_music[];              /* 0x49f4f3 */
@@ -377,9 +377,9 @@ extern int music_result;                /* 0x453c90 */
 extern int flag_4b1120;                 /* 0x4b1120 */
 extern SoundChannel sound_channels[32]; /* 0x452858 */
 extern Anim anims[];                    /* 0x4a77c0 */
-extern int anim_set_4a7754;             /* 0x4a7754: first anim of a set */
+extern int anim_set_5;             /* 0x4a7754: first anim of a set */
 extern int sounds_loaded[67];           /* 0x4af400 */
-extern char flag_452210;                /* 0x452210 */
+extern char mode_option_set;                /* 0x452210 */
 extern char video_system;               /* 0x44c8d4 */
 extern VideoMode video_mode_default;    /* 0x454870 */
 
@@ -468,12 +468,12 @@ int object_nearest_player(int obj, int range)
 /* 0x408910: bits 8-9 of the word, as 0x00/0x40/0x80/0xc0 */
 unsigned int event_difficulty(unsigned int x, unsigned int y)
 {
-    if (x < level_4d82e0.map_w && y < level_4d82e0.map_h)
+    if (x < cur_level.map_w && y < cur_level.map_h)
         return (event_map_rows[y][x] >> 2) & 0xc0;
     return 0;
 }
 
-extern int anim_base_4a7750;            /* 0x4a7750 */
+extern int anim_set_4;            /* 0x4a7750 */
 
 /* 0x408950: parameter field at bit 12 + pos, bits wide; bits < 0 reads it
  * signed. */
@@ -483,7 +483,7 @@ int event_param(unsigned int x, unsigned int y, int pos, int bits)
     unsigned int m;
 
     pos += 12;
-    if (x < level_4d82e0.map_w && y < level_4d82e0.map_h) {
+    if (x < cur_level.map_w && y < cur_level.map_h) {
         v = event_map_rows[y][x];
         if (bits < 0) {
             bits = -bits;
@@ -502,7 +502,7 @@ int event_param(unsigned int x, unsigned int y, int pos, int bits)
 /* 0x4089d0: the event in the low byte */
 unsigned int event_get(unsigned int x, unsigned int y)
 {
-    if (x < level_4d82e0.map_w && y < level_4d82e0.map_h)
+    if (x < cur_level.map_w && y < cur_level.map_h)
         return event_map_rows[y][x] & 0xff;
     return 0;
 }
@@ -510,7 +510,7 @@ unsigned int event_get(unsigned int x, unsigned int y)
 /* 0x408a00: write the whole word */
 void event_set(unsigned int x, unsigned int y, unsigned int word)
 {
-    if (x < level_4d82e0.map_w && y < level_4d82e0.map_h)
+    if (x < cur_level.map_w && y < cur_level.map_h)
         event_map_rows[y][x] = word;
 }
 
@@ -521,7 +521,7 @@ void event_spawn(unsigned int x, unsigned int y)
     unsigned int word;
     int event;
 
-    if (x < level_4d82e0.map_w && y < level_4d82e0.map_h) {
+    if (x < cur_level.map_w && y < cur_level.map_h) {
         word = event_map_rows[y][x];
         event = word & 0xff;
         if (event == 1) {
@@ -543,10 +543,10 @@ void events_init(int player)
     int x;
     int y;
 
-    log_printf("InitEvents %i %i", level_4d82e0.map_w, level_4d82e0.map_h);
+    log_printf("InitEvents %i %i", cur_level.map_w, cur_level.map_h);
     p = &players[player];
-    for (x = 0; x < level_4d82e0.map_w; x++)
-        for (y = 0; y < level_4d82e0.map_h; y++)
+    for (x = 0; x < cur_level.map_w; x++)
+        for (y = 0; y < cur_level.map_h; y++)
             event_spawn(x, y);
     p->field_0c0 = 0;
     p->field_0c4 = 0;
@@ -993,7 +993,7 @@ void tile_strip_free(void)
 }
 
 /* 0x41c1c0 */
-void set_value_453b8c(int v)
+void set_value(int v)
 {
     value_453b8c = v;
 }
@@ -1019,7 +1019,7 @@ int anim_set_load_all(int a, int b)
 /* 0x40c9a0: two arguments in ecx/edx; one routine when both flags are set */
 int __fastcall layer_draw_floor(int a, int b)
 {
-    if (flag_44ae8c && flag_453b58)
+    if (mmx_on && flag_453b58)
         return layer_draw_persp_mmx(a, b);
     return layer_draw_persp(a, b);
 }
@@ -1038,14 +1038,14 @@ void sound_425400(void)
     galaxy_438da1(0, 0);
 }
 
-/* 0x427b40: put n in front of list_4548f8 */
-void list_push_4548f8(ListNode *n)
+/* 0x427b40: put n in front of surface_list */
+void surface_list_push(ListNode *n)
 {
-    if (list_4548f8) {
-        list_4548f8->prev = n;
-        n->next = list_4548f8;
+    if (surface_list) {
+        surface_list->prev = n;
+        n->next = surface_list;
     }
-    list_4548f8 = n;
+    surface_list = n;
 }
 
 /* ---- more callers of the above */
@@ -1063,7 +1063,7 @@ char joystick_present(UINT n)
 /* 0x40f270 */
 void joystick_init(void)
 {
-    flag_4b11d4 = 1;
+    key_set = 1;
     if (joystick_present(0))
         joystick_found = 1;
 }
@@ -1150,7 +1150,7 @@ void obj_4055d0(int n)
             sound_play(o->x, o->y, 12, 64, 0);
             object_free(n);
         }
-        o->anim = anim_set_4a7754 + 8;
+        o->anim = anim_set_5 + 8;
         o->anim_frame = (o->counter / 4) % anims[o->anim].count;
         o->frame = anims[o->anim].frames[o->anim_frame];
         sprite_draw(o->x, o->y, 2, o->direction, 9, 0, o->frame);
@@ -1207,11 +1207,11 @@ void music_play_level(void)
 {
     if (music_on) {
         music_425460(8);
-        music_4255b0();
+        audio_output_start();
         sound_425400();
         music_start();
-        music_4252b0(1);
-        level_4d82e0.music_playing = 1;
+        music_fade(1);
+        cur_level.music_playing = 1;
     }
 }
 
@@ -1233,7 +1233,7 @@ int video_set_mode(VideoMode *m)
         if (!video_try_mode(m))
             video_mode_error(m);
     }
-    if (!flag_452210)
+    if (!mode_option_set)
         viewports_setup();
     return 1;
 }
@@ -1280,7 +1280,7 @@ void obj_sound_near(int n)
 
 void object_shatter(int n, int a);                           /* 0x416850 */
 void object_drop_to_ground(int n);                                  /* 0x4083b0 */
-extern int anim_next_4a7798;            /* 0x4a7798 */
+extern int anim_set_22;            /* 0x4a7798 */
 
 /* 0x401f50 (event 51): walks (state 5) while its tile bit (event_param 0,1)
  * is clear, else waits (0x24) until player 0 is near with energy
@@ -1298,13 +1298,13 @@ void obj_401f50(int n)
     case 0:                                         /* 0x401f82 */
         if (event_param(o->x / 0x200000, o->y / 0x200000, 0, 1) != 0) {
             o->state = 0x24;
-            o->anim = (unsigned short)(anim_next_4a7798 + 1);
+            o->anim = (unsigned short)(anim_set_22 + 1);
             o->counter = 0;
             o->y += 8*65536;
             return;
         }
         o->anim_frame = 0;
-        o->anim = (unsigned short)(anim_next_4a7798 + 6);
+        o->anim = (unsigned short)(anim_set_22 + 6);
         o->frame = anims[o->anim].frames[0];
         object_drop_to_ground(n);
         o->state = 5;
@@ -1325,7 +1325,7 @@ void obj_401f50(int n)
             return;
         if (object_nearest_player(n, 0x10000) != 0)
             return;
-        o->anim = (unsigned short)(anim_next_4a7798 + 2);
+        o->anim = (unsigned short)(anim_set_22 + 2);
         o->state = 0x13;
         o->field_50 = 0;
         o->counter = 0;
@@ -1339,7 +1339,7 @@ void obj_401f50(int n)
                 o->anim_frame++;
                 if (o->anim_frame >= anims[o->anim].count) {
                     o->anim_frame = 0;
-                    o->anim = (unsigned short)anim_next_4a7798;
+                    o->anim = (unsigned short)anim_set_22;
                     o->field_50 = 1;
                     o->vy = 0;
                 }
@@ -1350,7 +1350,7 @@ void obj_401f50(int n)
             if (o->vy > 0x60000)
                 o->vy = 0x60000;
             if (mask_solid_at(o->x, o->y + 0x140000) != 0) {
-                o->anim = (unsigned short)(anim_next_4a7798 + 6);
+                o->anim = (unsigned short)(anim_set_22 + 6);
                 object_drop_to_ground(n);
                 o->state = 5;
                 o->vy = 0;
@@ -1367,7 +1367,7 @@ void obj_401f50(int n)
         return;
     case 5:                                         /* 0x4021ab: walking */
         o->sound_channel = (unsigned char)sound_loop(o->x, o->y, 0x3f, 0x40, 0, o->sound_channel);
-        o->anim = (unsigned short)(anim_next_4a7798 + 6);
+        o->anim = (unsigned short)(anim_set_22 + 6);
         o->vx = 0x100000;
         o->counter++;
         if (o->counter > 6) {
@@ -1377,7 +1377,7 @@ void obj_401f50(int n)
             o->field_6c = object_box_at(o->x, o->y);
             if (o->field_6c != 0) {
                 o->state = 3;
-                o->anim = (unsigned short)(anim_next_4a7798 + 5);
+                o->anim = (unsigned short)(anim_set_22 + 5);
                 o->anim_frame = 0;
                 o->counter = 0;
                 o->frame = anims[o->anim].frames[0];
@@ -1385,8 +1385,8 @@ void obj_401f50(int n)
         }
         ahead = mask_solid_at(o->x + (o->direction * 3 << 20), o->y);
         below = mask_solid_at(o->x + (o->direction << 21),
-                          o->y + ((frames_481f80[o->frame].field_0a
-                                    - frames_481f80[o->frame].field_06) << 16));
+                          o->y + ((sprite_frames[o->frame].field_0a
+                                    - sprite_frames[o->frame].field_06) << 16));
         if (below == 0 || ahead != 0)
             o->direction = (char)-o->direction;
         if (players[0].energy <= 0)
@@ -1401,7 +1401,7 @@ void obj_401f50(int n)
                 o->state = 6;
                 o->vy = -0x60000;
                 o->anim_frame = 0;
-                o->anim = (unsigned short)(anim_next_4a7798 + 6);
+                o->anim = (unsigned short)(anim_set_22 + 6);
                 o->vx = (players[0].x - o->x) / ((int)anims[o->anim].count << 2);
                 if (o->vx > 0x60000)
                     o->vx = 0x60000;
@@ -1429,7 +1429,7 @@ void obj_401f50(int n)
         o->field_6c = object_box_at(o->x, o->y);
         if (o->field_6c != 0) {
             o->state = 3;
-            o->anim = (unsigned short)(anim_next_4a7798 + 5);
+            o->anim = (unsigned short)(anim_set_22 + 5);
             o->anim_frame = 0;
             o->counter = 0;
             o->frame = anims[o->anim].frames[0];
@@ -1460,7 +1460,7 @@ void obj_401f50(int n)
         o->vy = 0;
         o->vx = 0;
         o->state = 0x20;
-        o->anim = (unsigned short)anim_next_4a7798;
+        o->anim = (unsigned short)anim_set_22;
         o->anim_frame = 0;
         o->counter = 0;
         o->field_50 = 0;
@@ -1474,7 +1474,7 @@ void obj_401f50(int n)
                 o->anim_frame++;
                 if (o->anim_frame >= anims[o->anim].count) {
                     o->anim_frame = 0;
-                    o->anim = (unsigned short)anim_next_4a7798;
+                    o->anim = (unsigned short)anim_set_22;
                     o->field_50 = 1;
                     o->vy = 0;
                 }
@@ -1485,7 +1485,7 @@ void obj_401f50(int n)
             if (o->vy > 0x60000)
                 o->vy = 0x60000;
             if (mask_solid_at(o->x, o->y + 0x140000) != 0) {
-                o->anim = (unsigned short)(anim_next_4a7798 + 5);
+                o->anim = (unsigned short)(anim_set_22 + 5);
                 object_drop_to_ground(n);
                 o->state = 0x1c;
                 o->vy = 0;
@@ -1510,7 +1510,7 @@ void obj_401f50(int n)
             if (o->field_50 > 0x23) {
                 o->anim_frame = 0;
                 o->state = 5;
-                o->anim = (unsigned short)(anim_next_4a7798 + 6);
+                o->anim = (unsigned short)(anim_set_22 + 6);
                 o->counter = 0;
             } else {
                 o->anim_frame = (char)((unsigned char)anims[o->anim].count - 1);
@@ -1530,12 +1530,12 @@ void obj_401f50(int n)
         o->field_6c = object_box_at(o->x, o->y);
         if (o->field_6c != 0) {
             o->state = 3;
-            o->anim = (unsigned short)(anim_next_4a7798 + 5);
+            o->anim = (unsigned short)(anim_set_22 + 5);
             o->anim_frame = 0;
             o->counter = 0;
             o->frame = anims[o->anim].frames[0];
         } else if (mask_solid_at(o->x + (o->direction * 5 << 18), o->y + 0x140000) != 0) {
-            o->anim = (unsigned short)(anim_next_4a7798 + 6);
+            o->anim = (unsigned short)(anim_set_22 + 6);
             object_drop_to_ground(n);
             o->state = 5;
             o->vy = 0;
@@ -1915,7 +1915,7 @@ void obj_water(int n)
         o->y = ((wave - o->field_6c) << 16) + o->field_64;
         o->field_68 = o->field_6c - wave;
         if (o->field_68 > 0) {
-            if (level_4d82e0.skip_frame == 0)
+            if (cur_level.skip_frame == 0)
                 sprite_queue_add(o->x, o->y, 4, 4, n, 0);
             if ((game_ticks & 7) == 0
                 && players[0].x > o->x - 320*65536
@@ -1978,7 +1978,7 @@ void obj_4061c0(int n)
         o->field_5c = event_param(tx, ty, 10, 4) << 16;
         o->xspeed += event_param(tx, ty, 14, 3) * 8;
         o->field_6c = o->y;
-        o->field_60 = triggers_4d7dc0[o->field_50];
+        o->field_60 = trigger_counts[o->field_50];
         o->vy = 0;
         o->vx = 0;
         o->field_68 = 0x24;
@@ -1986,9 +1986,9 @@ void obj_4061c0(int n)
         o->field_6c = o->y;
         o->field_70 = 0;
     }
-    if (triggers_4d7dc0[o->field_50] != o->field_60) {
+    if (trigger_counts[o->field_50] != o->field_60) {
         o->state = 8;
-        o->field_60 = triggers_4d7dc0[o->field_50];
+        o->field_60 = trigger_counts[o->field_50];
         o->accel = o->yspeed << 11;
         o->vx = 0;
         o->field_64 = 0;
@@ -2087,7 +2087,7 @@ void obj_404fd0(int n)
     }
     o->frame = anims[o->anim].frames[0];
     object_draw(n);
-    object_platform(n, frames_481f80[o->frame].width, 0x2c, 2);
+    object_platform(n, sprite_frames[o->frame].width, 0x2c, 2);
 }
 
 /* obj_405db0's declaration-count tie-break puts it at 5 rows (vs 105) here */
@@ -2128,11 +2128,11 @@ void obj_405db0(int n)
             o->y = o->y0 + (1024 - o->counter) * 15000 - 120 * 65536;
         else
             o->y = o->y0 + o->counter * 15000 - 120 * 65536;
-        o->field_70 = triggers_4d7dc0[o->field_50];
+        o->field_70 = trigger_counts[o->field_50];
     }
     o->frame = anims[o->anim].frames[2];
-    if (o->field_70 != triggers_4d7dc0[o->field_50]) {
-        o->field_70 = triggers_4d7dc0[o->field_50];
+    if (o->field_70 != trigger_counts[o->field_50]) {
+        o->field_70 = trigger_counts[o->field_50];
         o->field_6c = (o->field_60 << 10) - o->yspeed + o->counter;
     }
     if (o->field_6c > 0) {
@@ -2237,7 +2237,7 @@ void obj_405890(int n)
     tx = x / 0x200000;
     for (i = 0; layer_words[(tx & 3) + layer_rows[i][tx >> 2] * 4] == 0;) {
         i++;
-        if (i >= level_4d82e0.map_h)
+        if (i >= cur_level.map_h)
             break;
     }
     y = players[0].view_y - 32 * 65536;
@@ -2268,15 +2268,15 @@ void obj_406530(int n)
         o->field_5c = event_param(tx, ty, 10, 4) << 16;
         o->xspeed += event_param(tx, ty, 14, 3) * 8;
         o->field_6c = o->y;
-        o->field_60 = triggers_4d7dc0[o->field_50];
+        o->field_60 = trigger_counts[o->field_50];
         o->vy = 0;
         o->vx = 0;
         o->field_70 = 0;
         o->state = 0x1c;
     }
-    if (triggers_4d7dc0[o->field_50] != o->field_60) {
+    if (trigger_counts[o->field_50] != o->field_60) {
         o->state = 8;
-        o->field_60 = triggers_4d7dc0[o->field_50];
+        o->field_60 = trigger_counts[o->field_50];
         o->accel_y = o->yspeed << 11;
         o->vy = 0;
         o->field_64 = 0;
@@ -2412,23 +2412,23 @@ void obj_406d40(int n)
         ty = o->y / 0x200000;
         d = event_difficulty(tx, ty);
         o->field_50 = d + event_param(tx, ty, 0, 6);
-        o->field_60 = triggers_4d7dc0[o->field_50];
+        o->field_60 = trigger_counts[o->field_50];
         o->state = 0x1c;
         o->field_64 = 0;
     }
     o->direction = objects[id_objects[o->field_50]].direction;
     o->x = objects[id_objects[o->field_50]].x + (o->direction << 22);
     o->y = objects[id_objects[o->field_50]].y + 8*65536;
-    if (o->field_60 != triggers_4d7dc0[o->field_50]) {
+    if (o->field_60 != trigger_counts[o->field_50]) {
         o->field_64 = 1;
-        o->field_60 = triggers_4d7dc0[o->field_50];
+        o->field_60 = trigger_counts[o->field_50];
         players[0].start_x = players[0].x;
         players[0].start_y = players[0].y;
         sound_play(o->x, o->y, 0x3b, 0, 0);
     }
     if (o->field_64)
         flags_4b11e0[o->field_50] = 0xff;
-    if (level_4d82e0.skip_frame == 0) {
+    if (cur_level.skip_frame == 0) {
         o->anim = anim_sets[3] + 1;
         o->frame = anims[o->anim].frames[0];
         sprite_draw(o->x, o->y, 3, o->direction, 0, 0, o->frame);
@@ -2465,15 +2465,15 @@ void obj_405100(int n)
         if (o->xspeed == o->yspeed)
             error_dialog("pomp at %i,%i heeft 2x zelfde water id", tx, ty);
         o->state = 0x1c;
-        o->field_60 = triggers_4d7dc0[o->field_50];
+        o->field_60 = trigger_counts[o->field_50];
         o->field_64 = 0;
     }
     a = &objects[(unsigned short)water_ids[o->xspeed]];
     b = &objects[(unsigned short)water_ids[o->yspeed]];
-    if (triggers_4d7dc0[o->field_50] != o->field_60) {
+    if (trigger_counts[o->field_50] != o->field_60) {
         a->field_5c = !a->field_5c;
         b->field_5c = !b->field_5c;
-        o->field_60 = triggers_4d7dc0[o->field_50];
+        o->field_60 = trigger_counts[o->field_50];
         o->field_64 = 0x80;
     }
     if (flags_4b11e0[o->field_50] > 0)
@@ -2539,16 +2539,16 @@ void obj_402db0(int n)
         o->field_5c = event_param(tx, ty, 10, 4) << 16;
         o->xspeed += event_param(tx, ty, 14, 3) * 8;
         o->field_6c = o->y;
-        o->field_60 = triggers_4d7dc0[o->field_50];
+        o->field_60 = trigger_counts[o->field_50];
         o->vy = 0;
         o->vx = 0;
         o->state = 0x1c;
         o->field_6c = o->y;
         o->field_70 = 0;
     }
-    if (triggers_4d7dc0[o->field_50] != o->field_60) {
+    if (trigger_counts[o->field_50] != o->field_60) {
         o->state = 8;
-        o->field_60 = triggers_4d7dc0[o->field_50];
+        o->field_60 = trigger_counts[o->field_50];
         o->accel = o->yspeed << 11;
         o->vx = 0;
         o->field_64 = 0;
@@ -2674,7 +2674,7 @@ void obj_403e40(int n)
         o->state = 0x1c;
     }
     o->counter++;
-    if (level_4d82e0.skip_frame == 0) {
+    if (cur_level.skip_frame == 0) {
         o->anim_frame = (o->counter / 4) % anims[o->anim].count;
         o->frame = anims[o->anim].frames[o->anim_frame];
         sprite_draw(o->x, o->y, 3, o->direction, 0, 0, o->frame);
@@ -2714,19 +2714,19 @@ void obj_406f10(int n)
         if (o->event == 0x3c) {
             tx = players[0].view_x + 32*65536;
             ty = ((screen_height - 32) << 16) + players[0].view_y;
-            o->anim = anim_set_4a7754 + 9;
+            o->anim = anim_set_5 + 9;
         } else if (o->event == 0x3e) {
             tx = players[0].view_x + 32*65536;
             ty = players[0].view_y + 32*65536;
-            o->anim = anim_set_4a7754 + 11;
+            o->anim = anim_set_5 + 11;
         } else if (o->event == 0x3f) {
             tx = ((screen_width - 32) << 16) + players[0].view_x;
             ty = ((screen_height - 32) << 16) + players[0].view_y;
-            o->anim = anim_set_4a7754 + 10;
+            o->anim = anim_set_5 + 10;
         } else if (o->event == 0x45) {
             tx = ((screen_width - 32) << 16) + players[0].view_x;
             ty = players[0].view_y + 32*65536;
-            o->anim = anim_set_4a7754 + 8;
+            o->anim = anim_set_5 + 8;
         }
         o->x = tx / 64 * o->field_50 + o->x0 / 64 * (64 - o->field_50);
         o->y = ty / 64 * o->field_50 + o->y0 / 64 * (64 - o->field_50);
@@ -2789,10 +2789,10 @@ void obj_405aa0(int n)
         o->state = 0x1c;
         o->field_60 = (o->xspeed + 2) * 64;
         o->y -= 7*65536;
-        o->field_64 = triggers_4d7dc0[o->field_50];
+        o->field_64 = trigger_counts[o->field_50];
     }
-    if (o->field_64 != triggers_4d7dc0[o->field_50]) {
-        o->field_64 = triggers_4d7dc0[o->field_50];
+    if (o->field_64 != trigger_counts[o->field_50]) {
+        o->field_64 = trigger_counts[o->field_50];
         o->field_68 = o->field_5c;
     }
     if (o->field_68 > 0) {
@@ -2891,7 +2891,7 @@ void obj_406890(int n)
     v = flags_4b11e0[o->field_50];
     if (o->state == 0x10 && o->counter >= 0x22) {
         flags_4b11e0[o->field_50] = 0xff;
-        triggers_4d7dc0[o->field_50]++;
+        trigger_counts[o->field_50]++;
         o->state = 8;
     }
     if (o->state != 8 && o->state != 0x10) {
@@ -2905,11 +2905,11 @@ void obj_406890(int n)
         else
             a = anim_sets[13] + 6;
         sprite_draw(o->x - (o->direction << 20), o->y - 31*65536, 3, 0, 0, 0, anims[a].frames[0]);
-        if (v > 0 && level_4d82e0.skip_frame == 0) {
+        if (v > 0 && cur_level.skip_frame == 0) {
             sprite_draw(o->x, o->y, 3, o->direction, 0, 0,
                         anims[o->anim].frames[(unsigned)(game_ticks << 9) / (0x1100 - v * 16) % 6 + 18]);
             f = anims[o->anim].frames[24];
-            sprite_draw(o->x, o->y, 3, o->direction, 8, frames_481f80[f].height * (256 - v) / 256, f);
+            sprite_draw(o->x, o->y, 3, o->direction, 8, sprite_frames[f].height * (256 - v) / 256, f);
         }
         return;
     }
@@ -2973,7 +2973,7 @@ void obj_403580(int n)
     o = &objects[n];
     o->field_70 = 0;
     for (i = 0; i < 4; i++)
-        if (triggers_4d7dc0[i])
+        if (trigger_counts[i])
             o->field_70++;
     switch (o->state) {
     case 0:
@@ -3206,13 +3206,13 @@ void obj_404250(int n)
     case 0:                                         /* 0x404287 */
         if (event_param(o->x / 0x200000, o->y / 0x200000, 0, 1) != 0) {
             o->state = 0x24;
-            o->anim = (unsigned short)(anim_base_4a7750 + 1);
+            o->anim = (unsigned short)(anim_set_4 + 1);
             o->counter = 0;
             o->y += 8*65536;
             return;
         }
         o->anim_frame = 0;
-        o->anim = (unsigned short)(anim_base_4a7750 + 7);
+        o->anim = (unsigned short)(anim_set_4 + 7);
         o->frame = anims[o->anim].frames[0];
         object_drop_to_ground(n);
         o->state = 5;
@@ -3233,7 +3233,7 @@ void obj_404250(int n)
             return;
         if (object_nearest_player(n, 0x10000) != 0)
             return;
-        o->anim = (unsigned short)(anim_base_4a7750 + 2);
+        o->anim = (unsigned short)(anim_set_4 + 2);
         o->state = 0x13;
         o->field_50 = 0;
         o->counter = 0;
@@ -3247,7 +3247,7 @@ void obj_404250(int n)
                 o->anim_frame++;
                 if (o->anim_frame >= anims[o->anim].count) {
                     o->anim_frame = 0;
-                    o->anim = (unsigned short)anim_base_4a7750;
+                    o->anim = (unsigned short)anim_set_4;
                     o->field_50 = 1;
                     o->vy = 0;
                 }
@@ -3258,7 +3258,7 @@ void obj_404250(int n)
             if (o->vy > 0x60000)
                 o->vy = 0x60000;
             if (mask_solid_at(o->x, o->y + 0x140000) != 0) {
-                o->anim = (unsigned short)(anim_base_4a7750 + 7);
+                o->anim = (unsigned short)(anim_set_4 + 7);
                 object_drop_to_ground(n);
                 o->state = 5;
                 o->vy = 0;
@@ -3276,11 +3276,11 @@ void obj_404250(int n)
     case 5:                                         /* 0x4044b0: walking */
     case 0x1b:                                      /* walking, slower, with a sound */
         if (o->state == 5) {
-            o->anim = (unsigned short)(anim_base_4a7750 + 7);
+            o->anim = (unsigned short)(anim_set_4 + 7);
             o->vx = 0x100000;
             every = 6;
         } else {
-            o->anim = (unsigned short)(anim_base_4a7750 + 6);
+            o->anim = (unsigned short)(anim_set_4 + 6);
             o->vx = 0xe0000;
             every = 3;
             o->sound_channel = (unsigned char)sound_loop(o->x, o->y, 9, 0x80, 0, o->sound_channel);
@@ -3293,8 +3293,8 @@ void obj_404250(int n)
         }
         ahead = mask_solid_at(o->x + (o->direction * 3 << 20), o->y);
         every = mask_solid_at(o->x + (o->direction << 21),
-                          o->y + ((frames_481f80[o->frame].field_0a
-                                    - frames_481f80[o->frame].field_06) << 16));
+                          o->y + ((sprite_frames[o->frame].field_0a
+                                    - sprite_frames[o->frame].field_06) << 16));
         if (every == 0 || ahead != 0)
             o->direction = (char)-o->direction;
         if (players[0].energy <= 0)
@@ -3315,7 +3315,7 @@ void obj_404250(int n)
                 o->state = 6;
                 o->vy = -0x60000;
                 o->anim_frame = 0;
-                o->anim = (unsigned short)(anim_base_4a7750 + 3);
+                o->anim = (unsigned short)(anim_set_4 + 3);
                 o->vx = (players[0].x - o->x) / ((int)anims[o->anim].count << 2);
                 if (o->vx > 0x60000)
                     o->vx = 0x60000;
@@ -3343,7 +3343,7 @@ void obj_404250(int n)
         o->field_6c = object_box_at(o->x, o->y);
         if (o->field_6c != 0) {
             o->state = 3;
-            o->anim = (unsigned short)(anim_base_4a7750 + 5);
+            o->anim = (unsigned short)(anim_set_4 + 5);
             o->anim_frame = 0;
             o->counter = 0;
             o->frame = anims[o->anim].frames[0];
@@ -3374,7 +3374,7 @@ void obj_404250(int n)
         o->vy = 0;
         o->vx = 0;
         o->state = 0x20;
-        o->anim = (unsigned short)anim_base_4a7750;
+        o->anim = (unsigned short)anim_set_4;
         o->anim_frame = 0;
         o->counter = 0;
         o->field_50 = 0;
@@ -3388,7 +3388,7 @@ void obj_404250(int n)
                 o->anim_frame++;
                 if (o->anim_frame >= anims[o->anim].count) {
                     o->anim_frame = 0;
-                    o->anim = (unsigned short)anim_base_4a7750;
+                    o->anim = (unsigned short)anim_set_4;
                     o->field_50 = 1;
                     o->vy = 0;
                 }
@@ -3399,7 +3399,7 @@ void obj_404250(int n)
             if (o->vy > 0x60000)
                 o->vy = 0x60000;
             if (mask_solid_at(o->x, o->y + 0x140000) != 0) {
-                o->anim = (unsigned short)(anim_base_4a7750 + 5);
+                o->anim = (unsigned short)(anim_set_4 + 5);
                 object_drop_to_ground(n);
                 o->state = 0x1c;
                 o->vy = 0;
@@ -3424,7 +3424,7 @@ void obj_404250(int n)
             if (o->field_50 > 0x23) {
                 o->anim_frame = 0;
                 o->state = 5;
-                o->anim = (unsigned short)(anim_base_4a7750 + 7);
+                o->anim = (unsigned short)(anim_set_4 + 7);
                 o->counter = 0;
             } else {
                 o->anim_frame = (char)((unsigned char)anims[o->anim].count - 1);
@@ -3444,12 +3444,12 @@ void obj_404250(int n)
         o->field_6c = object_box_at(o->x, o->y);
         if (o->field_6c != 0) {
             o->state = 3;
-            o->anim = (unsigned short)(anim_base_4a7750 + 5);
+            o->anim = (unsigned short)(anim_set_4 + 5);
             o->anim_frame = 0;
             o->counter = 0;
             o->frame = anims[o->anim].frames[0];
         } else if (mask_solid_at(o->x + (o->direction * 5 << 18), o->y + 0x140000) != 0) {
-            o->anim = (unsigned short)(anim_base_4a7750 + 7);
+            o->anim = (unsigned short)(anim_set_4 + 7);
             object_drop_to_ground(n);
             o->state = 5;
             o->vy = 0;
@@ -3573,11 +3573,11 @@ void obj_4029f0(int n)
             o->y = o->y0 + (1024 - k) * 10000 - 80*65536;
         else
             o->y = o->y0 + k * 10000 - 80*65536;
-        o->field_70 = triggers_4d7dc0[o->field_50];
+        o->field_70 = trigger_counts[o->field_50];
     }
     o->frame = anims[o->anim].frames[2];
-    if (o->field_70 != triggers_4d7dc0[o->field_50]) {
-        o->field_70 = triggers_4d7dc0[o->field_50];
+    if (o->field_70 != trigger_counts[o->field_50]) {
+        o->field_70 = trigger_counts[o->field_50];
         o->field_6c = (o->field_60 << 10) - o->yspeed + o->counter;
     }
     if (o->field_6c > 0) {
@@ -3673,13 +3673,13 @@ void window_border_measure(void)
         win_border_h += GetSystemMetrics(SM_CYMENU);
 }
 
-/* 0x428390: unlink n from list_4548f8 */
-void list_remove_4548f8(ListNode *n)
+/* 0x428390: unlink n from surface_list */
+void surface_list_remove(ListNode *n)
 {
-    if (n == list_4548f8) {
-        list_4548f8 = n->next;
-        if (list_4548f8)
-            list_4548f8->prev = 0;
+    if (n == surface_list) {
+        surface_list = n->next;
+        if (surface_list)
+            surface_list->prev = 0;
     } else {
         n->prev->next = n->next;
         if (n->next)
@@ -3715,16 +3715,16 @@ int __stdcall memory_file_read(File *f, void *buf, int len, int *out)
     return 0;
 }
 
-extern char byte_44b89c;                                /* 0x44b89c */
-extern char byte_44b8a8;                                /* 0x44b8a8 */
-extern char byte_44b898;                                /* 0x44b898 */
-extern char byte_44b8a4;                                /* 0x44b8a4 */
+extern char music_volume_scale;                                /* 0x44b89c */
+extern char music_volume;                                /* 0x44b8a8 */
+extern char sfx_volume_scale;                                /* 0x44b898 */
+extern char sfx_volume;                                /* 0x44b8a4 */
 
 /* 0x425420: apply music and SFX volumes to GALAXY */
 void volumes_apply(void)
 {
-    galaxy_438d52((unsigned char)(byte_44b89c * byte_44b8a8), 0x2f);
-    galaxy_438da1((unsigned char)(byte_44b898 * byte_44b8a4), 0x2f);
+    galaxy_438d52((unsigned char)(music_volume_scale * music_volume), 0x2f);
+    galaxy_438da1((unsigned char)(sfx_volume_scale * sfx_volume), 0x2f);
 }
 
 void galaxy_435240(void *r, void *s, void *t, void *w); /* 0x435240 */
@@ -3782,22 +3782,22 @@ typedef struct Entry34 {                /* 0x34 bytes */
     int uncomp_size;                    /* 0x30 */
 } Entry34;
 
-extern char flag_4522ac;                /* 0x4522ac */
-extern int count_4522a4;                /* 0x4522a4 */
-extern Entry34 *entries_4522b0;         /* 0x4522b0 */
+extern char library_ready;                /* 0x4522ac */
+extern int library_entry_count;                /* 0x4522a4 */
+extern Entry34 *library_entries;         /* 0x4522b0 */
 void library_open(void);                   /* 0x40faf0 */
 
-/* 0x40fa90: find entry by name (case-insensitive) in entries_4522b0; -1 if not found */
+/* 0x40fa90: find entry by name (case-insensitive) in library_entries; -1 if not found */
 int library_find(const char *name)
 {
     int i;
 
-    if (!flag_4522ac)
+    if (!library_ready)
         library_open();
-    for (i = 0; i < count_4522a4; i++)
-        if (stricmp(entries_4522b0[i].name, name) == 0)
+    for (i = 0; i < library_entry_count; i++)
+        if (stricmp(library_entries[i].name, name) == 0)
             break;
-    if (i == count_4522a4)
+    if (i == library_entry_count)
         return -1;
     return i;
 }
@@ -3863,21 +3863,21 @@ typedef struct SurfaceWrap {            /* 0x44 bytes */
     struct SurfaceWrap *next;           /* 0x40 */
 } SurfaceWrap;
 
-extern void *ddraw_454934;              /* 0x454934 */
-extern SurfaceWrap *surface_454900;     /* 0x454900 */
+extern void *ddraw_object;              /* 0x454934 */
+extern SurfaceWrap *primary_surfaces;     /* 0x454900 */
 
 /* 0x428e20: call IDirectDrawSurface::IsLost (vtable +0x60) if DD surface active */
 unsigned char surface_is_lost(void)
 {
     void *s;
 
-    if (!ddraw_454934)
+    if (!ddraw_object)
         return 0;
-    if (!surface_454900)
+    if (!primary_surfaces)
         return 0;
-    if (surface_454900->kind != 5)
+    if (primary_surfaces->kind != 5)
         return 0;
-    s = surface_454900->ddsurf;
+    s = primary_surfaces->ddsurf;
     if (!s)
         return 0;
     return ((unsigned char (__stdcall **)(void *))(*(void ***)s))[0x18](s);
@@ -3891,11 +3891,11 @@ typedef struct DdBltFx {                /* 0x64 bytes (DDBLTFX) */
     char pad_48[0x64 - 0x48];
 } DdBltFx;
 
-extern DdBltFx ddbltfx_454100[6];       /* 0x454100 */
+extern DdBltFx dd_blt_fx[6];       /* 0x454100 */
 extern int val_4db240;                  /* 0x4db240 */
-extern void *fn_ptr_4db244;             /* 0x4db244 */
-extern void *fn_ptr_4db248;             /* 0x4db248 */
-extern void *fn_ptr_4db24c;             /* 0x4db24c */
+extern void *blt_opaque;             /* 0x4db244 */
+extern void *blt_colorkey;             /* 0x4db248 */
+extern void *blt_alpha;             /* 0x4db24c */
 extern int val_4db254;                  /* 0x4db254 */
 typedef struct BltArgs {                /* 0x18 bytes */
     SurfaceWrap *dst;                   /* 0x00 */
@@ -3916,74 +3916,74 @@ void dd_blitters_init(void)
     unsigned int i;
 
     for (i = 0; i < 6; i++) {
-        memset(&ddbltfx_454100[i], 0, sizeof(DdBltFx));
-        ddbltfx_454100[i].dwSize = sizeof(DdBltFx);
+        memset(&dd_blt_fx[i], 0, sizeof(DdBltFx));
+        dd_blt_fx[i].dwSize = sizeof(DdBltFx);
     }
     val_4db240 = 0;
-    fn_ptr_4db244 = dd_blt_opaque;
-    fn_ptr_4db248 = dd_blt_colorkey;
-    fn_ptr_4db24c = dd_blt_alpha;
+    blt_opaque = dd_blt_opaque;
+    blt_colorkey = dd_blt_colorkey;
+    blt_alpha = dd_blt_alpha;
     val_4db254 = 0;
 }
 
-extern char flag_452828;                /* 0x452828 */
-extern int count_4527f0;                /* 0x4527f0 */
-extern void **surfaces_4527ec;          /* 0x4527ec */
-extern void *surface_4527e4;            /* 0x4527e4 */
+extern char section_surfaces_loaded;                /* 0x452828 */
+extern int section_surface_count;                /* 0x4527f0 */
+extern void **section_surfaces;          /* 0x4527ec */
+extern void *tile_cache_surface;            /* 0x4527e4 */
 unsigned char surface_free(void *s);       /* 0x427cd0 */
 void pool_free_all(int pool);               /* 0x42a970 */
 
-/* 0x415c50: free loaded surfaces in surfaces_4527ec and surface_4527e4, release pool 3 */
+/* 0x415c50: free loaded surfaces in section_surfaces and tile_cache_surface, release pool 3 */
 void tile_cache_free(void)
 {
     int i;
 
-    if (!flag_452828)
+    if (!section_surfaces_loaded)
         return;
-    for (i = 0; i < count_4527f0; i++)
-        if (surfaces_4527ec[i])
-            surface_free(surfaces_4527ec[i]);
-    if (surface_4527e4)
-        surface_free(surface_4527e4);
+    for (i = 0; i < section_surface_count; i++)
+        if (section_surfaces[i])
+            surface_free(section_surfaces[i]);
+    if (tile_cache_surface)
+        surface_free(tile_cache_surface);
     pool_free_all(3);
-    flag_452828 = 0;
+    section_surfaces_loaded = 0;
 }
 
-extern unsigned char count_44c8d7;      /* 0x44c8d7 */
-extern unsigned char count_44c8d6;      /* 0x44c8d6 */
-extern void *surfaces_454910[];         /* 0x454910 */
+extern unsigned char offscreen_surface_count;      /* 0x44c8d7 */
+extern unsigned char primary_surface_count;      /* 0x44c8d6 */
+extern void *offscreen_surfaces[];         /* 0x454910 */
 
 /* 0x4278e0: get surface pointer for kind 3 (0x454910) or kind 1 (0x454900) */
 void *surface_get(int kind, int idx)
 {
     if (kind == 3) {
-        if (idx < count_44c8d7)
-            return surfaces_454910[idx];
+        if (idx < offscreen_surface_count)
+            return offscreen_surfaces[idx];
     } else if (kind == 1) {
         if (idx == 0 && video_system == 4)
-            return surface_454900;
-        if (idx < count_44c8d6)
-            return (&surface_454900)[idx];
+            return primary_surfaces;
+        if (idx < primary_surface_count)
+            return (&primary_surfaces)[idx];
     }
     return 0;
 }
 
-extern int key_binds_4c5440[];          /* 0x4c5440 */
-extern char keys_4db2c0[0x400];         /* 0x4db2c0 */
+extern int key_binds[];          /* 0x4c5440 */
+extern char keys_held[0x400];         /* 0x4db2c0 */
 
-/* 0x40f210: nonzero if either bound key for (flag_4b11d4 - 1, ctrl) is pressed */
+/* 0x40f210: nonzero if either bound key for (key_set - 1, ctrl) is pressed */
 int action_held(int unused, int ctrl)
 {
     int s;
     int k;
 
-    if (flag_4b11d4) {
-        s = flag_4b11d4 - 1;
-        k = key_binds_4c5440[(s << 4) + ctrl];
-        if (k != 0 && k < 0x400 && keys_4db2c0[k])
+    if (key_set) {
+        s = key_set - 1;
+        k = key_binds[(s << 4) + ctrl];
+        if (k != 0 && k < 0x400 && keys_held[k])
             return 1;
-        k = key_binds_4c5440[(s << 4) + ctrl + 1];
-        if (k != 0 && k < 0x400 && keys_4db2c0[k])
+        k = key_binds[(s << 4) + ctrl + 1];
+        if (k != 0 && k < 0x400 && keys_held[k])
             return 1;
     }
     return 0;
@@ -3992,7 +3992,7 @@ int action_held(int unused, int ctrl)
 extern char flag_45ce9b;                /* 0x45ce9b */
 extern char flag_453bd4;                /* 0x453bd4 */
 extern char flag_4548f4;                /* 0x4548f4 */
-extern unsigned int timer_pause_453b80; /* 0x453b80 */
+extern unsigned int timer_pause; /* 0x453b80 */
 void message_wait(int a, int b, int c, int d, int e, int f); /* 0x420bc0 */
 
 /* 0x4285f0: pause audio/timer while running message_wait(0xf, ...), accumulate elapsed */
@@ -4006,9 +4006,9 @@ void pause_until_active(void)
         galaxy_436110();
     message_wait(0xf, 0, 0, 0, 0, 0);
     if (flag_4548f4)
-        music_4255b0();
+        audio_output_start();
     flag_453bd4 = 0;
-    timer_pause_453b80 += time_ms() - t0;
+    timer_pause += time_ms() - t0;
 }
 
 typedef struct DdErrorEntry {           /* 8 bytes, 96 entries at 0x44cdb8 */
@@ -4049,7 +4049,7 @@ void vblank_wait(void)
     unsigned int i;
 
     if (video_system == 5) {
-        hr = ((int (__stdcall **)(void *, int, void *))(*(void ***)ddraw_454934))[22](ddraw_454934, 1, 0);
+        hr = ((int (__stdcall **)(void *, int, void *))(*(void ***)ddraw_object))[22](ddraw_object, 1, 0);
         if (hr != 0 && !ddraw_err_silent) {
             for (i = 0; i < 96; i++)
                 if (ddraw_errors[i].code == hr)
@@ -4064,7 +4064,7 @@ void vblank_wait(void)
     }
 }
 
-/* 0x429930: __fastcall DirectDraw Blt (DDBLT_WAIT, ddbltfx_454100[1]) */
+/* 0x429930: __fastcall DirectDraw Blt (DDBLT_WAIT, dd_blt_fx[1]) */
 unsigned char __fastcall dd_blt_opaque(BltArgs *b)
 {
     void *dst = b->dst->ddsurf;
@@ -4072,7 +4072,7 @@ unsigned char __fastcall dd_blt_opaque(BltArgs *b)
     unsigned int i;
 
     hr = ((int (__stdcall **)(void *, RECT *, void *, RECT *, int, DdBltFx *))(*(void ***)dst))[5](
-        dst, b->dst_rect, b->src->ddsurf, b->src_rect, 0x1000000, &ddbltfx_454100[1]);
+        dst, b->dst_rect, b->src->ddsurf, b->src_rect, 0x1000000, &dd_blt_fx[1]);
     if (hr == 0)
         return 1;
     if (!ddraw_err_silent) {
@@ -4089,7 +4089,7 @@ unsigned char __fastcall dd_blt_opaque(BltArgs *b)
     return 0;
 }
 
-/* 0x4299c0: __fastcall DirectDraw Blt (DDBLT_WAIT | DDBLT_KEYSRC, ddbltfx_454100[2]) */
+/* 0x4299c0: __fastcall DirectDraw Blt (DDBLT_WAIT | DDBLT_KEYSRC, dd_blt_fx[2]) */
 unsigned char __fastcall dd_blt_colorkey(BltArgs *b)
 {
     void *dst = b->dst->ddsurf;
@@ -4097,7 +4097,7 @@ unsigned char __fastcall dd_blt_colorkey(BltArgs *b)
     unsigned int i;
 
     hr = ((int (__stdcall **)(void *, RECT *, void *, RECT *, int, DdBltFx *))(*(void ***)dst))[5](
-        dst, b->dst_rect, b->src->ddsurf, b->src_rect, 0x1008000, &ddbltfx_454100[2]);
+        dst, b->dst_rect, b->src->ddsurf, b->src_rect, 0x1008000, &dd_blt_fx[2]);
     if (hr == 0)
         return 1;
     if (!ddraw_err_silent) {
@@ -4114,17 +4114,17 @@ unsigned char __fastcall dd_blt_colorkey(BltArgs *b)
     return 0;
 }
 
-/* 0x429a50: __fastcall DirectDraw Blt (DDBLT_WAIT | DDBLT_ALPHA, ddbltfx_454100[3]) */
+/* 0x429a50: __fastcall DirectDraw Blt (DDBLT_WAIT | DDBLT_ALPHA, dd_blt_fx[3]) */
 unsigned char __fastcall dd_blt_alpha(BltArgs *b)
 {
     void *dst = b->dst->ddsurf;
     int hr;
     unsigned int i;
 
-    ddbltfx_454100[3].field_40 = 8;
-    ddbltfx_454100[3].field_44 = 0x14;
+    dd_blt_fx[3].field_40 = 8;
+    dd_blt_fx[3].field_44 = 0x14;
     hr = ((int (__stdcall **)(void *, RECT *, void *, RECT *, int, DdBltFx *))(*(void ***)dst))[5](
-        dst, b->dst_rect, b->src->ddsurf, b->src_rect, 0x1000002, &ddbltfx_454100[3]);
+        dst, b->dst_rect, b->src->ddsurf, b->src_rect, 0x1000002, &dd_blt_fx[3]);
     if (hr == 0)
         return 1;
     if (!ddraw_err_silent) {
@@ -4177,12 +4177,12 @@ int packed_write(File *f, const void *src, unsigned long src_len)
     return ret;
 }
 
-extern char *str_4db268;                /* 0x4db268 */
+extern char *command_line;                /* 0x4db268 */
 
-/* 0x409440: finds and removes substring from str_4db268, returns nonzero if found */
+/* 0x409440: finds and removes substring from command_line, returns nonzero if found */
 unsigned char option_take(const char *sub)
 {
-    char *p = strstr(str_4db268, sub);
+    char *p = strstr(command_line, sub);
     unsigned int len = strlen(sub);
 
     if (p) {
@@ -4220,9 +4220,9 @@ unsigned char dd_surface_release(SurfaceWrap *s)
 
 extern void __fastcall display_close(unsigned char); /* 0x427f60 */
 extern void *ddobj_454930;              /* 0x454930 */
-extern HMODULE hmod_ddraw_454360;       /* 0x454360 */
+extern HMODULE hmod_ddraw;       /* 0x454360 */
 
-/* 0x4264f0: DirectDraw shutdown (releases ddobj_454930, ddraw_454934, FreeLibrary(ddraw.dll)) */
+/* 0x4264f0: DirectDraw shutdown (releases ddobj_454930, ddraw_object, FreeLibrary(ddraw.dll)) */
 void directdraw_shutdown(void)
 {
     display_close(0);
@@ -4230,14 +4230,14 @@ void directdraw_shutdown(void)
         ((int (__stdcall **)(void *))(*(void ***)ddobj_454930))[2](ddobj_454930);
         ddobj_454930 = 0;
     }
-    if (ddraw_454934) {
-        if (((int (__stdcall **)(void *))(*(void ***)ddraw_454934))[2](ddraw_454934))
-            ((int (__stdcall **)(void *))(*(void ***)ddraw_454934))[2](ddraw_454934);
-        ddraw_454934 = 0;
+    if (ddraw_object) {
+        if (((int (__stdcall **)(void *))(*(void ***)ddraw_object))[2](ddraw_object))
+            ((int (__stdcall **)(void *))(*(void ***)ddraw_object))[2](ddraw_object);
+        ddraw_object = 0;
     }
-    if (hmod_ddraw_454360) {
-        FreeLibrary(hmod_ddraw_454360);
-        hmod_ddraw_454360 = 0;
+    if (hmod_ddraw) {
+        FreeLibrary(hmod_ddraw);
+        hmod_ddraw = 0;
     }
 }
 
@@ -4266,9 +4266,9 @@ unsigned char dd_surface_unlock(SurfaceWrap *s)
 }
 
 extern unsigned char byte_45488d;       /* 0x45488d */
-extern int dword_452238;                /* 0x452238 */
-extern int dword_4db264;                /* 0x4db264 */
-extern int dword_4db260;                /* 0x4db260 */
+extern int screen_lock_kind;                /* 0x452238 */
+extern int screen_pixels;                /* 0x4db264 */
+extern int screen_pitch;                /* 0x4db260 */
 extern unsigned char surface_unlock(void *); /* 0x427a80 */
 
 /* 0x40efe0: unlock backbuffer surface */
@@ -4277,16 +4277,16 @@ unsigned char screen_unlock(int unused)
     void *surf;
 
     if (byte_45488d == 1) {
-        if (dword_452238 == 1)
+        if (screen_lock_kind == 1)
             surf = surface_get(1, 1);
-        else if (dword_452238 == 2)
+        else if (screen_lock_kind == 2)
             surf = surface_get(3, 0);
         if (!surface_unlock(surf)) {
             log_printf("Could not unlock backbuffer");
             return 0;
         }
-        dword_4db264 = 0;
-        dword_4db260 = 0;
+        screen_pixels = 0;
+        screen_pitch = 0;
         return 1;
     }
     return surface_unlock(0);
@@ -4299,14 +4299,14 @@ typedef struct Pool454970 {             /* 0x184 bytes */
     void *ptr[32];                      /* 0x104 */
 } Pool454970;
 
-extern Pool454970 pool_454970[];        /* 0x454970 */
+extern Pool454970 mem_pools[];        /* 0x454970 */
 extern int mem_resize_block(void *, int, int); /* 0x42a530 */
 
-/* 0x42aab0: shrink all blocks in pool_454970[idx] to used size and reset count */
+/* 0x42aab0: shrink all blocks in mem_pools[idx] to used size and reset count */
 void pool_trim(unsigned char idx)
 {
     int i;
-    Pool454970 *p = &pool_454970[idx];
+    Pool454970 *p = &mem_pools[idx];
 
     for (i = 0; i < p->count; i++) {
         int used = p->total_size[i] - p->free_size[i];
@@ -4316,31 +4316,31 @@ void pool_trim(unsigned char idx)
 }
 
 extern void *pool_take(int, int);       /* 0x42a8a0 */
-extern int dword_454958;                /* 0x454958 */
-extern int dword_454960;                /* 0x454960 */
-extern int pool_slot_4db1e0[];          /* 0x4db1e0 */
-extern int pool_off_4db1a0[];           /* 0x4db1a0 */
+extern int pool_last_slot;                /* 0x454958 */
+extern int pool_last_offset;                /* 0x454960 */
+extern int pool_slot[];          /* 0x4db1e0 */
+extern int pool_off[];           /* 0x4db1a0 */
 
-/* 0x42a9e0: begin pool allocation in pool_454970[idx], saving slot and offset */
+/* 0x42a9e0: begin pool allocation in mem_pools[idx], saving slot and offset */
 void *pool_begin(unsigned char idx, int size)
 {
-    Pool454970 *p = &pool_454970[idx];
+    Pool454970 *p = &mem_pools[idx];
     void *ret = pool_take(idx, size);
-    int slot = dword_454958;
-    int off = dword_454960;
+    int slot = pool_last_slot;
+    int off = pool_last_offset;
 
-    pool_slot_4db1e0[idx] = slot;
-    pool_off_4db1a0[idx] = off;
+    pool_slot[idx] = slot;
+    pool_off[idx] = off;
     p->free_size[slot] = p->total_size[slot] - off;
     return ret;
 }
 
-/* 0x42a830: allocate from pool_454970[idx] and compact slot if < 32 bytes remain */
+/* 0x42a830: allocate from mem_pools[idx] and compact slot if < 32 bytes remain */
 void *pool_alloc(unsigned char idx, int size)
 {
     void *ret = pool_take(idx, size);
-    int slot = dword_454958;
-    Pool454970 *p = &pool_454970[idx];
+    int slot = pool_last_slot;
+    Pool454970 *p = &mem_pools[idx];
 
     if (p->free_size[slot] < 32) {
         int i;
@@ -4354,7 +4354,7 @@ void *pool_alloc(unsigned char idx, int size)
     return ret;
 }
 
-/* 0x42a970: free all tagged blocks for pool idx and reset pool_454970[idx].count */
+/* 0x42a970: free all tagged blocks for pool idx and reset mem_pools[idx].count */
 void pool_free_all(int idx)
 {
     MemBlock *b = mem_blocks;
@@ -4365,19 +4365,19 @@ void pool_free_all(int idx)
             mem_free_tagged(tag, (char *)b + 0x10, 1);
         b = b->next;
     }
-    pool_454970[idx & 0xff].count = 0;
+    mem_pools[idx & 0xff].count = 0;
 }
 
-extern void *fnptr_46ed80;              /* 0x46ed80 */
-extern void *fnptr_46ed84;              /* 0x46ed84 */
-extern void *fnptr_46ed88;              /* 0x46ed88 */
-extern void *fnptr_46ed8c;              /* 0x46ed8c */
-extern void *fnptr_46ed90;              /* 0x46ed90 */
-extern void *fnptr_46ed94;              /* 0x46ed94 */
-extern void *fnptr_46ed98;              /* 0x46ed98 */
-extern void *fnptr_46ed9c;              /* 0x46ed9c */
-extern void *fnptr_46eda0;              /* 0x46eda0 */
-extern void *fnptr_46eda4;              /* 0x46eda4 */
+extern void *drawer_shift;              /* 0x46ed80 */
+extern void *drawer_plain_mirror;              /* 0x46ed84 */
+extern void *drawer_tint;              /* 0x46ed88 */
+extern void *drawer_translucent_mirror;              /* 0x46ed8c */
+extern void *drawer_plain;              /* 0x46ed90 */
+extern void *drawer_tint_mirror;              /* 0x46ed94 */
+extern void *drawer_silhouette;              /* 0x46ed98 */
+extern void *drawer_translucent;              /* 0x46ed9c */
+extern void *drawer_shift_mirror;              /* 0x46eda0 */
+extern void *drawer_silhouette_mirror;              /* 0x46eda4 */
 extern void spr_plain(void);            /* 0x419640 */
 extern void spr_plain_mirror(void);            /* 0x419820 */
 extern void spr_shift(void);            /* 0x419a50 */
@@ -4392,16 +4392,16 @@ extern void spr_tint_mirror(void);            /* 0x41a850 */
 /* 0x4195d0: install blitter/renderer function pointers */
 void sprite_drawers_install(int bpp)
 {
-    fnptr_46ed90 = (void *)spr_plain;
-    fnptr_46ed84 = (void *)spr_plain_mirror;
-    fnptr_46ed80 = (void *)spr_shift;
-    fnptr_46eda0 = (void *)spr_shift_mirror;
-    fnptr_46ed9c = (void *)spr_translucent;
-    fnptr_46ed8c = (void *)spr_translucent_mirror;
-    fnptr_46ed98 = (void *)spr_silhouette;
-    fnptr_46eda4 = (void *)spr_silhouette_mirror;
-    fnptr_46ed88 = (void *)spr_tint;
-    fnptr_46ed94 = (void *)spr_tint_mirror;
+    drawer_plain = (void *)spr_plain;
+    drawer_plain_mirror = (void *)spr_plain_mirror;
+    drawer_shift = (void *)spr_shift;
+    drawer_shift_mirror = (void *)spr_shift_mirror;
+    drawer_translucent = (void *)spr_translucent;
+    drawer_translucent_mirror = (void *)spr_translucent_mirror;
+    drawer_silhouette = (void *)spr_silhouette;
+    drawer_silhouette_mirror = (void *)spr_silhouette_mirror;
+    drawer_tint = (void *)spr_tint;
+    drawer_tint_mirror = (void *)spr_tint_mirror;
 }
 
 typedef struct SoundChanFull {          /* 0x20 bytes, 32 of them at 0x452850 */
@@ -4423,10 +4423,10 @@ void sound_shutdown(void)
     int i;
 
     sound_reap();
-    if (level_4d82e0.music_playing) {
-        music_4252b0(6);
+    if (cur_level.music_playing) {
+        music_fade(6);
         music_425e80();
-        level_4d82e0.music_playing = 0;
+        cur_level.music_playing = 0;
     }
     for (i = 0; i < 32; i++) {
         if (sound_channels[i].active && sound_channels[i].sample)
@@ -4438,23 +4438,23 @@ void sound_shutdown(void)
     music_425e90();
 }
 
-extern File *file_4522a8;               /* 0x4522a8 */
+extern File *library_file;               /* 0x4522a8 */
 extern int file_read_packed(File *, void *, int, int); /* 0x410200 */
 
-/* 0x40fa00: load named entry from entries_4522b0 into pool */
+/* 0x40fa00: load named entry from library_entries into pool */
 int library_entry_load(int name, int pool)
 {
     int idx = library_find((const char *)name);
-    void *buf = pool_alloc((unsigned char)pool, entries_4522b0[idx].uncomp_size);
+    void *buf = pool_alloc((unsigned char)pool, library_entries[idx].uncomp_size);
 
-    file_seek(file_4522a8, entries_4522b0[idx].offset);
-    file_read_packed(file_4522a8, buf, entries_4522b0[idx].uncomp_size, entries_4522b0[idx].comp_size);
+    file_seek(library_file, library_entries[idx].offset);
+    file_read_packed(library_file, buf, library_entries[idx].uncomp_size, library_entries[idx].comp_size);
     return (int)buf;
 }
 
 extern void *mem_alloc_zero(unsigned int); /* 0x41ce20 */
-extern int file_magic_44dd04;           /* 0x44dd04: 'FHND' */
-extern char file_err_buf_456508[512];   /* 0x456508 */
+extern int file_magic;           /* 0x44dd04: 'FHND' */
+extern char file_err_buf[512];   /* 0x456508 */
 
 /* 0x42ab10: open file for reading */
 File *file_open_read(const char *path)
@@ -4469,7 +4469,7 @@ File *file_open_read(const char *path)
     f->mode = 0;
     f->handle = h;
     strcpy(f->path, path);
-    f->magic = file_magic_44dd04;
+    f->magic = file_magic;
     return f;
 }
 
@@ -4486,7 +4486,7 @@ File *file_open_write(const char *path)
     f->mode = 1;
     f->handle = h;
     strcpy(f->path, path);
-    f->magic = file_magic_44dd04;
+    f->magic = file_magic;
     return f;
 }
 
@@ -4511,9 +4511,9 @@ unsigned char file_write(File *f, const void *buf, unsigned int n)
         return 0;
     }
     FormatMessageA(FORMAT_MESSAGE_FROM_SYSTEM, 0, GetLastError(), 0x400,
-                   file_err_buf_456508, 0x1fe, 0);
+                   file_err_buf, 0x1fe, 0);
     error_dialog("Fatal Error in %s on file \"%s\", error: %s",
-                 "fileWrite", f->path, file_err_buf_456508);
+                 "fileWrite", f->path, file_err_buf);
     return 0;
 }
 
@@ -4538,9 +4538,9 @@ unsigned char file_read(File *f, void *buf, unsigned int n)
         return 0;
     }
     FormatMessageA(FORMAT_MESSAGE_FROM_SYSTEM, 0, GetLastError(), 0x400,
-                   file_err_buf_456508, 0x1fe, 0);
+                   file_err_buf, 0x1fe, 0);
     error_dialog("Fatal Error in %s on file \"%s\", error: %s",
-                 "fileRead", f->path, file_err_buf_456508);
+                 "fileRead", f->path, file_err_buf);
     return 0;
 }
 
@@ -4582,8 +4582,8 @@ typedef struct DdSurfaceDesc {          /* 0x6c bytes (DDSURFACEDESC) */
     unsigned int ddsCaps;               /* 0x68 */
 } DdSurfaceDesc;
 
-extern int mode_count_454928;           /* 0x454928 */
-extern VideoMode38 *modes_45492c;       /* 0x45492c */
+extern int mode_count;           /* 0x454928 */
+extern VideoMode38 *dd_modes;       /* 0x45492c */
 
 /* 0x429760: DirectDraw EnumDisplayModes callback */
 int __stdcall dd_mode_callback(DdSurfaceDesc *desc, void *ctx)
@@ -4594,9 +4594,9 @@ int __stdcall dd_mode_callback(DdSurfaceDesc *desc, void *ctx)
         return 1;
     if (desc->pf_dwRGBBitCount != 8 && desc->pf_dwRGBBitCount != 16 && desc->pf_dwRGBBitCount != 32)
         return 1;
-    mode_count_454928++;
-    modes_45492c = (VideoMode38 *)mem_resize(modes_45492c, mode_count_454928 * sizeof(VideoMode38));
-    m = &modes_45492c[mode_count_454928 - 1];
+    mode_count++;
+    dd_modes = (VideoMode38 *)mem_resize(dd_modes, mode_count * sizeof(VideoMode38));
+    m = &dd_modes[mode_count - 1];
     m->kind = 5;
     m->flag_1d = 1;
     m->flag_1e = 1;
@@ -4615,7 +4615,7 @@ unsigned char dd_memory_query(unsigned int *out)
     DdSurfaceDesc ddsd;
     unsigned int caps;
 
-    if (!ddraw_454934)
+    if (!ddraw_object)
         return 0;
     if (!byte_44c90c)
         return 0;
@@ -4623,15 +4623,15 @@ unsigned char dd_memory_query(unsigned int *out)
     caps = 0x10004000;
     memset(&ddsd, 0, sizeof(ddsd));
     ddsd.dwSize = sizeof(ddsd);
-    if (((int (__stdcall **)(void *, DdSurfaceDesc *))(*(void ***)ddraw_454934))[0xc](ddraw_454934, &ddsd) < 0)
+    if (((int (__stdcall **)(void *, DdSurfaceDesc *))(*(void ***)ddraw_object))[0xc](ddraw_object, &ddsd) < 0)
         return 0;
-    if (((int (__stdcall **)(void *, unsigned int *, unsigned int *, unsigned int *))(*(void ***)ddraw_454934))[0x17](
-            ddraw_454934, &caps, &out[0], &out[1]) < 0)
+    if (((int (__stdcall **)(void *, unsigned int *, unsigned int *, unsigned int *))(*(void ***)ddraw_object))[0x17](
+            ddraw_object, &caps, &out[0], &out[1]) < 0)
         return 0;
     out[0] += ((ddsd.dwBackBufferCount + 1) * ddsd.dwWidth * ddsd.dwHeight * ddsd.pf_dwRGBBitCount) >> 3;
     caps = 0x20000000;
-    ((int (__stdcall **)(void *, unsigned int *, unsigned int *, unsigned int *))(*(void ***)ddraw_454934))[0x17](
-        ddraw_454934, &caps, &out[2], &out[3]);
+    ((int (__stdcall **)(void *, unsigned int *, unsigned int *, unsigned int *))(*(void ***)ddraw_object))[0x17](
+        ddraw_object, &caps, &out[2], &out[3]);
     return 1;
 }
 
@@ -4651,19 +4651,19 @@ void player_level_reset(int n)
     p->field_164 = 0;
     p->field_0d4 = 0;
     p->field_1a0 = 1;
-    level_4d82e0.won = 0;
-    level_4d82e0.won_ticks = 0;
+    cur_level.won = 0;
+    cur_level.won_ticks = 0;
     p->field_1a8 = 0;
     p->field_174 = 0;
     p->field_178 = 0;
     p->field_1c4 = 0;
 }
 
-extern int dword_4af544;                /* 0x4af544 */
-extern int dword_4af548;                /* 0x4af548 */
-extern int dword_4af54c;                /* 0x4af54c */
+extern int mode_option_bpp;                /* 0x4af544 */
+extern int mode_option_w;                /* 0x4af548 */
+extern int mode_option_h;                /* 0x4af54c */
 extern char byte_452278;                /* 0x452278 */
-extern int dword_4db224;                /* 0x4db224 */
+extern int screen_bpp;                /* 0x4db224 */
 
 /* 0x40ec40: video mode filter callback */
 int video_mode_wanted(void *arg)
@@ -4671,13 +4671,13 @@ int video_mode_wanted(void *arg)
     VideoMode38 *m = (VideoMode38 *)arg;
     extern int screen_height;           /* 0x4db258 */
 
-    if (flag_452210) {
-        if (m->width == dword_4af548 && m->height == dword_4af54c && m->bpp == dword_4af544)
+    if (mode_option_set) {
+        if (m->width == mode_option_w && m->height == mode_option_h && m->bpp == mode_option_bpp)
             return 1;
         return 0;
     }
     if (byte_452278) {
-        if (m->width == screen_width && m->height == screen_height && m->bpp == dword_4db224)
+        if (m->width == screen_width && m->height == screen_height && m->bpp == screen_bpp)
             return 1;
         return 0;
     }
@@ -4686,12 +4686,12 @@ int video_mode_wanted(void *arg)
     return 0;
 }
 
-extern unsigned int timer_freq_452e74;  /* 0x452e74 */
-extern unsigned int timer_base_4539d0;  /* 0x4539d0 */
-extern unsigned int timer_last_453010;  /* 0x453010 */
-extern int timer_cb_453b98;             /* 0x453b98 */
-extern int timer_period_453b9c;         /* 0x453b9c */
-extern unsigned char timer_flag_453ba0; /* 0x453ba0 */
+extern unsigned int timer_freq;  /* 0x452e74 */
+extern unsigned int timer_base_ms;  /* 0x4539d0 */
+extern unsigned int timer_last;  /* 0x453010 */
+extern int timer_cb;             /* 0x453b98 */
+extern int timer_period;         /* 0x453b9c */
+extern unsigned char timer_flag; /* 0x453ba0 */
 
 /* 0x420580: configure periodic timer callback */
 void timer_callback_set(int period, int cb, int flag)
@@ -4700,9 +4700,9 @@ void timer_callback_set(int period, int cb, int flag)
     unsigned int now;
 
     if (!period || !cb) {
-        timer_cb_453b98 = 0;
-        timer_period_453b9c = 0;
-        timer_flag_453ba0 = 0;
+        timer_cb = 0;
+        timer_period = 0;
+        timer_flag = 0;
         return;
     }
     if (timer_qpc_ok) {
@@ -4710,21 +4710,21 @@ void timer_callback_set(int period, int cb, int flag)
         __asm {
             mov edx, cnt.HighPart
             mov eax, cnt.LowPart
-            div timer_freq_452e74
+            div timer_freq
             mov cnt.LowPart, eax
         }
         now = cnt.LowPart;
     } else {
         now = timeGetTime();
     }
-    timer_cb_453b98 = cb;
-    timer_last_453010 = now - timer_base_4539d0;
-    timer_period_453b9c = period;
-    timer_flag_453ba0 = (unsigned char)flag;
+    timer_cb = cb;
+    timer_last = now - timer_base_ms;
+    timer_period = period;
+    timer_flag = (unsigned char)flag;
 }
 
 extern char byte_453bcc;                /* 0x453bcc */
-extern int dword_4d58e4;                /* 0x4d58e4 */
+extern int game_paused;                /* 0x4d58e4 */
 extern int dword_4dac48;                /* 0x4dac48 */
 extern int dword_4daba0;                /* 0x4daba0 */
 extern void level_keys(int);             /* 0x40f570 */
@@ -4736,19 +4736,19 @@ extern void sounds_update(void);            /* 0x419100 */
 /* 0x4015b0: per-tick game update */
 void game_tick(void)
 {
-    if (!level_4d82e0.skip_frame) {
+    if (!cur_level.skip_frame) {
         sound_reap();
         table_452218_clear();
     }
-    if (!byte_453bcc && !dword_4d58e4 && !dword_4dac48 && !dword_4daba0)
+    if (!byte_453bcc && !game_paused && !dword_4dac48 && !dword_4daba0)
         level_keys(0);
     player_tick(0);
-    if (level_4d82e0.won_ticks == 1 && music_on)
+    if (cur_level.won_ticks == 1 && music_on)
         music_425e80();
-    if (level_4d82e0.won_ticks)
-        level_4d82e0.won_ticks++;
+    if (cur_level.won_ticks)
+        cur_level.won_ticks++;
     objects_update();
-    if (!level_4d82e0.skip_frame)
+    if (!cur_level.skip_frame)
         player_draw(0);
     animated_tiles_update();
     particles_update();
@@ -4764,7 +4764,7 @@ void screen_present(int unused)
     BltArgs blt;
 
     if (byte_45488d == 1) {
-        if (dword_452238 == 2) {
+        if (screen_lock_kind == 2) {
             SurfaceWrap *src = (SurfaceWrap *)surface_get(3, 0);
             SurfaceWrap *dst = (SurfaceWrap *)surface_get(1, 1);
             blt.dst = dst;
@@ -4774,7 +4774,7 @@ void screen_present(int unused)
             blt.field_10 = 1;
             blt.field_14 = 0;
             if (video_system == 5)
-                ((void (__fastcall *)(BltArgs *))fn_ptr_4db244)(&blt);
+                ((void (__fastcall *)(BltArgs *))blt_opaque)(&blt);
             else
                 display_blit(&blt);
         }
@@ -4784,8 +4784,8 @@ void screen_present(int unused)
     }
 }
 
-extern char byte_45274c;                /* 0x45274c */
-extern char byte_452748;                /* 0x452748 */
+extern char tile_cache_on;                /* 0x45274c */
+extern char hw_accel;                /* 0x452748 */
 extern int dword_4b00fc;                /* 0x4b00fc */
 extern unsigned char surface_lock(void *); /* 0x427940 */
 
@@ -4794,25 +4794,25 @@ char screen_lock(int unused)
 {
     if (byte_45488d == 1) {
         SurfaceWrap *surf;
-        if (byte_45274c && byte_452748 && !dword_4b00fc) {
-            dword_452238 = 1;
+        if (tile_cache_on && hw_accel && !dword_4b00fc) {
+            screen_lock_kind = 1;
             surf = (SurfaceWrap *)surface_get(1, 1);
         } else {
-            dword_452238 = 2;
+            screen_lock_kind = 2;
             surf = (SurfaceWrap *)surface_get(3, 0);
         }
         if (surface_lock(surf)) {
-            dword_4db264 = (int)surf->pixels;
-            dword_4db260 = surf->pitch;
+            screen_pixels = (int)surf->pixels;
+            screen_pitch = surf->pitch;
             return 1;
         }
         return 0;
     }
     if (byte_45488d == 0) {
-        dword_452238 = 3;
+        screen_lock_kind = 3;
         return (char)surface_lock(0);
     }
-    dword_452238 = 0;
+    screen_lock_kind = 0;
     return 0;
 }
 
@@ -4865,13 +4865,13 @@ void sound_echo(int src, int divisor)
     }
 }
 
-extern int dword_44c628;                /* 0x44c628 */
-extern int dword_44c62c;                /* 0x44c62c */
-extern int dword_44c630;                /* 0x44c630 */
-extern int dword_44c634;                /* 0x44c634 */
-extern int dword_44c63c;                /* 0x44c63c */
-extern unsigned int dword_453c88;       /* 0x453c88 */
-extern unsigned int dword_453c8c;       /* 0x453c8c */
+extern int music_fade_from;                /* 0x44c628 */
+extern int music_fade_from2;                /* 0x44c62c */
+extern int music_fade_to;                /* 0x44c630 */
+extern int music_fade_to2;                /* 0x44c634 */
+extern int music_fade_last_tick;                /* 0x44c63c */
+extern unsigned int music_fade_inc;       /* 0x453c88 */
+extern unsigned int music_fade_pos;       /* 0x453c8c */
 extern unsigned char byte_45ce0b;       /* 0x45ce0b */
 extern unsigned char byte_45ce06;       /* 0x45ce06 */
 extern int dword_45cea0;                /* 0x45cea0 */
@@ -4879,21 +4879,21 @@ extern int dword_45cea0;                /* 0x45cea0 */
 /* 0x425350: step music fade interpolation */
 void music_fade_step(void)
 {
-    if (dword_44c628 != -1) {
-        if (dword_44c63c != byte_45ce0b) {
-            if (dword_453c8c + dword_453c88 <= 100) {
-                byte_45ce06 = (unsigned char)((dword_44c628 * (100 - (int)dword_453c8c) + dword_44c630 * (int)dword_453c8c) / 100);
-                dword_44c63c = byte_45ce0b;
-                dword_45cea0 = (dword_44c62c * (100 - (int)dword_453c8c) + dword_44c634 * (int)dword_453c8c) / 100;
-                dword_453c8c += dword_453c88;
+    if (music_fade_from != -1) {
+        if (music_fade_last_tick != byte_45ce0b) {
+            if (music_fade_pos + music_fade_inc <= 100) {
+                byte_45ce06 = (unsigned char)((music_fade_from * (100 - (int)music_fade_pos) + music_fade_to * (int)music_fade_pos) / 100);
+                music_fade_last_tick = byte_45ce0b;
+                dword_45cea0 = (music_fade_from2 * (100 - (int)music_fade_pos) + music_fade_to2 * (int)music_fade_pos) / 100;
+                music_fade_pos += music_fade_inc;
             }
         }
     }
 }
 
-extern int dword_4a77ac;                /* 0x4a77ac */
-extern int dword_4af3e4;                /* 0x4af3e4 */
-extern const char *title_449ac4;        /* 0x449ac4 */
+extern int anims_loaded;                /* 0x4a77ac */
+extern int frames_loaded;                /* 0x4af3e4 */
+extern const char *default_title;        /* 0x449ac4 */
 
 /* 0x4100c0: reset frames, anim sets, pools, objects, slots, and window title */
 void anims_reset(void)
@@ -4903,7 +4903,7 @@ void anims_reset(void)
 
     tile_cache_free();
     for (i = 0; i < 5000; i++)
-        frames_481f80[i].data = 0;
+        sprite_frames[i].data = 0;
     memset(anim_sets, 0, 27 * sizeof(int));
     pool_free_all(0);
     pool_free_all(1);
@@ -4914,12 +4914,12 @@ void anims_reset(void)
     p = (short *)pool_alloc(0, 2);
     anims[0].frames = (unsigned short *)p;
     *p = 0;
-    frames_481f80[0].data = 0;
-    dword_4a77ac = 1;
-    dword_4af3e4 = 1;
+    sprite_frames[0].data = 0;
+    anims_loaded = 1;
+    frames_loaded = 1;
     slots_clear();
     tile_strip_set(0, 0);
-    window_set_title(title_449ac4);
+    window_set_title(default_title);
 }
 
 /* 0x4097f0: draw player sprite */
@@ -4942,21 +4942,21 @@ void screen_fill(int color)
 {
     extern int screen_height;           /* 0x4db258 */
 
-    if (dword_4db260 == screen_width) {
-        memset((void *)dword_4db264, color, screen_width * screen_height);
+    if (screen_pitch == screen_width) {
+        memset((void *)screen_pixels, color, screen_width * screen_height);
     } else {
-        int stride = (dword_4db224 >> 3) * screen_width;
-        unsigned char *dst = (unsigned char *)dword_4db264;
+        int stride = (screen_bpp >> 3) * screen_width;
+        unsigned char *dst = (unsigned char *)screen_pixels;
         int y;
 
         for (y = 0; y < screen_height; y++) {
             memset(dst, color, stride);
-            dst += dword_4db260;
+            dst += screen_pitch;
         }
     }
 }
 
-extern HHOOK kbd_hook_453788;           /* 0x453788 */
+extern HHOOK kbd_hook;           /* 0x453788 */
 extern LRESULT CALLBACK keyboard_hook(int, WPARAM, LPARAM); /* 0x41f810 */
 
 /* 0x41f770: install WH_KEYBOARD hook and initialize key state table */
@@ -4964,15 +4964,15 @@ void keyboard_hook_install(void)
 {
     int i;
 
-    kbd_hook_453788 = SetWindowsHookExA(WH_KEYBOARD, (HOOKPROC)keyboard_hook, 0, GetCurrentThreadId());
-    if (!kbd_hook_453788)
+    kbd_hook = SetWindowsHookExA(WH_KEYBOARD, (HOOKPROC)keyboard_hook, 0, GetCurrentThreadId());
+    if (!kbd_hook)
         error_dialog("Could not obtain keyboard hook!");
-    memset(keys_4db2c0, 0, 0x203);
+    memset(keys_held, 0, 0x203);
     for (i = 2; i < 256; i++)
-        keys_4db2c0[i] = (char)(((unsigned int)GetAsyncKeyState(i) >> 15) & 1);
-    keys_4db2c0[0x200] = (char)(GetKeyState(VK_CAPITAL) & 1);
-    keys_4db2c0[0x202] = (char)(GetKeyState(VK_SCROLL) & 1);
-    keys_4db2c0[0x201] = (char)(GetKeyState(VK_NUMLOCK) & 1);
+        keys_held[i] = (char)(((unsigned int)GetAsyncKeyState(i) >> 15) & 1);
+    keys_held[0x200] = (char)(GetKeyState(VK_CAPITAL) & 1);
+    keys_held[0x202] = (char)(GetKeyState(VK_SCROLL) & 1);
+    keys_held[0x201] = (char)(GetKeyState(VK_NUMLOCK) & 1);
 }
 
 /* 0x4162a0: spawn type-5 particle slot */
@@ -5028,7 +5028,7 @@ unsigned char dd_surface_lock(SurfaceWrap *s)
     return 1;
 }
 
-extern int dword_4daba8;                /* 0x4daba8 */
+extern int game_exit_state;                /* 0x4daba8 */
 
 /* 0x409e30: handle player 0 death / respawn */
 void player_death(int flag)
@@ -5039,7 +5039,7 @@ void player_death(int flag)
     players[0].field_020 = 0;
     if (players[0].energy < 0 && (players[0].field_104 || !flag) && players[0].jump) {
         if (players[0].lives < 0) {
-            dword_4daba8 = 5;
+            game_exit_state = 5;
             return;
         }
         if (players[0].field_041 == 0xe) {
@@ -5059,7 +5059,7 @@ void player_death(int flag)
     }
 }
 
-extern unsigned char *img_452204;       /* 0x452204 */
+extern unsigned char *background_pic;       /* 0x452204 */
 extern void menu_row_draw(int, int, int);   /* 0x40c2f0 */
 
 /* 0x40c430: blit 640-wide background image + 4 overlay layers to backbuffer and present */
@@ -5070,8 +5070,8 @@ void menu_background_draw(int a, int b)
 
     if (screen_lock(0)) {
         for (y = 0; y < screen_height; y++)
-            memcpy((unsigned char *)dword_4db264 + y * dword_4db260,
-                   img_452204 + y * 640 + 0x40c, screen_width);
+            memcpy((unsigned char *)screen_pixels + y * screen_pitch,
+                   background_pic + y * 640 + 0x40c, screen_width);
         menu_row_draw(a, 0, b);
         menu_row_draw(a, 1, b);
         menu_row_draw(a, 2, b);
@@ -5100,11 +5100,11 @@ void particle_spawn_score(int x, int y, unsigned int score)
     sprintf(&s->field_17, "%u", score);
 }
 
-extern unsigned int ss_timeout_453a24;  /* 0x453a24 */
-extern unsigned int pwr_timeout_4537b8; /* 0x4537b8 */
+extern unsigned int ss_timeout;  /* 0x453a24 */
+extern unsigned int pwr_timeout; /* 0x4537b8 */
 extern int dword_4539c8;                /* 0x4539c8 */
-extern unsigned int ss_next_453760;     /* 0x453760 */
-extern unsigned int pwr_next_452c6c;    /* 0x452c6c */
+extern unsigned int ss_next;     /* 0x453760 */
+extern unsigned int pwr_next;    /* 0x452c6c */
 
 /* 0x424cd0: query screensaver and power-off timeouts and schedule next deadlines */
 void screensaver_deadlines(void)
@@ -5112,31 +5112,31 @@ void screensaver_deadlines(void)
     LARGE_INTEGER cnt;
     unsigned int now;
 
-    ss_timeout_453a24 = 300;
-    SystemParametersInfoA(SPI_GETSCREENSAVETIMEOUT, 0, &ss_timeout_453a24, 0);
-    pwr_timeout_4537b8 = ss_timeout_453a24 * 2;
-    SystemParametersInfoA(SPI_GETLOWPOWERTIMEOUT, 0, &pwr_timeout_4537b8, 0);
+    ss_timeout = 300;
+    SystemParametersInfoA(SPI_GETSCREENSAVETIMEOUT, 0, &ss_timeout, 0);
+    pwr_timeout = ss_timeout * 2;
+    SystemParametersInfoA(SPI_GETLOWPOWERTIMEOUT, 0, &pwr_timeout, 0);
     dword_4539c8 = 0;
-    ss_timeout_453a24 *= 1000;
-    pwr_timeout_4537b8 *= 1000;
+    ss_timeout *= 1000;
+    pwr_timeout *= 1000;
     if (timer_qpc_ok) {
         QueryPerformanceCounter(&cnt);
         __asm {
             mov edx, cnt.HighPart
             mov eax, cnt.LowPart
-            div timer_freq_452e74
+            div timer_freq
             mov cnt.LowPart, eax
         }
         now = cnt.LowPart;
     } else {
         now = timeGetTime();
     }
-    now -= timer_base_4539d0;
-    ss_next_453760 = now + ss_timeout_453a24;
-    pwr_next_452c6c = now + pwr_timeout_4537b8;
+    now -= timer_base_ms;
+    ss_next = now + ss_timeout;
+    pwr_next = now + pwr_timeout;
 }
 
-extern HINSTANCE hinst_453b60;          /* 0x453b60 */
+extern HINSTANCE app_instance;          /* 0x453b60 */
 extern void __fastcall display_suspend(unsigned char); /* 0x428650 */
 extern void display_resume(void);            /* 0x4289c0 */
 
@@ -5153,18 +5153,18 @@ int dialog_show(unsigned short res_id, DLGPROC proc, LPARAM param)
         __asm {
             mov edx, cnt.HighPart
             mov eax, cnt.LowPart
-            div timer_freq_452e74
+            div timer_freq
             mov cnt.LowPart, eax
         }
         now = cnt.LowPart;
     } else {
         now = timeGetTime();
     }
-    t0 = now - timer_base_4539d0;
+    t0 = now - timer_base_ms;
     was_dd = (unsigned char)(video_system == 5);
     if (was_dd)
         display_suspend(0);
-    ret = DialogBoxParamA(hinst_453b60, MAKEINTRESOURCEA(res_id), main_window, proc, param);
+    ret = DialogBoxParamA(app_instance, MAKEINTRESOURCEA(res_id), main_window, proc, param);
     if (was_dd)
         display_resume();
     if (timer_qpc_ok) {
@@ -5172,20 +5172,20 @@ int dialog_show(unsigned short res_id, DLGPROC proc, LPARAM param)
         __asm {
             mov edx, cnt.HighPart
             mov eax, cnt.LowPart
-            div timer_freq_452e74
+            div timer_freq
             mov cnt.LowPart, eax
         }
         now = cnt.LowPart;
     } else {
         now = timeGetTime();
     }
-    timer_pause_453b80 += (now - t0) - timer_base_4539d0;
+    timer_pause += (now - t0) - timer_base_ms;
     return ret;
 }
 
-extern unsigned char pal_4d7900[256][4]; /* 0x4d7900 */
+extern unsigned char game_palette[256][4]; /* 0x4d7900 */
 extern void palette_set(void *, char);     /* 0x427000 */
-extern unsigned int fade_tick_4c57c0;   /* 0x4c57c0 */
+extern unsigned int fade_tick;   /* 0x4c57c0 */
 extern void idle(void);            /* 0x420420 */
 
 /* 0x40c200: fade palette in (dir > 0) or out (dir < 0) over 32 steps */
@@ -5197,16 +5197,16 @@ void palette_fade(int dir)
 
     for (;;) {
         idle();
-        fade_tick_4c57c0 = timer_get();
+        fade_tick = timer_get();
         for (i = 0; i < 256; i++) {
-            tmp[i][0] = (unsigned char)((pal_4d7900[i][0] * step) / 32);
-            tmp[i][1] = (unsigned char)((pal_4d7900[i][1] * step) / 32);
-            tmp[i][2] = (unsigned char)((pal_4d7900[i][2] * step) / 32);
+            tmp[i][0] = (unsigned char)((game_palette[i][0] * step) / 32);
+            tmp[i][1] = (unsigned char)((game_palette[i][1] * step) / 32);
+            tmp[i][2] = (unsigned char)((game_palette[i][2] * step) / 32);
         }
         vblank_wait();
         palette_set(tmp, 1);
         screen_present(0);
-        while (fade_tick_4c57c0 == timer_get())
+        while (fade_tick == timer_get())
             idle();
         if (dir > 0) {
             step++;
@@ -5225,10 +5225,10 @@ typedef struct ScaleEntry {             /* 8 bytes at 0x453660 */
     unsigned int scale;                 /* 0x04: MAKELONG(sx, sy) */
 } ScaleEntry;
 
-extern int dword_4548c0;                /* 0x4548c0 */
-extern int dword_44c910;                /* 0x44c910 */
-extern unsigned int scale_count_453bd8; /* 0x453bd8 */
-extern ScaleEntry scales_453660[];      /* 0x453660 */
+extern int free_scale;                /* 0x4548c0 */
+extern int window_scale_mode;                /* 0x44c910 */
+extern unsigned int scale_count; /* 0x453bd8 */
+extern ScaleEntry window_scales[];      /* 0x453660 */
 
 /* 0x41fb80: resize main_window to match screen_width/screen_height and scale table */
 void window_resize(void)
@@ -5238,7 +5238,7 @@ void window_resize(void)
     RECT rc;
     unsigned int sx = 1, sy = 1;
 
-    if (dword_4548c0 == 1)
+    if (free_scale == 1)
         return;
     if (!main_window)
         return;
@@ -5246,12 +5246,12 @@ void window_resize(void)
         return;
     if (IsIconic(main_window))
         return;
-    if (dword_44c910 == 2 || (dword_44c910 == 3 && !dword_4548c0)) {
+    if (window_scale_mode == 2 || (window_scale_mode == 3 && !free_scale)) {
         unsigned int i;
-        for (i = 0; i < scale_count_453bd8; i++) {
-            if (MAKELONG(screen_width, screen_height) == scales_453660[i].dim) {
-                sx = LOWORD(scales_453660[i].scale);
-                sy = HIWORD(scales_453660[i].scale);
+        for (i = 0; i < scale_count; i++) {
+            if (MAKELONG(screen_width, screen_height) == window_scales[i].dim) {
+                sx = LOWORD(window_scales[i].scale);
+                sy = HIWORD(window_scales[i].scale);
             }
         }
     }
@@ -5262,10 +5262,10 @@ void window_resize(void)
     RedrawWindow(main_window, 0, 0, RDW_INVALIDATE);
 }
 
-extern int dword_44b8a0;                /* 0x44b8a0 */
-extern HWND hwnd_453c84;                /* 0x453c84 */
-extern int dword_44c620;                /* 0x44c620 */
-extern unsigned char byte_45b2d0;       /* 0x45b2d0 */
+extern int sound_driver_pref;                /* 0x44b8a0 */
+extern HWND sound_window;                /* 0x453c84 */
+extern int mix_rate;                /* 0x44c620 */
+extern unsigned char sound_driver_found;       /* 0x45b2d0 */
 extern void galaxy_4351f0(void *, void *, void *); /* 0x4351f0 */
 extern int galaxy_435770(void);         /* 0x435770 */
 extern void galaxy_438e4f(char **, int *); /* 0x438e4f */
@@ -5281,9 +5281,9 @@ void sound_init(void)
     if (!music_on)
         return;
     galaxy_4351f0((void *)music_malloc, (void *)music_realloc, (void *)music_free);
-    if (dword_44b8a0 == -1)
-        dword_44b8a0 = 1;
-    hwnd_453c84 = main_window;
+    if (sound_driver_pref == -1)
+        sound_driver_pref = 1;
+    sound_window = main_window;
     if (galaxy_435770()) {
         log_printf("SND: Error initialising Sound System - Sound disabled");
         music_on = 0;
@@ -5292,49 +5292,49 @@ void sound_init(void)
     galaxy_438e4f((char **)&info[0], &info[1]);
     log_printf("SND: %s", (char *)info[0]);
     music_result = galaxy_438e83(music_param);
-    if (galaxy_435850(0, 0) || byte_45b2d0 == 0xe) {
+    if (galaxy_435850(0, 0) || sound_driver_found == 0xe) {
         log_printf("SND: Sound card autodection failed - Sound disabled");
         music_on = 0;
         return;
     }
-    if (byte_45b2d0 == 0xc)
+    if (sound_driver_found == 0xc)
         log_printf("SND: Detected DirectSound driver");
-    else if (byte_45b2d0 == 0xd)
+    else if (sound_driver_found == 0xd)
         log_printf("SND: Detected Windows Multimedia sound driver");
     galaxy_438df0((void *)sound_callback);
-    galaxy_4383a0(dword_44c620);
+    galaxy_4383a0(mix_rate);
 }
 
 static __inline void reg_open_inline(const char *subkey)
 {
-    extern char reg_default_453c14[];       /* 0x453c14 */
-    extern char reg_cur_453c18[];           /* 0x453c18 */
-    extern HKEY reg_root_44b878;            /* 0x44b878 */
-    extern char reg_path_453298[];          /* 0x453298 */
-    extern char unused_decl_4522bc[];       /* not used (0x4522bc is the string ""), but the code of colour_nearest depends on the number of declarations */
-    extern const char *app_company_449ad4;  /* 0x449ad4 */
-    extern const char *app_name_449ad8;     /* 0x449ad8 */
-    extern const char *app_ver_449adc;      /* 0x449adc */
+    extern char reg_default[];       /* 0x453c14 */
+    extern char reg_cur[];           /* 0x453c18 */
+    extern HKEY reg_root;            /* 0x44b878 */
+    extern char reg_path[];          /* 0x453298 */
+    extern char unused_decl[];       /* not used (0x4522bc is the string ""), but the code of colour_nearest depends on the number of declarations */
+    extern const char *app_company;  /* 0x449ad4 */
+    extern const char *app_name;     /* 0x449ad8 */
+    extern const char *app_ver;      /* 0x449adc */
     DWORD disp;
 
     if (!subkey)
-        subkey = reg_default_453c14;
-    if (reg_key && strcmp(subkey, reg_cur_453c18) == 0)
+        subkey = reg_default;
+    if (reg_key && strcmp(subkey, reg_cur) == 0)
         return;
-    reg_root_44b878 = HKEY_CURRENT_USER;
-    strcpy(reg_cur_453c18, subkey);
+    reg_root = HKEY_CURRENT_USER;
+    strcpy(reg_cur, subkey);
     if (reg_key)
         RegCloseKey(reg_key);
     if (_strnicmp(subkey, "HKEY_LOCAL_MACHINE:", 19) == 0) {
-        reg_root_44b878 = HKEY_LOCAL_MACHINE;
+        reg_root = HKEY_LOCAL_MACHINE;
         subkey += 19;
     }
     if (subkey[0] == '\\')
-        strcpy(reg_path_453298, subkey + 1);
+        strcpy(reg_path, subkey + 1);
     else
-        sprintf(reg_path_453298, "Software\\%s\\%s\\%s\\%s",
-                app_company_449ad4, app_name_449ad8, app_ver_449adc, subkey);
-    RegCreateKeyExA(reg_root_44b878, reg_path_453298, 0, "",
+        sprintf(reg_path, "Software\\%s\\%s\\%s\\%s",
+                app_company, app_name, app_ver, subkey);
+    RegCreateKeyExA(reg_root, reg_path, 0, "",
                     0, KEY_ALL_ACCESS, 0, &reg_key, &disp);
 }
 
@@ -5345,7 +5345,7 @@ void reg_write_int(const char *subkey, const char *name, int val)
     RegSetValueExA(reg_key, name, 0, REG_BINARY, (const BYTE *)&val, 4);
 }
 
-extern unsigned char reg_enabled_44b880; /* 0x44b880 */
+extern unsigned char reg_enabled; /* 0x44b880 */
 
 /* 0x4249f0: read 4-byte REG_BINARY value from registry subkey, or return defval */
 int reg_read_int(const char *subkey, const char *name, int defval)
@@ -5354,7 +5354,7 @@ int reg_read_int(const char *subkey, const char *name, int defval)
     int val;
     DWORD type;
 
-    if (!reg_enabled_44b880)
+    if (!reg_enabled)
         return defval;
     reg_open_inline(subkey);
     if (RegQueryValueExA(reg_key, name, 0, &type, (BYTE *)&val, &cb) == 0 && cb == 4 && type == REG_BINARY)
@@ -5362,85 +5362,85 @@ int reg_read_int(const char *subkey, const char *name, int defval)
     return defval;
 }
 
-extern unsigned int rmask_src_44c8c8;   /* 0x44c8c8 */
-extern unsigned int gmask_src_44c8cc;   /* 0x44c8cc */
-extern unsigned int bmask_src_44c8d0;   /* 0x44c8d0 */
-extern unsigned int rmask_44c8b0;       /* 0x44c8b0 */
-extern unsigned int gmask_44c8a4;       /* 0x44c8a4 */
-extern unsigned int bmask_44c898;       /* 0x44c898 */
-extern unsigned int rshift_44c8a8;      /* 0x44c8a8 */
-extern unsigned int rbits_44c8ac;       /* 0x44c8ac */
-extern unsigned int gshift_44c89c;      /* 0x44c89c */
-extern unsigned int gbits_44c8a0;       /* 0x44c8a0 */
-extern unsigned int bshift_454868;      /* 0x454868 */
-extern unsigned int bbits_44c894;       /* 0x44c894 */
-extern unsigned int rgb_mode_44c890;    /* 0x44c890 */
+extern unsigned int rmask_src;   /* 0x44c8c8 */
+extern unsigned int gmask_src;   /* 0x44c8cc */
+extern unsigned int bmask_src;   /* 0x44c8d0 */
+extern unsigned int red_mask;       /* 0x44c8b0 */
+extern unsigned int green_mask;       /* 0x44c8a4 */
+extern unsigned int blue_mask;       /* 0x44c898 */
+extern unsigned int red_shift;      /* 0x44c8a8 */
+extern unsigned int red_bits;       /* 0x44c8ac */
+extern unsigned int green_shift;      /* 0x44c89c */
+extern unsigned int green_bits;       /* 0x44c8a0 */
+extern unsigned int blue_shift;      /* 0x454868 */
+extern unsigned int blue_bits;       /* 0x44c894 */
+extern unsigned int rgb_mode;    /* 0x44c890 */
 
 /* 0x427640: compute RGB shift/bit-width fields from r/g/b masks */
 void pixel_format_shifts(void)
 {
-    if (dword_4db224 == 8) {
-        rmask_44c8b0 = 0;
-        gmask_44c8a4 = 0;
-        bmask_44c898 = 0;
-        rshift_44c8a8 = 0;
-        rbits_44c8ac = 0;
-        gshift_44c89c = 0;
-        gbits_44c8a0 = 0;
-        bshift_454868 = 0;
-        bbits_44c894 = 0;
-        rgb_mode_44c890 = 0;
-    } else if (dword_4db224 > 8) {
-        unsigned int rm = rmask_src_44c8c8;
-        unsigned int gm = gmask_src_44c8cc;
-        unsigned int bm = bmask_src_44c8d0;
+    if (screen_bpp == 8) {
+        red_mask = 0;
+        green_mask = 0;
+        blue_mask = 0;
+        red_shift = 0;
+        red_bits = 0;
+        green_shift = 0;
+        green_bits = 0;
+        blue_shift = 0;
+        blue_bits = 0;
+        rgb_mode = 0;
+    } else if (screen_bpp > 8) {
+        unsigned int rm = rmask_src;
+        unsigned int gm = gmask_src;
+        unsigned int bm = bmask_src;
         unsigned int i, bit;
 
-        rmask_44c8b0 = rm;
-        gmask_44c8a4 = gm;
-        bmask_44c898 = bm;
+        red_mask = rm;
+        green_mask = gm;
+        blue_mask = bm;
         for (i = 0, bit = 1; i < 32; i++, bit <<= 1) {
             if ((rm & bit) == bit) {
-                rshift_44c8a8 = i;
+                red_shift = i;
                 break;
             }
         }
         for (; i < 32; i++, bit <<= 1) {
             if ((rm & bit) == 0) {
-                rbits_44c8ac = i - rshift_44c8a8;
+                red_bits = i - red_shift;
                 break;
             }
         }
         for (i = 0, bit = 1; i < 32; i++, bit <<= 1) {
             if ((gm & bit) == bit) {
-                gshift_44c89c = i;
+                green_shift = i;
                 break;
             }
         }
         for (; i < 32; i++, bit <<= 1) {
             if ((gm & bit) == 0) {
-                gbits_44c8a0 = i - gshift_44c89c;
+                green_bits = i - green_shift;
                 break;
             }
         }
         for (i = 0, bit = 1; i < 32; i++, bit <<= 1) {
             if ((bm & bit) == bit) {
-                bshift_454868 = i;
+                blue_shift = i;
                 break;
             }
         }
         for (; i < 32; i++, bit <<= 1) {
             if ((bm & bit) == 0) {
-                bbits_44c894 = i - bshift_454868;
+                blue_bits = i - blue_shift;
                 break;
             }
         }
-        rgb_mode_44c890 = (rbits_44c8ac << 8) + (gbits_44c8a0 << 4) + bbits_44c894;
+        rgb_mode = (red_bits << 8) + (green_bits << 4) + blue_bits;
     }
 }
 
-extern HMENU hmenu_453b94;              /* 0x453b94 */
-extern HICON hicon_453b68;              /* 0x453b68 */
+extern HMENU window_menu;              /* 0x453b94 */
+extern HICON window_icon;              /* 0x453b68 */
 extern LRESULT CALLBACK window_proc(HWND, UINT, WPARAM, LPARAM); /* 0x41e610 */
 extern LRESULT CALLBACK net_window_proc(HWND, UINT, WPARAM, LPARAM); /* 0x42cb90 */
 
@@ -5450,18 +5450,18 @@ void window_classes_register(void)
     WNDCLASSA wc;
 
     memset(&wc, 0, sizeof(wc));
-    hmenu_453b94 = CreateMenu();
-    hicon_453b68 = LoadIconA(hinst_453b60, MAKEINTRESOURCEA(0x66));
+    window_menu = CreateMenu();
+    window_icon = LoadIconA(app_instance, MAKEINTRESOURCEA(0x66));
     wc.style = CS_HREDRAW | CS_VREDRAW;
     wc.lpfnWndProc = window_proc;
-    wc.hInstance = hinst_453b60;
-    wc.hIcon = hicon_453b68;
+    wc.hInstance = app_instance;
+    wc.hIcon = window_icon;
     wc.lpszClassName = "DDWndClass";
     if (!RegisterClassA(&wc))
         error_dialog("Could not register window class");
     memset(&wc, 0, sizeof(wc));
     wc.lpfnWndProc = net_window_proc;
-    wc.hInstance = hinst_453b60;
+    wc.hInstance = app_instance;
     wc.lpszClassName = "DDWinSock";
     if (!RegisterClassA(&wc))
         error_dialog("Could not register window class");
@@ -5470,7 +5470,7 @@ void window_classes_register(void)
 /* 0x429380: attach DirectDraw backbuffer surfaces (1 and 2) to primary surface */
 void dd_backbuffers_attach(VideoMode38 *m)
 {
-    void *primary = surface_454900->ddsurf;
+    void *primary = primary_surfaces->ddsurf;
     void *back1 = 0;
     void *back2 = 0;
     unsigned int caps;
@@ -5492,7 +5492,7 @@ void dd_backbuffers_attach(VideoMode38 *m)
                 ddraw_err_str = ddraw_errors[i].msg;
             }
         }
-        (&surface_454900)[1]->ddsurf = back1;
+        (&primary_surfaces)[1]->ddsurf = back1;
         if (m->flag_1e > 2) {
             caps = 0x10;
             hr = ((int (__stdcall **)(void *, unsigned int *, void **))(*(void ***)back1))[0xc](
@@ -5508,19 +5508,19 @@ void dd_backbuffers_attach(VideoMode38 *m)
                     ddraw_err_str = ddraw_errors[i].msg;
                 }
             }
-            (&surface_454900)[2]->ddsurf = back2;
+            (&primary_surfaces)[2]->ddsurf = back2;
         }
     }
 }
 
-extern char reg_default_453c14[];       /* 0x453c14 */
-extern char reg_cur_453c18[];           /* 0x453c18 */
-extern HKEY reg_root_44b878;            /* 0x44b878 */
-extern char reg_path_453298[];          /* 0x453298 */
-extern char unused_decl_4522bc[];       /* not used (0x4522bc is the string ""), but the code of colour_nearest depends on the number of declarations */
-extern const char *app_company_449ad4;  /* 0x449ad4 */
-extern const char *app_name_449ad8;     /* 0x449ad8 */
-extern const char *app_ver_449adc;      /* 0x449adc */
+extern char reg_default[];       /* 0x453c14 */
+extern char reg_cur[];           /* 0x453c18 */
+extern HKEY reg_root;            /* 0x44b878 */
+extern char reg_path[];          /* 0x453298 */
+extern char unused_decl[];       /* not used (0x4522bc is the string ""), but the code of colour_nearest depends on the number of declarations */
+extern const char *app_company;  /* 0x449ad4 */
+extern const char *app_name;     /* 0x449ad8 */
+extern const char *app_ver;      /* 0x449adc */
 
 /* 0x4248a0: open/create registry subkey (cached by path) */
 void reg_subkey_open(const char *subkey)
@@ -5528,23 +5528,23 @@ void reg_subkey_open(const char *subkey)
     DWORD disp;
 
     if (!subkey)
-        subkey = reg_default_453c14;
-    if (reg_key && strcmp(subkey, reg_cur_453c18) == 0)
+        subkey = reg_default;
+    if (reg_key && strcmp(subkey, reg_cur) == 0)
         return;
-    reg_root_44b878 = HKEY_CURRENT_USER;
-    strcpy(reg_cur_453c18, subkey);
+    reg_root = HKEY_CURRENT_USER;
+    strcpy(reg_cur, subkey);
     if (reg_key)
         RegCloseKey(reg_key);
     if (_strnicmp(subkey, "HKEY_LOCAL_MACHINE:", 19) == 0) {
-        reg_root_44b878 = HKEY_LOCAL_MACHINE;
+        reg_root = HKEY_LOCAL_MACHINE;
         subkey += 19;
     }
     if (subkey[0] == '\\')
-        strcpy(reg_path_453298, subkey + 1);
+        strcpy(reg_path, subkey + 1);
     else
-        sprintf(reg_path_453298, "Software\\%s\\%s\\%s\\%s",
-                app_company_449ad4, app_name_449ad8, app_ver_449adc, subkey);
-    RegCreateKeyExA(reg_root_44b878, reg_path_453298, 0, "",
+        sprintf(reg_path, "Software\\%s\\%s\\%s\\%s",
+                app_company, app_name, app_ver, subkey);
+    RegCreateKeyExA(reg_root, reg_path, 0, "",
                     0, KEY_ALL_ACCESS, 0, &reg_key, &disp);
 }
 
@@ -5600,10 +5600,10 @@ unsigned char surface_free(void *arg)
     }
     if (s->extra_buf)
         mem_release(s->extra_buf);
-    if ((ListNode *)s == list_4548f8) {
-        list_4548f8 = (ListNode *)s->next;
-        if (list_4548f8)
-            list_4548f8->prev = 0;
+    if ((ListNode *)s == surface_list) {
+        surface_list = (ListNode *)s->next;
+        if (surface_list)
+            surface_list->prev = 0;
     } else {
         s->prev->next = s->next;
         if (s->next)
@@ -5625,7 +5625,7 @@ void message_wait(int msg_id, int wval, int wmask, int lval, int lmask, int stop
     for (;;) {
         music_fade_step();
         net_dispatch();
-        if (timer_cb_453b98) {
+        if (timer_cb) {
             for (;;) {
                 unsigned int raw, now;
                 if (timer_qpc_ok) {
@@ -5633,22 +5633,22 @@ void message_wait(int msg_id, int wval, int wmask, int lval, int lmask, int stop
                     __asm {
                         mov edx, cnt.HighPart
                         mov eax, cnt.LowPart
-                        div timer_freq_452e74
+                        div timer_freq
                         mov cnt.LowPart, eax
                     }
                     raw = cnt.LowPart;
                 } else {
                     raw = timeGetTime();
                 }
-                now = raw - timer_base_4539d0;
-                if (now <= timer_last_453010 + timer_period_453b9c)
+                now = raw - timer_base_ms;
+                if (now <= timer_last + timer_period)
                     break;
-                ((void (*)(unsigned int))timer_cb_453b98)(timer_last_453010);
-                if (timer_flag_453ba0) {
-                    timer_last_453010 += ((now - timer_last_453010) / (unsigned int)timer_period_453b9c) * (unsigned int)timer_period_453b9c;
+                ((void (*)(unsigned int))timer_cb)(timer_last);
+                if (timer_flag) {
+                    timer_last += ((now - timer_last) / (unsigned int)timer_period) * (unsigned int)timer_period;
                     break;
                 }
-                timer_last_453010 += timer_period_453b9c;
+                timer_last += timer_period;
             }
         }
         if ((unsigned char)stop_if_not_iconic && !IsIconic(main_window))
@@ -5664,9 +5664,9 @@ void message_wait(int msg_id, int wval, int wmask, int lval, int lmask, int stop
     }
 }
 
-extern unsigned char heap_dumping_4561c4; /* 0x4561c4 */
+extern unsigned char heap_dumping; /* 0x4561c4 */
 extern HANDLE heap_mutex_4561b0;        /* 0x4561b0 */
-extern void *heap_end_45495c;           /* 0x45495c */
+extern void *heap_end;           /* 0x45495c */
 
 /* 0x42a0c0: dump memory pools and linked list of heap blocks to battery.log */
 void mem_dump(void)
@@ -5674,21 +5674,21 @@ void mem_dump(void)
     MemBlock *b = mem_blocks;
     MemBlock *prev = 0;
 
-    if (heap_dumping_4561c4)
+    if (heap_dumping)
         return;
-    heap_dumping_4561c4 = 1;
+    heap_dumping = 1;
     WaitForSingleObject(heap_mutex_4561b0, INFINITE);
     log_printf("MEM: Pools dump");
     log_printf("");
     {
         int i;
         for (i = 0; i < 16; i++) {
-            if (pool_454970[i].count) {
+            if (mem_pools[i].count) {
                 int j;
-                log_printf("MEM: -- Pool %2u ---- %2u Blocks ------------", i, pool_454970[i].count);
-                for (j = 0; j < pool_454970[i].count; j++)
+                log_printf("MEM: -- Pool %2u ---- %2u Blocks ------------", i, mem_pools[i].count);
+                for (j = 0; j < mem_pools[i].count; j++)
                     log_printf("MEM: Block %2u @ %08Xh, Size %6u, Free space %6u",
-                               j, pool_454970[i].ptr[j], pool_454970[i].total_size[j], pool_454970[i].free_size[j]);
+                               j, mem_pools[i].ptr[j], mem_pools[i].total_size[j], mem_pools[i].free_size[j]);
                 log_printf("");
             }
         }
@@ -5699,7 +5699,7 @@ void mem_dump(void)
         log_printf("MEM: Block %08X Size %8u Flags %02X Previous %08X Next %08X",
                    b, b->size, (unsigned char)b->tag, b->prev, b->next);
         if (b->prev != prev
-            || (char *)b + b->size > (char *)heap_end_45495c
+            || (char *)b + b->size > (char *)heap_end
             || ((unsigned int)b->next & 7)
             || (b->next && (char *)b + b->size > (char *)b->next)) {
             log_printf("MEM: Block corrupted, stopping memory dump");
@@ -5709,15 +5709,15 @@ void mem_dump(void)
         b = b->next;
     }
     ReleaseMutex(heap_mutex_4561b0);
-    heap_dumping_4561c4 = 0;
+    heap_dumping = 0;
 }
 
-extern unsigned char win_mode_453bc4;   /* 0x453bc4: 1=windowed, 2=fullscreen */
-extern int saved_x_4db280;              /* 0x4db280 */
-extern int saved_y_4db284;              /* 0x4db284 */
-extern int saved_w_4db288;              /* 0x4db288 */
-extern int saved_h_4db28c;              /* 0x4db28c */
-extern unsigned char saved_rect_ok_4db2a8; /* 0x4db2a8 */
+extern unsigned char win_mode;   /* 0x453bc4: 1=windowed, 2=fullscreen */
+extern int saved_x;              /* 0x4db280 */
+extern int saved_y;              /* 0x4db284 */
+extern int saved_w;              /* 0x4db288 */
+extern int saved_h;              /* 0x4db28c */
+extern unsigned char saved_rect_ok; /* 0x4db2a8 */
 extern void menu_build(void);            /* 0x41dc90.
  * Some case has its last two lines in both branches of an if (the compiler
  * merges them, but it decides the registers); which one is a guess */
@@ -5728,18 +5728,18 @@ void window_set_fullscreen(unsigned char fullscreen, unsigned char show)
     RECT rc;
 
     if (fullscreen) {
-        if (win_mode_453bc4 == 1) {
+        if (win_mode == 1) {
             GetWindowRect(main_window, &rc);
-            saved_x_4db280 = rc.left;
-            saved_y_4db284 = rc.top;
-            saved_w_4db288 = rc.right - rc.left;
-            saved_h_4db28c = rc.bottom - rc.top;
-            saved_rect_ok_4db2a8 = 1;
+            saved_x = rc.left;
+            saved_y = rc.top;
+            saved_w = rc.right - rc.left;
+            saved_h = rc.bottom - rc.top;
+            saved_rect_ok = 1;
         }
         SetMenu(main_window, 0);
         SetWindowLongA(main_window, GWL_STYLE, WS_POPUP);
         SetWindowLongA(main_window, GWL_EXSTYLE, WS_EX_TOPMOST);
-        win_mode_453bc4 = 2;
+        win_mode = 2;
         if (show)
             SetWindowPos(main_window, HWND_TOPMOST, 0, 0,
                          GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN),
@@ -5748,9 +5748,9 @@ void window_set_fullscreen(unsigned char fullscreen, unsigned char show)
             ShowWindow(main_window, SW_SHOW);
         return;
     }
-    if (win_mode_453bc4 == 2 && saved_rect_ok_4db2a8) {
+    if (win_mode == 2 && saved_rect_ok) {
         ShowWindow(main_window, SW_HIDE);
-        MoveWindow(main_window, saved_x_4db280, saved_y_4db284, saved_w_4db288, saved_h_4db28c, 1);
+        MoveWindow(main_window, saved_x, saved_y, saved_w, saved_h, 1);
         window_resize();
         window_update_title(main_window, window_state);
     }
@@ -5758,7 +5758,7 @@ void window_set_fullscreen(unsigned char fullscreen, unsigned char show)
     SetWindowLongA(main_window, GWL_EXSTYLE, WS_EX_WINDOWEDGE | WS_EX_CLIENTEDGE);
     menu_build();
     SetWindowPos(main_window, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
-    win_mode_453bc4 = 1;
+    win_mode = 1;
     ShowWindow(main_window, SW_SHOW);
     SetForegroundWindow(main_window);
     UpdateWindow(main_window);
@@ -5774,19 +5774,19 @@ typedef struct NetNode {
     void (*cb)(struct NetNode *);       /* 0x1c */
 } NetNode;
 
-extern unsigned char net_pending_45ae40; /* 0x45ae40 */
-extern HANDLE net_mutex_45ae44;         /* 0x45ae44 */
-extern NetNode *net_list_44df14;        /* 0x44df14 */
+extern unsigned char net_pending; /* 0x45ae40 */
+extern HANDLE net_mutex;         /* 0x45ae44 */
+extern NetNode *net_list;        /* 0x44df14 */
 
 /* 0x42d050: dispatch pending state-4 network node callbacks under mutex. It belongs to net.c (NetNode is NetSock there): taking its
    declarations out of this file changes the code of six functions further down */
 void net_dispatch(void)
 {
-    if (!net_pending_45ae40)
+    if (!net_pending)
         return;
-    WaitForSingleObject(net_mutex_45ae44, INFINITE);
+    WaitForSingleObject(net_mutex, INFINITE);
     for (;;) {
-        NetNode *n = net_list_44df14;
+        NetNode *n = net_list;
         NetNode *found;
         while (n && n->next && n->state != 4)
             n = n->next;
@@ -5797,12 +5797,12 @@ void net_dispatch(void)
         if (!found)
             break;
         found->state = 3;
-        ReleaseMutex(net_mutex_45ae44);
+        ReleaseMutex(net_mutex);
         found->cb(found);
-        WaitForSingleObject(net_mutex_45ae44, INFINITE);
+        WaitForSingleObject(net_mutex, INFINITE);
     }
-    net_pending_45ae40 = 0;
-    ReleaseMutex(net_mutex_45ae44);
+    net_pending = 0;
+    ReleaseMutex(net_mutex);
 }
 
 typedef struct DdCaps {                 /* 0x16c bytes (DDCAPS) */
@@ -5857,37 +5857,37 @@ int crash_filter(void **ep)
         __asm {
             mov edx, cnt1.HighPart
             mov eax, cnt1.LowPart
-            div timer_freq_452e74
+            div timer_freq
             mov cnt1.LowPart, eax
         }
         raw = cnt1.LowPart;
     } else {
         raw = timeGetTime();
     }
-    t0 = raw - timer_base_4539d0;
+    t0 = raw - timer_base_ms;
     display_close(0);
     ShowWindow(main_window, 0);
-    ret = DialogBoxParamA(hinst_453b60, MAKEINTRESOURCEA(0x93), NULL, dlg_crash_proc, (LPARAM)ep);
+    ret = DialogBoxParamA(app_instance, MAKEINTRESOURCEA(0x93), NULL, dlg_crash_proc, (LPARAM)ep);
     if (timer_qpc_ok) {
         QueryPerformanceCounter(&cnt2);
         __asm {
             mov edx, cnt2.HighPart
             mov eax, cnt2.LowPart
-            div timer_freq_452e74
+            div timer_freq
             mov cnt2.LowPart, eax
         }
         raw = cnt2.LowPart;
     } else {
         raw = timeGetTime();
     }
-    timer_pause_453b80 += (raw - t0) - timer_base_4539d0;
+    timer_pause += (raw - t0) - timer_base_ms;
     return ret;
 }
 
 /* 0x417810: draw 1x1, 2x1, 2x2, or 3x3+wings solid particle on locked surface */
 void particle_draw_solid(int x, int y, int size, unsigned char color)
 {
-    unsigned char *p = (unsigned char *)dword_4db264 + y * dword_4db260 + x;
+    unsigned char *p = (unsigned char *)screen_pixels + y * screen_pitch + x;
 
     switch (size & 3) {
     case 0:
@@ -5900,7 +5900,7 @@ void particle_draw_solid(int x, int y, int size, unsigned char color)
     case 2:
         *p++ = color;
         *p = color;
-        p += dword_4db260 - 1;
+        p += screen_pitch - 1;
         p[0] = color;
         p[1] = color;
         break;
@@ -5908,13 +5908,13 @@ void particle_draw_solid(int x, int y, int size, unsigned char color)
         *p++ = color;
         *p++ = color;
         *p = color;
-        p += dword_4db260 - 3;
+        p += screen_pitch - 3;
         *p++ = color;
         *p++ = color;
         *p++ = color;
         *p++ = color;
         *p = color;
-        p += dword_4db260 - 3;
+        p += screen_pitch - 3;
         *p++ = color;
         *p = color;
         p[1] = color;
@@ -5932,7 +5932,7 @@ void frame_draw(int x, int y, int dir, int mode, int frame)
 
     if (frame <= 0 || frame >= 5000)
         return;
-    fr = &frames_481f80[frame];
+    fr = &sprite_frames[frame];
     data = fr->data;
     if (!data)
         return;
@@ -5950,14 +5950,14 @@ void frame_draw(int x, int y, int dir, int mode, int frame)
     }
     if (mode == 1) {
         if (dir < 0)
-            ((void (*)(void *, int, int))fnptr_46ed8c)(data, x, y);
+            ((void (*)(void *, int, int))drawer_translucent_mirror)(data, x, y);
         else
-            ((void (*)(void *, int, int))fnptr_46ed9c)(data, x, y);
+            ((void (*)(void *, int, int))drawer_translucent)(data, x, y);
     } else {
         if (dir < 0)
-            ((void (*)(void *, int, int))fnptr_46ed84)(data, x, y);
+            ((void (*)(void *, int, int))drawer_plain_mirror)(data, x, y);
         else
-            ((void (*)(void *, int, int))fnptr_46ed90)(data, x, y);
+            ((void (*)(void *, int, int))drawer_plain)(data, x, y);
     }
 }
 
@@ -5979,8 +5979,8 @@ int tileset_open(char *path)
     return 0;
 }
 
-extern unsigned int shot_num_452848;    /* 0x452848 */
-extern int dword_4c1404;                /* 0x4c1404 */
+extern unsigned int shot_num;    /* 0x452848 */
+extern int screenshot_wanted;                /* 0x4c1404 */
 extern void pcx_write(char *, void *, int, int, int, void *); /* 0x418a00 */
 extern void tga_write(char *, void *, int, int, int);         /* 0x418ba0 */
 
@@ -5991,28 +5991,28 @@ void screenshot_save(void)
     char name[32];
     unsigned char locked;
 
-    locked = (unsigned char)(dword_4db264 == 0);
-    shot_num_452848++;
-    sprintf(name, "Batt%04u", shot_num_452848);
-    if (dword_4db224 == 8) {
+    locked = (unsigned char)(screen_pixels == 0);
+    shot_num++;
+    sprintf(name, "Batt%04u", shot_num);
+    if (screen_bpp == 8) {
         strcat(name, ".pcx");
         if (locked)
             screen_lock(0);
-        pcx_write(name, (void *)dword_4db264, screen_width, screen_height, dword_4db260, pal_4d7900);
+        pcx_write(name, (void *)screen_pixels, screen_width, screen_height, screen_pitch, game_palette);
         if (locked)
             screen_unlock(0);
     } else {
         strcat(name, ".tga");
         if (locked)
             screen_lock(0);
-        tga_write(name, (void *)dword_4db264, screen_width, screen_height, dword_4db260);
+        tga_write(name, (void *)screen_pixels, screen_width, screen_height, screen_pitch);
         if (locked)
             screen_unlock(0);
     }
-    dword_4c1404 = 0;
+    screenshot_wanted = 0;
 }
 
-extern void (__cdecl *fnptr_44b860)(void *, const void *, unsigned int); /* 0x44b860 */
+extern void (__cdecl *fast_memcpy)(void *, const void *, unsigned int); /* 0x44b860 */
 
 /* 0x429fc0: software surface-to-surface blit (BltArgs) */
 unsigned char __fastcall soft_blt(BltArgs *a)
@@ -6042,7 +6042,7 @@ unsigned char __fastcall soft_blt(BltArgs *a)
         w = dst->width << shift;
         h = src->height;
         if (w == dpitch && dpitch == spitch) {
-            fnptr_44b860(dp, sp, h * w);
+            fast_memcpy(dp, sp, h * w);
             return 1;
         }
     }
@@ -6071,43 +6071,43 @@ typedef struct AnimsHdr {
     unsigned int field_18;              /* 0x18 */
 } AnimsHdr;
 
-extern AnimsInfo anims_info_446408;     /* 0x446408 */
-extern File *anims_file_4522b8;         /* 0x4522b8 */
-extern AnimsHdr *anims_hdr_4522b4;      /* 0x4522b4 */
+extern AnimsInfo anims_info;     /* 0x446408 */
+extern File *anims_file;         /* 0x4522b8 */
+extern AnimsHdr *anims_hdr;      /* 0x4522b4 */
 
 /* 0x40ff60: open and validate Anims.j2a animation library header and CRC */
 int anims_open(void)
 {
     AnimsHdr hdr;
-    unsigned int payload_len = anims_info_446408.size - 0x1c;
+    unsigned int payload_len = anims_info.size - 0x1c;
 
     log_printf("Reading animation library");
-    anims_file_4522b8 = file_open_read(anims_info_446408.name);
-    if (!anims_file_4522b8)
-        error_reinstall("Could not find the Animation library file '%s'.", anims_info_446408.name);
-    file_read(anims_file_4522b8, &hdr, 12);
+    anims_file = file_open_read(anims_info.name);
+    if (!anims_file)
+        error_reinstall("Could not find the Animation library file '%s'.", anims_info.name);
+    file_read(anims_file, &hdr, 12);
     idle();
     if (memcmp(hdr.magic, "ALIB\x00\xba\xbe\x00", 8) != 0)
         return -3;
-    anims_hdr_4522b4 = (AnimsHdr *)mem_alloc1(hdr.hdr_size);
-    file_read(anims_file_4522b8, (char *)anims_hdr_4522b4 + 12, hdr.hdr_size - 12);
-    file_seek(anims_file_4522b8, 0x1c);
-    if (anims_hdr_4522b4->version != 0x200 ||
-        anims_hdr_4522b4->file_len != (unsigned int)file_size(anims_file_4522b8) ||
-        anims_hdr_4522b4->field_0e != 8 ||
-        anims_hdr_4522b4->field_0f != 0x18 ||
-        anims_hdr_4522b4->field_18 != 0x1b ||
-        anims_hdr_4522b4->file_len != anims_info_446408.size ||
-        anims_hdr_4522b4->crc != anims_info_446408.crc ||
-        (unsigned int)file_size(anims_file_4522b8) != anims_info_446408.size ||
-        (flag_453bc8 && file_crc32(anims_file_4522b8, payload_len) != anims_info_446408.crc)) {
-        error_reinstall("The Animation library file '%s' is incomplete, corrupt or of an unknown version.", anims_info_446408.name);
+    anims_hdr = (AnimsHdr *)mem_alloc1(hdr.hdr_size);
+    file_read(anims_file, (char *)anims_hdr + 12, hdr.hdr_size - 12);
+    file_seek(anims_file, 0x1c);
+    if (anims_hdr->version != 0x200 ||
+        anims_hdr->file_len != (unsigned int)file_size(anims_file) ||
+        anims_hdr->field_0e != 8 ||
+        anims_hdr->field_0f != 0x18 ||
+        anims_hdr->field_18 != 0x1b ||
+        anims_hdr->file_len != anims_info.size ||
+        anims_hdr->crc != anims_info.crc ||
+        (unsigned int)file_size(anims_file) != anims_info.size ||
+        (flag_453bc8 && file_crc32(anims_file, payload_len) != anims_info.crc)) {
+        error_reinstall("The Animation library file '%s' is incomplete, corrupt or of an unknown version.", anims_info.name);
     }
     return 0;
 }
 
-extern unsigned char pal_save_4afce0[256][4]; /* 0x4afce0 */
-extern unsigned char *pic_452c54;             /* 0x452c54 */
+extern unsigned char pal_save[256][4]; /* 0x4afce0 */
+extern unsigned char *loading_pic;             /* 0x452c54 */
 extern void palette_apply(void);                  /* 0x40e8f0 */
 
 /* 0x41b010: load and display level loading screen picture */
@@ -6117,21 +6117,21 @@ void loading_screen_show(void)
     unsigned char *pic;
     int y;
 
-    memcpy(pal_save_4afce0, pal_4d7900, 1024);
-    if (strstr(strupr(level_4d82e0.name), "BINNEN"))
+    memcpy(pal_save, game_palette, 1024);
+    if (strstr(strupr(cur_level.name), "BINNEN"))
         pic = (unsigned char *)library_load((int)"Picture.Level1b", 10);
-    else if (strstr(strupr(level_4d82e0.name), "RAIN"))
+    else if (strstr(strupr(cur_level.name), "RAIN"))
         pic = (unsigned char *)library_load((int)"Picture.Level2b", 10);
     else
         pic = (unsigned char *)library_load((int)"Picture.Level3b", 10);
-    pic_452c54 = pic;
-    memcpy(pal_4d7900, pic + 12, 1024);
+    loading_pic = pic;
+    memcpy(game_palette, pic + 12, 1024);
     palette_apply();
     idle();
     if (screen_lock(0)) {
         for (y = 0; y < screen_height; y++)
-            memcpy((unsigned char *)dword_4db264 + y * dword_4db260,
-                   pic_452c54 + 0x40c + y * screen_width, screen_width);
+            memcpy((unsigned char *)screen_pixels + y * screen_pitch,
+                   loading_pic + 0x40c + y * screen_width, screen_width);
         screen_unlock(0);
         screen_present(0);
     }
@@ -6157,8 +6157,8 @@ void player_find_start(int player_idx)
     players[player_idx].start_x = 0xa00000;
     players[player_idx].x = 0xa00000;
     count = 0;
-    for (y = 0; y <= level_4d82e0.map_h; y++) {
-        for (x = 0; x <= level_4d82e0.map_w; x++) {
+    for (y = 0; y <= cur_level.map_h; y++) {
+        for (x = 0; x <= cur_level.map_w; x++) {
             if ((unsigned char)event_map_rows[y][x] == 0x1d && count < 2048) {
                 log_printf("found (%i,%i)", x, y);
                 positions[count].x = x << 21;
@@ -6213,57 +6213,57 @@ int object_find_nearest(int x, int y, int max_dist_sq, int event_id, int state)
     return best;
 }
 
-extern unsigned char *tile_gfx_4a93e4[];      /* 0x4a93e4 */
-extern RECT tile_rect_4527d0;           /* 0x4527d0 */
-extern int tile_cache_452808[8];        /* 0x452808 */
-extern int tile_cache_idx_45283c;       /* 0x45283c */
+extern unsigned char *tile_gfx[];      /* 0x4a93e4 */
+extern RECT tile_rect;           /* 0x4527d0 */
+extern int tile_cache_ids[8];        /* 0x452808 */
+extern int tile_cache_idx;       /* 0x45283c */
 extern unsigned char surface_set_colorkey(void *, int);     /* 0x427e30 */
 
-/* 0x415f80: look up or upload 32x32 tile into 8-slot surface_4527e4 cache */
+/* 0x415f80: look up or upload 32x32 tile into 8-slot tile_cache_surface cache */
 RECT * __fastcall tile_cache_get_tile(int tile_id)
 {
     int i;
     int slot;
     unsigned char *src, *dst;
 
-    if (((unsigned char *)surface_4527e4)[0x38]) {
+    if (((unsigned char *)tile_cache_surface)[0x38]) {
         for (i = 0; i < 8; i++)
-            tile_cache_452808[i] = -1;
-        ((unsigned char *)surface_4527e4)[0x38] = 0;
+            tile_cache_ids[i] = -1;
+        ((unsigned char *)tile_cache_surface)[0x38] = 0;
     }
-    tile_rect_4527d0.top = 0;
-    tile_rect_4527d0.bottom = 32;
+    tile_rect.top = 0;
+    tile_rect.bottom = 32;
     for (i = 0; i < 8; i++) {
-        if (tile_cache_452808[i] == tile_id) {
-            tile_rect_4527d0.left = i << 5;
-            tile_rect_4527d0.right = (i + 1) << 5;
-            return &tile_rect_4527d0;
+        if (tile_cache_ids[i] == tile_id) {
+            tile_rect.left = i << 5;
+            tile_rect.right = (i + 1) << 5;
+            return &tile_rect;
         }
     }
-    slot = tile_cache_idx_45283c;
-    tile_cache_452808[slot] = tile_id;
-    tile_rect_4527d0.left = slot << 5;
-    tile_rect_4527d0.right = (slot + 1) << 5;
-    surface_lock(surface_4527e4);
-    dst = (unsigned char *)((SurfaceWrap *)surface_4527e4)->pixels + (tile_cache_idx_45283c << 5);
-    src = tile_gfx_4a93e4[tile_id];
+    slot = tile_cache_idx;
+    tile_cache_ids[slot] = tile_id;
+    tile_rect.left = slot << 5;
+    tile_rect.right = (slot + 1) << 5;
+    surface_lock(tile_cache_surface);
+    dst = (unsigned char *)((SurfaceWrap *)tile_cache_surface)->pixels + (tile_cache_idx << 5);
+    src = tile_gfx[tile_id];
     for (i = 0; i < 32; i++) {
         memcpy(dst, src, 32);
-        dst += ((SurfaceWrap *)surface_4527e4)->pitch;
+        dst += ((SurfaceWrap *)tile_cache_surface)->pitch;
         src += 32;
     }
-    surface_unlock(surface_4527e4);
-    surface_set_colorkey(surface_4527e4, 0);
-    tile_cache_idx_45283c = (tile_cache_idx_45283c + 1) & 7;
-    return &tile_rect_4527d0;
+    surface_unlock(tile_cache_surface);
+    surface_set_colorkey(tile_cache_surface, 0);
+    tile_cache_idx = (tile_cache_idx + 1) & 7;
+    return &tile_rect;
 }
 
 extern void config_defaults(void);            /* 0x408460 */
-extern char *version_449ac8;            /* 0x449ac8 */
-extern int cfg_4b11d0[3];               /* 0x4b11d0 */
-extern int dword_44c61c;                /* 0x44c61c */
-extern char flag_44ae94;                /* 0x44ae94 */
-extern char flag_44ae90;                /* 0x44ae90 */
+extern char *version_text;            /* 0x449ac8 */
+extern int config_block[3];               /* 0x4b11d0 */
+extern int mix_flags;                /* 0x44c61c */
+extern char textured_background;                /* 0x44ae94 */
+extern char ambient_lighting;                /* 0x44ae90 */
 
 /* 0x4085c0: load BATTERY.CFG and registry graphics preferences */
 void config_load(void)
@@ -6274,26 +6274,26 @@ void config_load(void)
     config_defaults();
     f = file_open_read("BATTERY.CFG");
     if (f) {
-        unsigned int expected = *(unsigned int *)(version_449ac8 + 2);
+        unsigned int expected = *(unsigned int *)(version_text + 2);
         file_set_flag5(f);
         file_read(f, &ver, 4);
         if (ver == expected) {
-            file_read(f, cfg_4b11d0, 12);
-            file_read(f, key_binds_4c5440, 0x180);
-            file_read(f, &byte_44b8a4, 4);
-            file_read(f, &byte_44b8a8, 4);
-            file_read(f, &dword_44b8a0, 4);
-            file_read(f, &dword_44c61c, 4);
-            file_read(f, &dword_44c620, 4);
+            file_read(f, config_block, 12);
+            file_read(f, key_binds, 0x180);
+            file_read(f, &sfx_volume, 4);
+            file_read(f, &music_volume, 4);
+            file_read(f, &sound_driver_pref, 4);
+            file_read(f, &mix_flags, 4);
+            file_read(f, &mix_rate, 4);
         }
         if (file_take_flag6(f))
             config_defaults();
         file_close(f);
     }
-    flag_44ae8c = (char)reg_read_int(0, "MMX Support", 1);
-    byte_452748 = (char)reg_read_int(0, "Hardware Acceleration", 1);
-    flag_44ae94 = (char)reg_read_int(0, "Textured Background", 1);
-    flag_44ae90 = (char)reg_read_int(0, "Ambient Lighting", 1);
+    mmx_on = (char)reg_read_int(0, "MMX Support", 1);
+    hw_accel = (char)reg_read_int(0, "Hardware Acceleration", 1);
+    textured_background = (char)reg_read_int(0, "Textured Background", 1);
+    ambient_lighting = (char)reg_read_int(0, "Ambient Lighting", 1);
 }
 
 /* 0x408700: save BATTERY.CFG and registry graphics preferences */
@@ -6305,25 +6305,25 @@ void config_save(void)
     f = ((File *(*)(const char *, int))file_open_write)("BATTERY.CFG", 1);
     if (f) {
         file_set_flag5(f);
-        ver = *(unsigned int *)(version_449ac8 + 2);
+        ver = *(unsigned int *)(version_text + 2);
         file_write(f, &ver, 4);
-        file_write(f, cfg_4b11d0, 12);
-        file_write(f, key_binds_4c5440, 0x180);
-        file_write(f, &byte_44b8a4, 4);
-        file_write(f, &byte_44b8a8, 4);
-        file_write(f, &dword_44b8a0, 4);
-        file_write(f, &dword_44c61c, 4);
-        file_write(f, &dword_44c620, 4);
+        file_write(f, config_block, 12);
+        file_write(f, key_binds, 0x180);
+        file_write(f, &sfx_volume, 4);
+        file_write(f, &music_volume, 4);
+        file_write(f, &sound_driver_pref, 4);
+        file_write(f, &mix_flags, 4);
+        file_write(f, &mix_rate, 4);
         if (file_take_flag6(f))
             log_printf("Warning: Could not save config!");
         file_close(f);
     } else {
         log_printf("Warning: Could not save config!");
     }
-    reg_write_int(0, "MMX Support", (unsigned char)flag_44ae8c);
-    reg_write_int(0, "Hardware Acceleration", (unsigned char)byte_452748);
-    reg_write_int(0, "Textured Background", (unsigned char)flag_44ae94);
-    reg_write_int(0, "Ambient Lighting", (unsigned char)flag_44ae90);
+    reg_write_int(0, "MMX Support", (unsigned char)mmx_on);
+    reg_write_int(0, "Hardware Acceleration", (unsigned char)hw_accel);
+    reg_write_int(0, "Textured Background", (unsigned char)textured_background);
+    reg_write_int(0, "Ambient Lighting", (unsigned char)ambient_lighting);
 }
 
 typedef struct PlibHdr {                /* 0x1c bytes, at 0x452288 */
@@ -6335,8 +6335,8 @@ typedef struct PlibHdr {                /* 0x1c bytes, at 0x452288 */
     unsigned int dir_uncomp;            /* 0x18 */
 } PlibHdr;
 
-extern char *plib_name_44aadc;          /* 0x44aadc */
-extern PlibHdr plib_hdr_452288;         /* 0x452288 */
+extern char *plib_name;          /* 0x44aadc */
+extern PlibHdr plib_hdr;         /* 0x452288 */
 
 /* 0x40faf0: open and validate PLIB archive and decompress entry directory */
 void library_open(void)
@@ -6344,69 +6344,69 @@ void library_open(void)
     int base_off;
     int i;
 
-    file_4522a8 = file_open_read(plib_name_44aadc);
-    if (!file_4522a8)
-        error_reinstall("Could not find the library file '%s'.", plib_name_44aadc);
-    file_read(file_4522a8, &plib_hdr_452288, sizeof(PlibHdr));
-    if (memcmp(plib_hdr_452288.magic, "PLIB\xde\xad\xba\xbe", 8) != 0 ||
-        plib_hdr_452288.version != 0x100 ||
-        plib_hdr_452288.file_len != (unsigned int)file_size(file_4522a8) ||
-        plib_hdr_452288.crc != file_crc32(file_4522a8, plib_hdr_452288.file_len - 0x1c)) {
-        error_reinstall("The library file '%s' is incomplete, corrupt or of an unknown version.", plib_name_44aadc);
+    library_file = file_open_read(plib_name);
+    if (!library_file)
+        error_reinstall("Could not find the library file '%s'.", plib_name);
+    file_read(library_file, &plib_hdr, sizeof(PlibHdr));
+    if (memcmp(plib_hdr.magic, "PLIB\xde\xad\xba\xbe", 8) != 0 ||
+        plib_hdr.version != 0x100 ||
+        plib_hdr.file_len != (unsigned int)file_size(library_file) ||
+        plib_hdr.crc != file_crc32(library_file, plib_hdr.file_len - 0x1c)) {
+        error_reinstall("The library file '%s' is incomplete, corrupt or of an unknown version.", plib_name);
     }
-    entries_4522b0 = (Entry34 *)mem_alloc1(plib_hdr_452288.dir_uncomp);
-    file_read_packed(file_4522a8, entries_4522b0, plib_hdr_452288.dir_uncomp, plib_hdr_452288.dir_comp);
-    base_off = file_tell(file_4522a8);
-    count_4522a4 = plib_hdr_452288.dir_uncomp / sizeof(Entry34);
-    for (i = 0; i < count_4522a4; i++)
-        entries_4522b0[i].offset += base_off;
-    flag_4522ac = 1;
+    library_entries = (Entry34 *)mem_alloc1(plib_hdr.dir_uncomp);
+    file_read_packed(library_file, library_entries, plib_hdr.dir_uncomp, plib_hdr.dir_comp);
+    base_off = file_tell(library_file);
+    library_entry_count = plib_hdr.dir_uncomp / sizeof(Entry34);
+    for (i = 0; i < library_entry_count; i++)
+        library_entries[i].offset += base_off;
+    library_ready = 1;
 }
 
-extern int joy_ok_4dabc0[4][8];         /* 0x4dabc0 */
+extern int joy_ok[4][8];         /* 0x4dabc0 */
 
 /* 0x408460: initialize default config, joystick presence, audio, and keybinds */
 void config_defaults(void)
 {
     int i;
 
-    cfg_4b11d0[0] = 0;
+    config_block[0] = 0;
     for (i = 0; i < 4; i++)
-        joy_ok_4dabc0[i][0] = (unsigned char)joystick_present(i);
-    dword_44b8a0 = 0;
-    *(int *)&byte_44b8a4 = 0x80;
-    *(int *)&byte_44b8a8 = 0x40;
-    dword_44c620 = 0x5622;
-    dword_44c61c = 3;
+        joy_ok[i][0] = (unsigned char)joystick_present(i);
+    sound_driver_pref = 0;
+    *(int *)&sfx_volume = 0x80;
+    *(int *)&music_volume = 0x40;
+    mix_rate = 0x5622;
+    mix_flags = 3;
 
-    key_binds_4c5440[2] = 0x128;
-    key_binds_4c5440[0] = 0x126;
-    key_binds_4c5440[4] = 0x125;
-    key_binds_4c5440[6] = 0x127;
-    key_binds_4c5440[8] = 0x20;
-    key_binds_4c5440[10] = 0x0d;
-    key_binds_4c5440[12] = 0x111;
-    key_binds_4c5440[13] = 0x11;
-    key_binds_4c5440[14] = 0x10;
+    key_binds[2] = 0x128;
+    key_binds[0] = 0x126;
+    key_binds[4] = 0x125;
+    key_binds[6] = 0x127;
+    key_binds[8] = 0x20;
+    key_binds[10] = 0x0d;
+    key_binds[12] = 0x111;
+    key_binds[13] = 0x11;
+    key_binds[14] = 0x10;
 
-    key_binds_4c5440[18] = 'S';
-    key_binds_4c5440[16] = 'W';
-    key_binds_4c5440[20] = 'A';
-    key_binds_4c5440[22] = 'D';
-    key_binds_4c5440[24] = 'H';
-    key_binds_4c5440[26] = 'F';
-    key_binds_4c5440[28] = 'G';
-    key_binds_4c5440[30] = 'J';
+    key_binds[18] = 'S';
+    key_binds[16] = 'W';
+    key_binds[20] = 'A';
+    key_binds[22] = 'D';
+    key_binds[24] = 'H';
+    key_binds[26] = 'F';
+    key_binds[28] = 'G';
+    key_binds[30] = 'J';
 
     for (i = 2; i < 6; i++) {
-        key_binds_4c5440[i * 16 + 2] = 0x404;
-        key_binds_4c5440[i * 16 + 0] = 0x403;
-        key_binds_4c5440[i * 16 + 4] = 0x401;
-        key_binds_4c5440[i * 16 + 6] = 0x402;
-        key_binds_4c5440[i * 16 + 8] = 0x801;
-        key_binds_4c5440[i * 16 + 12] = 0x802;
-        key_binds_4c5440[i * 16 + 10] = 0x804;
-        key_binds_4c5440[i * 16 + 14] = 0x840;
+        key_binds[i * 16 + 2] = 0x404;
+        key_binds[i * 16 + 0] = 0x403;
+        key_binds[i * 16 + 4] = 0x401;
+        key_binds[i * 16 + 6] = 0x402;
+        key_binds[i * 16 + 8] = 0x801;
+        key_binds[i * 16 + 12] = 0x802;
+        key_binds[i * 16 + 10] = 0x804;
+        key_binds[i * 16 + 14] = 0x840;
     }
 }
 
@@ -6416,10 +6416,10 @@ extern void command_line_parse(void);            /* 0x4091c0 */
 extern void menu_main(int);             /* 0x40c4f0 */
 extern void levels_run(void);            /* 0x401ad0 */
 extern void program_exit(void);            /* 0x41fde0 */
-extern unsigned char byte_45488c;       /* 0x45488c */
-extern int dword_4c5424;                /* 0x4c5424 */
-extern int dword_4daba8;                /* 0x4daba8 */
-extern unsigned char quit_flag_453bd0;  /* 0x453bd0 */
+extern unsigned char video_driver_wanted;       /* 0x45488c */
+extern int skip_menu;                /* 0x4c5424 */
+extern int game_exit_state;                /* 0x4daba8 */
+extern unsigned char quit_flag;  /* 0x453bd0 */
 
 /* 0x401c80: top-level game entry (video init, menu/level loop, shutdown) */
 int game_main(void)
@@ -6432,7 +6432,7 @@ int game_main(void)
     mode.width = 640;
     mode.height = 480;
     mode.bpp = 8;
-    mode.driver = byte_45488c;
+    mode.driver = video_driver_wanted;
     mode.pad_1d[0] = 0;
     if (!video_try_mode(&mode)) {
         mode.width = 640;
@@ -6443,15 +6443,15 @@ int game_main(void)
     game_init();
     config_load();
     command_line_parse();
-    flag_452210 = 0;
+    mode_option_set = 0;
     do {
-        if (!dword_4c5424)
+        if (!skip_menu)
             menu_main(1);
-        if (dword_4daba8 != 4) {
-            if (!quit_flag_453bd0)
+        if (game_exit_state != 4) {
+            if (!quit_flag)
                 levels_run();
         }
-    } while (dword_4daba8 != 4 && !quit_flag_453bd0);
+    } while (game_exit_state != 4 && !quit_flag);
     reg_flush();
     log_printf("total memory %u, largest block %u", mem_free_largest(), mem_free_total());
     log_printf("Normally exiting program");
@@ -6463,7 +6463,7 @@ int game_main(void)
 
 extern int dword_4daba0;                /* 0x4daba0 */
 extern int dword_4b12e8;                /* 0x4b12e8 */
-extern int dword_4b00f8;                /* 0x4b00f8 */
+extern int savegame_slot;                /* 0x4b00f8 */
 extern int dword_4dabac;                /* 0x4dabac */
 extern unsigned char byte_44c618;       /* 0x44c618 */
 extern int level_open(char *);           /* 0x410290 */
@@ -6480,33 +6480,33 @@ void levels_run(void)
 
     player_reset(0);
     dword_4daba0 = 0;
-    level_4d82e0.in_level = 1;
-    dword_4c5424 = 0;
+    cur_level.in_level = 1;
+    skip_menu = 0;
     do {
-        dword_4daba8 = 0;
+        game_exit_state = 0;
         ((void (*)(int))loading_screen_show)(0);
         anims_reset();
-        err = level_open(level_4d82e0.name);
+        err = level_open(cur_level.name);
         if (err != 0) {
             switch (err) {
             case -1:
                 if (dword_4b12e8 > 0)
                     error_dialog("Downloading from changed content not supported yet!");
                 else
-                    error_reinstall("Could not find level file or tileset for level \"%s\".", level_4d82e0.name);
+                    error_reinstall("Could not find level file or tileset for level \"%s\".", cur_level.name);
                 break;
             case -3:
             case -5:
             case -6:
             case -8:
             case -9:
-                error_reinstall("Could not load level file \"%s\" because the level file or tileset has been damaged.", level_4d82e0.name);
+                error_reinstall("Could not load level file \"%s\" because the level file or tileset has been damaged.", cur_level.name);
                 break;
             case -4:
-                error_reinstall("The level file \"%s\" cannot be loaded because of a version conflict.", level_4d82e0.name);
+                error_reinstall("The level file \"%s\" cannot be loaded because of a version conflict.", cur_level.name);
                 break;
             case -7:
-                error_fixable("There is not enough memory to load the level file \"%s\".", level_4d82e0.name);
+                error_fixable("There is not enough memory to load the level file \"%s\".", cur_level.name);
                 break;
             }
         }
@@ -6517,13 +6517,13 @@ void levels_run(void)
         idle();
         player_find_start(0);
         player_level_reset(0);
-        if (dword_4b00f8 >= 256) {
+        if (savegame_slot >= 256) {
             log_printf("load events");
-            savegame_read(dword_4b00f8);
+            savegame_read(savegame_slot);
         } else {
             events_init(0);
         }
-        dword_4b00f8 = 0;
+        savegame_slot = 0;
         dword_4dabac = 0;
         music_play_level();
         screen_clear();
@@ -6533,12 +6533,12 @@ void levels_run(void)
         if (byte_44c618)
             sound_shutdown();
         anims_reset();
-        if (dword_4daba8 == 6)
-            dword_4daba8 = 0;
-    } while (dword_4daba8 == 0 && !quit_flag_453bd0);
-    level_4d82e0.in_level = 0;
-    if (!quit_flag_453bd0)
-        dword_4daba8 = 0;
+        if (game_exit_state == 6)
+            game_exit_state = 0;
+    } while (game_exit_state == 0 && !quit_flag);
+    cur_level.in_level = 0;
+    if (!quit_flag)
+        game_exit_state = 0;
     tile_strip_free();
 }
 
@@ -6621,7 +6621,7 @@ done:
     return ok;
 }
 
-extern int dword_4af440;                /* 0x4af440 */
+extern int snd_credits;                /* 0x4af440 */
 
 /* 0x40c840: display Picture.credits screen for up to 8s or until keypress */
 void credits_show(void)
@@ -6631,22 +6631,22 @@ void credits_show(void)
     unsigned int deadline;
 
     screen_clear();
-    img_452204 = (unsigned char *)library_load((int)"Picture.credits", 10);
-    memcpy(pal_4d7900, img_452204 + 12, 1024);
+    background_pic = (unsigned char *)library_load((int)"Picture.credits", 10);
+    memcpy(game_palette, background_pic + 12, 1024);
     while (key2_queue_pop())
         idle();
     while (key_queue_pop())
         idle();
     deadline = time_ms() + 8000;
     if (byte_44c618)
-        sound_425da0(dword_4af440, -1, 0xff, 32, 0);
+        sound_425da0(snd_credits, -1, 0xff, 32, 0);
     do {
         idle();
         if (screen_lock(0)) {
             int y;
             for (y = 0; y < screen_height; y++)
-                memcpy((unsigned char *)dword_4db264 + y * dword_4db260,
-                       img_452204 + y * 640 + 0x40c, screen_width);
+                memcpy((unsigned char *)screen_pixels + y * screen_pitch,
+                       background_pic + y * 640 + 0x40c, screen_width);
             screen_unlock(0);
             screen_present(0);
         }
@@ -6654,7 +6654,7 @@ void credits_show(void)
             palette_fade(1);
             faded = 1;
         }
-    } while (!key_queue_pop() && time_ms() <= deadline && !quit_flag_453bd0);
+    } while (!key_queue_pop() && time_ms() <= deadline && !quit_flag);
     pool_free_all(10);
     dword_4daba0 = 0;
 }
@@ -6685,11 +6685,11 @@ typedef struct CacheState1c {           /* 0x1c bytes, at 0x4527e8 */
     TileCache1c *tbl;                   /* 0x18: 0x452800 */
 } CacheState1c;
 
-extern CacheState1c tile_cache_4527e8;  /* 0x4527e8 */
+extern CacheState1c section_cache;  /* 0x4527e8 */
 extern void __fastcall tile_cache_update(int, int); /* 0x415840 */
 
 extern unsigned int dword_4a87c8;       /* 0x4a87c8 */
-extern int max_cache_44ae98;            /* 0x44ae98 */
+extern int max_cache;            /* 0x44ae98 */
 typedef struct SurfDescInit {           /* 0x1c bytes */
     unsigned char mem_type;             /* 0x00 */
     char pad_01[3];
@@ -6707,7 +6707,7 @@ typedef struct SurfDescInit {           /* 0x1c bytes */
 void tile_cache_create(void)
 {
     extern int screen_height;           /* 0x4db258 */
-    CacheState1c *st = &tile_cache_4527e8;
+    CacheState1c *st = &section_cache;
     SurfDescInit tile_desc;
     SurfDescInit sect_desc;
     int rows_per_surf;
@@ -6735,23 +6735,23 @@ void tile_cache_create(void)
     sections = dword_4a87c8 >> 3;
     rows_per_surf = screen_height / 32;
 
-    surface_4527e4 = (void *)surface_create_default(&tile_desc);
-    if (!surface_4527e4)
+    tile_cache_surface = (void *)surface_create_default(&tile_desc);
+    if (!tile_cache_surface)
         error_fixable("Cannot create a tiles cache surface sized 256x32 in the video memory");
     for (i = 0; i < 8; i++)
-        tile_cache_452808[i] = -1;
+        tile_cache_ids[i] = -1;
     memset(st, 0, sizeof(CacheState1c));
     st->count = sections;
     st->total = 0;
     st->surf_count = 0;
     st->tbl = (TileCache1c *)(((unsigned int)pool_alloc(3, sections * sizeof(TileCache1c) + 0x3c) + 0x1f) & ~0x1f);
-    st->free_slots = (TileFree8 *)pool_alloc(3, max_cache_44ae98 * sizeof(TileFree8));
-    st->surfaces = (void **)pool_alloc(3, max_cache_44ae98 * sizeof(void *));
+    st->free_slots = (TileFree8 *)pool_alloc(3, max_cache * sizeof(TileFree8));
+    st->surfaces = (void **)pool_alloc(3, max_cache * sizeof(void *));
     for (i = 0; i < sections; i++)
         st->tbl[i].slot_b = -1;
     ddraw_err_silent = 1;
     sect_desc.height = rows_per_surf << 5;
-    while (st->total < max_cache_44ae98) {
+    while (st->total < max_cache) {
         void *surf = (void *)surface_create_default(&sect_desc);
         if (!surf)
             break;
@@ -6761,23 +6761,23 @@ void tile_cache_create(void)
             st->free_slots[st->total].slot_b = i << 5;
             st->free_slots[st->total].slot_a = (int)surf;
             st->total++;
-            if (st->total == max_cache_44ae98)
+            if (st->total == max_cache)
                 break;
         }
         surface_set_colorkey(surf, 0);
     }
     ddraw_err_silent = 0;
-    flag_452828 = 1;
+    section_surfaces_loaded = 1;
     st->free_count = st->total;
     log_printf("CACHE: Created section cache with %u entries", st->total);
 }
 
-extern unsigned char layer_tex_flag_46ef28[8]; /* 0x46ef28 */
-extern int dword_4c55c0;                /* 0x4c55c0 */
+extern unsigned char layer_tex_flag[8]; /* 0x46ef28 */
+extern int player_count;                /* 0x4c55c0 */
 extern int dword_4d7d00;                /* 0x4d7d00 */
 extern int dword_4d58e0;                /* 0x4d58e0 */
-extern int vp_w_4b0104;                 /* 0x4b0104 */
-extern int vp_h_4b0100;                 /* 0x4b0100 */
+extern int player_view_w;                 /* 0x4b0104 */
+extern int player_view_h;                 /* 0x4b0100 */
 
 /* 0x40e9f0: configure 1/2/3/4-player splitscreen viewport rectangles */
 void viewports_setup(void)
@@ -6785,20 +6785,20 @@ void viewports_setup(void)
     extern int screen_height;           /* 0x4db258 */
     int p;
 
-    if (dword_4c55c0 == 1) {
+    if (player_count == 1) {
         dword_4d7d00 = 0;
         dword_4d58e0 = 0;
-        vp_w_4b0104 = screen_width;
-        vp_h_4b0100 = screen_height;
+        player_view_w = screen_width;
+        player_view_h = screen_height;
         p = ((int (*)(int))zero_40e970)(1);
         players[p].vp_x = 0;
         players[p].vp_x0 = 0;
         players[p].vp_y = 0;
         players[p].vp_y0 = 0;
-    } else if (dword_4c55c0 == 2) {
-        if (!level_4d82e0.split_vert) {
-            vp_w_4b0104 = screen_width;
-            vp_h_4b0100 = screen_height / 2;
+    } else if (player_count == 2) {
+        if (!cur_level.split_vert) {
+            player_view_w = screen_width;
+            player_view_h = screen_height / 2;
             p = ((int (*)(int))zero_40e970)(1);
             players[p].vp_x = 0;
             players[p].vp_x0 = 0;
@@ -6810,8 +6810,8 @@ void viewports_setup(void)
             players[p].vp_y = screen_height / 2;
             players[p].vp_y0 = screen_height / 2;
         } else {
-            vp_w_4b0104 = screen_width / 2;
-            vp_h_4b0100 = screen_height;
+            player_view_w = screen_width / 2;
+            player_view_h = screen_height;
             p = ((int (*)(int))zero_40e970)(1);
             players[p].vp_x = 0;
             players[p].vp_x0 = 0;
@@ -6824,16 +6824,16 @@ void viewports_setup(void)
             players[p].vp_y0 = 0;
         }
     } else {
-        vp_w_4b0104 = screen_width / 2;
-        vp_h_4b0100 = screen_height / 2;
+        player_view_w = screen_width / 2;
+        player_view_h = screen_height / 2;
         p = ((int (*)(int))zero_40e970)(1);
         players[p].vp_x = 0;
         players[p].vp_x0 = 0;
         players[p].vp_y = 0;
         players[p].vp_y0 = 0;
         p = ((int (*)(int))zero_40e970)(2);
-        players[p].vp_x = vp_w_4b0104;
-        players[p].vp_x0 = vp_w_4b0104;
+        players[p].vp_x = player_view_w;
+        players[p].vp_x0 = player_view_w;
         players[p].vp_y = 0;
         players[p].vp_y0 = 0;
         p = ((int (*)(int))zero_40e970)(3);
@@ -6841,25 +6841,25 @@ void viewports_setup(void)
         players[p].vp_x0 = 0;
         players[p].vp_y = screen_height / 2;
         players[p].vp_y0 = screen_height / 2;
-        if (dword_4c55c0 > 3) {
+        if (player_count > 3) {
             p = ((int (*)(int))zero_40e970)(4);
-            players[p].vp_x = vp_w_4b0104;
-            players[p].vp_x0 = vp_w_4b0104;
+            players[p].vp_x = player_view_w;
+            players[p].vp_x0 = player_view_w;
             players[p].vp_y = screen_height / 2;
             players[p].vp_y0 = screen_height / 2;
         }
     }
 }
 
-extern int (__cdecl *fnptr_4548d0)(VideoMode38 *); /* 0x4548d0 */
-extern VideoMode38 *modes_4548e4;       /* 0x4548e4 */
-extern int mode_cnt_4548e8;             /* 0x4548e8 */
-extern int mode_cap_4548f0;             /* 0x4548f0 */
-extern int dd_ok_44c904;                /* 0x44c904 */
-extern int dd_alt_44c8fc;               /* 0x44c8fc */
-extern int gdi_ok_44c900;               /* 0x44c900 */
-extern unsigned char flag_4548ac;       /* 0x4548ac */
-extern unsigned int gdi_res_44cd20[];   /* 0x44cd20 */
+extern int (__cdecl *mode_filter_cb)(VideoMode38 *); /* 0x4548d0 */
+extern VideoMode38 *video_modes;       /* 0x4548e4 */
+extern int mode_cnt;             /* 0x4548e8 */
+extern int mode_cap;             /* 0x4548f0 */
+extern int dd_ok;                /* 0x44c904 */
+extern int dd_alt;               /* 0x44c8fc */
+extern int gdi_ok;               /* 0x44c900 */
+extern unsigned char fullscreen_only;       /* 0x4548ac */
+extern unsigned int gdi_res[];   /* 0x44cd20 */
 extern int __cdecl video_mode_compare(const void *, const void *); /* 0x426560 */
 
 static __inline void enum_video_modes_inline(int (__cdecl *filter)(VideoMode38 *))
@@ -6870,57 +6870,57 @@ static __inline void enum_video_modes_inline(int (__cdecl *filter)(VideoMode38 *
 
     if (filter)
         fn = filter;
-    if (modes_4548e4)
-        mem_release(modes_4548e4);
-    modes_4548e4 = 0;
-    mode_cnt_4548e8 = 0;
-    mode_cap_4548f0 = 0;
-    if (dd_ok_44c904 || dd_alt_44c8fc) {
-        if (!modes_45492c) {
-            mode_count_454928 = 0;
-            ((void (__stdcall **)(void *, int, void *, void *, void *))(*(void ***)ddraw_454934))[8](
-                ddraw_454934, 0, 0, 0, dd_mode_callback);
+    if (video_modes)
+        mem_release(video_modes);
+    video_modes = 0;
+    mode_cnt = 0;
+    mode_cap = 0;
+    if (dd_ok || dd_alt) {
+        if (!dd_modes) {
+            mode_count = 0;
+            ((void (__stdcall **)(void *, int, void *, void *, void *))(*(void ***)ddraw_object))[8](
+                ddraw_object, 0, 0, 0, dd_mode_callback);
         }
-        for (i = 0; i < mode_count_454928; i++) {
-            if (fn(&modes_45492c[i])) {
-                VideoMode38 *src = &modes_45492c[i];
-                mode_cnt_4548e8++;
-                if (mode_cnt_4548e8 > mode_cap_4548f0) {
-                    mode_cap_4548f0 = mode_cap_4548f0 > 0 ? mode_cap_4548f0 * 2 : 16;
-                    modes_4548e4 = (VideoMode38 *)mem_resize(modes_4548e4, mode_cap_4548f0 * sizeof(VideoMode38));
+        for (i = 0; i < mode_count; i++) {
+            if (fn(&dd_modes[i])) {
+                VideoMode38 *src = &dd_modes[i];
+                mode_cnt++;
+                if (mode_cnt > mode_cap) {
+                    mode_cap = mode_cap > 0 ? mode_cap * 2 : 16;
+                    video_modes = (VideoMode38 *)mem_resize(video_modes, mode_cap * sizeof(VideoMode38));
                 }
-                modes_4548e4[mode_cnt_4548e8 - 1] = *src;
+                video_modes[mode_cnt - 1] = *src;
             }
         }
     }
-    if (gdi_ok_44c900 && !flag_4548ac) {
+    if (gdi_ok && !fullscreen_only) {
         memset(&mode, 0, sizeof(mode));
         mode.flag_1d = 0;
         mode.flag_1e = 0;
         mode.flag_1f = 0;
         mode.kind = 4;
         for (mode.bpp = 8; mode.bpp <= 32; mode.bpp += mode.bpp) {
-            for (i = 0; gdi_res_44cd20[i]; i++) {
-                mode.width = (unsigned short)gdi_res_44cd20[i];
-                mode.height = gdi_res_44cd20[i] >> 16;
+            for (i = 0; gdi_res[i]; i++) {
+                mode.width = (unsigned short)gdi_res[i];
+                mode.height = gdi_res[i] >> 16;
                 if (fn(&mode)) {
-                    mode_cnt_4548e8++;
-                    if (mode_cnt_4548e8 > mode_cap_4548f0) {
-                        mode_cap_4548f0 = mode_cap_4548f0 > 0 ? mode_cap_4548f0 * 2 : 16;
-                        modes_4548e4 = (VideoMode38 *)mem_resize(modes_4548e4, mode_cap_4548f0 * sizeof(VideoMode38));
+                    mode_cnt++;
+                    if (mode_cnt > mode_cap) {
+                        mode_cap = mode_cap > 0 ? mode_cap * 2 : 16;
+                        video_modes = (VideoMode38 *)mem_resize(video_modes, mode_cap * sizeof(VideoMode38));
                     }
-                    modes_4548e4[mode_cnt_4548e8 - 1] = mode;
+                    video_modes[mode_cnt - 1] = mode;
                 }
             }
         }
     }
-    qsort(modes_4548e4, mode_cnt_4548e8, sizeof(VideoMode38), video_mode_compare);
+    qsort(video_modes, mode_cnt, sizeof(VideoMode38), video_mode_compare);
 }
 
 /* 0x4265b0: enumerate, filter, and sort available DirectDraw and GDI video modes */
 void video_modes_list(void)
 {
-    enum_video_modes_inline(fnptr_4548d0);
+    enum_video_modes_inline(mode_filter_cb);
 }
 
 extern unsigned char flag_4548b4;       /* 0x4548b4 */
@@ -6929,15 +6929,15 @@ extern unsigned char flag_4548d8;       /* 0x4548d8 */
 extern unsigned char flag_4548bc;       /* 0x4548bc */
 extern int dword_4548c4;                /* 0x4548c4 */
 extern int dword_4548c8;                /* 0x4548c8 */
-extern void *fnptr_4548d4;              /* 0x4548d4 */
-extern void *fnptr_4548cc;              /* 0x4548cc */
+extern void *switch_away_cb;              /* 0x4548d4 */
+extern void *mode_change_cb;              /* 0x4548cc */
 
 /* 0x426ce0: apply VideoCfg settings and enumerate video modes */
 unsigned char video_configure(VideoCfg *cfg)
 {
     unsigned char *b = (unsigned char *)cfg;
 
-    flag_4548ac = b[0];
+    fullscreen_only = b[0];
     flag_4548b0 = b[1];
     flag_4548b4 = b[2];
     flag_4548b8 = b[3];
@@ -6945,14 +6945,14 @@ unsigned char video_configure(VideoCfg *cfg)
     flag_4548bc = b[5];
     dword_4548c4 = cfg->field_08;
     dword_4548c8 = cfg->field_0c;
-    dword_44c910 = cfg->field_10;
-    fnptr_4548d0 = (int (__cdecl *)(VideoMode38 *))cfg->fn_18;
-    fnptr_4548d4 = cfg->fn_14;
-    fnptr_4548cc = cfg->fn_1c;
-    dword_4548c0 = 0;
-    if (dword_44c910 == 1)
-        dword_4548c0 = 1;
-    enum_video_modes_inline(fnptr_4548d0);
+    window_scale_mode = cfg->field_10;
+    mode_filter_cb = (int (__cdecl *)(VideoMode38 *))cfg->fn_18;
+    switch_away_cb = cfg->fn_14;
+    mode_change_cb = cfg->fn_1c;
+    free_scale = 0;
+    if (window_scale_mode == 1)
+        free_scale = 1;
+    enum_video_modes_inline(mode_filter_cb);
     menu_build();
     window_border_measure();
     window_resize();
@@ -6961,8 +6961,8 @@ unsigned char video_configure(VideoCfg *cfg)
 
 extern int object_cap_4b00e4;           /* 0x4b00e4 */
 extern int dword_4b00e8;                /* 0x4b00e8 */
-extern int layer3_w_46ef0c;             /* 0x46ef0c */
-extern int layer3_h_470f4c;             /* 0x470f4c */
+extern int layer3_w;             /* 0x46ef0c */
+extern int layer3_h;             /* 0x470f4c */
 extern int dword_4c1408;                /* 0x4c1408 */
 extern void event_info_setup(void);     /* 0x407170 */
 
@@ -6976,17 +6976,17 @@ void objects_init(void)
     object_cap_4b00e4 = 512;
     objects = (Object *)pool_alloc(0, 0x10000);
     memset(objects, 0, object_cap_4b00e4 * sizeof(Object));
-    level_4d82e0.field_00 = 0x2000;
+    cur_level.field_00 = 0x2000;
     dword_4b00e8 = 1;
     object_count = 1;
-    lw = layer3_w_46ef0c;
-    level_4d82e0.px_w = (lw << 5) - 1;
-    lh = layer3_h_470f4c;
-    level_4d82e0.px_h = (lh << 5) - 1;
-    level_4d82e0.map_w = lw - 1;
-    level_4d82e0.map_h = lh - 1;
-    level_4d82e0.fx_w = (lw << 21) - 0x10000;
-    level_4d82e0.fx_h = (lh << 21) - 0x10000;
+    lw = layer3_w;
+    cur_level.px_w = (lw << 5) - 1;
+    lh = layer3_h;
+    cur_level.px_h = (lh << 5) - 1;
+    cur_level.map_w = lw - 1;
+    cur_level.map_h = lh - 1;
+    cur_level.fx_w = (lw << 21) - 0x10000;
+    cur_level.fx_h = (lh << 21) - 0x10000;
     anim_set_load_all(9, 0);
     anim_set_load_all(0xd, 0);
     anim_set_load_all(0x10, 0);
@@ -6995,8 +6995,8 @@ void objects_init(void)
     if (byte_44c618)
         anim_set_load_all(0x14, 0);
     total = 0;
-    for (y = 0; y <= level_4d82e0.map_h; y++) {
-        for (x = 0; x <= level_4d82e0.map_w; x++) {
+    for (y = 0; y <= cur_level.map_h; y++) {
+        for (x = 0; x <= cur_level.map_w; x++) {
             unsigned int raw = event_map_rows[y][x];
             if ((unsigned char)raw)
                 total++;
@@ -7022,8 +7022,8 @@ void objects_init(void)
 extern int dword_4b1120;                /* 0x4b1120 */
 extern int dword_4dac48;                /* 0x4dac48 */
 extern int frame_count;                 /* 0x4d58e8 */
-extern int dword_4d58e4;                /* 0x4d58e4 */
-extern int dword_4521f0;                /* 0x4521f0 */
+extern int game_paused;                /* 0x4d58e4 */
+extern int sound_paused;                /* 0x4521f0 */
 extern void player_view_draw(int);             /* 0x401650 */
 extern void text_draw_wavy(int, int, int, int, const char *, int); /* 0x41abf0 */
 
@@ -7043,30 +7043,30 @@ void level_loop(void)
     joystick_init();
     dword_4b1120 = 4;
     dword_4dac48 = 0;
-    dword_4daba8 = 0;
+    game_exit_state = 0;
     game_ticks = 0;
     frame_count = 0;
     rnd_seed(0);
     nothing_401560(0);
-    fade_tick_4c57c0 = timer_get() - 1;
+    fade_tick = timer_get() - 1;
     animated_tiles_update();
     log_printf("***gameloop started***");
     do {
         idle();
-        ticks = timer_get() - fade_tick_4c57c0;
+        ticks = timer_get() - fade_tick;
         if (ticks > 35) {
-            log_printf("Timer SYNC: AIFrames %d RenderFrame %d", ticks, fade_tick_4c57c0);
+            log_printf("Timer SYNC: AIFrames %d RenderFrame %d", ticks, fade_tick);
             ticks = 1;
         }
         while (ticks > 0) {
             idle();
             ticks--;
-            if ((!byte_453bcc && !dword_4d58e4 && !dword_4dac48 && !dword_4daba0) || dword_4b12e8 > 0) {
+            if ((!byte_453bcc && !game_paused && !dword_4dac48 && !dword_4daba0) || dword_4b12e8 > 0) {
                 game_ticks++;
-                level_4d82e0.skip_frame = (ticks > 0) ? 1 : 0;
+                cur_level.skip_frame = (ticks > 0) ? 1 : 0;
                 game_tick();
             }
-            if (dword_4d58e4)
+            if (game_paused)
                 level_keys(0);
         }
         if (dword_4daba0) {
@@ -7075,49 +7075,49 @@ void level_loop(void)
                 sound_stop_all();
             }
             menu_main(0);
-            if (dword_4daba8)
+            if (game_exit_state)
                 break;
             if (byte_44c618)
                 music_start();
         }
-        fade_tick_4c57c0 = timer_get();
+        fade_tick = timer_get();
         if (screen_lock(0)) {
             frame_count++;
             player_view_draw(0);
-            if ((dword_4d58e4 || byte_453bcc) && !dword_4b12e8) {
-                text_draw_wavy(0x8000, screen_height / 2, fade_tick_4c57c0 << 3, 0x2000, "PAUZE", anim_sets[9] + 1);
-                if (!dword_4521f0) {
+            if ((game_paused || byte_453bcc) && !dword_4b12e8) {
+                text_draw_wavy(0x8000, screen_height / 2, fade_tick << 3, 0x2000, "PAUZE", anim_sets[9] + 1);
+                if (!sound_paused) {
                     music_425e80();
                     sound_425400();
                 }
-                dword_4521f0 = 1;
-            } else if (dword_4521f0) {
+                sound_paused = 1;
+            } else if (sound_paused) {
                 music_start();
-                music_4252b0(1);
-                dword_4521f0 = 0;
+                music_fade(1);
+                sound_paused = 0;
             }
-            if (dword_4c1404)
+            if (screenshot_wanted)
                 screenshot_save();
             screen_unlock(0);
             screen_present(0);
         }
-    } while ((dword_4daba8 == 0 || (dword_4daba8 & 0x8000)) && !quit_flag_453bd0);
+    } while ((game_exit_state == 0 || (game_exit_state & 0x8000)) && !quit_flag);
     log_printf("***gameloop ended after %u gameticks", game_ticks);
 }
 
-extern void *buf_4533f4;                /* 0x4533f4 */
-extern int count_4533ec;                /* 0x4533ec */
+extern void *tile_strip_buf;                /* 0x4533f4 */
+extern int tile_strip_blocks;                /* 0x4533ec */
 extern BOOL CALLBACK dlg_memory_proc(HWND, UINT, WPARAM, LPARAM); /* 0x41c1d0 */
 
-/* 0x41c040: allocate tile/data buffer with OOM dialog retry and copy via fnptr_44b860 */
+/* 0x41c040: allocate tile/data buffer with OOM dialog retry and copy via fast_memcpy */
 void tile_strip_set(int a, int b)
 {
     unsigned int size;
     void *ptr;
 
-    if (buf_4533f4) {
-        LocalFree(buf_4533f4);
-        buf_4533f4 = 0;
+    if (tile_strip_buf) {
+        LocalFree(tile_strip_buf);
+        tile_strip_buf = 0;
     }
     if (a && b) {
         size = (unsigned int)b << 7;
@@ -7134,18 +7134,18 @@ void tile_strip_set(int a, int b)
                 __asm {
                     mov edx, cnt1.HighPart
                     mov eax, cnt1.LowPart
-                    div timer_freq_452e74
+                    div timer_freq
                     mov cnt1.LowPart, eax
                 }
                 now = cnt1.LowPart;
             } else {
                 now = timeGetTime();
             }
-            t0 = now - timer_base_4539d0;
+            t0 = now - timer_base_ms;
             was_dd = (unsigned char)(video_system == 5);
             if (was_dd)
                 display_suspend(0);
-            ret = DialogBoxParamA(hinst_453b60, MAKEINTRESOURCEA(0x8f), main_window, dlg_memory_proc, size);
+            ret = DialogBoxParamA(app_instance, MAKEINTRESOURCEA(0x8f), main_window, dlg_memory_proc, size);
             if (was_dd)
                 display_resume();
             if (timer_qpc_ok) {
@@ -7153,14 +7153,14 @@ void tile_strip_set(int a, int b)
                 __asm {
                     mov edx, cnt2.HighPart
                     mov eax, cnt2.LowPart
-                    div timer_freq_452e74
+                    div timer_freq
                     mov cnt2.LowPart, eax
                 }
                 now = cnt2.LowPart;
             } else {
                 now = timeGetTime();
             }
-            timer_pause_453b80 += (now - t0) - timer_base_4539d0;
+            timer_pause += (now - t0) - timer_base_ms;
             if (ret) {
                 log_printf("WIN: Memory block succesfully allocated");
                 ptr = (void *)ret;
@@ -7170,9 +7170,9 @@ void tile_strip_set(int a, int b)
                 ptr = 0;
             }
         }
-        buf_4533f4 = ptr;
-        count_4533ec = b;
-        fnptr_44b860(ptr, (const void *)a, size);
+        tile_strip_buf = ptr;
+        tile_strip_blocks = b;
+        fast_memcpy(ptr, (const void *)a, size);
     }
     window_update_title(main_window, window_state);
 }
@@ -7187,8 +7187,8 @@ void text_draw_wavy(int x, int y, int phase, int amp, const char *str, int anim)
         int w = 0;
         for (i = 0; i < len; i++) {
             int ch = (unsigned char)str[i] - 0x20;
-            if (ch > 0 && frames_481f80[anims[anim].frames[ch]].data)
-                w += frames_481f80[anims[anim].frames[ch]].width;
+            if (ch > 0 && sprite_frames[anims[anim].frames[ch]].data)
+                w += sprite_frames[anims[anim].frames[ch]].width;
             else
                 w += 16;
         }
@@ -7202,12 +7202,12 @@ void text_draw_wavy(int x, int y, int phase, int amp, const char *str, int anim)
         int ch = (unsigned char)str[i] - 0x20;
         if (ch > 0) {
             int f = anims[anim].frames[ch];
-            if (frames_481f80[f].data) {
-                ((void (*)(void *, int, int))fnptr_46ed90)(
-                    frames_481f80[f].data,
-                    x + frames_481f80[f].pad_08,
-                    y + sine[phase & 0x3ff] / amp + frames_481f80[f].field_0a);
-                x += frames_481f80[f].width;
+            if (sprite_frames[f].data) {
+                ((void (*)(void *, int, int))drawer_plain)(
+                    sprite_frames[f].data,
+                    x + sprite_frames[f].pad_08,
+                    y + sine[phase & 0x3ff] / amp + sprite_frames[f].field_0a);
+                x += sprite_frames[f].width;
             } else {
                 x += 16;
             }
@@ -7301,7 +7301,7 @@ void pcx_write(char *name, void *pixels, int width, int height, int pitch, void 
     file_close(f);
 }
 
-extern unsigned int flags_4548e0;       /* 0x4548e0 */
+extern unsigned int suspend_flags;       /* 0x4548e0 */
 extern unsigned char display_open(VideoMode *);     /* 0x427240 */
 extern void display_restore_lost(char);             /* 0x428e60 */
 
@@ -7310,32 +7310,32 @@ void display_switch_away(void)
 {
     unsigned int t0;
 
-    if (fnptr_4548d4) {
-        ((void (*)(int))fnptr_4548d4)(0);
+    if (switch_away_cb) {
+        ((void (*)(int))switch_away_cb)(0);
         return;
     }
-    if (byte_45488d != 1 && !flag_4548ac) {
+    if (byte_45488d != 1 && !fullscreen_only) {
         if (byte_45488d == 0) {
             VideoMode m = video_mode_default;
             if (video_system == 4)
                 m.driver = 2;
             else if (video_system == 5)
                 m.driver = 1;
-            if (fnptr_4548cc)
-                ((void (*)(VideoMode *))fnptr_4548cc)(&m);
+            if (mode_change_cb)
+                ((void (*)(VideoMode *))mode_change_cb)(&m);
             else
                 display_open(&m);
         }
         return;
     }
-    flags_4548e0 |= 1;
+    suspend_flags |= 1;
     t0 = time_ms();
     flag_453bd4 = 1;
-    if (ddraw_454934 && video_system == 5) {
+    if (ddraw_object && video_system == 5) {
         int hr;
         ShowWindow(main_window, SW_HIDE);
         SetWindowLongA(main_window, GWL_EXSTYLE, 0x300);
-        hr = ((int (__stdcall **)(void *, HWND, int))(*(void ***)ddraw_454934))[20](ddraw_454934, main_window, 8);
+        hr = ((int (__stdcall **)(void *, HWND, int))(*(void ***)ddraw_object))[20](ddraw_object, main_window, 8);
         if (hr != 0 && !ddraw_err_silent) {
             unsigned int i;
             for (i = 0; i < 96; i++)
@@ -7348,25 +7348,25 @@ void display_switch_away(void)
                 ddraw_err_str = ddraw_errors[i].msg;
             }
         }
-        ((int (__stdcall **)(void *))(*(void ***)ddraw_454934))[10](ddraw_454934);
+        ((int (__stdcall **)(void *))(*(void ***)ddraw_object))[10](ddraw_object);
     }
     ShowWindow(main_window, SW_SHOWMINIMIZED);
-    flags_4548e0 &= ~1;
+    suspend_flags &= ~1;
     flag_4548f4 = flag_45ce9b;
     if (flag_4548f4)
         galaxy_436110();
     message_wait(0x112, 0xf120, 0xfff0, 0, 0, 1);
-    flags_4548e0 |= 2;
+    suspend_flags |= 2;
     if (video_system == 5) {
         SetWindowLongA(main_window, GWL_EXSTYLE, 8);
         ShowWindow(main_window, SW_RESTORE);
     }
     display_restore_lost(1);
     if (flag_4548f4)
-        music_4255b0();
+        audio_output_start();
     flag_453bd4 = 0;
-    flags_4548e0 &= ~2;
-    timer_pause_453b80 += time_ms() - t0;
+    suspend_flags &= ~2;
+    timer_pause += time_ms() - t0;
 }
 
 typedef struct TitleState {             /* 0x28 bytes (e.g. 0x4533d0, 0x4533f8, 0x453a28) */
@@ -7379,11 +7379,11 @@ typedef struct TitleState {             /* 0x28 bytes (e.g. 0x4533d0, 0x4533f8, 
     char pad_1a[0x28 - 0x1a];           /* 0x1a..0x27 */
 } TitleState;
 
-extern TitleState dlg_state_4533f8;     /* 0x4533f8 */
-extern int cursor_cnt_453b88;           /* 0x453b88 */
-extern HDC hdc_453b64;                  /* 0x453b64 */
-extern int bpp_453b7c;                  /* 0x453b7c */
-extern HICON icon_452c68;               /* 0x452c68 */
+extern TitleState dlg_message_title;     /* 0x4533f8 */
+extern int cursor_cnt;           /* 0x453b88 */
+extern HDC desktop_dc;                  /* 0x453b64 */
+extern int desktop_bpp;                  /* 0x453b7c */
+extern HICON dlg_message_icon;               /* 0x452c68 */
 extern void title_bar_draw(HWND, void *, int, HRGN); /* 0x42ba30 */
 
 /* 0x4242b0: DialogProc for message/exclamation dialog with custom title bar */
@@ -7391,8 +7391,8 @@ BOOL CALLBACK dlg_message(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     switch (msg) {
     case WM_ACTIVATE:
-        if (dlg_state_4533f8.active_flag) {
-            title_bar_draw(hwnd, &dlg_state_4533f8, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
+        if (dlg_message_title.active_flag) {
+            title_bar_draw(hwnd, &dlg_message_title, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
             return 1;
         }
         break;
@@ -7402,17 +7402,17 @@ BOOL CALLBACK dlg_message(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_INITDIALOG:
         SetWindowLongA(hwnd, GWL_EXSTYLE, 0x300);
         SetForegroundWindow(hwnd);
-        while (cursor_cnt_453b88 < 0)
-            cursor_cnt_453b88 = ShowCursor(1);
-        memset(&dlg_state_4533f8, 0, sizeof(dlg_state_4533f8));
-        dlg_state_4533f8.field_04 = 1;
-        dlg_state_4533f8.field_00 = 0;
-        dlg_state_4533f8.field_19 = 0;
-        window_update_title(hwnd, &dlg_state_4533f8);
+        while (cursor_cnt < 0)
+            cursor_cnt = ShowCursor(1);
+        memset(&dlg_message_title, 0, sizeof(dlg_message_title));
+        dlg_message_title.field_04 = 1;
+        dlg_message_title.field_00 = 0;
+        dlg_message_title.field_19 = 0;
+        window_update_title(hwnd, &dlg_message_title);
         SendDlgItemMessageA(hwnd, 0x40e, WM_SETTEXT, 0, lParam);
-        if (!icon_452c68)
-            icon_452c68 = LoadIconA(0, IDI_ASTERISK);
-        SendDlgItemMessageA(hwnd, 0x41d, STM_SETICON, (WPARAM)icon_452c68, 0);
+        if (!dlg_message_icon)
+            dlg_message_icon = LoadIconA(0, IDI_ASTERISK);
+        SendDlgItemMessageA(hwnd, 0x41d, STM_SETICON, (WPARAM)dlg_message_icon, 0);
         return 1;
     case WM_COMMAND:
         switch (LOWORD(wParam)) {
@@ -7424,40 +7424,40 @@ BOOL CALLBACK dlg_message(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_SYSCOLORCHANGE:
     case WM_WININICHANGE:
     case WM_DEVMODECHANGE:
-        bpp_453b7c = GetDeviceCaps(hdc_453b64, BITSPIXEL);
-        window_update_title(hwnd, &dlg_state_4533f8);
+        desktop_bpp = GetDeviceCaps(desktop_dc, BITSPIXEL);
+        window_update_title(hwnd, &dlg_message_title);
         return 1;
     case WM_NCACTIVATE:
-        if (dlg_state_4533f8.active_flag) {
-            title_bar_draw(hwnd, &dlg_state_4533f8, wParam, 0);
+        if (dlg_message_title.active_flag) {
+            title_bar_draw(hwnd, &dlg_message_title, wParam, 0);
             return wParam;
         }
         break;
     case WM_NCPAINT:
-        if (dlg_state_4533f8.active_flag) {
+        if (dlg_message_title.active_flag) {
             RECT rc;
             GetWindowRect(hwnd, &rc);
-            if (rc.right - rc.left != dlg_state_4533f8.width) {
-                window_update_title(hwnd, &dlg_state_4533f8);
-                dlg_state_4533f8.width = rc.right - rc.left;
+            if (rc.right - rc.left != dlg_message_title.width) {
+                window_update_title(hwnd, &dlg_message_title);
+                dlg_message_title.width = rc.right - rc.left;
             }
             if (wParam <= 1) {
                 HRGN rgn = CreateRectRgnIndirect(&rc);
-                title_bar_draw(hwnd, &dlg_state_4533f8, GetActiveWindow() == hwnd, rgn);
+                title_bar_draw(hwnd, &dlg_message_title, GetActiveWindow() == hwnd, rgn);
                 DefWindowProcA(hwnd, WM_NCPAINT, (WPARAM)rgn, lParam);
                 DeleteObject(rgn);
                 return 1;
             } else {
-                title_bar_draw(hwnd, &dlg_state_4533f8, GetActiveWindow() == hwnd, (HRGN)wParam);
+                title_bar_draw(hwnd, &dlg_message_title, GetActiveWindow() == hwnd, (HRGN)wParam);
                 DefWindowProcA(hwnd, WM_NCPAINT, wParam, lParam);
                 return 1;
             }
         }
         break;
     case WM_NCLBUTTONDOWN:
-        if (dlg_state_4533f8.active_flag) {
+        if (dlg_message_title.active_flag) {
             DefWindowProcA(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
-            title_bar_draw(hwnd, &dlg_state_4533f8, GetActiveWindow() == hwnd, 0);
+            title_bar_draw(hwnd, &dlg_message_title, GetActiveWindow() == hwnd, 0);
             return 1;
         }
         break;
@@ -7480,8 +7480,8 @@ BOOL CALLBACK dlg_message(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     return 0;
 }
 
-extern TitleState dlg_state_453a28;     /* 0x453a28 */
-extern TitleState dlg_state_453790;     /* 0x453790 */
+extern TitleState dlg_title_shared;     /* 0x453a28 */
+extern TitleState dlg_fatal_title;     /* 0x453790 */
 extern const char *str_449acc;          /* 0x449acc */
 extern const char *str_449aec;          /* 0x449aec */
 
@@ -7490,8 +7490,8 @@ BOOL CALLBACK dlg_about(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     switch (msg) {
     case WM_ACTIVATE:
-        if (dlg_state_453a28.active_flag) {
-            title_bar_draw(hwnd, &dlg_state_453a28, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
+        if (dlg_title_shared.active_flag) {
+            title_bar_draw(hwnd, &dlg_title_shared, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
             return 1;
         }
         break;
@@ -7503,18 +7503,18 @@ BOOL CALLBACK dlg_about(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             HWND ctrl;
             SetWindowLongA(hwnd, GWL_EXSTYLE, 0x300);
             SetForegroundWindow(hwnd);
-            while (cursor_cnt_453b88 < 0)
-                cursor_cnt_453b88 = ShowCursor(1);
-            memset(&dlg_state_453a28, 0, sizeof(dlg_state_453a28));
-            dlg_state_453a28.field_04 = 1;
-            dlg_state_453a28.field_00 = 0;
-            dlg_state_453a28.field_19 = 0;
-            window_update_title(hwnd, &dlg_state_453a28);
+            while (cursor_cnt < 0)
+                cursor_cnt = ShowCursor(1);
+            memset(&dlg_title_shared, 0, sizeof(dlg_title_shared));
+            dlg_title_shared.field_04 = 1;
+            dlg_title_shared.field_00 = 0;
+            dlg_title_shared.field_19 = 0;
+            window_update_title(hwnd, &dlg_title_shared);
             ctrl = GetDlgItem(hwnd, 0x41d);
             if (ctrl) {
-                if (!icon_452c68)
-                    icon_452c68 = LoadIconA(0, IDI_ASTERISK);
-                SendMessageA(ctrl, STM_SETICON, (WPARAM)icon_452c68, 0);
+                if (!dlg_message_icon)
+                    dlg_message_icon = LoadIconA(0, IDI_ASTERISK);
+                SendMessageA(ctrl, STM_SETICON, (WPARAM)dlg_message_icon, 0);
             }
             return 1;
         }
@@ -7528,40 +7528,40 @@ BOOL CALLBACK dlg_about(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_SYSCOLORCHANGE:
     case WM_WININICHANGE:
     case WM_DEVMODECHANGE:
-        bpp_453b7c = GetDeviceCaps(hdc_453b64, BITSPIXEL);
-        window_update_title(hwnd, &dlg_state_453a28);
+        desktop_bpp = GetDeviceCaps(desktop_dc, BITSPIXEL);
+        window_update_title(hwnd, &dlg_title_shared);
         return 1;
     case WM_NCACTIVATE:
-        if (dlg_state_453a28.active_flag) {
-            title_bar_draw(hwnd, &dlg_state_453a28, wParam, 0);
+        if (dlg_title_shared.active_flag) {
+            title_bar_draw(hwnd, &dlg_title_shared, wParam, 0);
             return wParam;
         }
         break;
     case WM_NCPAINT:
-        if (dlg_state_453a28.active_flag) {
+        if (dlg_title_shared.active_flag) {
             RECT rc;
             GetWindowRect(hwnd, &rc);
-            if (rc.right - rc.left != dlg_state_453a28.width) {
-                window_update_title(hwnd, &dlg_state_453a28);
-                dlg_state_453a28.width = rc.right - rc.left;
+            if (rc.right - rc.left != dlg_title_shared.width) {
+                window_update_title(hwnd, &dlg_title_shared);
+                dlg_title_shared.width = rc.right - rc.left;
             }
             if (wParam <= 1) {
                 HRGN rgn = CreateRectRgnIndirect(&rc);
-                title_bar_draw(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, rgn);
+                title_bar_draw(hwnd, &dlg_title_shared, GetActiveWindow() == hwnd, rgn);
                 DefWindowProcA(hwnd, WM_NCPAINT, (WPARAM)rgn, lParam);
                 DeleteObject(rgn);
                 return 1;
             } else {
-                title_bar_draw(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, (HRGN)wParam);
+                title_bar_draw(hwnd, &dlg_title_shared, GetActiveWindow() == hwnd, (HRGN)wParam);
                 DefWindowProcA(hwnd, WM_NCPAINT, wParam, lParam);
                 return 1;
             }
         }
         break;
     case WM_NCLBUTTONDOWN:
-        if (dlg_state_453a28.active_flag) {
+        if (dlg_title_shared.active_flag) {
             DefWindowProcA(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
-            title_bar_draw(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, 0);
+            title_bar_draw(hwnd, &dlg_title_shared, GetActiveWindow() == hwnd, 0);
             return 1;
         }
         break;
@@ -7589,8 +7589,8 @@ BOOL CALLBACK dlg_options_help(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
 {
     switch (msg) {
     case WM_ACTIVATE:
-        if (dlg_state_453a28.active_flag) {
-            title_bar_draw(hwnd, &dlg_state_453a28, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
+        if (dlg_title_shared.active_flag) {
+            title_bar_draw(hwnd, &dlg_title_shared, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
             return 1;
         }
         break;
@@ -7602,19 +7602,19 @@ BOOL CALLBACK dlg_options_help(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
             char buf[512];
             SetWindowLongA(hwnd, GWL_EXSTYLE, 0x300);
             SetForegroundWindow(hwnd);
-            while (cursor_cnt_453b88 < 0)
-                cursor_cnt_453b88 = ShowCursor(1);
-            memset(&dlg_state_453a28, 0, sizeof(dlg_state_453a28));
-            dlg_state_453a28.field_04 = 1;
-            dlg_state_453a28.field_00 = 0;
-            dlg_state_453a28.field_19 = 0;
-            window_update_title(hwnd, &dlg_state_453a28);
+            while (cursor_cnt < 0)
+                cursor_cnt = ShowCursor(1);
+            memset(&dlg_title_shared, 0, sizeof(dlg_title_shared));
+            dlg_title_shared.field_04 = 1;
+            dlg_title_shared.field_00 = 0;
+            dlg_title_shared.field_19 = 0;
+            window_update_title(hwnd, &dlg_title_shared);
             sprintf(buf, "%s Command-Line Options\n\nUsage: %s [options] %s",
-                    title_449ac4, str_449aec, str_449acc);
+                    default_title, str_449aec, str_449acc);
             SendDlgItemMessageA(hwnd, 0x411, WM_SETTEXT, 0, (LPARAM)buf);
-            if (!icon_452c68)
-                icon_452c68 = LoadIconA(0, IDI_ASTERISK);
-            SendDlgItemMessageA(hwnd, 0x41d, STM_SETICON, (WPARAM)icon_452c68, 0);
+            if (!dlg_message_icon)
+                dlg_message_icon = LoadIconA(0, IDI_ASTERISK);
+            SendDlgItemMessageA(hwnd, 0x41d, STM_SETICON, (WPARAM)dlg_message_icon, 0);
             return 1;
         }
     case WM_COMMAND:
@@ -7627,40 +7627,40 @@ BOOL CALLBACK dlg_options_help(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
     case WM_SYSCOLORCHANGE:
     case WM_WININICHANGE:
     case WM_DEVMODECHANGE:
-        bpp_453b7c = GetDeviceCaps(hdc_453b64, BITSPIXEL);
-        window_update_title(hwnd, &dlg_state_453a28);
+        desktop_bpp = GetDeviceCaps(desktop_dc, BITSPIXEL);
+        window_update_title(hwnd, &dlg_title_shared);
         return 1;
     case WM_NCACTIVATE:
-        if (dlg_state_453a28.active_flag) {
-            title_bar_draw(hwnd, &dlg_state_453a28, wParam, 0);
+        if (dlg_title_shared.active_flag) {
+            title_bar_draw(hwnd, &dlg_title_shared, wParam, 0);
             return wParam;
         }
         break;
     case WM_NCPAINT:
-        if (dlg_state_453a28.active_flag) {
+        if (dlg_title_shared.active_flag) {
             RECT rc;
             GetWindowRect(hwnd, &rc);
-            if (rc.right - rc.left != dlg_state_453a28.width) {
-                window_update_title(hwnd, &dlg_state_453a28);
-                dlg_state_453a28.width = rc.right - rc.left;
+            if (rc.right - rc.left != dlg_title_shared.width) {
+                window_update_title(hwnd, &dlg_title_shared);
+                dlg_title_shared.width = rc.right - rc.left;
             }
             if (wParam <= 1) {
                 HRGN rgn = CreateRectRgnIndirect(&rc);
-                title_bar_draw(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, rgn);
+                title_bar_draw(hwnd, &dlg_title_shared, GetActiveWindow() == hwnd, rgn);
                 DefWindowProcA(hwnd, WM_NCPAINT, (WPARAM)rgn, lParam);
                 DeleteObject(rgn);
                 return 1;
             } else {
-                title_bar_draw(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, (HRGN)wParam);
+                title_bar_draw(hwnd, &dlg_title_shared, GetActiveWindow() == hwnd, (HRGN)wParam);
                 DefWindowProcA(hwnd, WM_NCPAINT, wParam, lParam);
                 return 1;
             }
         }
         break;
     case WM_NCLBUTTONDOWN:
-        if (dlg_state_453a28.active_flag) {
+        if (dlg_title_shared.active_flag) {
             DefWindowProcA(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
-            title_bar_draw(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, 0);
+            title_bar_draw(hwnd, &dlg_title_shared, GetActiveWindow() == hwnd, 0);
             return 1;
         }
         break;
@@ -7683,15 +7683,15 @@ BOOL CALLBACK dlg_options_help(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
     return 0;
 }
 
-extern char str_44b9d8[];               /* 0x44b9d8: "Fatal Application Error" */
+extern char fatal_error_text[];               /* 0x44b9d8: "Fatal Application Error" */
 
 /* 0x422430: DialogProc for Fatal Application Error dialog */
 BOOL CALLBACK dlg_fatal_error(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     switch (msg) {
     case WM_ACTIVATE:
-        if (dlg_state_453790.active_flag) {
-            title_bar_draw(hwnd, &dlg_state_453790, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
+        if (dlg_fatal_title.active_flag) {
+            title_bar_draw(hwnd, &dlg_fatal_title, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
             return 1;
         }
         break;
@@ -7702,17 +7702,17 @@ BOOL CALLBACK dlg_fatal_error(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         {
             char buf[512];
             sprintf(buf, "%s signaled the following internal error:\n\n%s",
-                    title_449ac4, (const char *)lParam);
+                    default_title, (const char *)lParam);
             SendDlgItemMessageA(hwnd, 0x3ff, WM_SETTEXT, 0, (LPARAM)buf);
             SetWindowLongA(hwnd, GWL_EXSTYLE, 0x300);
             SetForegroundWindow(hwnd);
-            while (cursor_cnt_453b88 < 0)
-                cursor_cnt_453b88 = ShowCursor(1);
-            memset(&dlg_state_453790, 0, sizeof(dlg_state_453790));
-            dlg_state_453790.field_04 = 1;
-            dlg_state_453790.field_00 = 0;
-            dlg_state_453790.field_19 = 0;
-            window_update_title(hwnd, &dlg_state_453790);
+            while (cursor_cnt < 0)
+                cursor_cnt = ShowCursor(1);
+            memset(&dlg_fatal_title, 0, sizeof(dlg_fatal_title));
+            dlg_fatal_title.field_04 = 1;
+            dlg_fatal_title.field_00 = 0;
+            dlg_fatal_title.field_19 = 0;
+            window_update_title(hwnd, &dlg_fatal_title);
             return 1;
         }
     case WM_DRAWITEM:
@@ -7721,7 +7721,7 @@ BOOL CALLBACK dlg_fatal_error(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             HFONT font = CreateFontA(GetDeviceCaps(dis->hDC, LOGPIXELSY) / 3,
                                      0, 0, 0, 700, 0, 0, 0, 0, 0, 1, 0, 0x20, "Arial");
             HGDIOBJ old = SelectObject(dis->hDC, font);
-            DrawTextA(dis->hDC, str_44b9d8, strlen(str_44b9d8),
+            DrawTextA(dis->hDC, fatal_error_text, strlen(fatal_error_text),
                       &dis->rcItem, 0x825);
             SelectObject(dis->hDC, old);
             return 1;
@@ -7736,40 +7736,40 @@ BOOL CALLBACK dlg_fatal_error(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_SYSCOLORCHANGE:
     case WM_WININICHANGE:
     case WM_DEVMODECHANGE:
-        bpp_453b7c = GetDeviceCaps(hdc_453b64, BITSPIXEL);
-        window_update_title(hwnd, &dlg_state_453790);
+        desktop_bpp = GetDeviceCaps(desktop_dc, BITSPIXEL);
+        window_update_title(hwnd, &dlg_fatal_title);
         return 1;
     case WM_NCACTIVATE:
-        if (dlg_state_453790.active_flag) {
-            title_bar_draw(hwnd, &dlg_state_453790, wParam, 0);
+        if (dlg_fatal_title.active_flag) {
+            title_bar_draw(hwnd, &dlg_fatal_title, wParam, 0);
             return wParam;
         }
         break;
     case WM_NCPAINT:
-        if (dlg_state_453790.active_flag) {
+        if (dlg_fatal_title.active_flag) {
             RECT rc;
             GetWindowRect(hwnd, &rc);
-            if (rc.right - rc.left != dlg_state_453790.width) {
-                window_update_title(hwnd, &dlg_state_453790);
-                dlg_state_453790.width = rc.right - rc.left;
+            if (rc.right - rc.left != dlg_fatal_title.width) {
+                window_update_title(hwnd, &dlg_fatal_title);
+                dlg_fatal_title.width = rc.right - rc.left;
             }
             if (wParam <= 1) {
                 HRGN rgn = CreateRectRgnIndirect(&rc);
-                title_bar_draw(hwnd, &dlg_state_453790, GetActiveWindow() == hwnd, rgn);
+                title_bar_draw(hwnd, &dlg_fatal_title, GetActiveWindow() == hwnd, rgn);
                 DefWindowProcA(hwnd, WM_NCPAINT, (WPARAM)rgn, lParam);
                 DeleteObject(rgn);
                 return 1;
             } else {
-                title_bar_draw(hwnd, &dlg_state_453790, GetActiveWindow() == hwnd, (HRGN)wParam);
+                title_bar_draw(hwnd, &dlg_fatal_title, GetActiveWindow() == hwnd, (HRGN)wParam);
                 DefWindowProcA(hwnd, WM_NCPAINT, wParam, lParam);
                 return 1;
             }
         }
         break;
     case WM_NCLBUTTONDOWN:
-        if (dlg_state_453790.active_flag) {
+        if (dlg_fatal_title.active_flag) {
             DefWindowProcA(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
-            title_bar_draw(hwnd, &dlg_state_453790, GetActiveWindow() == hwnd, 0);
+            title_bar_draw(hwnd, &dlg_fatal_title, GetActiveWindow() == hwnd, 0);
             return 1;
         }
         break;
@@ -7800,7 +7800,7 @@ typedef struct JoyState {               /* 20 bytes, array at 0x453018 */
     int z;                              /* 0x10 */
 } JoyState;
 
-extern JoyState joy_prev_453018[];      /* 0x453018 */
+extern JoyState joy_prev[];      /* 0x453018 */
 
 /* 0x423a80: poll joystick via joyGetPosEx, reset idle timers on movement/buttons */
 unsigned char joystick_poll(int joy_id, JoyState *out)
@@ -7820,27 +7820,27 @@ unsigned char joystick_poll(int joy_id, JoyState *out)
     out->r = ji.dwRpos - 0x8000;
     out->z = ji.dwZpos - 0x8000;
     out->buttons = ji.dwButtons;
-    if (abs(joy_prev_453018[joy_id].x - out->x) >= 0x800 ||
-        abs(joy_prev_453018[joy_id].y - out->y) >= 0x800 ||
-        joy_prev_453018[joy_id].buttons != out->buttons) {
+    if (abs(joy_prev[joy_id].x - out->x) >= 0x800 ||
+        abs(joy_prev[joy_id].y - out->y) >= 0x800 ||
+        joy_prev[joy_id].buttons != out->buttons) {
         unsigned int now;
         if (timer_qpc_ok) {
             QueryPerformanceCounter(&cnt);
             __asm {
                 mov edx, cnt.HighPart
                 mov eax, cnt.LowPart
-                div timer_freq_452e74
+                div timer_freq
                 mov cnt.LowPart, eax
             }
             now = cnt.LowPart;
         } else {
             now = timeGetTime();
         }
-        now -= timer_base_4539d0;
-        ss_next_453760 = now + ss_timeout_453a24;
-        pwr_next_452c6c = now + pwr_timeout_4537b8;
+        now -= timer_base_ms;
+        ss_next = now + ss_timeout;
+        pwr_next = now + pwr_timeout;
     }
-    joy_prev_453018[joy_id] = *out;
+    joy_prev[joy_id] = *out;
     return 1;
 }
 
@@ -7858,32 +7858,32 @@ int dialog_show_param(unsigned short res_id, DLGPROC proc)
         __asm {
             mov edx, cnt1.HighPart
             mov eax, cnt1.LowPart
-            div timer_freq_452e74
+            div timer_freq
             mov cnt1.LowPart, eax
         }
         now = cnt1.LowPart;
     } else {
         now = timeGetTime();
     }
-    t0 = now - timer_base_4539d0;
+    t0 = now - timer_base_ms;
 
     if (timer_qpc_ok) {
         QueryPerformanceCounter(&cnt2);
         __asm {
             mov edx, cnt2.HighPart
             mov eax, cnt2.LowPart
-            div timer_freq_452e74
+            div timer_freq
             mov cnt2.LowPart, eax
         }
         now = cnt2.LowPart;
     } else {
         now = timeGetTime();
     }
-    t1 = now - timer_base_4539d0;
+    t1 = now - timer_base_ms;
     was_dd = (unsigned char)(video_system == 5);
     if (was_dd)
         display_suspend(0);
-    ret = DialogBoxParamA(hinst_453b60, MAKEINTRESOURCEA(res_id), main_window, proc, 0);
+    ret = DialogBoxParamA(app_instance, MAKEINTRESOURCEA(res_id), main_window, proc, 0);
     if (was_dd)
         display_resume();
     if (timer_qpc_ok) {
@@ -7891,33 +7891,33 @@ int dialog_show_param(unsigned short res_id, DLGPROC proc)
         __asm {
             mov edx, cnt2.HighPart
             mov eax, cnt2.LowPart
-            div timer_freq_452e74
+            div timer_freq
             mov cnt2.LowPart, eax
         }
         now = cnt2.LowPart;
     } else {
         now = timeGetTime();
     }
-    timer_pause_453b80 += (now - t1) - timer_base_4539d0;
+    timer_pause += (now - t1) - timer_base_ms;
 
     if (timer_qpc_ok) {
         QueryPerformanceCounter(&cnt2);
         __asm {
             mov edx, cnt2.HighPart
             mov eax, cnt2.LowPart
-            div timer_freq_452e74
+            div timer_freq
             mov cnt2.LowPart, eax
         }
         now = cnt2.LowPart;
     } else {
         now = timeGetTime();
     }
-    timer_pause_453b80 += (now - t0) - timer_base_4539d0;
+    timer_pause += (now - t0) - timer_base_ms;
     return ret;
 }
 
-extern TitleState dlg_state_453c58;     /* 0x453c58 */
-extern unsigned char byte_44c614;       /* 0x44c614 */
+extern TitleState dlg_sound_busy_title;     /* 0x453c58 */
+extern unsigned char sound_busy_dialog_on;       /* 0x44c614 */
 extern int dword_44c624;                /* 0x44c624 */
 extern int galaxy_435b90(HWND, int, int); /* 0x435b90 */
 
@@ -7926,8 +7926,8 @@ BOOL CALLBACK dlg_sound_busy(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     switch (msg) {
     case WM_ACTIVATE:
-        if (dlg_state_453c58.active_flag) {
-            title_bar_draw(hwnd, &dlg_state_453c58, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
+        if (dlg_sound_busy_title.active_flag) {
+            title_bar_draw(hwnd, &dlg_sound_busy_title, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
             return 1;
         }
         break;
@@ -7937,24 +7937,24 @@ BOOL CALLBACK dlg_sound_busy(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_INITDIALOG:
         SetWindowLongA(hwnd, GWL_EXSTYLE, 0x300);
         SetForegroundWindow(hwnd);
-        while (cursor_cnt_453b88 < 0)
-            cursor_cnt_453b88 = ShowCursor(1);
-        memset(&dlg_state_453c58, 0, sizeof(dlg_state_453c58));
-        dlg_state_453c58.field_04 = 1;
-        dlg_state_453c58.field_00 = 0;
-        dlg_state_453c58.field_19 = 0;
-        window_update_title(hwnd, &dlg_state_453c58);
+        while (cursor_cnt < 0)
+            cursor_cnt = ShowCursor(1);
+        memset(&dlg_sound_busy_title, 0, sizeof(dlg_sound_busy_title));
+        dlg_sound_busy_title.field_04 = 1;
+        dlg_sound_busy_title.field_00 = 0;
+        dlg_sound_busy_title.field_19 = 0;
+        window_update_title(hwnd, &dlg_sound_busy_title);
         return 1;
     case WM_COMMAND:
         if (LOWORD(wParam) == 2) {
-            byte_44c614 = (unsigned char)(SendDlgItemMessageA(hwnd, 0x42d, BM_GETCHECK, 0, 0) == 0);
+            sound_busy_dialog_on = (unsigned char)(SendDlgItemMessageA(hwnd, 0x42d, BM_GETCHECK, 0, 0) == 0);
             EndDialog(hwnd, 0xc);
             return 0;
         }
         if (LOWORD(wParam) == 4) {
-            if (galaxy_435b90(dword_44b8a0 ? hwnd_453c84 : 0, dword_44c61c, dword_44c624) == 0) {
+            if (galaxy_435b90(sound_driver_pref ? sound_window : 0, mix_flags, dword_44c624) == 0) {
                 sound_on = 1;
-                byte_44c614 = (unsigned char)(SendDlgItemMessageA(hwnd, 0x42d, BM_GETCHECK, 0, 0) == 0);
+                sound_busy_dialog_on = (unsigned char)(SendDlgItemMessageA(hwnd, 0x42d, BM_GETCHECK, 0, 0) == 0);
                 EndDialog(hwnd, 0);
                 return 0;
             }
@@ -7963,40 +7963,40 @@ BOOL CALLBACK dlg_sound_busy(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_SYSCOLORCHANGE:
     case WM_WININICHANGE:
     case WM_DEVMODECHANGE:
-        bpp_453b7c = GetDeviceCaps(hdc_453b64, BITSPIXEL);
-        window_update_title(hwnd, &dlg_state_453c58);
+        desktop_bpp = GetDeviceCaps(desktop_dc, BITSPIXEL);
+        window_update_title(hwnd, &dlg_sound_busy_title);
         return 1;
     case WM_NCACTIVATE:
-        if (dlg_state_453c58.active_flag) {
-            title_bar_draw(hwnd, &dlg_state_453c58, wParam, 0);
+        if (dlg_sound_busy_title.active_flag) {
+            title_bar_draw(hwnd, &dlg_sound_busy_title, wParam, 0);
             return wParam;
         }
         break;
     case WM_NCPAINT:
-        if (dlg_state_453c58.active_flag) {
+        if (dlg_sound_busy_title.active_flag) {
             RECT rc;
             GetWindowRect(hwnd, &rc);
-            if (rc.right - rc.left != dlg_state_453c58.width) {
-                window_update_title(hwnd, &dlg_state_453c58);
-                dlg_state_453c58.width = rc.right - rc.left;
+            if (rc.right - rc.left != dlg_sound_busy_title.width) {
+                window_update_title(hwnd, &dlg_sound_busy_title);
+                dlg_sound_busy_title.width = rc.right - rc.left;
             }
             if (wParam <= 1) {
                 HRGN rgn = CreateRectRgnIndirect(&rc);
-                title_bar_draw(hwnd, &dlg_state_453c58, GetActiveWindow() == hwnd, rgn);
+                title_bar_draw(hwnd, &dlg_sound_busy_title, GetActiveWindow() == hwnd, rgn);
                 DefWindowProcA(hwnd, WM_NCPAINT, (WPARAM)rgn, lParam);
                 DeleteObject(rgn);
                 return 1;
             } else {
-                title_bar_draw(hwnd, &dlg_state_453c58, GetActiveWindow() == hwnd, (HRGN)wParam);
+                title_bar_draw(hwnd, &dlg_sound_busy_title, GetActiveWindow() == hwnd, (HRGN)wParam);
                 DefWindowProcA(hwnd, WM_NCPAINT, wParam, lParam);
                 return 1;
             }
         }
         break;
     case WM_NCLBUTTONDOWN:
-        if (dlg_state_453c58.active_flag) {
+        if (dlg_sound_busy_title.active_flag) {
             DefWindowProcA(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
-            title_bar_draw(hwnd, &dlg_state_453c58, GetActiveWindow() == hwnd, 0);
+            title_bar_draw(hwnd, &dlg_sound_busy_title, GetActiveWindow() == hwnd, 0);
             return 1;
         }
         break;
@@ -8042,7 +8042,7 @@ static __inline const char *galaxy_err_str_4255b0(int err)
 }
 
 /* 0x4255b0: start Galaxy audio output, handling busy-device dialog and logging errors */
-unsigned char music_4255b0(void)
+unsigned char audio_output_start(void)
 {
     int err;
 
@@ -8050,16 +8050,16 @@ unsigned char music_4255b0(void)
     if (!music_on)
         return 0;
     galaxy_436110();
-    if (dword_44b8a0 == -1)
-        dword_44b8a0 = 1;
-    err = galaxy_435b90(dword_44b8a0 ? hwnd_453c84 : 0, dword_44c61c, dword_44c624);
-    galaxy_438d52((unsigned char)(byte_44b8a8 * byte_44b89c), 0x2f);
-    galaxy_438da1((unsigned char)(byte_44b8a4 * byte_44b898), 0x2f);
+    if (sound_driver_pref == -1)
+        sound_driver_pref = 1;
+    err = galaxy_435b90(sound_driver_pref ? sound_window : 0, mix_flags, dword_44c624);
+    galaxy_438d52((unsigned char)(music_volume * music_volume_scale), 0x2f);
+    galaxy_438da1((unsigned char)(sfx_volume * sfx_volume_scale), 0x2f);
     if (err == 0) {
         sound_on = 1;
         return 1;
     }
-    if (err == 0xc && byte_44c614) {
+    if (err == 0xc && sound_busy_dialog_on) {
         err = dialog_show_param(0x95, dlg_sound_busy);
         if (err == 0) {
             sound_on = 1;
@@ -8070,7 +8070,7 @@ unsigned char music_4255b0(void)
     return 0;
 }
 
-extern int game_mode_4c5430;            /* 0x4c5430 */
+extern int game_mode;            /* 0x4c5430 */
 
 /* 0x408e10: award object's point value to player and spawn score popup */
 void object_award_points(int player_id, int obj_idx)
@@ -8081,7 +8081,7 @@ void object_award_points(int player_id, int obj_idx)
         return;
     if (objects[obj_idx].points <= 0)
         return;
-    if (game_mode_4c5430 == 2 || game_mode_4c5430 == 3 || game_mode_4c5430 == 4)
+    if (game_mode == 2 || game_mode == 3 || game_mode == 4)
         return;
     players[player_id - 0x8000].score += objects[obj_idx].points;
     particle_spawn_score(objects[obj_idx].x, objects[obj_idx].y, objects[obj_idx].points);
@@ -8107,8 +8107,8 @@ typedef struct DdSurfDesc108 {          /* 0x6c bytes */
     unsigned int ddsCaps;               /* 0x68 */
 } DdSurfDesc108;
 
-extern unsigned int dd_caps_446420[];   /* 0x446420 */
-extern unsigned int dd_alpha_mask_453cb4; /* 0x453cb4 */
+extern unsigned int dd_caps[];   /* 0x446420 */
+extern unsigned int dd_alpha_mask; /* 0x453cb4 */
 
 static __inline unsigned char ddraw_check_in(int hr)
 {
@@ -8144,14 +8144,14 @@ unsigned char dd_surface_create(SurfaceWrap *s, unsigned int back_count)
         ddsd.dwHeight = s->height;
         ddsd.dwFlags = 0x1007;
         ddsd.ddpf_size = 0x20;
-        ddsd.ddsCaps = dd_caps_446420[s->mem_type] | 0x40;
+        ddsd.ddsCaps = dd_caps[s->mem_type] | 0x40;
         ddsd.ddpf_flags = 0x40;
         ddsd.ddpf_bpp = s->bpp;
         if (s->bpp > 8) {
             ddsd.ddpf_r = s->r_mask;
             ddsd.ddpf_g = s->g_mask;
             ddsd.ddpf_b = s->b_mask;
-            ddsd.ddpf_a = dd_alpha_mask_453cb4;
+            ddsd.ddpf_a = dd_alpha_mask;
         } else {
             ddsd.ddpf_flags = 0x60;
             ddsd.ddpf_r = 0;
@@ -8167,8 +8167,8 @@ unsigned char dd_surface_create(SurfaceWrap *s, unsigned int back_count)
             ddsd.dwBackBufferCount = back_count - 1;
         }
     }
-    hr = ((int (__stdcall **)(void *, DdSurfDesc108 *, void **, void *))(*(void ***)ddraw_454934))[6](
-        ddraw_454934, &ddsd, &s->ddsurf, 0);
+    hr = ((int (__stdcall **)(void *, DdSurfDesc108 *, void **, void *))(*(void ***)ddraw_object))[6](
+        ddraw_object, &ddsd, &s->ddsurf, 0);
     {
         unsigned char ok = ddraw_check_in(hr);
         if (ok)
@@ -8177,8 +8177,8 @@ unsigned char dd_surface_create(SurfaceWrap *s, unsigned int back_count)
     }
 }
 
-extern void *ddpal_454938;              /* 0x454938 */
-extern PALETTEENTRY dd_pal_entries_44c91c[256]; /* 0x44c91c */
+extern void *dd_palette;              /* 0x454938 */
+extern PALETTEENTRY dd_pal_entries[256]; /* 0x44c91c */
 
 /* 0x4294d0: update or create DirectDraw 8-bit palette and attach to primary surfaces */
 void dd_palette_set(void)
@@ -8186,28 +8186,28 @@ void dd_palette_set(void)
     int hr;
     SurfaceWrap **p;
 
-    if (!surface_454900 || surface_454900->bpp != 8)
+    if (!primary_surfaces || primary_surfaces->bpp != 8)
         return;
-    if (ddpal_454938) {
-        hr = ((int (__stdcall **)(void *, int, int, int, PALETTEENTRY *))(*(void ***)ddpal_454938))[6](
-            ddpal_454938, 0, 0, 256, dd_pal_entries_44c91c);
+    if (dd_palette) {
+        hr = ((int (__stdcall **)(void *, int, int, int, PALETTEENTRY *))(*(void ***)dd_palette))[6](
+            dd_palette, 0, 0, 256, dd_pal_entries);
         ddraw_check_in(hr);
         return;
     }
-    hr = ((int (__stdcall **)(void *, int, PALETTEENTRY *, void **, void *))(*(void ***)ddraw_454934))[5](
-        ddraw_454934, 0x4c, dd_pal_entries_44c91c, &ddpal_454938, 0);
+    hr = ((int (__stdcall **)(void *, int, PALETTEENTRY *, void **, void *))(*(void ***)ddraw_object))[5](
+        ddraw_object, 0x4c, dd_pal_entries, &dd_palette, 0);
     if (!ddraw_check_in(hr))
         return;
-    p = &surface_454900;
+    p = &primary_surfaces;
     for (;;) {
         if (*p) {
             void *s = (*p)->ddsurf;
-            hr = ((int (__stdcall **)(void *, void *))(*(void ***)s))[31](s, ddpal_454938);
+            hr = ((int (__stdcall **)(void *, void *))(*(void ***)s))[31](s, dd_palette);
             if (!ddraw_check_in(hr))
                 return;
         }
         p++;
-        if (p >= &surface_454900 + 3)
+        if (p >= &primary_surfaces + 3)
             return;
     }
 }
@@ -8221,9 +8221,9 @@ void __fastcall window_paint(HWND hwnd)
     BltArgs blt;
     PAINTSTRUCT ps;
 
-    blt.dst = surface_454900;
+    blt.dst = primary_surfaces;
     blt.dst_rect = 0;
-    blt.src = (SurfaceWrap *)surfaces_454910[0];
+    blt.src = (SurfaceWrap *)offscreen_surfaces[0];
     blt.src_rect = 0;
     blt.field_10 = 1;
     blt.field_14 = 0;
@@ -8265,17 +8265,17 @@ void player_input_poll(int p_idx)
     in->shift = 0;
     in->pad5 = 0;
     if (joystick_found) {
-        int dt = game_ticks - joy_ok_4dabc0[0][1];
+        int dt = game_ticks - joy_ok[0][1];
         if (dt <= 0)
-            dt = joy_ok_4dabc0[0][1] - game_ticks;
-        if (dt > 2 || dword_4d58e4) {
+            dt = joy_ok[0][1] - game_ticks;
+        if (dt > 2 || game_paused) {
             JoyState js;
             memset(&js, 0, sizeof(js));
             joystick_poll(0, &js);
-            joy_ok_4dabc0[0][1] = game_ticks;
-            joy_ok_4dabc0[0][5] = (js.x < -16000) ? -1 : (js.x > 16000);
-            joy_ok_4dabc0[0][6] = (js.y < -16000) ? -1 : (js.y > 16000);
-            joy_ok_4dabc0[0][7] = js.buttons;
+            joy_ok[0][1] = game_ticks;
+            joy_ok[0][5] = (js.x < -16000) ? -1 : (js.x > 16000);
+            joy_ok[0][6] = (js.y < -16000) ? -1 : (js.y > 16000);
+            joy_ok[0][7] = js.buttons;
         }
         in->xdir = 0;
         if (joystick_action_held(p_idx, 4))
@@ -8291,15 +8291,15 @@ void player_input_poll(int p_idx)
         in->jump = joystick_action_held(p_idx, 12);
         in->enter = joystick_action_held(p_idx, 10);
         in->shift = joystick_action_held(p_idx, 14);
-        if ((joy_ok_4dabc0[0][7] & 0x100) == 0x100) {
-            if (!(joy_ok_4dabc0[0][0] & 0x100))
-                dword_4d58e4 = !dword_4d58e4;
-            joy_ok_4dabc0[0][0] |= 0x100;
+        if ((joy_ok[0][7] & 0x100) == 0x100) {
+            if (!(joy_ok[0][0] & 0x100))
+                game_paused = !game_paused;
+            joy_ok[0][0] |= 0x100;
         } else {
-            joy_ok_4dabc0[0][0] &= 0xff;
+            joy_ok[0][0] &= 0xff;
         }
     }
-    if (flag_4b11d4) {
+    if (key_set) {
         if (action_held(p_idx, 4))
             in->xdir = -1;
         if (action_held(p_idx, 6))
@@ -8318,8 +8318,8 @@ void player_input_poll(int p_idx)
             in->shift = 1;
     }
     if (in->fire) {
-        if (dword_4d58e4) {
-            dword_4d58e4 = 0;
+        if (game_paused) {
+            game_paused = 0;
             dword_452280 = 1;
         }
         if (dword_452280)
@@ -8329,16 +8329,16 @@ void player_input_poll(int p_idx)
     }
 }
 
-extern int vp_cur_4526f4;               /* 0x4526f4 */
-extern int vp_w_471080;                 /* 0x471080 */
-extern int vp_w_m128_46ee80;            /* 0x46ee80 */
-extern int vp_h_470f70;                 /* 0x470f70 */
-extern int vp_h_m32_46ee00;             /* 0x46ee00 */
-extern RECT vp_rect_471090;             /* 0x471090 */
-extern int vp_cols_452710;              /* 0x452710 */
-extern int vp_rows_452738;              /* 0x452738 */
-extern int pitch_4526f8;                /* 0x4526f8 */
-extern int pitch32_4526f0;              /* 0x4526f0 */
+extern int vp_cur;               /* 0x4526f4 */
+extern int layer_view_w;                 /* 0x471080 */
+extern int vp_w_m128;            /* 0x46ee80 */
+extern int layer_view_h;                 /* 0x470f70 */
+extern int vp_h_m32;             /* 0x46ee00 */
+extern RECT vp_rect;             /* 0x471090 */
+extern int vp_cols;              /* 0x452710 */
+extern int vp_rows;              /* 0x452738 */
+extern int tile_pitch;                /* 0x4526f8 */
+extern int tile_pitch_x32;              /* 0x4526f0 */
 extern void layer_sections_collect(void);            /* 0x412df0 */
 extern void layer_masks_make(void);            /* 0x412f70 */
 extern void __fastcall layers_draw_cached(SurfaceWrap *, int); /* 0x415230
@@ -8353,52 +8353,52 @@ void __fastcall layers_draw(int viewport_idx, RECT *rc)
     int w, h, x0, y0;
     SurfaceWrap *s;
 
-    vp_cur_4526f4 = viewport_idx;
+    vp_cur = viewport_idx;
     w = (rc->right - rc->left - dword_4d7d00) & ~1;
-    vp_w_471080 = w;
+    layer_view_w = w;
     h = (rc->bottom - dword_4d7d00 / 2 - rc->top) & ~1;
-    vp_w_m128_46ee80 = w - 128;
-    vp_h_470f70 = h;
-    vp_h_m32_46ee00 = h - 32;
+    vp_w_m128 = w - 128;
+    layer_view_h = h;
+    vp_h_m32 = h - 32;
     x0 = rc->left + dword_4d7d00 / 2;
-    vp_rect_471090.left = x0;
+    vp_rect.left = x0;
     y0 = rc->top + dword_4d7d00 / 4;
-    vp_rect_471090.top = y0;
-    vp_rect_471090.right = x0 + w;
-    vp_rect_471090.bottom = y0 + h;
-    vp_cols_452710 = (w + 255) >> 7;
-    vp_rows_452738 = (h + 63) >> 5;
+    vp_rect.top = y0;
+    vp_rect.right = x0 + w;
+    vp_rect.bottom = y0 + h;
+    vp_cols = (w + 255) >> 7;
+    vp_rows = (h + 63) >> 5;
     layer_sections_collect();
     layer_masks_make();
-    if (byte_45274c && byte_452748 && byte_45488d == 1) {
+    if (tile_cache_on && hw_accel && byte_45488d == 1) {
         s = (SurfaceWrap *)surface_get(1, 1);
-        if (!flag_452828)
+        if (!section_surfaces_loaded)
             tile_cache_create();
         layers_draw_cached(s, viewport_idx);
         return;
     }
     s = (SurfaceWrap *)surface_get(3, 0);
-    pitch_4526f8 = s->pitch;
-    pitch32_4526f0 = pitch_4526f8 << 5;
-    if (flag_452828)
+    tile_pitch = s->pitch;
+    tile_pitch_x32 = tile_pitch << 5;
+    if (section_surfaces_loaded)
         tile_cache_free();
-    if (flag_44ae8c && flag_453b58)
+    if (mmx_on && flag_453b58)
         layers_draw_mmx(s);
     else
         layers_draw_soft(s);
 }
 
-extern int layer_scrollx_46eee0[8];     /* 0x46eee0 */
-extern int layer_scrolly_46eea0[8];     /* 0x46eea0 */
-extern int layer_offx_46ede0[8];        /* 0x46ede0 */
-extern int layer_offy_46edc0[8];        /* 0x46edc0 */
-extern char layer_vis_46eda8[8];        /* 0x46eda8 */
-extern char layer_flag_4526c0[8];       /* 0x4526c0 */
-extern char layer_tilex_4526c8[8];      /* 0x4526c8 */
-extern int layer_w_4526d0[8];           /* 0x4526d0 */
-extern int layer_h_470f40[8];           /* 0x470f40 */
-extern unsigned short **layer_map_46ee60[8]; /* 0x46ee60 */
-extern int layer_grid_46ef40[8][32][8]; /* 0x46ef40 */
+extern int layer_scrollx[8];     /* 0x46eee0 */
+extern int layer_scrolly[8];     /* 0x46eea0 */
+extern int layer_offx[8];        /* 0x46ede0 */
+extern int layer_offy[8];        /* 0x46edc0 */
+extern char layer_vis[8];        /* 0x46eda8 */
+extern char layer_flag[8];       /* 0x4526c0 */
+extern char layer_tilex[8];      /* 0x4526c8 */
+extern int layer_w[8];           /* 0x4526d0 */
+extern int layer_h[8];           /* 0x470f40 */
+extern unsigned short **layer_map[8]; /* 0x46ee60 */
+extern int layer_grid[8][32][8]; /* 0x46ef40 */
 
 /* 0x412df0: populate visible tile-section grid for all 8 layers from scroll offsets */
 void layer_sections_collect(void)
@@ -8406,42 +8406,42 @@ void layer_sections_collect(void)
     int i, r, c;
 
     for (i = 0; i < 8; i++) {
-        int col0 = layer_scrollx_46eee0[i] >> 23;
-        int row = layer_scrolly_46eea0[i] >> 21;
+        int col0 = layer_scrollx[i] >> 23;
+        int row = layer_scrolly[i] >> 21;
 
-        layer_offx_46ede0[i] = -((layer_scrollx_46eee0[i] >> 16) & 0x7f);
-        layer_offy_46edc0[i] = -((layer_scrolly_46eea0[i] >> 16) & 0x1f);
-        if (layer_vis_46eda8[i]) {
-            if (layer_flag_4526c0[i]) {
-                int h = layer_h_470f40[i];
+        layer_offx[i] = -((layer_scrollx[i] >> 16) & 0x7f);
+        layer_offy[i] = -((layer_scrolly[i] >> 16) & 0x1f);
+        if (layer_vis[i]) {
+            if (layer_flag[i]) {
+                int h = layer_h[i];
                 int t = row;
                 while (t < 0)
                     t += h;
                 row = t % h;
             }
-            for (r = 0; r < vp_rows_452738 + 1; r++) {
+            for (r = 0; r < vp_rows + 1; r++) {
                 int col = col0;
-                int *dst = layer_grid_46ef40[i][r];
-                if (layer_tilex_4526c8[i]) {
-                    int w = layer_w_4526d0[i];
+                int *dst = layer_grid[i][r];
+                if (layer_tilex[i]) {
+                    int w = layer_w[i];
                     int t = col;
                     while (t < 0)
                         t += w;
                     col = t % w;
                 }
-                for (c = 0; c < vp_cols_452710; c++) {
-                    if ((unsigned int)col < (unsigned int)layer_w_4526d0[i] &&
-                        (unsigned int)row < (unsigned int)layer_h_470f40[i])
-                        *dst = layer_map_46ee60[i][row][col];
+                for (c = 0; c < vp_cols; c++) {
+                    if ((unsigned int)col < (unsigned int)layer_w[i] &&
+                        (unsigned int)row < (unsigned int)layer_h[i])
+                        *dst = layer_map[i][row][col];
                     else
                         *dst = 0;
                     dst++;
                     col++;
-                    if (layer_tilex_4526c8[i] && col == layer_w_4526d0[i])
+                    if (layer_tilex[i] && col == layer_w[i])
                         col = 0;
                 }
                 row++;
-                if (layer_flag_4526c0[i] && row == layer_h_470f40[i])
+                if (layer_flag[i] && row == layer_h[i])
                     row = 0;
             }
         }
@@ -8671,13 +8671,13 @@ unsigned int directdraw_caps(int sys)
         unsigned int hel[91];
         unsigned int hal[91];
 
-        if (!ddraw_454934)
+        if (!ddraw_object)
             return 0;
         memset(hel, 0, sizeof(hel));
         memset(hal, 0, sizeof(hal));
         hel[0] = 0x16c;
         hal[0] = 0x16c;
-        if (!ddraw_check_in(((int (__stdcall **)(void *, void *, void *))(*(void ***)ddraw_454934))[11](ddraw_454934, hal, hel)))
+        if (!ddraw_check_in(((int (__stdcall **)(void *, void *, void *))(*(void ***)ddraw_object))[11](ddraw_object, hal, hel)))
             return 0;
         if (!(hal[1] & 0x2000000))
             caps |= 1;
@@ -8715,7 +8715,7 @@ typedef struct PixelFmt10 {             /* 0x10 bytes */
     unsigned int b_mask;
 } PixelFmt10;
 
-extern PixelFmt10 dd_fmt_44c8c4;        /* 0x44c8c4 */
+extern PixelFmt10 dd_fmt;        /* 0x44c8c4 */
 
 /* 0x427b80: allocate and initialize a SurfaceWrap (software or DirectDraw) and push to list */
 int __fastcall surface_create(void *p, unsigned char use_dd)
@@ -8737,7 +8737,7 @@ int __fastcall surface_create(void *p, unsigned char use_dd)
     d.height = desc->height;
     pf = (PixelFmt10 *)&desc->bpp;
     if (!pf->bpp) {
-        *(PixelFmt10 *)&d.bpp = dd_fmt_44c8c4;
+        *(PixelFmt10 *)&d.bpp = dd_fmt;
     } else {
         *(PixelFmt10 *)&d.bpp = *pf;
     }
@@ -8758,29 +8758,29 @@ int __fastcall surface_create(void *p, unsigned char use_dd)
     }
     s->pixels = 0;
     s->pitch = 0;
-    if (list_4548f8) {
-        ((SurfaceWrap *)list_4548f8)->prev = s;
-        s->next = (SurfaceWrap *)list_4548f8;
+    if (surface_list) {
+        ((SurfaceWrap *)surface_list)->prev = s;
+        s->next = (SurfaceWrap *)surface_list;
     }
-    list_4548f8 = (ListNode *)s;
+    surface_list = (ListNode *)s;
     return (int)s;
 }
 
 extern int screen_width;                /* 0x4db25c */
-extern unsigned char cpu_fpu_44f2db;    /* 0x44f2db: 0 none, 2 287, 3 387 */
-extern char cpu_has_id_44f2dc;          /* 0x44f2dc */
-extern unsigned char cpu_step_44f2dd;   /* 0x44f2dd */
-extern char exe_path_453548[];          /* 0x453548 */
-extern char is_nt_453b78;               /* 0x453b78 */
+extern unsigned char cpu_fpu;    /* 0x44f2db: 0 none, 2 287, 3 387 */
+extern char cpu_has_id;          /* 0x44f2dc */
+extern unsigned char cpu_step;   /* 0x44f2dd */
+extern char exe_path[];          /* 0x453548 */
+extern char is_nt;               /* 0x453b78 */
 extern int saved_field_4db294;          /* 0x4db294 */
 extern int saved_field_4db298;          /* 0x4db298 */
 extern int saved_field_4db29c;          /* 0x4db29c */
 extern int saved_field_4db2a0;          /* 0x4db2a0 */
 extern int saved_field_4db2a4;          /* 0x4db2a4 */
-extern int snd_icon_on_44b9d0;          /* 0x44b9d0: which icon the dialog shows, -1 before the first */
-extern const char *ver_str_449ac8;      /* 0x449ac8 */
-extern char lvl_name_49f453[32];        /* 0x49f453 */
-extern unsigned int event_map_size_470f60; /* 0x470f60 */
+extern int snd_icon_on;          /* 0x44b9d0: which icon the dialog shows, -1 before the first */
+extern const char *ver_str;      /* 0x449ac8 */
+extern char lvl_name[32];        /* 0x49f453 */
+extern unsigned int event_map_size; /* 0x470f60 */
 
 extern char str_44afc8[13];             /* 0x44afc8: "SAVEGAME.TMP" */
 
@@ -8799,13 +8799,13 @@ int savegame_write(int slot)
     f = ((File *(*)(const char *, int))file_open_write)(fname, 1);
     if (f) {
         int i;
-        slot = *(int *)(ver_str_449ac8 + 2);
+        slot = *(int *)(ver_str + 2);
         file_write(f, &slot, 4);
-        file_write(f, level_4d82e0.name, 32);
-        file_write(f, lvl_name_49f453, 32);
+        file_write(f, cur_level.name, 32);
+        file_write(f, lvl_name, 32);
         file_write(f, &game_ticks, 4);
         packed_write(f, &players[0], sizeof(Player));
-        packed_write(f, &level_4d82e0.field_00, 0xa0);
+        packed_write(f, &cur_level.field_00, 0xa0);
         file_write(f, &object_count, 4);
         for (i = 1; i < object_count; i++) {
             void (*beh)(int) = objects[i].behavior;
@@ -8817,10 +8817,10 @@ int savegame_write(int slot)
                 file_write(f, &objects[i], 4);
             }
         }
-        packed_write(f, event_map_rows[0], event_map_size_470f60);
+        packed_write(f, event_map_rows[0], event_map_size);
         packed_write(f, layer_words, dword_4a87c8);
         packed_write(f, flags_4b11e0, 0x100);
-        packed_write(f, triggers_4d7dc0, 0x100);
+        packed_write(f, trigger_counts, 0x100);
         packed_write(f, id_objects, 0x400);
         packed_write(f, water_ids, 0x80);
         if (file_take_flag6(f)) {
@@ -8834,23 +8834,23 @@ int savegame_write(int slot)
     return ret;
 }
 
-extern unsigned char trans_lut_4c58e0[256][256]; /* 0x4c58e0 */
+extern unsigned char trans_lut[256][256]; /* 0x4c58e0 */
 
-extern int save_h_4dabb0;               /* 0x4dabb0 */
-extern int save_pixels_4c1400;          /* 0x4c1400 */
-extern int vp_bytes_4c5428;             /* 0x4c5428 */
-extern int vp_end_4b12e0;               /* 0x4b12e0 */
-extern char busy_453bf4;                /* 0x453bf4 */
-extern char lost_453ba4;                /* 0x453ba4 */
-extern char lost_453ba8;                /* 0x453ba8 */
-extern char in_error_453b70;            /* 0x453b70 */
-extern char *pic_452200;                /* 0x452200 */
+extern int save_h;               /* 0x4dabb0 */
+extern int save_pixels;          /* 0x4c1400 */
+extern int vp_bytes;             /* 0x4c5428 */
+extern int vp_end;               /* 0x4b12e0 */
+extern char idle_busy;                /* 0x453bf4 */
+extern char display_lost;                /* 0x453ba4 */
+extern char pause_wanted;                /* 0x453ba8 */
+extern char in_error;            /* 0x453b70 */
+extern char *menu_text_pic;                /* 0x452200 */
 
-/* 0x417700: draw 1x1, 2x1, 2x2, or 3x3+wings translucent particle via trans_lut_4c58e0 */
+/* 0x417700: draw 1x1, 2x1, 2x2, or 3x3+wings translucent particle via trans_lut */
 void particle_draw_translucent(int x, int y, int size, int color)
 {
-    unsigned char *p = (unsigned char *)dword_4db264 + y * dword_4db260 + x;
-    unsigned char *lut = trans_lut_4c58e0[color];
+    unsigned char *p = (unsigned char *)screen_pixels + y * screen_pitch + x;
+    unsigned char *lut = trans_lut[color];
 
     switch (size & 3) {
     case 0:
@@ -8863,7 +8863,7 @@ void particle_draw_translucent(int x, int y, int size, int color)
     case 2:
         *p = lut[*p]; p++;
         *p = lut[*p];
-        p += dword_4db260 - 1;
+        p += screen_pitch - 1;
         *p = lut[*p]; p++;
         *p = lut[*p];
         break;
@@ -8871,13 +8871,13 @@ void particle_draw_translucent(int x, int y, int size, int color)
         *p = lut[*p]; p++;
         *p = lut[*p]; p++;
         *p = lut[*p];
-        p += dword_4db260 - 3;
+        p += screen_pitch - 3;
         *p = lut[*p]; p++;
         *p = lut[*p]; p++;
         *p = lut[*p]; p++;
         *p = lut[*p]; p++;
         *p = lut[*p];
-        p += dword_4db260 - 3;
+        p += screen_pitch - 3;
         *p = lut[*p]; p++;
         *p = lut[*p]; p++;
         *p = lut[*p];
@@ -8885,22 +8885,22 @@ void particle_draw_translucent(int x, int y, int size, int color)
     }
 }
 
-extern unsigned char tex_bg_4b1400[8][8192]; /* 0x4b1400 */
+extern unsigned char tex_bg[8][8192]; /* 0x4b1400 */
 
-/* 0x410be0: render 8x8 textured background layer into 256x256 buffer tex_bg_4b1400 */
+/* 0x410be0: render 8x8 textured background layer into 256x256 buffer tex_bg */
 void texture_background_draw(void)
 {
     int layer;
 
     for (layer = 0; layer < 8; layer++) {
-        if (layer_tex_flag_46ef28[layer]) {
+        if (layer_tex_flag[layer]) {
             int row;
             for (row = 0; row < 8; row++) {
                 int col;
                 for (col = 0; col < 8; col++) {
-                    unsigned char *dst = &tex_bg_4b1400[row][col * 32];
-                    unsigned short tile = layer_words[layer_map_46ee60[layer][row][col >> 2] * 4 + (col & 3)];
-                    unsigned char *src = tile_gfx_4a93e4[tile];
+                    unsigned char *dst = &tex_bg[row][col * 32];
+                    unsigned short tile = layer_words[layer_map[layer][row][col >> 2] * 4 + (col & 3)];
+                    unsigned char *src = tile_gfx[tile];
                     int y;
                     for (y = 0; y < 32; y++) {
                         memcpy(dst, src, 32);
@@ -8912,14 +8912,14 @@ void texture_background_draw(void)
             {
                 int i;
                 for (i = 0; i < 65536; i += 4)
-                    *(unsigned int *)(&tex_bg_4b1400[0][0] + i) &= 0x7f7f7f7f;
+                    *(unsigned int *)(&tex_bg[0][0] + i) &= 0x7f7f7f7f;
             }
         }
     }
 }
 
-extern int last_event_4b00f0;           /* 0x4b00f0 */
-extern unsigned int *tile_mask_4ad3e4[]; /* 0x4ad3e4 */
+extern int last_event;           /* 0x4b00f0 */
+extern unsigned int *tile_mask[]; /* 0x4ad3e4 */
 
 /* 0x407990: test whether 16.16 point (x, y) hits a solid tile mask pixel (-2 if out of bounds) */
 int mask_solid_at(int x, int y)
@@ -8930,12 +8930,12 @@ int mask_solid_at(int x, int y)
     py = y >> 16;
     tx = px >> 5;
     ty = py >> 5;
-    if ((unsigned int)px > (unsigned int)level_4d82e0.px_w || (unsigned int)py > (unsigned int)level_4d82e0.px_h)
+    if ((unsigned int)px > (unsigned int)cur_level.px_w || (unsigned int)py > (unsigned int)cur_level.px_h)
         return -2;
     tile = layer_words[layer_rows[ty][tx >> 2] * 4 + (tx & 3)];
     if (tile) {
-        last_event_4b00f0 = event_get(tx, ty);
-        return (tile_mask_4ad3e4[tile][py & 31] & (1 << (px & 31))) != 0;
+        last_event = event_get(tx, ty);
+        return (tile_mask[tile][py & 31] & (1 << (px & 31))) != 0;
     }
     return 0;
 }
@@ -8945,18 +8945,18 @@ extern int dword_4daba4;                /* 0x4daba4 */
 /* 0x40e980: game start-up: clear 80 event templates, seed state, fill the templates, set 8 bpp */
 void game_init(void)
 {
-    level_4d82e0.field_38 = 0;
+    cur_level.field_38 = 0;
     memset(event_info, 0, 80 * sizeof(Object));
     idle();
     dword_4daba4 = 1;
-    dword_4c55c0 = 1;
+    player_count = 1;
     idle();
-    set_value_453b8c((int)zero_40e970);
+    set_value((int)zero_40e970);
     event_info_setup();
     ((void (*)(void))nothing_401560)();
     sprite_drawers_install(8);
     idle();
-    dword_4daba8 = 0;
+    game_exit_state = 0;
 }
 
 /* drop slot from p when less than 32 bytes remain in it (inlined in 0x42aa40) */
@@ -8973,21 +8973,21 @@ static __inline void pool_drop_small(Pool454970 *p, int slot)
     }
 }
 
-/* 0x42aa40: end pool allocation in pool_454970[idx]: take size (rounded up to 8) from the saved slot */
+/* 0x42aa40: end pool allocation in mem_pools[idx]: take size (rounded up to 8) from the saved slot */
 void pool_end(unsigned char idx, int size)
 {
-    Pool454970 *p = &pool_454970[idx];
-    int slot = pool_slot_4db1e0[idx];
+    Pool454970 *p = &mem_pools[idx];
+    int slot = pool_slot[idx];
 
     p->free_size[slot] -= (size + 7) & ~7;
-    pool_drop_small(&pool_454970[idx], slot);
+    pool_drop_small(&mem_pools[idx], slot);
 }
 
 extern volatile unsigned char byte_45ce4f; /* 0x45ce4f: volatile: the wait loop needs it to match */
 extern volatile unsigned char byte_45ce52; /* 0x45ce52 */
 
 /* 0x4252b0: fade both volumes to their settings (flags & 1) or to 0; flags & 4 waits for the fade */
-void music_4252b0(int flags)
+void music_fade(int flags)
 {
     unsigned char mask = 0;
 
@@ -8995,8 +8995,8 @@ void music_4252b0(int flags)
         unsigned char v1, v2;
         if (flags & 1)
             mask = 0xff;
-        v1 = (unsigned char)(byte_44b8a8 * byte_44b89c) & mask;
-        v2 = (unsigned char)(byte_44b8a4 * byte_44b898) & mask;
+        v1 = (unsigned char)(music_volume * music_volume_scale) & mask;
+        v2 = (unsigned char)(sfx_volume * sfx_volume_scale) & mask;
         galaxy_438d52(v1, 3);
         galaxy_438da1(v2, 3);
         if (flags & 4)
@@ -9052,25 +9052,25 @@ int mask_floor_distance(int x, int y, int h)
     int bit = x & 31;
     int tile;
 
-    if (tx < 0 || tx > level_4d82e0.map_w) {
-        last_event_4b00f0 = 0;
+    if (tx < 0 || tx > cur_level.map_w) {
+        last_event = 0;
         return 0;
     }
     do {
         int row = cur & 31;
         if (row == 0 || first) {
             int ty = cur / 32;
-            if (ty >= 0 && ty <= level_4d82e0.map_h)
+            if (ty >= 0 && ty <= cur_level.map_h)
                 tile = layer_words[layer_rows[ty][tx >> 2] * 4 + (tx & 3)];
             else
                 tile = 0;
             if (tile) {
                 first = 0;
-                last_event_4b00f0 = event_get(tx, ty);
+                last_event = event_get(tx, ty);
             }
         }
         if (tile)
-            hit = (tile_mask_4ad3e4[tile][row] & (1 << bit)) != 0;
+            hit = (tile_mask[tile][row] & (1 << bit)) != 0;
         cur++;
     } while (!hit && cur <= end);
     return cur - y;
@@ -9084,31 +9084,31 @@ int mask_solid_row(int x, int w, int y)
     int ty = y / 32;
     int row = y & 31;
 
-    if (ty < 0 || ty > level_4d82e0.map_h)
+    if (ty < 0 || ty > cur_level.map_h)
         return 0;
     do {
         int bit = cx & 31;
         int tx = cx / 32;
         int tile;
-        if (tx >= 0 && tx <= level_4d82e0.map_w)
+        if (tx >= 0 && tx <= cur_level.map_w)
             tile = layer_words[layer_rows[ty][tx >> 2] * 4 + (tx & 3)];
         else
             tile = 0;
         if (tile)
-            last_event_4b00f0 = event_get(tx, ty);
+            last_event = event_get(tx, ty);
         if (bit + w >= 31) {
             if (tile)
-                hit = (tile_mask_4ad3e4[tile][row] & (0xffffffff << bit)) != 0;
+                hit = (tile_mask[tile][row] & (0xffffffff << bit)) != 0;
             w = bit + w - 32;
             cx += 32 - bit;
         } else {
             int e = bit + w;
             if (bit == 0) {
                 if (tile)
-                    hit = (tile_mask_4ad3e4[tile][row] & (0xffffffffu >> (31 - e))) != 0;
+                    hit = (tile_mask[tile][row] & (0xffffffffu >> (31 - e))) != 0;
             } else {
                 if (tile)
-                    hit = (tile_mask_4ad3e4[tile][row] & (0xffffffffu >> (31 - e)) & (0xffffffff << bit)) != 0;
+                    hit = (tile_mask[tile][row] & (0xffffffffu >> (31 - e)) & (0xffffffff << bit)) != 0;
             }
             w = 0;
         }
@@ -9185,8 +9185,8 @@ unsigned char option_find(char *s, char *word, char cut)
                 if (c == ' ' || c == '\t')
                     len++;
                 memmove(p, p + len, strlen(p));
-                q = str_4db268 + off;
-                memmove(q, str_4db268 + off + len, strlen(q));
+                q = command_line + off;
+                memmove(q, command_line + off + len, strlen(q));
             }
             return 1;
         }
@@ -9218,14 +9218,14 @@ typedef struct LevelLayers {            /* the layer part of the level header */
     int autoy[8];                       /* 0x158 */
 } LevelLayers;
 
-extern LevelLayers lvl_layers_4a1513;   /* 0x4a1513 */
+extern LevelLayers lvl_layers;   /* 0x4a1513 */
 extern int layer_46ee20[8];             /* 0x46ee20 */
 extern int layer_46ee40[8];             /* 0x46ee40 */
 extern char layer_452708[8];            /* 0x452708 */
 extern int layer_452718[8];             /* 0x452718 */
 extern char layer_452740[8];            /* 0x452740 */
 extern int layer_46eec0[8];             /* 0x46eec0 */
-extern unsigned int layer_tw_46ef00[8]; /* 0x46ef00: per-layer width in tiles */
+extern unsigned int layer_tw[8]; /* 0x46ef00: per-layer width in tiles */
 extern char layer_452700[8];            /* 0x452700 */
 extern char layer_470f68[8];            /* 0x470f68 */
 
@@ -9237,18 +9237,18 @@ void layers_setup(void)
     int i = 0;
     int k;
 
-    memset(layer_grid_46ef40, 0xff, sizeof(layer_grid_46ef40));
-    memcpy(layer_46ee20, lvl_layers_4a1513.field_118, 32);
-    memcpy(layer_46ee40, lvl_layers_4a1513.field_f8, 32);
-    memcpy(layer_452708, lvl_layers_4a1513.field_b0, 8);
-    memcpy(layer_452718, lvl_layers_4a1513.field_90, 32);
-    memcpy(layer_452740, lvl_layers_4a1513.field_20, 8);
-    memcpy(layer_vis_46eda8, lvl_layers_4a1513.visible, 8);
-    memcpy(layer_h_470f40, lvl_layers_4a1513.height, 32);
-    memset(layer_map_46ee60, 0, 32);
+    memset(layer_grid, 0xff, sizeof(layer_grid));
+    memcpy(layer_46ee20, lvl_layers.field_118, 32);
+    memcpy(layer_46ee40, lvl_layers.field_f8, 32);
+    memcpy(layer_452708, lvl_layers.field_b0, 8);
+    memcpy(layer_452718, lvl_layers.field_90, 32);
+    memcpy(layer_452740, lvl_layers.field_20, 8);
+    memcpy(layer_vis, lvl_layers.visible, 8);
+    memcpy(layer_h, lvl_layers.height, 32);
+    memset(layer_map, 0, 32);
     memset(layer_46eec0, 0, 32);
-    memset(layer_scrolly_46eea0, 0, 32);
-    memset(layer_scrollx_46eee0, 0, 32);
+    memset(layer_scrolly, 0, 32);
+    memset(layer_scrollx, 0, 32);
     while (i < 8) {
         unsigned int w;
 
@@ -9256,20 +9256,20 @@ void layers_setup(void)
             k = i;
         else
             k = 0;
-        w = lvl_layers_4a1513.width[k];
-        layer_tilex_4526c8[k] = lvl_layers_4a1513.flags[k].tile_x;
-        layer_flag_4526c0[k] = lvl_layers_4a1513.flags[k].flag_1;
-        layer_452700[k] = lvl_layers_4a1513.flags[k].flag_2;
-        layer_tex_flag_46ef28[k] = lvl_layers_4a1513.flags[k].textured;
-        layer_470f68[k] = lvl_layers_4a1513.flags[k].flag_4;
-        layer_tw_46ef00[k] = w;
-        layer_w_4526d0[k] = (w + 3) >> 2;
+        w = lvl_layers.width[k];
+        layer_tilex[k] = lvl_layers.flags[k].tile_x;
+        layer_flag[k] = lvl_layers.flags[k].flag_1;
+        layer_452700[k] = lvl_layers.flags[k].flag_2;
+        layer_tex_flag[k] = lvl_layers.flags[k].textured;
+        layer_470f68[k] = lvl_layers.flags[k].flag_4;
+        layer_tw[k] = w;
+        layer_w[k] = (w + 3) >> 2;
         i++;
     }
 }
 
-extern unsigned int tile_count_4a8be0;  /* 0x4a8be0 */
-extern unsigned char tile_type_4a2aad[1024]; /* 0x4a2aad */
+extern unsigned int tile_count;  /* 0x4a8be0 */
+extern unsigned char tile_types[1024]; /* 0x4a2aad */
 
 
 /* 0x4150c0: build one 32-bit strip of all tiles of type 4 and up and hand it to 0x41c040 */
@@ -9281,8 +9281,8 @@ void tile_strip_upload(void)
     int stride;
     unsigned int *buf;
 
-    for (i = 0; i < tile_count_4a8be0; i++)
-        if (tile_type_4a2aad[i & 0x3ff] >= 4)
+    for (i = 0; i < tile_count; i++)
+        if (tile_types[i & 0x3ff] >= 4)
             n++;
     if (n == 0) {
         tile_strip_set(0, 0);
@@ -9291,13 +9291,13 @@ void tile_strip_upload(void)
     buf = (unsigned int *)pool_begin(0, n << 12);
     stride = n * 32;
     k = 0;
-    for (i = 0; i < tile_count_4a8be0; i++) {
-        if (tile_type_4a2aad[i & 0x3ff] >= 4) {
+    for (i = 0; i < tile_count; i++) {
+        if (tile_types[i & 0x3ff] >= 4) {
             unsigned int y;
             for (y = 0; y < 32; y++) {
                 unsigned int x;
                 for (x = 0; x < 32; x++)
-                    buf[k * 32 + x + y * stride] = *(unsigned int *)&pal_4d7900[tile_gfx_4a93e4[i][x + y * 32]];
+                    buf[k * 32 + x + y * stride] = *(unsigned int *)&game_palette[tile_gfx[i][x + y * 32]];
             }
             k++;
         }
@@ -9315,15 +9315,15 @@ typedef struct MouseEvent {             /* 6 bytes */
     unsigned short y;                   /* 4 */
 } MouseEvent;
 
-extern int win_w_4533a0;                /* 0x4533a0 */
-extern int win_h_4533a4;                /* 0x4533a4 */
-extern int mouse_x_44b9f0;              /* 0x44b9f0 */
-extern int mouse_y_44b9f4;              /* 0x44b9f4 */
-extern int mouse_buttons_452e80;        /* 0x452e80 */
-extern int mouse_prev_453c10;           /* 0x453c10 */
-extern int mouse_head_452e84;           /* 0x452e84 */
-extern int mouse_tail_452e88;           /* 0x452e88 */
-extern MouseEvent mouse_queue_452e8c[64]; /* 0x452e8c */
+extern int win_w;                /* 0x4533a0 */
+extern int win_h;                /* 0x4533a4 */
+extern int mouse_x;              /* 0x44b9f0 */
+extern int mouse_y;              /* 0x44b9f4 */
+extern int mouse_buttons;        /* 0x452e80 */
+extern int mouse_prev;           /* 0x453c10 */
+extern int mouse_head;           /* 0x452e84 */
+extern int mouse_tail;           /* 0x452e88 */
+extern MouseEvent mouse_queue[64]; /* 0x452e8c */
 
 /* 0x424770: mouse message: scale the position to the screen, note moves and buttons, queue an event */
 void mouse_message(unsigned int wParam, unsigned int lParam)
@@ -9337,17 +9337,17 @@ void mouse_message(unsigned int wParam, unsigned int lParam)
         int diff;
         int i;
         if (x != 0xffff && video_system == 4) {
-            x = x * screen_width / (win_w_4533a0 + 1);
-            y = y * screen_height / (win_h_4533a4 + 1);
+            x = x * screen_width / (win_w + 1);
+            y = y * screen_height / (win_h + 1);
         }
-        mouse_buttons_452e80 = b;
-        if (x != mouse_x_44b9f0 || y != mouse_y_44b9f4) {
+        mouse_buttons = b;
+        if (x != mouse_x || y != mouse_y) {
             type = 1;
-            mouse_x_44b9f0 = x;
-            mouse_y_44b9f4 = y;
+            mouse_x = x;
+            mouse_y = y;
         }
-        diff = b ^ mouse_prev_453c10;
-        mouse_prev_453c10 = b;
+        diff = b ^ mouse_prev;
+        mouse_prev = b;
         for (i = 0; i < 3; i++) {
             if (diff & (1 << i)) {
                 type = i * 2 - ((b >> i) & 1) + 3;
@@ -9356,14 +9356,14 @@ void mouse_message(unsigned int wParam, unsigned int lParam)
         }
         if (type) {
             MouseEvent *e;
-            if (mouse_head_452e84 > mouse_tail_452e88 && mouse_queue_452e8c[(mouse_head_452e84 - 1) & 0x3f].type == 1)
-                mouse_head_452e84--;
-            e = &mouse_queue_452e8c[mouse_head_452e84 & 0x3f];
+            if (mouse_head > mouse_tail && mouse_queue[(mouse_head - 1) & 0x3f].type == 1)
+                mouse_head--;
+            e = &mouse_queue[mouse_head & 0x3f];
             e->type = type;
             e->buttons = b;
             e->x = x;
             e->y = y;
-            mouse_head_452e84++;
+            mouse_head++;
         }
     }
 }
@@ -9375,14 +9375,14 @@ typedef struct PalCand {                /* 0x10 bytes */
 } PalCand;
 
 void picture_unpack(void *, void *);                          /* 0x41b680: hand-written; keeps the symbol numbers of what follows */
-extern unsigned char lut_b_452300[256]; /* 0x452300 */
-extern unsigned char lut_g_452500[256]; /* 0x452500 */
-extern unsigned char lut_r_452400[256]; /* 0x452400 */
-extern unsigned char lum_first_4522c0[64]; /* 0x4522c0 */
-extern unsigned char lum_count_452600[64]; /* 0x452600 */
-extern PalCand pal_cand_4810a0[];       /* 0x4810a0 */
-extern int square_44b3f4[];             /* 0x44b3f4: squares, index -255..255 */
-extern unsigned char rgb555_lut_4790a0[]; /* 0x4790a0 */
+extern unsigned char lut_b[256]; /* 0x452300 */
+extern unsigned char lut_g[256]; /* 0x452500 */
+extern unsigned char lut_r[256]; /* 0x452400 */
+extern unsigned char lum_first[64]; /* 0x4522c0 */
+extern unsigned char lum_count[64]; /* 0x452600 */
+extern PalCand pal_cand[];       /* 0x4810a0 */
+extern int squares[];             /* 0x44b3f4: squares, index -255..255 */
+extern unsigned char rgb555_lut[]; /* 0x4790a0 */
 
 /* 0x41fcd0: milliseconds since the game's timer base, by the performance counter or timeGetTime */
 unsigned int time_ms(void)
@@ -9393,12 +9393,12 @@ unsigned int time_ms(void)
         __asm {
             mov edx, cnt.HighPart
             mov eax, cnt.LowPart
-            div timer_freq_452e74
+            div timer_freq
             mov cnt.LowPart, eax
         }
-        return cnt.LowPart - timer_base_4539d0;
+        return cnt.LowPart - timer_base_ms;
     }
-    return timeGetTime() - timer_base_4539d0;
+    return timeGetTime() - timer_base_ms;
 }
 
 extern int galaxy_438642(void);         /* 0x438642 */
@@ -9416,19 +9416,19 @@ char music_start(void)
         ret = 0;
     else if (err)
         error_dialog("Could not start music - %s", galaxy_err_str_4255b0(err));
-    galaxy_438d52((unsigned char)(byte_44b8a8 * byte_44b89c), 0x2f);
-    galaxy_438da1((unsigned char)(byte_44b8a4 * byte_44b898), 0x2f);
+    galaxy_438d52((unsigned char)(music_volume * music_volume_scale), 0x2f);
+    galaxy_438da1((unsigned char)(sfx_volume * sfx_volume_scale), 0x2f);
     return ret;
 }
 
-extern unsigned int flip_times_454468[256]; /* 0x454468 */
+extern unsigned int flip_times[256]; /* 0x454468 */
 
 /* 0x4271d0: frames per second: how many of the last 256 flips fell in the last 1000 ms
  * (the counting loop is assembly in the original too: an unrolled sbb chain) */
 int fps_get(void)
 {
     unsigned int t = time_ms() - 1000;
-    unsigned int *p = flip_times_454468;
+    unsigned int *p = flip_times;
 
     __asm {
         mov ebx, t
@@ -9461,21 +9461,21 @@ int fps_get(void)
     return t;
 }
 
-extern unsigned char pal_lum_4c57e0[256]; /* 0x4c57e0 */
-extern unsigned char pal_lum6_4b1300[256]; /* 0x4b1300 */
+extern unsigned char pal_lum[256]; /* 0x4c57e0 */
+extern unsigned char pal_lum6[256]; /* 0x4b1300 */
 
 /* 0x40e8f0: luminance of each palette colour, 8 and 6 bits, then set the palette */
 void palette_apply(void)
 {
     int i;
     unsigned char l;
-    unsigned char *p = pal_4d7900[0];
+    unsigned char *p = game_palette[0];
 
     for (i = 0; i < 256; i++, p += 4) {
-        pal_lum_4c57e0[i] = (p[0] * 19591 + p[1] * 38446 + p[2] * 7499) >> 16;
-        pal_lum6_4b1300[i] = pal_lum_4c57e0[i] >> 2;
+        pal_lum[i] = (p[0] * 19591 + p[1] * 38446 + p[2] * 7499) >> 16;
+        pal_lum6[i] = pal_lum[i] >> 2;
     }
-    palette_set(pal_4d7900, 1);
+    palette_set(game_palette, 1);
 }
 
 /* 0x426560: qsort order of video modes: by driver, then colour depth, then area, largest first */
@@ -9517,9 +9517,9 @@ void mem_free_tagged(int tag, void *p, int flag)
     }
 }
 
-extern HANDLE log_mutex_453bc0;         /* 0x453bc0 */
-extern char log_flush_453bb4;           /* 0x453bb4 */
-extern void spy_line_42d170(char *);      /* 0x42d170 */
+extern HANDLE log_mutex;         /* 0x453bc0 */
+extern char log_flush;           /* 0x453bb4 */
+extern void spy_line(char *);      /* 0x42d170 */
 
 /* 0x42a3c0: allocate size bytes, zeroed, from the smallest free block that fits; split off the rest */
 void *mem_alloc(int tag, unsigned int size)
@@ -9560,7 +9560,7 @@ void *mem_alloc(int tag, unsigned int size)
 }
 
 
-extern int flip_pos_454358;             /* 0x454358 */
+extern int flip_pos;             /* 0x454358 */
 
 /* 0x42a530: resize a heap block in place, up to the next used block; returns the new size */
 int mem_resize_block(void *p, int size, int need)
@@ -9624,15 +9624,15 @@ void *pool_take(int idx, int size)
 
     size = (size + 7) & ~7;
     n = size;
-    p = &pool_454970[idx];
+    p = &mem_pools[idx];
     cnt = p->count;
     for (i = 0; i < cnt; i++)
         if (p->free_size[i] >= n)
             break;
     if (i < cnt) {
         int off = p->total_size[i] - p->free_size[i];
-        dword_454958 = i;
-        dword_454960 = off;
+        pool_last_slot = i;
+        pool_last_offset = off;
         ret = (char *)p->ptr[i] + off;
         p->free_size[i] -= n;
     } else {
@@ -9642,8 +9642,8 @@ void *pool_take(int idx, int size)
         p->total_size[cnt] = sz;
         p->free_size[cnt] = sz - n;
         p->count++;
-        dword_454958 = cnt;
-        dword_454960 = 0;
+        pool_last_slot = cnt;
+        pool_last_offset = 0;
     }
     return ret;
 }
@@ -9676,11 +9676,11 @@ unsigned char surface_unlock(void *surf)
     SurfaceWrap *s = surf;
 
     if (!s) {
-        if (!dword_4db264)
+        if (!screen_pixels)
             return 0;
-        surface_unlock(surfaces_454910[0]);
-        dword_4db264 = 0;
-        dword_4db260 = 0;
+        surface_unlock(offscreen_surfaces[0]);
+        screen_pixels = 0;
+        screen_pitch = 0;
         return 1;
     }
     if (!s->pixels)
@@ -9697,10 +9697,10 @@ int screen_flip(void)
 {
     int hr;
     unsigned int ok;
-    flip_times_454468[flip_pos_454358] = time_ms();
-    if (++flip_pos_454358 == 256)
-        flip_pos_454358 = 0;
-    hr = ((int (__stdcall **)(void *, void *, int))(*(void ***)surface_454900->ddsurf))[11](surface_454900->ddsurf, 0, 1);
+    flip_times[flip_pos] = time_ms();
+    if (++flip_pos == 256)
+        flip_pos = 0;
+    hr = ((int (__stdcall **)(void *, void *, int))(*(void ***)primary_surfaces->ddsurf))[11](primary_surfaces->ddsurf, 0, 1);
     if (hr == 0) { *(unsigned char *)&ok = 1; return ok & 0xff; }
     if (!ddraw_err_silent) {
         unsigned int i;
@@ -9752,7 +9752,7 @@ void objects_destroy_below(int n)
     }
 }
 
-extern int save_w_4dac40;               /* 0x4dac40 */
+extern int save_w;               /* 0x4dac40 */
 /* 0x4095a0: before an object's behaviour: bullets (class 1) hit things, others touch the player and ride belts (event 0xa) */
 void object_pre_update(int n)
 {
@@ -9779,16 +9779,16 @@ void object_drop_to_ground(int n)
     frame = anims[o->anim].frames[0];
     o->frame = frame;
     o->y -= 0xf0000;
-    x = frames_481f80[o->frame].pad_08 + (frames_481f80[o->frame].width / 2);
+    x = sprite_frames[o->frame].pad_08 + (sprite_frames[o->frame].width / 2);
     x <<= 16;
     x += o->x;
-    h = frames_481f80[o->frame].field_0a - frames_481f80[o->frame].field_06;
+    h = sprite_frames[o->frame].field_0a - sprite_frames[o->frame].field_06;
     h <<= 16;
-    while (o->y < level_4d82e0.fx_h && !mask_solid_at(x, o->y + h))
+    while (o->y < cur_level.fx_h && !mask_solid_at(x, o->y + h))
         o->y += 0x10000;
 }
 
-extern File *log_file_453bb0;           /* 0x453bb0 */
+extern File *log_file;           /* 0x453bb0 */
 
 /* 0x420d00: write a line to the log */
 void log_printf(const char *fmt, ...)
@@ -9797,17 +9797,17 @@ void log_printf(const char *fmt, ...)
     char line[0x800];
     va_list va;
 
-    WaitForSingleObject(log_mutex_453bc0, INFINITE);
+    WaitForSingleObject(log_mutex, INFINITE);
     va_start(va, fmt);
     vsprintf(text, fmt, va);
     sprintf(line, "%s\r\n", text);
-    spy_line_42d170(text);
-    if (log_file_453bb0) {
-        file_write(log_file_453bb0, line, strlen(line));
-        if (log_flush_453bb4)
-            file_flush(log_file_453bb0);
+    spy_line(text);
+    if (log_file) {
+        file_write(log_file, line, strlen(line));
+        if (log_flush)
+            file_flush(log_file);
     }
-    ReleaseMutex(log_mutex_453bc0);
+    ReleaseMutex(log_mutex);
 }
 
 /* 0x4166b0: spawn a type-7 particle falling slowly */
@@ -9903,7 +9903,7 @@ int sound_loop(int x, int y, int sample, int volume, int freq, int channel)
         c->volume = 63;
     else
         c->volume = volume;
-    if (y > level_4d82e0.snd_far_y)
+    if (y > cur_level.snd_far_y)
         c->field_10 = 5000;
     else
         c->field_10 = freq;
@@ -9920,7 +9920,7 @@ void sound_play(int x, int y, int sample, int volume, int freq)
     for (i = 0; i < 32; i++)
         if (sound_channels_base[i].active == 0)
             break;
-    if (i >= 32 && level_4d82e0.snd_steal)
+    if (i >= 32 && cur_level.snd_steal)
         for (i = 0; i < 32; i++)
             if (sound_channels_base[i].active >= 9)
                 break;
@@ -9933,20 +9933,20 @@ void sound_play(int x, int y, int sample, int volume, int freq)
         sound_channels_base[i].volume = 63;
     else
         sound_channels_base[i].volume = volume;
-    if (x && y > level_4d82e0.snd_far_y) {
+    if (x && y > cur_level.snd_far_y) {
         sound_channels_base[i].active = 4;
         sound_channels_base[i].field_10 = 5000;
     } else {
         sound_channels_base[i].field_10 = freq;
-        if (level_4d82e0.snd_steal && x)
+        if (cur_level.snd_steal && x)
             sound_channels_base[i].active = 4;
         else
             sound_channels_base[i].active = 1;
     }
 }
 
-extern HPALETTE gdi_pal_454948;         /* 0x454948 */
-extern HDC gdi_dc_45494c;               /* 0x45494c */
+extern HPALETTE gdi_pal;         /* 0x454948 */
+extern HDC gdi_dc;               /* 0x45494c */
 
 /* 0x429b50: GDI present: stretch the back bitmap over the window and frame it */
 unsigned char __fastcall gdi_present(BltArgs *blt)
@@ -9956,14 +9956,14 @@ unsigned char __fastcall gdi_present(BltArgs *blt)
     HPALETTE old;
 
     SaveDC(dc);
-    old = SelectPalette(dc, gdi_pal_454948, 0);
+    old = SelectPalette(dc, gdi_pal, 0);
     SelectObject(dc, GetStockObject(NULL_BRUSH));
     SelectObject(dc, GetStockObject(BLACK_PEN));
     RealizePalette(dc);
     GetClientRect(main_window, &rc);
     rc.right--;
     rc.bottom--;
-    StretchBlt(dc, 0, 0, rc.right, rc.bottom, gdi_dc_45494c, 0, 0, screen_width, screen_height, SRCCOPY);
+    StretchBlt(dc, 0, 0, rc.right, rc.bottom, gdi_dc, 0, 0, screen_width, screen_height, SRCCOPY);
     Rectangle(dc, rc.left - 1, rc.top - 1, rc.right + 1, rc.bottom + 1);
     RestoreDC(dc, -1);
     SelectPalette(dc, old, 0);
@@ -9985,15 +9985,15 @@ typedef struct DrawEnt {                /* 0x10 bytes, 256 of them at 0x4b0120 *
     unsigned char field_0f;             /* 0xf */
 } DrawEnt;
 
-extern DrawEnt draw_ents_4b0120[256];   /* 0x4b0120 */
+extern DrawEnt draw_ents[256];   /* 0x4b0120 */
 
 /* 0x40e210: queue a sprite for drawing on layer a */
 void sprite_queue_add(int x, int y, int a, int b, int n, int c)
 {
-    if (!level_4d82e0.skip_frame) {
+    if (!cur_level.skip_frame) {
         table_452218[a] = 1;
         if (table_452218_count < 256) {
-            DrawEnt *e = &draw_ents_4b0120[table_452218_count++];
+            DrawEnt *e = &draw_ents[table_452218_count++];
             e->x = x / 65536 - players[0].view_x / 65536;
             e->y = y / 65536 - players[0].view_y / 65536;
             e->layer = a;
@@ -10013,9 +10013,9 @@ void sprite_draw(int x, int y, int layer, int dir, int a, int b, int frame)
     int sx, sy;
     long w, h;
 
-    if (level_4d82e0.skip_frame || frame <= 0)
+    if (cur_level.skip_frame || frame <= 0)
         return;
-    f = &frames_481f80[frame];
+    f = &sprite_frames[frame];
     if (!f->data)
         return;
     h = f->height;
@@ -10036,7 +10036,7 @@ void sprite_draw(int x, int y, int layer, int dir, int a, int b, int frame)
         DrawEnt *e;
         if (a == 0 && (((unsigned char *)f->data)[1] & 0x80))
             a = 1;
-        e = &draw_ents_4b0120[table_452218_count++];
+        e = &draw_ents[table_452218_count++];
         e->x = sx;
         e->y = sy;
         e->layer = layer;
@@ -10055,7 +10055,7 @@ typedef struct JoyDev {                 /* 0x20 bytes, at 0x4daba0 */
     int buttons;                        /* 0x1c */
 } JoyDev;
 
-#define joy_devs_4daba0 ((JoyDev *)&dword_4daba0)
+#define joy_devs ((JoyDev *)&dword_4daba0)
 
 /* 0x40f100: is one of the two joystick bindings of an action held */
 int joystick_action_held(int player, int action)
@@ -10063,10 +10063,10 @@ int joystick_action_held(int player, int action)
     int key;
 
     if (joystick_found) {
-        JoyDev *j = &joy_devs_4daba0[joystick_found];
+        JoyDev *j = &joy_devs[joystick_found];
         int s = joystick_found + 1;
-        int buttons = joy_devs_4daba0[joystick_found].buttons;
-        key = key_binds_4c5440[s * 16 + action];
+        int buttons = joy_devs[joystick_found].buttons;
+        key = key_binds[s * 16 + action];
         if (key >= 0x400) {
             if (key >= 0x800) {
                 key -= 0x800;
@@ -10083,7 +10083,7 @@ int joystick_action_held(int player, int action)
                     return 1;
             }
         }
-        key = key_binds_4c5440[s * 16 + action + 1];
+        key = key_binds[s * 16 + action + 1];
         if (key >= 0x400) {
             if (key >= 0x800) {
                 key -= 0x800;
@@ -10104,36 +10104,36 @@ int joystick_action_held(int player, int action)
     return 0;
 }
 
-extern unsigned int heap_want_449ad0;   /* 0x449ad0 */
-extern unsigned int heap_left_4561c0;   /* 0x4561c0 */
-extern MemBlock *heap_first_4561b8;     /* 0x4561b8 */
-extern MemBlock *heap_last_454968;      /* 0x454968 */
+extern unsigned int heap_want;   /* 0x449ad0 */
+extern unsigned int heap_left;   /* 0x4561c0 */
+extern MemBlock *heap_first;     /* 0x4561b8 */
+extern MemBlock *heap_last;      /* 0x454968 */
 
 /* 0x42a230: allocate the game's memory pool: one free block and an end block that is always used */
 void mem_init(void)
 {
     unsigned int size;
 
-    mem_heap = mem_alloc_zero(heap_want_449ad0);
+    mem_heap = mem_alloc_zero(heap_want);
     if (!mem_heap)
-        error_dialog("Cannot allocate %u.%u MB memory pool", heap_want_449ad0 >> 20, heap_want_449ad0 / 104858 % 10);
-    heap_left_4561c0 = heap_want_449ad0;
+        error_dialog("Cannot allocate %u.%u MB memory pool", heap_want >> 20, heap_want / 104858 % 10);
+    heap_left = heap_want;
     heap_mutex_4561b0 = CreateMutexA(0, TRUE, 0);
-    heap_left_4561c0 -= 16;
-    mem_blocks = heap_first_4561b8 = (MemBlock *)(((unsigned int)mem_heap + 15) & ~15);
-    size = heap_left_4561c0;
-    heap_end_45495c = (char *)mem_blocks + size;
+    heap_left -= 16;
+    mem_blocks = heap_first = (MemBlock *)(((unsigned int)mem_heap + 15) & ~15);
+    size = heap_left;
+    heap_end = (char *)mem_blocks + size;
     mem_heap_size = size;
-    heap_last_454968 = (MemBlock *)((char *)heap_end_45495c - 16);
-    mem_blocks->next = heap_last_454968;
+    heap_last = (MemBlock *)((char *)heap_end - 16);
+    mem_blocks->next = heap_last;
     mem_blocks->prev = 0;
-    mem_blocks->size = (char *)heap_last_454968 - (char *)mem_blocks - sizeof(MemBlock);
+    mem_blocks->size = (char *)heap_last - (char *)mem_blocks - sizeof(MemBlock);
     mem_blocks->tag = 0;
-    heap_last_454968->next = 0;
-    heap_last_454968->prev = mem_blocks;
-    heap_last_454968->size = 0;
-    heap_last_454968->tag = 0x7f;
-    memset(pool_454970, 0, 0x1840);
+    heap_last->next = 0;
+    heap_last->prev = mem_blocks;
+    heap_last->size = 0;
+    heap_last->tag = 0x7f;
+    memset(mem_pools, 0, 0x1840);
     ReleaseMutex(heap_mutex_4561b0);
 }
 
@@ -10192,9 +10192,9 @@ typedef struct LevelInfo {              /* 0x49f440: the first unpacked block of
 } LevelInfo;
 #pragma pack(pop)
 
-extern LevelInfo level_info_49f440;     /* 0x49f440 */
-extern unsigned short anim_tile_now_470f80[]; /* 0x470f80 */
-extern unsigned char tile_flag_4a8be4[]; /* 0x4a8be4 */
+extern LevelInfo level_info;     /* 0x49f440 */
+extern unsigned short anim_tile_now[]; /* 0x470f80 */
+extern unsigned char tile_flag[]; /* 0x4a8be4 */
 
 typedef struct TsetInfo {               /* 0x6c04 bytes: a tileset's first part, as in the file */
     unsigned char pal[0x400];           /* 0x0000 */
@@ -10206,59 +10206,59 @@ typedef struct TsetInfo {               /* 0x6c04 bytes: a tileset's first part,
     int mask[0x800];                    /* 0x4c04: 0x4ad3e4 */
 } TsetInfo;
 
-extern TsetInfo tset_info_4a87e0;       /* 0x4a87e0 */
+extern TsetInfo tset_info;       /* 0x4a87e0 */
 
 /* 0x414e50: point each animated tile at the frame of this moment */
 void animated_tiles_update(void)
 {
     unsigned int now = time_ms();
     unsigned int i;
-    int t = level_info_49f440.anim_first;
+    int t = level_info.anim_first;
 
-    for (i = 0; i < level_info_49f440.anim_count; t++, i++) {
-        unsigned int k = level_info_49f440.anim[i].fps * now / 1000 % level_info_49f440.anim[i].count;
-        unsigned int s = (*(unsigned short **)level_info_49f440.anim[i].frames)[k];
+    for (i = 0; i < level_info.anim_count; t++, i++) {
+        unsigned int k = level_info.anim[i].fps * now / 1000 % level_info.anim[i].count;
+        unsigned int s = (*(unsigned short **)level_info.anim[i].frames)[k];
 
-        anim_tile_now_470f80[i] = s;
-        level_info_49f440.tile_type[t] = level_info_49f440.tile_type[s];
-        tset_info_4a87e0.gfx[t] = tset_info_4a87e0.gfx[s];
-        tset_info_4a87e0.gfx[t | 0x400] = tset_info_4a87e0.gfx[s | 0x400];
-        tset_info_4a87e0.alt[t] = tset_info_4a87e0.alt[s];
-        tset_info_4a87e0.alt[t | 0x400] = tset_info_4a87e0.alt[s | 0x400];
-        tset_info_4a87e0.mask[t] = tset_info_4a87e0.mask[s];
-        tset_info_4a87e0.mask[t | 0x400] = tset_info_4a87e0.mask[s | 0x400];
-        tset_info_4a87e0.flag[t] = tset_info_4a87e0.flag[s];
+        anim_tile_now[i] = s;
+        level_info.tile_type[t] = level_info.tile_type[s];
+        tset_info.gfx[t] = tset_info.gfx[s];
+        tset_info.gfx[t | 0x400] = tset_info.gfx[s | 0x400];
+        tset_info.alt[t] = tset_info.alt[s];
+        tset_info.alt[t | 0x400] = tset_info.alt[s | 0x400];
+        tset_info.mask[t] = tset_info.mask[s];
+        tset_info.mask[t | 0x400] = tset_info.mask[s | 0x400];
+        tset_info.flag[t] = tset_info.flag[s];
     }
 }
 
-extern unsigned int cache_tick_4527e0;  /* 0x4527e0 */
+extern unsigned int cache_tick;  /* 0x4527e0 */
 /* 0x415710: give cache entry n a free slot, taking back those of the oldest entries when none is left */
 void __fastcall tile_cache_take_slot(int n)
 {
-    TileCache1c *e = &tile_cache_4527e8.tbl[n];
+    TileCache1c *e = &section_cache.tbl[n];
 
-    if (tile_cache_4527e8.free_count == 0) {
-        unsigned int old = cache_tick_4527e0 - 4000;
+    if (section_cache.free_count == 0) {
+        unsigned int old = cache_tick - 4000;
         unsigned char found = 0;
         do {
             int i;
-            for (i = 0; i < tile_cache_4527e8.count; i++) {
-                if (tile_cache_4527e8.tbl[i].slot_b != -1 && tile_cache_4527e8.tbl[i].timestamp <= old) {
+            for (i = 0; i < section_cache.count; i++) {
+                if (section_cache.tbl[i].slot_b != -1 && section_cache.tbl[i].timestamp <= old) {
                     found = 1;
-                    tile_cache_4527e8.free_slots[tile_cache_4527e8.free_count].slot_b = tile_cache_4527e8.tbl[i].slot_b;
-                    tile_cache_4527e8.free_slots[tile_cache_4527e8.free_count].slot_a = tile_cache_4527e8.tbl[i].slot_a;
-                    tile_cache_4527e8.tbl[i].slot_a = 0;
-                    tile_cache_4527e8.tbl[i].slot_b = -1;
-                    tile_cache_4527e8.free_count++;
+                    section_cache.free_slots[section_cache.free_count].slot_b = section_cache.tbl[i].slot_b;
+                    section_cache.free_slots[section_cache.free_count].slot_a = section_cache.tbl[i].slot_a;
+                    section_cache.tbl[i].slot_a = 0;
+                    section_cache.tbl[i].slot_b = -1;
+                    section_cache.free_count++;
                 }
             }
             old += 750;
         } while (!found);
     }
-    tile_cache_4527e8.free_count--;
-    e->slot_b = tile_cache_4527e8.free_slots[tile_cache_4527e8.free_count].slot_b;
-    e->slot_a = tile_cache_4527e8.free_slots[tile_cache_4527e8.free_count].slot_a;
-    e->timestamp = cache_tick_4527e0;
+    section_cache.free_count--;
+    e->slot_b = section_cache.free_slots[section_cache.free_count].slot_b;
+    e->slot_a = section_cache.free_slots[section_cache.free_count].slot_a;
+    e->timestamp = cache_tick;
     e->flag_18 = 0;
     e->field_0c = -1;
     memset(e, -1, 8);
@@ -10274,11 +10274,11 @@ unsigned char surface_lock(void *surf)
     int hr;
 
     if (!s) {
-        if (dword_4db264)
+        if (screen_pixels)
             return 0;
-        surface_lock(surfaces_454910[0]);
-        dword_4db264 = (int)((SurfaceWrap *)surfaces_454910[0])->pixels;
-        dword_4db260 = ((SurfaceWrap *)surfaces_454910[0])->pitch;
+        surface_lock(offscreen_surfaces[0]);
+        screen_pixels = (int)((SurfaceWrap *)offscreen_surfaces[0])->pixels;
+        screen_pitch = ((SurfaceWrap *)offscreen_surfaces[0])->pitch;
         return 1;
     }
     if (s->pixels)
@@ -10315,14 +10315,14 @@ unsigned char surface_lock(void *surf)
     return 1;
 }
 
-extern char triple_ok_44a764;           /* 0x44a764 */
+extern char triple_ok;           /* 0x44a764 */
 extern unsigned char byte_45488e;       /* 0x45488e */
 
 extern int val_4b00f4;                  /* 0x4b00f4 */
 extern int val_4b12e4;                  /* 0x4b12e4 */
 extern int val_4d7da0;                  /* 0x4d7da0 */
-extern char macro_name_4b1140[];        /* 0x4b1140 */
-extern int no_mask_44ab68;              /* 0x44ab68 */
+extern char macro_name[];        /* 0x4b1140 */
+extern int no_mask;              /* 0x44ab68 */
 
 /* 0x42a620: free a heap block and take the best fit again, moving the bytes and zeroing what is new */
 void *mem_realloc(void *p, unsigned int size)
@@ -10364,10 +10364,10 @@ void *mem_realloc(void *p, unsigned int size)
         }
         if (old != best) {
             if (grow) {
-                fnptr_44b860(best + 1, old + 1, old_size);
+                fast_memcpy(best + 1, old + 1, old_size);
                 memset((char *)(best + 1) + old_size, 0, size - old_size);
             } else {
-                fnptr_44b860(best + 1, old + 1, size);
+                fast_memcpy(best + 1, old + 1, size);
             }
         } else if (grow) {
             memset((char *)(best + 1) + old_size, 0, size - old_size);
@@ -10447,9 +10447,9 @@ void tga_write(char *path, void *pixels, int w, int h, int pitch)
         p = line;
         for (x = 0; x < w; x++) {
             unsigned int c = *s++;
-            *p++ = (c >> bshift_454868) << (8 - bbits_44c894);
-            *p++ = (c >> gshift_44c89c) << (8 - gbits_44c8a0);
-            *p++ = (c >> rshift_44c8a8) << (8 - rbits_44c8ac);
+            *p++ = (c >> blue_shift) << (8 - blue_bits);
+            *p++ = (c >> green_shift) << (8 - green_bits);
+            *p++ = (c >> red_shift) << (8 - red_bits);
         }
         file_write(f, line, w * 3);
     }
@@ -10457,29 +10457,29 @@ void tga_write(char *path, void *pixels, int w, int h, int pitch)
     file_close(f);
 }
 
-extern BltArgs flip_blt_44cda0;         /* 0x44cda0 */
-extern int (*fnptr_453cd4)(void);       /* 0x453cd4 */
+extern BltArgs flip_blt;         /* 0x44cda0 */
+extern int (*blit_hook)(void);       /* 0x453cd4 */
 
 static __inline void flip_note_in(void)
 {
-    flip_times_454468[flip_pos_454358] = time_ms();
-    if (++flip_pos_454358 == 256)
-        flip_pos_454358 = 0;
+    flip_times[flip_pos] = time_ms();
+    if (++flip_pos == 256)
+        flip_pos = 0;
 }
 
 static __inline unsigned char flip_in(void)
 {
     flip_note_in();
-    return ddraw_check_in(((int (__stdcall **)(void *, void *, int))(*(void ***)surface_454900->ddsurf))[11](surface_454900->ddsurf, 0, 1));
+    return ddraw_check_in(((int (__stdcall **)(void *, void *, int))(*(void ***)primary_surfaces->ddsurf))[11](primary_surfaces->ddsurf, 0, 1));
 }
 
 static __inline SurfaceWrap *surface_get_in(int i)
 {
     if (i == 0 && video_system == 4)
-        return surface_454900;
-    if (i >= count_44c8d6)
+        return primary_surfaces;
+    if (i >= primary_surface_count)
         return 0;
-    return (&surface_454900)[i];
+    return (&primary_surfaces)[i];
 }
 
 /* 0x428ca0: do blit b; 0: bring the back buffer to the screen, flipping when the system is 5 */
@@ -10488,19 +10488,19 @@ unsigned char display_blit(BltArgs *b)
     if (!b) {
         unsigned char flip;
         flip = video_system == 5;
-        flip_blt_44cda0.src = surfaces_454910[0];
-        flip_blt_44cda0.dst = surface_get_in(flip);
+        flip_blt.src = offscreen_surfaces[0];
+        flip_blt.dst = surface_get_in(flip);
         if (flip) {
-            unsigned char a = ((unsigned char (__fastcall *)(BltArgs *))fn_ptr_4db244)(&flip_blt_44cda0);
+            unsigned char a = ((unsigned char (__fastcall *)(BltArgs *))blt_opaque)(&flip_blt);
             int ok = flip_in();
             a &= ok;
             return a;
         }
         flip_note_in();
-        b = &flip_blt_44cda0;
+        b = &flip_blt;
     }
     if (b->dst->ddsurf == (void *)0xdeadbeaf)
-        return ((unsigned char (__fastcall *)(BltArgs *))fnptr_453cd4)(b);
+        return ((unsigned char (__fastcall *)(BltArgs *))blit_hook)(b);
     if (!(&val_4db240)[b->field_10])
         return 0;
     return ((unsigned char (__fastcall *)(BltArgs *))(&val_4db240)[b->field_10])(b);
@@ -10531,9 +10531,9 @@ void particle_spawn_9(int x, int y, int a)
     }
 }
 
-extern int val_4db220;                  /* 0x4db220 */
+extern int pixel_shift;                  /* 0x4db220 */
 
-extern LOGPALETTE log_pal_44c918;       /* 0x44c918 */
+extern LOGPALETTE log_pal;       /* 0x44c918 */
 
 /* 0x427000: set the 256 colours; the 20 system colours keep their places (system 4, or with keep = 1) */
 void palette_set(void *colours, char keep)
@@ -10543,17 +10543,17 @@ void palette_set(void *colours, char keep)
     HPALETTE old;
     int i;
 
-    if (dword_4db264)
+    if (screen_pixels)
         return;
     for (i = 0; i < 256; i++) {
-        log_pal_44c918.palPalEntry[i].peRed = pal[i][0];
-        log_pal_44c918.palPalEntry[i].peGreen = pal[i][1];
-        log_pal_44c918.palPalEntry[i].peBlue = pal[i][2];
+        log_pal.palPalEntry[i].peRed = pal[i][0];
+        log_pal.palPalEntry[i].peGreen = pal[i][1];
+        log_pal.palPalEntry[i].peBlue = pal[i][2];
     }
     if (video_system == 4 || keep == 1) {
         dc = GetDC(main_window);
-        GetSystemPaletteEntries(dc, 0, 10, dd_pal_entries_44c91c);
-        GetSystemPaletteEntries(dc, 246, 10, &dd_pal_entries_44c91c[246]);
+        GetSystemPaletteEntries(dc, 0, 10, dd_pal_entries);
+        GetSystemPaletteEntries(dc, 246, 10, &dd_pal_entries[246]);
         ReleaseDC(main_window, dc);
     }
     if (video_system == 4) {
@@ -10562,23 +10562,23 @@ void palette_set(void *colours, char keep)
         SetSystemPaletteUse(dc, SYSPAL_STATIC);
         ReleaseDC(main_window, dc);
         for (i = 0; i < 256; i++)
-            dd_pal_entries_44c91c[i].peFlags = i < 10 || i > 245 ? 0 : PC_NOCOLLAPSE;
+            dd_pal_entries[i].peFlags = i < 10 || i > 245 ? 0 : PC_NOCOLLAPSE;
         if (video_system == 4) {
             RGBQUAD rgb[256];
-            SelectPalette(gdi_dc_45494c, 0, TRUE);
-            if (gdi_pal_454948)
-                DeleteObject(gdi_pal_454948);
-            gdi_pal_454948 = CreatePalette(&log_pal_44c918);
-            old = SelectPalette(gdi_dc_45494c, gdi_pal_454948, FALSE);
-            RealizePalette(gdi_dc_45494c);
-            SelectPalette(gdi_dc_45494c, old, TRUE);
+            SelectPalette(gdi_dc, 0, TRUE);
+            if (gdi_pal)
+                DeleteObject(gdi_pal);
+            gdi_pal = CreatePalette(&log_pal);
+            old = SelectPalette(gdi_dc, gdi_pal, FALSE);
+            RealizePalette(gdi_dc);
+            SelectPalette(gdi_dc, old, TRUE);
             for (i = 0; (unsigned int)i < 256; i++) {
-                rgb[i].rgbRed = dd_pal_entries_44c91c[i].peRed;
-                rgb[i].rgbGreen = dd_pal_entries_44c91c[i].peGreen;
-                rgb[i].rgbBlue = dd_pal_entries_44c91c[i].peBlue;
+                rgb[i].rgbRed = dd_pal_entries[i].peRed;
+                rgb[i].rgbGreen = dd_pal_entries[i].peGreen;
+                rgb[i].rgbBlue = dd_pal_entries[i].peBlue;
                 rgb[i].rgbReserved = 0;
             }
-            SetDIBColorTable(gdi_dc_45494c, 0, 256, rgb);
+            SetDIBColorTable(gdi_dc, 0, 256, rgb);
         }
     } else if (video_system == 5) {
         dd_palette_set();
@@ -10602,26 +10602,26 @@ typedef struct TsetHdr {                /* 0x52 bytes */
 } TsetHdr;
 #pragma pack(pop)
 
-extern char tset_magic_44ae0c[8];       /* 0x44ae0c */
+extern char tset_magic[8];       /* 0x44ae0c */
 
 /* 0x4104c0: load a tileset of len bytes: palette, tile pictures, masks; 0 or an error */
 int tileset_load(File *f, int len)
 {
-    int *gfx = tset_info_4a87e0.gfx;
-    int *alt = tset_info_4a87e0.alt;
-    int *mask = tset_info_4a87e0.mask;
+    int *gfx = tset_info.gfx;
+    int *alt = tset_info.alt;
+    int *mask = tset_info.mask;
     TsetHdr hdr;
     unsigned int i;
     int gfx_buf, alt_buf, mask_buf, err;
 
     file_read(f, &hdr, sizeof(hdr));
-    if (memcmp(hdr.magic, tset_magic_44ae0c, 8) != 0)
+    if (memcmp(hdr.magic, tset_magic, 8) != 0)
         return -3;
     if (hdr.file_len != len)
         return -5;
     if (hdr.crc != file_crc32(f, len - sizeof(hdr)))
         return -6;
-    err = file_read_packed(f, &tset_info_4a87e0, 0x6c04, hdr.info_comp);
+    err = file_read_packed(f, &tset_info, 0x6c04, hdr.info_comp);
     if (err)
         return err;
     gfx_buf = ((int)pool_alloc(0, hdr.gfx_len + 32) + 31) & ~31;
@@ -10636,10 +10636,10 @@ int tileset_load(File *f, int len)
     err = file_read_packed(f, (void *)mask_buf, hdr.mask_len, hdr.mask_comp);
     if (err)
         return err;
-    fnptr_44b860(pal_4d7900, tset_info_4a87e0.pal, 0x400);
-    for (i = 0; i < tset_info_4a87e0.count; i++)
+    fast_memcpy(game_palette, tset_info.pal, 0x400);
+    for (i = 0; i < tset_info.count; i++)
         *gfx++ += gfx_buf;
-    for (i = 0; i < tset_info_4a87e0.count; i++)
+    for (i = 0; i < tset_info.count; i++)
         *alt++ += alt_buf;
     for (i = 0; i < 0x800; i++)
         *mask++ += mask_buf;
@@ -10663,7 +10663,7 @@ void tile_block_draw(int *word, int *masks, char *dst, int yclip, int yoff, int 
         return;
     cell = &layer_words[*word * 4];
     for (i = 0; i < 4; i++, dst += 32, cell++, masks++) {
-        if (xclip != 0 && x >= vp_w_471080)
+        if (xclip != 0 && x >= layer_view_w)
             return;
         if (xclip != 0 && x <= -32) {
             xoff -= 32;
@@ -10675,7 +10675,7 @@ void tile_block_draw(int *word, int *masks, char *dst, int yclip, int yoff, int 
             if (mask) {
                 int tile = *cell;
                 if (tile) {
-                    if (tile_type_4a2aad[tile & 0x3ff] == 1 && byte_452748 == 0) {
+                    if (tile_types[tile & 0x3ff] == 1 && hw_accel == 0) {
                         tile_draw_translucent(dst, yclip, yoff, xclip, xoff, x, tile);
                     } else if (xclip == 0 || (xclip == -1 && xoff <= 0) || (xclip == 1 && xoff >= 32)) {
                         if (yclip == -1)
@@ -10718,13 +10718,13 @@ void object_draw(int n)
     long w, h;
     int frame;
 
-    if (level_4d82e0.skip_frame)
+    if (cur_level.skip_frame)
         return;
     o = &objects[n];
     frame = o->frame;
     if (frame <= 0 || frame >= 5000)
         return;
-    f = &frames_481f80[frame];
+    f = &sprite_frames[frame];
     if (!f->data)
         return;
     h = f->height;
@@ -10742,7 +10742,7 @@ void object_draw(int n)
             return;
     }
     if (table_452218_count < 256) {
-        DrawEnt *e = &draw_ents_4b0120[table_452218_count++];
+        DrawEnt *e = &draw_ents[table_452218_count++];
         e->x = sx;
         e->y = sy;
         e->layer = 3;
@@ -10760,21 +10760,21 @@ void object_draw(int n)
     }
 }
 
-extern unsigned char shade_4d5900[32][256]; /* 0x4d5900 */
-extern int cache_work_452834;           /* 0x452834 */
-extern int layer_masks_4710a0[8][32][32]; /* 0x4710a0: 4 row masks per layer word */
+extern unsigned char shade_tables[32][256]; /* 0x4d5900 */
+extern int cache_work;           /* 0x452834 */
+extern int layer_masks[8][32][32]; /* 0x4710a0: 4 row masks per layer word */
 extern void sprite_queue_draw(int, int);        /* 0x40e3f0 */
 extern int val_4db250;                  /* 0x4db250 */
-extern int fps_on_4c542c;               /* 0x4c542c */
+extern int fps_on;               /* 0x4c542c */
 extern int dword_4c1408;                /* 0x4c1408 */
-extern int slots_drawn_452840;          /* 0x452840 */
+extern int slots_drawn;          /* 0x452840 */
 extern void __fastcall tile_draw_quarter(int, int, int, int); /* 0x415cb0 */
 extern void water_tint(int, int, int, int); /* 0x41ad70 */
 extern char flag_454920;                /* 0x454920 */
-extern void *ddclip_45493c;             /* 0x45493c */
-extern int pause_held_45227c;           /* 0x45227c */
-extern int cheat_len_4af540;            /* 0x4af540 */
-extern char cheat_buf_4af520[32];       /* 0x4af520 */
+extern void *dd_clipper;             /* 0x45493c */
+extern int pause_held;           /* 0x45227c */
+extern int cheat_len;            /* 0x4af540 */
+extern char cheat_buf[32];       /* 0x4af520 */
 
 /* 0x40edf0: set video mode m, with two buffers or, if the card has the memory, three; no change when it is set already */
 char video_try_mode(VideoMode *vm)
@@ -10792,13 +10792,13 @@ char video_try_mode(VideoMode *vm)
         m->flag_1f = 0;
         m->flag_1e = 0;
     }
-    if (screen_width == m->width && screen_height == m->height && dword_4db224 == m->bpp && byte_45488c == m->kind
+    if (screen_width == m->width && screen_height == m->height && screen_bpp == m->bpp && video_driver_wanted == m->kind
         && byte_45488d == m->flag_1d && byte_45488e == m->flag_1e) {
         ok = 1;
     } else if (m->flag_1d == 1) {
         m->flag_1e = 2;
         m->flag_1f = 1;
-        if (triple_ok_44a764 && dd_memory_query(mem)
+        if (triple_ok && dd_memory_query(mem)
             && ((unsigned int)(m->bpp * m->height * m->width * 3) >> 2 & ~1) < (mem[0] & ~1))
             m->flag_1e = 3;
         if (!display_open(vm)) {
@@ -10812,10 +10812,10 @@ char video_try_mode(VideoMode *vm)
         ok = display_open(vm);
     }
     caps = directdraw_caps(5);
-    byte_45274c = 1;
+    tile_cache_on = 1;
     if ((caps & 2) || !(caps & 1) || !(caps & 8))
-        byte_45274c = 0;
-    if (!flag_452210)
+        tile_cache_on = 0;
+    if (!mode_option_set)
         palette_apply();
     return ok;
 }
@@ -10829,42 +10829,42 @@ void player_view_draw(int n)
     Player *p = &players[n];
     RECT r;
 
-    save_w_4dac40 = screen_width;
-    save_h_4dabb0 = screen_height;
-    save_pixels_4c1400 = dword_4db264;
-    sprite_drawers_install(dword_4db224);
+    save_w = screen_width;
+    save_h = screen_height;
+    save_pixels = screen_pixels;
+    sprite_drawers_install(screen_bpp);
     r.left = p->vp_x0;
     r.top = p->vp_y0;
-    r.right = r.left + vp_w_4b0104;
-    r.bottom = r.top + vp_h_4b0100;
+    r.right = r.left + player_view_w;
+    r.bottom = r.top + player_view_h;
     if (dword_4d7d00) {
         p->vp_x = p->vp_x0 + dword_4d7d00 / 2;
         p->vp_y = p->vp_y0 + dword_4d7d00 / 4;
-        screen_width = vp_w_4b0104 - dword_4d7d00;
-        screen_height = (vp_h_4b0100 - dword_4d7d00 / 2) & ~1;
-        dword_4db264 += dword_4db260 * p->vp_y + p->vp_x;
-        vp_bytes_4c5428 = (screen_height - 1) * dword_4db260 + screen_width;
-        vp_end_4b12e0 = vp_bytes_4c5428 + dword_4db264 - 1;
+        screen_width = player_view_w - dword_4d7d00;
+        screen_height = (player_view_h - dword_4d7d00 / 2) & ~1;
+        screen_pixels += screen_pitch * p->vp_y + p->vp_x;
+        vp_bytes = (screen_height - 1) * screen_pitch + screen_width;
+        vp_end = vp_bytes + screen_pixels - 1;
     } else {
         p->vp_x = p->vp_x0;
         p->vp_y = p->vp_y0;
-        screen_width = vp_w_4b0104;
-        screen_height = vp_h_4b0100;
-        dword_4db264 += dword_4db260 * p->vp_y + p->vp_x;
-        vp_bytes_4c5428 = (screen_height - 1) * dword_4db260 + screen_width;
-        vp_end_4b12e0 = vp_bytes_4c5428 + dword_4db264 - 1;
+        screen_width = player_view_w;
+        screen_height = player_view_h;
+        screen_pixels += screen_pitch * p->vp_y + p->vp_x;
+        vp_bytes = (screen_height - 1) * screen_pitch + screen_width;
+        vp_end = vp_bytes + screen_pixels - 1;
     }
-    if (level_4d82e0.won_ticks < 0x8000 && p->field_1c0 < 70) {
-        dword_4db264 += (p->vp_x << val_4db220) - p->vp_x;
+    if (cur_level.won_ticks < 0x8000 && p->field_1c0 < 70) {
+        screen_pixels += (p->vp_x << pixel_shift) - p->vp_x;
         layer_positions(n, p->view_x, p->view_y, &r);
         layers_draw(n, &r);
         hud_draw(n);
         if (p->field_1a4)
             nothing_401560(n);
     }
-    dword_4db264 = save_pixels_4c1400;
-    screen_height = save_h_4dabb0;
-    screen_width = save_w_4dac40;
+    screen_pixels = save_pixels;
+    screen_height = save_h;
+    screen_width = save_w;
 }
 
 typedef struct QuadVert {
@@ -10888,8 +10888,8 @@ extern void quad_draw(Quad *);          /* 0x417cc0 */
  * SPECULATIVE: num_in(ex); without it the game's order of ex and is does not come out */
 void sprite_draw_rotated(int n)
 {
-    DrawEnt *e = &draw_ents_4b0120[n];
-    Frame *f = &frames_481f80[e->frame];
+    DrawEnt *e = &draw_ents[n];
+    Frame *f = &sprite_frames[e->frame];
     int a = (signed char)e->field_0b * 4;
     int c = sine[(a + 0x100) & 0x3ff];
     int s = sine[a & 0x3ff];
@@ -10954,8 +10954,8 @@ void sprite_draw_rotated(int n)
     }
 }
 
-extern int lock_off_452838;             /* 0x452838 */
-extern int cache_miss_45282c;           /* 0x45282c */
+extern int view_lock_offset;             /* 0x452838 */
+extern int cache_miss;           /* 0x45282c */
 
 static __inline unsigned int timer_now_in(void)
 {
@@ -10967,14 +10967,14 @@ static __inline unsigned int timer_now_in(void)
         __asm {
             mov edx, cnt.HighPart
             mov eax, cnt.LowPart
-            div timer_freq_452e74
+            div timer_freq
             mov cnt.LowPart, eax
         }
         now = cnt.LowPart;
     } else {
         now = timeGetTime();
     }
-    return now - timer_base_4539d0;
+    return now - timer_base_ms;
 }
 
 /* 0x4110b0: find the palette colour nearest to (r, g, b) among those of like luminance, store it in the RGB555 table and return it
@@ -10982,13 +10982,13 @@ static __inline unsigned int timer_now_in(void)
 int colour_nearest(int r, int g, int b)
 {
     int best = 0x70000000;
-    int lum = (lut_b_452300[b] + lut_g_452500[g] + lut_r_452400[r]) >> 2;
-    PalCand *p = &pal_cand_4810a0[lum_first_4522c0[lum]];
-    int n = lum_count_452600[lum];
+    int lum = (lut_b[b] + lut_g[g] + lut_r[r]) >> 2;
+    PalCand *p = &pal_cand[lum_first[lum]];
+    int n = lum_count[lum];
     int c;
 
     do {
-        int d = square_44b3f4[b - p->b] + square_44b3f4[g - p->g] + square_44b3f4[r - p->r];
+        int d = squares[b - p->b] + squares[g - p->g] + squares[r - p->r];
         if (d < best) {
             best = d;
             c = p->index;
@@ -10997,50 +10997,50 @@ int colour_nearest(int r, int g, int b)
         }
         p++;
     } while (--n);
-    rgb555_lut_4790a0[((((r & 0xf8) << 5) | (g & 0xf8)) << 2) | ((b >> 3) & 0x1f)] = c;
+    rgb555_lut[((((r & 0xf8) << 5) | (g & 0xf8)) << 2) | ((b >> 3) & 0x1f)] = c;
     return c;
 }
 
-extern char luts_todo_44ae74;           /* 0x44ae74 */
-extern int mode_w_44c8bc;               /* 0x44c8bc */
-extern int mode_h_44c8c0;               /* 0x44c8c0 */
-extern int record_4dac44;               /* 0x4dac44 */
-extern char err_name_4539d8[];          /* 0x4539d8: the name of the exception */
+extern char luts_todo;           /* 0x44ae74 */
+extern int mode_w;               /* 0x44c8bc */
+extern int mode_h;               /* 0x44c8c0 */
+extern int record_option;               /* 0x4dac44 */
+extern char err_name[];          /* 0x4539d8: the name of the exception */
 
-extern char lock_off_4521f4;            /* 0x4521f4: set when a second copy may run */
+extern char many_copies_ok;            /* 0x4521f4: set when a second copy may run */
 
 /* 0x420420: idle work: sound, the periodic callback, window messages, lost surfaces */
 void idle(void)
 {
     MSG msg;
 
-    if (busy_453bf4)
+    if (idle_busy)
         return;
-    busy_453bf4 = 1;
+    idle_busy = 1;
     music_fade_step();
     net_dispatch();
-    if (timer_cb_453b98) for (;;) {
+    if (timer_cb) for (;;) {
         unsigned int now = timer_now_in();
-        if (now <= timer_last_453010 + timer_period_453b9c)
+        if (now <= timer_last + timer_period)
             break;
-        ((void (*)(unsigned int))timer_cb_453b98)(timer_last_453010);
-        if (timer_flag_453ba0) {
-            timer_last_453010 += (now - timer_last_453010) / timer_period_453b9c * timer_period_453b9c;
+        ((void (*)(unsigned int))timer_cb)(timer_last);
+        if (timer_flag) {
+            timer_last += (now - timer_last) / timer_period * timer_period;
             break;
         }
-        timer_last_453010 += timer_period_453b9c;
+        timer_last += timer_period;
     }
     while (PeekMessageA(&msg, 0, 0, 0, PM_REMOVE)) {
         TranslateMessage(&msg);
         DispatchMessageA(&msg);
     }
-    if (lost_453ba8)
+    if (pause_wanted)
         pause_until_active();
-    else if (lost_453ba4 || surface_is_lost())
+    else if (display_lost || surface_is_lost())
         display_switch_away();
-    lost_453ba4 = 0;
-    lost_453ba8 = 0;
-    busy_453bf4 = 0;
+    display_lost = 0;
+    pause_wanted = 0;
+    idle_busy = 0;
 }
 
 /* 0x41ce20: get size bytes of zeroed memory from Windows; when there is none a dialog lets the user free some */
@@ -11057,10 +11057,10 @@ void *mem_alloc_zero(unsigned int size)
     full = video_system == 5;
     if (full)
         display_suspend(0);
-    size = DialogBoxParamA(hinst_453b60, MAKEINTRESOURCE(0x8f), main_window, dlg_memory_proc, size);
+    size = DialogBoxParamA(app_instance, MAKEINTRESOURCE(0x8f), main_window, dlg_memory_proc, size);
     if (full)
         display_resume();
-    timer_pause_453b80 += timer_now_in() - t;
+    timer_pause += timer_now_in() - t;
     if (size) {
         log_printf("WIN: Memory block succesfully allocated");
         return (void *)size;
@@ -11077,9 +11077,9 @@ void error_dialog(const char *fmt, ...)
     va_list va;
     unsigned int t;
 
-    if (in_error_453b70)
+    if (in_error)
         return;
-    in_error_453b70 = 1;
+    in_error = 1;
     va_start(va, fmt);
     vsprintf(text, fmt, va);
     log_printf("WIN: Application notified error: %s", text);
@@ -11090,8 +11090,8 @@ void error_dialog(const char *fmt, ...)
     t = timer_now_in();
     display_close(0);
     ShowWindow(main_window, SW_HIDE);
-    DialogBoxParamA(hinst_453b60, MAKEINTRESOURCE(0x7b), 0, (DLGPROC)dlg_fatal_error, (LPARAM)text);
-    timer_pause_453b80 += timer_now_in() - t;
+    DialogBoxParamA(app_instance, MAKEINTRESOURCE(0x7b), 0, (DLGPROC)dlg_fatal_error, (LPARAM)text);
+    timer_pause += timer_now_in() - t;
     program_exit();
 }
 
@@ -11115,8 +11115,8 @@ void text_draw(int x, int y, const char *s, int set)
                 c = (unsigned char)s[i] - 32;
                 if (c > 0) {
                     g = anims[set].frames[c];
-                    if (frames_481f80[g].data)
-                        w += frames_481f80[g].width + spacing + frames_481f80[g].pad_08 - 6;
+                    if (sprite_frames[g].data)
+                        w += sprite_frames[g].width + spacing + sprite_frames[g].pad_08 - 6;
                     else
                         w += spacing + 7;
                 } else {
@@ -11142,9 +11142,9 @@ void text_draw(int x, int y, const char *s, int set)
             c = (unsigned char)s[i] - 32;
             if (c > 0) {
                 g = anims[set].frames[c];
-                if (frames_481f80[g].data) {
-                    ((void (*)(void *, int, int))fnptr_46ed90)(frames_481f80[g].data, x + frames_481f80[g].pad_08, frames_481f80[g].field_0a + y);
-                    x += frames_481f80[g].pad_08 + spacing + frames_481f80[g].width - 6;
+                if (sprite_frames[g].data) {
+                    ((void (*)(void *, int, int))drawer_plain)(sprite_frames[g].data, x + sprite_frames[g].pad_08, sprite_frames[g].field_0a + y);
+                    x += sprite_frames[g].pad_08 + spacing + sprite_frames[g].width - 6;
                 } else {
                     x += spacing + 7;
                 }
@@ -11162,31 +11162,31 @@ void colour_search_init(void)
 {
     unsigned char t[2][64];
     int i, c, n, a;
-    unsigned char *p = pal_4d7900[0];
+    unsigned char *p = game_palette[0];
     PalCand *q;
     int last = -1;
 
     log_printf("MakePaletteTables");
-    *(int *)pal_4d7900[0] = 0;
-    *(int *)pal_4d7900[15] = -1;
-    *(int *)pal_4d7900[255] = -1;
+    *(int *)game_palette[0] = 0;
+    *(int *)game_palette[15] = -1;
+    *(int *)game_palette[255] = -1;
     for (i = 0; i < 256; i++, p += 4) {
-        pal_lum_4c57e0[i] = (p[0] * 19591 + p[1] * 38446 + p[2] * 7499) >> 16;
-        pal_lum6_4b1300[i] = pal_lum_4c57e0[i] >> 2;
+        pal_lum[i] = (p[0] * 19591 + p[1] * 38446 + p[2] * 7499) >> 16;
+        pal_lum6[i] = pal_lum[i] >> 2;
     }
     memset(t[1], 0, sizeof(t[1]));
     memset(t[0], 0xff, sizeof(t[0]));
-    memset(rgb555_lut_4790a0, 1, 0x8000);
+    memset(rgb555_lut, 1, 0x8000);
     for (i = 0; i < 237; i++) {
         c = i == 0 ? 0 : i + 9;
-        pal_cand_4810a0[i].r = pal_4d7900[c][0];
-        pal_cand_4810a0[i].g = pal_4d7900[c][1];
-        pal_cand_4810a0[i].b = pal_4d7900[c][2];
-        pal_cand_4810a0[i].pad_d[0] = pal_lum6_4b1300[c];
-        pal_cand_4810a0[i].index = c;
+        pal_cand[i].r = game_palette[c][0];
+        pal_cand[i].g = game_palette[c][1];
+        pal_cand[i].b = game_palette[c][2];
+        pal_cand[i].pad_d[0] = pal_lum6[c];
+        pal_cand[i].index = c;
     }
-    qsort(pal_cand_4810a0, 237, sizeof(PalCand), compare_byte_0d);
-    for (i = 0, q = pal_cand_4810a0; i < 237; q++, i++) {
+    qsort(pal_cand, 237, sizeof(PalCand), compare_byte_0d);
+    for (i = 0, q = pal_cand; i < 237; q++, i++) {
         c = (unsigned char)q->pad_d[0];
         while (c > last)
             t[0][++last] = i;
@@ -11202,24 +11202,24 @@ void colour_search_init(void)
         }
         if (n + c > 237)
             c = 237 - n;
-        lum_first_4522c0[i] = c;
-        lum_count_452600[i] = n;
+        lum_first[i] = c;
+        lum_count[i] = n;
     }
-    if (luts_todo_44ae74) {
+    if (luts_todo) {
         for (a = 0, i = 0; i < 256; i++, a += 19591)
-            lut_r_452400[i] = a >> 16;
+            lut_r[i] = a >> 16;
         for (a = 0, i = 0; i < 256; i++, a += 38446)
-            lut_g_452500[i] = a >> 16;
+            lut_g[i] = a >> 16;
         for (a = 0, i = 0; i < 256; i++, a += 7499)
-            lut_b_452300[i] = a >> 16;
-        luts_todo_44ae74 = 0;
+            lut_b[i] = a >> 16;
+        luts_todo = 0;
     }
 }
 
 /* 0x41b450: read a saved game; -1 SAVEGAME.TMP, 256 and up also the level's state; 0, or -1 when there is none */
 int savegame_read(int slot)
 {
-    int ver = *(int *)(ver_str_449ac8 + 2);
+    int ver = *(int *)(ver_str + 2);
     char fname[40];
     File *f;
     int i, v;
@@ -11238,11 +11238,11 @@ int savegame_read(int slot)
         file_close(f);
         return -1;
     }
-    file_read(f, level_4d82e0.name, 32);
-    file_read(f, lvl_name_49f453, 32);
+    file_read(f, cur_level.name, 32);
+    file_read(f, lvl_name, 32);
     file_read(f, &game_ticks, 4);
     packed_read(f, &players[0], sizeof(Player));
-    packed_read(f, &level_4d82e0.field_00, 0xa0);
+    packed_read(f, &cur_level.field_00, 0xa0);
     if (slot >= 256 || slot < -1) {
         file_read(f, &object_count, 4);
         for (i = 1; i < object_count; i++) {
@@ -11253,10 +11253,10 @@ int savegame_read(int slot)
                 file_read(f, (char *)&objects[i] + 4, sizeof(Object) - 4);
             }
         }
-        packed_read(f, event_map_rows[0], event_map_size_470f60);
+        packed_read(f, event_map_rows[0], event_map_size);
         packed_read(f, layer_words, dword_4a87c8);
         packed_read(f, flags_4b11e0, 0x100);
-        packed_read(f, triggers_4d7dc0, 0x100);
+        packed_read(f, trigger_counts, 0x100);
         packed_read(f, id_objects, 0x400);
         packed_read(f, water_ids, 0x80);
     }
@@ -11284,56 +11284,56 @@ void display_resume(void)
 {
     SurfaceWrap *s;
 
-    flags_4548e0 |= 2;
+    suspend_flags |= 2;
     if (video_system == 5) {
         SetWindowLongA(main_window, GWL_EXSTYLE, 8);
         ShowWindow(main_window, SW_RESTORE);
     }
-    s = (SurfaceWrap *)list_4548f8;
-    if (ddraw_454934 && video_system == 5) {
+    s = (SurfaceWrap *)surface_list;
+    if (ddraw_object && video_system == 5) {
         {
             int flags = 0x11;
             if (!flag_4548d8)
                 flags = 0x13;
-            ddraw_check_in(((int (__stdcall **)(void *, HWND, int))(*(void ***)ddraw_454934))[20](ddraw_454934, main_window, flags));
-            ddraw_check_in(((int (__stdcall **)(void *, int, int, int, int, int))(*(void ***)ddraw_454934))[21](ddraw_454934, mode_w_44c8bc, mode_h_44c8c0, dd_fmt_44c8c4.bpp, 0, 0));
+            ddraw_check_in(((int (__stdcall **)(void *, HWND, int))(*(void ***)ddraw_object))[20](ddraw_object, main_window, flags));
+            ddraw_check_in(((int (__stdcall **)(void *, int, int, int, int, int))(*(void ***)ddraw_object))[21](ddraw_object, mode_w, mode_h, dd_fmt.bpp, 0, 0));
         }
-        SURF_RESTORE(surface_454900, ddraw_check_in)
+        SURF_RESTORE(primary_surfaces, ddraw_check_in)
         dd_palette_set();
         for (; s; s = s->next)
             SURF_RESTORE(s, ddraw_check_in)
-        if ((&surface_454900)[1])
-            SURF_RESTORE((&surface_454900)[1], ddraw_check)
-        if ((&surface_454900)[2])
-            SURF_RESTORE((&surface_454900)[2], ddraw_check)
+        if ((&primary_surfaces)[1])
+            SURF_RESTORE((&primary_surfaces)[1], ddraw_check)
+        if ((&primary_surfaces)[2])
+            SURF_RESTORE((&primary_surfaces)[2], ddraw_check)
     }
     if (flag_4548f4)
-        music_4255b0();
-    flags_4548e0 &= ~2;
+        audio_output_start();
+    suspend_flags &= ~2;
     flag_453bd4 = 0;
 }
 
 /* 0x428e60: take the screen back when DirectDraw had lost it: mode (with set), surfaces, palette */
 void display_restore_lost(char set)
 {
-    SurfaceWrap *s = (SurfaceWrap *)list_4548f8;
+    SurfaceWrap *s = (SurfaceWrap *)surface_list;
 
-    if (ddraw_454934 && video_system == 5) {
+    if (ddraw_object && video_system == 5) {
         if (set) {
             int flags = 0x11;
             if (!flag_4548d8)
                 flags = 0x13;
-            ddraw_check_in(((int (__stdcall **)(void *, HWND, int))(*(void ***)ddraw_454934))[20](ddraw_454934, main_window, flags));
-            ddraw_check_in(((int (__stdcall **)(void *, int, int, int, int, int))(*(void ***)ddraw_454934))[21](ddraw_454934, mode_w_44c8bc, mode_h_44c8c0, dd_fmt_44c8c4.bpp, 0, 0));
+            ddraw_check_in(((int (__stdcall **)(void *, HWND, int))(*(void ***)ddraw_object))[20](ddraw_object, main_window, flags));
+            ddraw_check_in(((int (__stdcall **)(void *, int, int, int, int, int))(*(void ***)ddraw_object))[21](ddraw_object, mode_w, mode_h, dd_fmt.bpp, 0, 0));
         }
-        SURF_RESTORE(surface_454900, ddraw_check_in)
+        SURF_RESTORE(primary_surfaces, ddraw_check_in)
         dd_palette_set();
         for (; s; s = s->next)
             SURF_RESTORE(s, ddraw_check_in)
-        if ((&surface_454900)[1])
-            SURF_RESTORE((&surface_454900)[1], ddraw_check_in)
-        if ((&surface_454900)[2])
-            SURF_RESTORE((&surface_454900)[2], ddraw_check_in)
+        if ((&primary_surfaces)[1])
+            SURF_RESTORE((&primary_surfaces)[1], ddraw_check_in)
+        if ((&primary_surfaces)[2])
+            SURF_RESTORE((&primary_surfaces)[2], ddraw_check_in)
     }
 }
 
@@ -11343,51 +11343,51 @@ void __fastcall display_suspend(unsigned char back)
     unsigned int t0;
     SurfaceWrap *s;
 
-    flags_4548e0 |= 1;
+    suspend_flags |= 1;
     t0 = time_ms();
     flag_453bd4 = 1;
-    if (ddraw_454934 && video_system == 5) {
+    if (ddraw_object && video_system == 5) {
         ShowWindow(main_window, SW_HIDE);
         SetWindowLongA(main_window, GWL_EXSTYLE, 0x300);
-        ddraw_check_in(((int (__stdcall **)(void *, HWND, int))(*(void ***)ddraw_454934))[20](ddraw_454934, main_window, 8));
-        ((int (__stdcall **)(void *))(*(void ***)ddraw_454934))[10](ddraw_454934);
+        ddraw_check_in(((int (__stdcall **)(void *, HWND, int))(*(void ***)ddraw_object))[20](ddraw_object, main_window, 8));
+        ((int (__stdcall **)(void *))(*(void ***)ddraw_object))[10](ddraw_object);
     }
     ShowWindow(main_window, SW_SHOWMINIMIZED);
-    flags_4548e0 &= ~1;
+    suspend_flags &= ~1;
     flag_4548f4 = flag_45ce9b;
     if (flag_4548f4)
         galaxy_436110();
     if (back) {
         message_wait(0x112, 0xf120, 0xfff0, 0, 0, 1);
-        flags_4548e0 |= 2;
+        suspend_flags |= 2;
         if (video_system == 5) {
             SetWindowLongA(main_window, GWL_EXSTYLE, 8);
             ShowWindow(main_window, SW_RESTORE);
         }
-        s = (SurfaceWrap *)list_4548f8;
-        if (ddraw_454934 && video_system == 5) {
+        s = (SurfaceWrap *)surface_list;
+        if (ddraw_object && video_system == 5) {
             {
                 int flags = 0x11;
                 if (!flag_4548d8)
                     flags = 0x13;
-                ddraw_check_in(((int (__stdcall **)(void *, HWND, int))(*(void ***)ddraw_454934))[20](ddraw_454934, main_window, flags));
-                ddraw_check_in(((int (__stdcall **)(void *, int, int, int, int, int))(*(void ***)ddraw_454934))[21](ddraw_454934, mode_w_44c8bc, mode_h_44c8c0, dd_fmt_44c8c4.bpp, 0, 0));
+                ddraw_check_in(((int (__stdcall **)(void *, HWND, int))(*(void ***)ddraw_object))[20](ddraw_object, main_window, flags));
+                ddraw_check_in(((int (__stdcall **)(void *, int, int, int, int, int))(*(void ***)ddraw_object))[21](ddraw_object, mode_w, mode_h, dd_fmt.bpp, 0, 0));
             }
-            SURF_RESTORE(surface_454900, ddraw_check)
+            SURF_RESTORE(primary_surfaces, ddraw_check)
             dd_palette_set();
             for (; s; s = s->next)
                 SURF_RESTORE(s, ddraw_check)
-            if ((&surface_454900)[1])
-                SURF_RESTORE((&surface_454900)[1], ddraw_check)
-            if ((&surface_454900)[2])
-                SURF_RESTORE((&surface_454900)[2], ddraw_check)
+            if ((&primary_surfaces)[1])
+                SURF_RESTORE((&primary_surfaces)[1], ddraw_check)
+            if ((&primary_surfaces)[2])
+                SURF_RESTORE((&primary_surfaces)[2], ddraw_check)
         }
         if (flag_4548f4)
-            music_4255b0();
-        flags_4548e0 &= ~2;
+            audio_output_start();
+        suspend_flags &= ~2;
         flag_453bd4 = 0;
     }
-    timer_pause_453b80 += time_ms() - t0;
+    timer_pause += time_ms() - t0;
 }
 
 /* 0x42af10: is there a file (not a directory) of this name */
@@ -11425,12 +11425,12 @@ void menu_row_draw(int alt, int row, int sel)
         mark = 46;
     if (alt && row == 3) {
         for (i = 0; i < 46; i++, src++, y++)
-            memcpy((char *)dword_4db264 + y * dword_4db260 + 0x18f, pic_452200 + src * 640 + 0x40c, 202);
+            memcpy((char *)screen_pixels + y * screen_pitch + 0x18f, menu_text_pic + src * 640 + 0x40c, 202);
     } else {
         for (i = 0; i < 46; i++, src++, mark++, y++) {
-            char *dst = (char *)dword_4db264 + y * dword_4db260 + 0x18f;
-            memcpy(dst, pic_452200 + src * 640 + 0x40c, 151);
-            memcpy(dst + 151, pic_452200 + mark * 640 + 0x4a3, 48);
+            char *dst = (char *)screen_pixels + y * screen_pitch + 0x18f;
+            memcpy(dst, menu_text_pic + src * 640 + 0x40c, 151);
+            memcpy(dst + 151, menu_text_pic + mark * 640 + 0x4a3, 48);
         }
     }
 }
@@ -11441,51 +11441,51 @@ void command_line_parse(void)
     int i;
     unsigned char ok;
 
-    dword_4c5424 = 0;
-    if (str_4db268 && strlen(str_4db268)) {
-        strupr(str_4db268);
-        record_4dac44 = 0;
+    skip_menu = 0;
+    if (command_line && strlen(command_line)) {
+        strupr(command_line);
+        record_option = 0;
         if (option_take("-RECORD"))
-            record_4dac44 = 1;
+            record_option = 1;
         val_4b00f4 = 0;
-        level_4d82e0.field_40 = 2;
-        game_mode_4c5430 = 0;
+        cur_level.field_40 = 2;
+        game_mode = 0;
         dword_4daba4 = 1;
         if (option_take("-NOTRIPLE"))
-            triple_ok_44a764 = 0;
+            triple_ok = 0;
         if (option_take("-MAXCACHE128"))
-            max_cache_44ae98 = 128;
+            max_cache = 128;
         if (option_take("-MAXCACHE32"))
-            max_cache_44ae98 = 32;
+            max_cache = 32;
         if (option_take("-MAXCACHE8"))
-            max_cache_44ae98 = 8;
+            max_cache = 8;
         if (option_take("-MAXCACHE2"))
-            max_cache_44ae98 = 2;
-        strcpy(level_4d82e0.name, str_4db268);
-        strupr(level_4d82e0.name);
-        i = strlen(level_4d82e0.name);
-        while (i > 0 && level_4d82e0.name[i - 1] == ' ') {
-            level_4d82e0.name[i - 1] = 0;
+            max_cache = 2;
+        strcpy(cur_level.name, command_line);
+        strupr(cur_level.name);
+        i = strlen(cur_level.name);
+        while (i > 0 && cur_level.name[i - 1] == ' ') {
+            cur_level.name[i - 1] = 0;
             i--;
         }
-        if (!strstr(level_4d82e0.name, ".J2L"))
-            strcat(level_4d82e0.name, ".J2L");
-        if (file_exists(level_4d82e0.name)) {
-            dword_4c5424 = 1;
+        if (!strstr(cur_level.name, ".J2L"))
+            strcat(cur_level.name, ".J2L");
+        if (file_exists(cur_level.name)) {
+            skip_menu = 1;
             val_4b12e4 = 0;
-            dword_4c55c0 = dword_4daba4;
+            player_count = dword_4daba4;
         } else {
-            dword_4c5424 = 1;
+            skip_menu = 1;
             val_4b12e4 = 0;
         }
         if (val_4b00f4) {
             val_4d7da0 = 0;
-            strcpy(macro_name_4b1140, str_4db268);
-            if (!strstr(strupr(macro_name_4b1140), ".J2M"))
-                strcat(macro_name_4b1140, ".J2M");
+            strcpy(macro_name, command_line);
+            if (!strstr(strupr(macro_name), ".J2M"))
+                strcat(macro_name, ".J2M");
         }
     } else {
-        strcpy(level_4d82e0.name, "binnen.j2l");
+        strcpy(cur_level.name, "binnen.j2l");
         val_4b12e4 = 0;
     }
 }
@@ -11502,26 +11502,26 @@ typedef struct AnimSetHdr {             /* 0x2c bytes, in the animation library 
     int samples_comp, samples_len;      /* 0x24 */
 } AnimSetHdr;
 
-extern int sound_num_4a87c0;            /* 0x4a87c0 */
-extern int sound_bytes_4a87c4;          /* 0x4a87c4 */
-extern char level_magic_44ac74[8];      /* 0x44ac74 */
+extern int sound_num;            /* 0x4a87c0 */
+extern int sound_bytes;          /* 0x4a87c4 */
+extern char level_magic[8];      /* 0x44ac74 */
 extern char byte_454950;                /* 0x454950 */
 extern char byte_4548dc;                /* 0x4548dc */
-extern int pixfmt_453c98[8];            /* 0x453c98: DDPIXELFORMAT */
-extern int val_4af43c;                  /* 0x4af43c */
-extern int val_4af444;                  /* 0x4af444 */
-extern int val_4af448;                  /* 0x4af448 */
-extern int val_4af494;                  /* 0x4af494 */
-extern int val_4af4a4;                  /* 0x4af4a4 */
-extern int d3d_ok_44c908;               /* 0x44c908 */
+extern int desktop_pixfmt[8];            /* 0x453c98: DDPIXELFORMAT */
+extern int snd_level_menu_open;                  /* 0x4af43c */
+extern int snd_level_menu_move;                  /* 0x4af444 */
+extern int snd_level_menu_choose;                  /* 0x4af448 */
+extern int snd_menu_move;                  /* 0x4af494 */
+extern int snd_menu_choose;                  /* 0x4af4a4 */
+extern int d3d_ok;               /* 0x44c908 */
 extern void *d3d_454940;                /* 0x454940 */
-extern unsigned char exiting_453bf0;    /* 0x453bf0 */
-extern HANDLE main_thread_4db274;       /* 0x4db274 */
-extern HWND spy_window_45ae98;          /* 0x45ae98 */
+extern unsigned char program_exiting;    /* 0x453bf0 */
+extern HANDLE main_thread;       /* 0x4db274 */
+extern HWND spy_window;          /* 0x45ae98 */
 
 
 extern unsigned char flag_453b74;       /* 0x453b74 */
-extern int saved_zoomed_4db290;         /* 0x4db290 */
+extern int saved_zoomed;         /* 0x4db290 */
 /* 0x40fc80: load animation set n of the library into memory pool idx (with skip: only its samples) */
 int anim_set_load(int n, int idx, unsigned char skip)
 {
@@ -11530,79 +11530,79 @@ int anim_set_load(int n, int idx, unsigned char skip)
     char *data;
     int i, end;
 
-    if (!anims_file_4522b8)
+    if (!anims_file)
         anims_open();
-    file_seek(anims_file_4522b8, ((unsigned int *)(anims_hdr_4522b4 + 1))[n]);
-    file_read(anims_file_4522b8, &h, sizeof(h));
+    file_seek(anims_file, ((unsigned int *)(anims_hdr + 1))[n]);
+    file_read(anims_file, &h, sizeof(h));
     if (memcmp(h.magic, "ANIM", 4))
-        error_reinstall("The Animation library file '%s' is incomplete, corrupt or of an unknown version.", &anims_info_446408);
+        error_reinstall("The Animation library file '%s' is incomplete, corrupt or of an unknown version.", &anims_info);
     if (!skip) {
-        anim_sets[n] = dword_4a77ac;
-        if ((unsigned int)(h.anims + dword_4a77ac) >= 0x200)
+        anim_sets[n] = anims_loaded;
+        if ((unsigned int)(h.anims + anims_loaded) >= 0x200)
             error_internal("Out of Tanimations");
-        if ((unsigned int)(h.frames + dword_4af3e4) >= 5000)
+        if ((unsigned int)(h.frames + frames_loaded) >= 5000)
             error_internal("Out of Tframes");
-        file_read_packed(anims_file_4522b8, &anims[dword_4a77ac], h.anims_len, h.anims_comp);
-        file_read_packed(anims_file_4522b8, &frames_481f80[dword_4af3e4], h.frames_len, h.frames_comp);
+        file_read_packed(anims_file, &anims[anims_loaded], h.anims_len, h.anims_comp);
+        file_read_packed(anims_file, &sprite_frames[frames_loaded], h.frames_len, h.frames_comp);
         list = pool_alloc(idx, h.frames * 2);
         for (i = 0; i < h.frames; i++)
-            list[i] = dword_4af3e4 + i;
-        for (i = dword_4a77ac; i < dword_4a77ac + h.anims; i++) {
+            list[i] = frames_loaded + i;
+        for (i = anims_loaded; i < anims_loaded + h.anims; i++) {
             anims[i].frames = list;
             list += anims[i].count;
         }
         data = pool_alloc(idx, h.data_len);
-        file_read_packed(anims_file_4522b8, data, h.data_len, h.data_comp);
-        end = h.frames + dword_4af3e4;
-        for (i = dword_4af3e4; i < end; i++) {
-            frames_481f80[i].data = (char *)frames_481f80[i].data + (int)data;
-            frames_481f80[i].pad_14 = frames_481f80[i].pad_14 == no_mask_44ab68 ? 0 : frames_481f80[i].pad_14 + (int)data;
+        file_read_packed(anims_file, data, h.data_len, h.data_comp);
+        end = h.frames + frames_loaded;
+        for (i = frames_loaded; i < end; i++) {
+            sprite_frames[i].data = (char *)sprite_frames[i].data + (int)data;
+            sprite_frames[i].pad_14 = sprite_frames[i].pad_14 == no_mask ? 0 : sprite_frames[i].pad_14 + (int)data;
         }
-        dword_4af3e4 += h.frames;
-        dword_4a77ac += h.anims;
+        frames_loaded += h.frames;
+        anims_loaded += h.anims;
     } else {
-        file_skip(anims_file_4522b8, h.anims_comp + h.frames_comp + h.data_comp);
+        file_skip(anims_file, h.anims_comp + h.frames_comp + h.data_comp);
     }
     if (byte_44c618) {
         char *buf = mem_alloc1(h.samples_len);
         char *s = buf;
-        file_read_packed(anims_file_4522b8, buf, h.samples_len, h.samples_comp);
+        file_read_packed(anims_file, buf, h.samples_len, h.samples_comp);
         for (i = 0; i < h.samples; i++) {
             int size = *(int *)s;
             sounds_loaded[h.first_sample + i] = music_load_file(s + 4, 1);
             s += size;
-            sound_num_4a87c0++;
-            sound_bytes_4a87c4 += size;
+            sound_num++;
+            sound_bytes += size;
         }
         mem_free1(buf);
     }
     return 0;
 }
 extern unsigned char flag_453bbc;       /* 0x453bbc */
-extern int spy_on_44b868;               /* 0x44b868 */
+extern int spy_on;               /* 0x44b868 */
 extern int flag_4d7ec0;                 /* 0x4d7ec0 */
-extern char next_level_49f4b3[];        /* 0x49f4b3 */
+extern char next_level[];        /* 0x49f4b3 */
 
 
 /* the palette colour nearest to (r, g, b): from the RGB555 table, or searched for when that has none yet */
 static __inline int pal_near(int r, int g, int b)
 {
-    int c = rgb555_lut_4790a0[((((r & 0xf8) << 5) | (g & 0xf8)) << 2) | ((b >> 3) & 0x1f)];
+    int c = rgb555_lut[((((r & 0xf8) << 5) | (g & 0xf8)) << 2) | ((b >> 3) & 0x1f)];
 
     if (c != 1)
         return c;
     return colour_nearest(r, g, b);
 }
 
-extern char cpu_vendor_44f2e0[];        /* 0x44f2e0 */
-extern unsigned int cpu_features_44f2f0; /* 0x44f2f0 */
+extern char cpu_vendor[];        /* 0x44f2e0 */
+extern unsigned int cpu_features; /* 0x44f2f0 */
 
 void colour_tables_make(void);
 
 /* 0x415840: bring the four tiles of cache entry n up to date in its surface */
 void __fastcall tile_cache_update(int n, int mask)
 {
-    TileCache1c *e = &tile_cache_4527e8.tbl[n];
+    TileCache1c *e = &section_cache.tbl[n];
     unsigned char *dst;
     int i, bit;
 
@@ -11612,25 +11612,25 @@ void __fastcall tile_cache_update(int n, int mask)
     dst = (unsigned char *)((SurfaceWrap *)e->slot_a)->pixels + ((SurfaceWrap *)e->slot_a)->pitch * e->slot_b;
     for (i = 0, bit = 1; i < 4; i++, bit += bit) {
         unsigned short tile = layer_words[n * 4 + i];
-        unsigned char *d = dst + (i << (val_4db220 + 5));
+        unsigned char *d = dst + (i << (pixel_shift + 5));
         if (!(mask & !bit)) {
             unsigned short t = tile & 0xfbff;
             int flip = tile & 0x400;
-            if (t >= level_info_49f440.anim_first) {
-                tile = anim_tile_now_470f80[t - level_info_49f440.anim_first] | flip;
-                e->field_0c = cache_tick_4527e0;
+            if (t >= level_info.anim_first) {
+                tile = anim_tile_now[t - level_info.anim_first] | flip;
+                e->field_0c = cache_tick;
                 e->flag_18 |= bit;
             }
             if (((unsigned short *)e)[i] != tile) {
                 unsigned char *p;
                 int x, y;
                 ((unsigned short *)e)[i] = tile;
-                cache_work_452834++;
-                if (tile_flag_4a8be4[t])
+                cache_work++;
+                if (tile_flag[t])
                     e->pad[0] |= bit;
                 else
                     e->pad[0] &= ~bit;
-                p = (unsigned char *)tile_gfx_4a93e4[t];
+                p = (unsigned char *)tile_gfx[t];
                 if (p && t) {
                     if (flip) {
                         d += 31;
@@ -11822,7 +11822,7 @@ void sounds_update(void)
         freq = c->field_10;
         if (freq == 0)
             freq = -1;
-        dur = c->field_04 > level_4d82e0.snd_far_y ? 20 : level_4d82e0.snd_steal;
+        dur = c->field_04 > cur_level.snd_far_y ? 20 : cur_level.snd_steal;
         switch (c->active) {
         case 6:
             if (vol < 4) {
@@ -11925,22 +11925,22 @@ void layers_draw_soft(SurfaceWrap *s)
     int *word, *mask;
 
     for (i = 7; i >= 0;) {
-        word = layer_grid_46ef40[i][0];
-        mask = layer_masks_4710a0[i][0];
-        dst = (char *)s->pixels + (layer_offy_46edc0[i] + vp_rect_471090.top) * pitch_4526f8 + layer_offx_46ede0[i] + vp_rect_471090.left;
-        if (layer_vis_46eda8[i]) {
-            if (layer_tex_flag_46ef28[i] && flag_44ae94) {
-                layer_draw_floor(7, vp_cur_4526f4);
+        word = layer_grid[i][0];
+        mask = layer_masks[i][0];
+        dst = (char *)s->pixels + (layer_offy[i] + vp_rect.top) * tile_pitch + layer_offx[i] + vp_rect.left;
+        if (layer_vis[i]) {
+            if (layer_tex_flag[i] && textured_background) {
+                layer_draw_floor(7, vp_cur);
             } else {
-                y = layer_offy_46edc0[i];
+                y = layer_offy[i];
                 if (y < 0) {
                     int *w, *m, yo;
                     m = mask;
                     w = word;
                     yo = -y;
-                    x = layer_offx_46ede0[i];
+                    x = layer_offx[i];
                     if (y > -32) {
-                        d = dst + yo * pitch_4526f8;
+                        d = dst + yo * tile_pitch;
                         if (x < 0) {
                             tile_block_draw(w, m, d, -1, yo, -1, -x, x);
                             x += 128;
@@ -11948,27 +11948,27 @@ void layers_draw_soft(SurfaceWrap *s)
                             m += 4;
                             d += 128;
                         }
-                        while (x <= vp_w_m128_46ee80) {
+                        while (x <= vp_w_m128) {
                             tile_block_draw(w, m, d, -1, yo, 0, 0, 0);
                             x += 128;
                             w++;
                             m += 4;
                             d += 128;
                         }
-                        if (x < vp_w_471080)
-                            tile_block_draw(w, m, d, -1, yo, 1, vp_w_471080 - x, x);
+                        if (x < layer_view_w)
+                            tile_block_draw(w, m, d, -1, yo, 1, layer_view_w - x, x);
                     }
-                    dst += pitch32_4526f0;
+                    dst += tile_pitch_x32;
                     word += 8;
                     mask += 32;
                     y += 32;
                 }
-                while (y <= vp_h_m32_46ee00) {
+                while (y <= vp_h_m32) {
                     int *w, *m;
                     d = dst;
                     m = mask;
                     w = word;
-                    x = layer_offx_46ede0[i];
+                    x = layer_offx[i];
                     if (x < 0) {
                         tile_block_draw(w, m, d, 0, 0, -1, -x, x);
                         x += 128;
@@ -11976,27 +11976,27 @@ void layers_draw_soft(SurfaceWrap *s)
                         m += 4;
                         d += 128;
                     }
-                    while (x <= vp_w_m128_46ee80) {
+                    while (x <= vp_w_m128) {
                         tile_block_draw(w, m, d, 0, 0, 0, 0, 0);
                         x += 128;
                         w++;
                         m += 4;
                         d += 128;
                     }
-                    if (x < vp_w_471080)
-                        tile_block_draw(w, m, d, 0, 0, 1, vp_w_471080 - x, x);
-                    dst += pitch32_4526f0;
+                    if (x < layer_view_w)
+                        tile_block_draw(w, m, d, 0, 0, 1, layer_view_w - x, x);
+                    dst += tile_pitch_x32;
                     word += 8;
                     mask += 32;
                     y += 32;
                 }
-                if (y < vp_h_470f70) {
+                if (y < layer_view_h) {
                     int *w, *m, yo;
                     w = word;
                     m = mask;
                     d = dst;
-                    x = layer_offx_46ede0[i];
-                    yo = vp_h_470f70 - y;
+                    x = layer_offx[i];
+                    yo = layer_view_h - y;
                     if (x < 0) {
                         tile_block_draw(w, m, d, 1, yo, -1, -x, x);
                         x += 128;
@@ -12004,32 +12004,32 @@ void layers_draw_soft(SurfaceWrap *s)
                         m += 4;
                         d += 128;
                     }
-                    while (x <= vp_w_m128_46ee80) {
+                    while (x <= vp_w_m128) {
                         tile_block_draw(w, m, d, 1, yo, 0, 0, 0);
                         w++;
                         x += 128;
                         m += 4;
                         d += 128;
                     }
-                    if (x < vp_w_471080)
-                        tile_block_draw(w, m, d, 1, yo, 1, vp_w_471080 - x, x);
+                    if (x < layer_view_w)
+                        tile_block_draw(w, m, d, 1, yo, 1, layer_view_w - x, x);
                 }
             }
         }
         n = i--;
-        sprite_queue_draw(n, vp_cur_4526f4);
+        sprite_queue_draw(n, vp_cur);
     }
 }
 
 /* 0x426960: list the video modes that fit want (all of them without one) into out, at most max; returns how many */
 int video_modes_find(VideoMode38 *want, VideoMode38 *out, int max)
 {
-    enum_video_modes_inline(fnptr_4548d0);
+    enum_video_modes_inline(mode_filter_cb);
     if (want) {
-        VideoMode38 *m = modes_4548e4;
+        VideoMode38 *m = video_modes;
         int n = 0, i;
 
-        for (i = 0; i < mode_cnt_4548e8; i++, m++) {
+        for (i = 0; i < mode_cnt; i++, m++) {
             if (!max)
                 break;
             switch (want->kind) {
@@ -12065,9 +12065,9 @@ int video_modes_find(VideoMode38 *want, VideoMode38 *out, int max)
         }
         return n;
     } else {
-        int n = max < mode_cnt_4548e8 ? max : mode_cnt_4548e8;
+        int n = max < mode_cnt ? max : mode_cnt;
 
-        fnptr_44b860(out, modes_4548e4, n * sizeof(VideoMode38));
+        fast_memcpy(out, video_modes, n * sizeof(VideoMode38));
         return n;
     }
 }
@@ -12081,16 +12081,16 @@ typedef struct DibInfo {
     } u;
 } DibInfo;
 
-extern DibInfo dib_453cd8;              /* 0x453cd8 */
-extern HBITMAP gdi_bmp_454944;          /* 0x454944 */
+extern DibInfo dib_header;              /* 0x453cd8 */
+extern HBITMAP gdi_bmp;          /* 0x454944 */
 
 static __inline void surf_link_in(SurfaceWrap *s)
 {
-    if (list_4548f8) {
-        list_4548f8->prev = (ListNode *)s;
-        s->next = (SurfaceWrap *)list_4548f8;
+    if (surface_list) {
+        surface_list->prev = (ListNode *)s;
+        s->next = (SurfaceWrap *)surface_list;
     }
-    list_4548f8 = (ListNode *)s;
+    surface_list = (ListNode *)s;
 }
 
 /* 0x429c40: set up video mode m on GDI: one DIB section that holds all buffers, and a surface for each */
@@ -12101,87 +12101,87 @@ void gdi_open(VideoMode38 *m)
     int usage = 0;
     char *bits = 0;
 
-    memset(&dib_453cd8.h, 0, sizeof(BITMAPINFOHEADER));
-    dib_453cd8.h.biSize = sizeof(BITMAPINFOHEADER);
-    dib_453cd8.h.biWidth = (m->width + 3) & ~3;
-    dib_453cd8.h.biHeight = -(m->flag_1f * m->height);
-    dib_453cd8.h.biPlanes = 1;
-    dib_453cd8.h.biBitCount = m->bpp;
-    dib_453cd8.h.biCompression = 0;
+    memset(&dib_header.h, 0, sizeof(BITMAPINFOHEADER));
+    dib_header.h.biSize = sizeof(BITMAPINFOHEADER);
+    dib_header.h.biWidth = (m->width + 3) & ~3;
+    dib_header.h.biHeight = -(m->flag_1f * m->height);
+    dib_header.h.biPlanes = 1;
+    dib_header.h.biBitCount = m->bpp;
+    dib_header.h.biCompression = 0;
     pitch = (unsigned int)(((m->width + 3) & ~3) * m->bpp) >> 3;
     size = pitch * m->height;
     if (m->bpp == 8) {
-        if (GetDeviceCaps(hdc_453b64, BITSPIXEL) == 8) {
-            unsigned short *q = dib_453cd8.u.index;
+        if (GetDeviceCaps(desktop_dc, BITSPIXEL) == 8) {
+            unsigned short *q = dib_header.u.index;
 
             usage = DIB_PAL_COLORS;
             for (i = 0; i < 256; i++)
                 *q++ = i;
         } else {
-            RGBQUAD *q = dib_453cd8.u.rgb;
+            RGBQUAD *q = dib_header.u.rgb;
             for (i = 0; i < 256; q++, i++) {
-                (*q).rgbRed = dd_pal_entries_44c91c[i].peRed;
-                (*q).rgbGreen = dd_pal_entries_44c91c[i].peGreen;
+                (*q).rgbRed = dd_pal_entries[i].peRed;
+                (*q).rgbGreen = dd_pal_entries[i].peGreen;
                 (*q).rgbReserved = 0;
-                (*q).rgbBlue = dd_pal_entries_44c91c[i].peBlue;
+                (*q).rgbBlue = dd_pal_entries[i].peBlue;
             }
         }
     } else if (m->bpp > 8) {
         unsigned int masks[2][3] = { { 0xf800, 0x7e0, 0x1f }, { 0xff0000, 0xff00, 0xff } };
         unsigned char k = (m->bpp >> 4) - 1;
-        dd_fmt_44c8c4.flags = 1;
-        dib_453cd8.h.biCompression = BI_BITFIELDS;
-        dd_fmt_44c8c4.r_mask = masks[k][0];
-        dd_fmt_44c8c4.g_mask = masks[k][1];
-        dd_fmt_44c8c4.b_mask = masks[k][2];
-        dib_453cd8.u.mask[0] = dd_fmt_44c8c4.r_mask;
-        dib_453cd8.u.mask[1] = dd_fmt_44c8c4.g_mask;
-        dib_453cd8.u.mask[2] = dd_fmt_44c8c4.b_mask;
+        dd_fmt.flags = 1;
+        dib_header.h.biCompression = BI_BITFIELDS;
+        dd_fmt.r_mask = masks[k][0];
+        dd_fmt.g_mask = masks[k][1];
+        dd_fmt.b_mask = masks[k][2];
+        dib_header.u.mask[0] = dd_fmt.r_mask;
+        dib_header.u.mask[1] = dd_fmt.g_mask;
+        dib_header.u.mask[2] = dd_fmt.b_mask;
     }
-    if (gdi_dc_45494c)
-        DeleteDC(gdi_dc_45494c);
-    gdi_dc_45494c = CreateCompatibleDC(0);
+    if (gdi_dc)
+        DeleteDC(gdi_dc);
+    gdi_dc = CreateCompatibleDC(0);
     if (m->bpp == 8) {
-        if (!gdi_pal_454948)
-            gdi_pal_454948 = CreatePalette(&log_pal_44c918);
-        SelectPalette(gdi_dc_45494c, gdi_pal_454948, 0);
-        RealizePalette(gdi_dc_45494c);
+        if (!gdi_pal)
+            gdi_pal = CreatePalette(&log_pal);
+        SelectPalette(gdi_dc, gdi_pal, 0);
+        RealizePalette(gdi_dc);
     }
-    gdi_bmp_454944 = CreateDIBSection(gdi_dc_45494c, (BITMAPINFO *)&dib_453cd8, usage, (void **)&bits, 0, 0);
-    if (!gdi_bmp_454944)
+    gdi_bmp = CreateDIBSection(gdi_dc, (BITMAPINFO *)&dib_header, usage, (void **)&bits, 0, 0);
+    if (!gdi_bmp)
         error_dialog("Could not create DIBSection");
     memset(bits, 0, size * m->flag_1f);
-    SelectObject(gdi_dc_45494c, gdi_bmp_454944);
+    SelectObject(gdi_dc, gdi_bmp);
     for (i = 0; i < m->flag_1f; i++) {
-        surfaces_454910[i] = mem_alloc_zero(sizeof(SurfaceWrap));
-        fnptr_44b860((SurfaceWrap *)surfaces_454910[i], m, 0x1c);
-        ((SurfaceWrap *)surfaces_454910[i])->mem_type = 3;
-        ((SurfaceWrap *)surfaces_454910[i])->pixels = 0;
-        ((SurfaceWrap *)surfaces_454910[i])->pitch = 0;
-        ((SurfaceWrap *)surfaces_454910[i])->kind = 4;
-        ((SurfaceWrap *)surfaces_454910[i])->ddsurf = bits + i * size;
-        ((SurfaceWrap *)surfaces_454910[i])->sw_pitch = pitch;
-        surf_link_in((SurfaceWrap *)surfaces_454910[i]);
+        offscreen_surfaces[i] = mem_alloc_zero(sizeof(SurfaceWrap));
+        fast_memcpy((SurfaceWrap *)offscreen_surfaces[i], m, 0x1c);
+        ((SurfaceWrap *)offscreen_surfaces[i])->mem_type = 3;
+        ((SurfaceWrap *)offscreen_surfaces[i])->pixels = 0;
+        ((SurfaceWrap *)offscreen_surfaces[i])->pitch = 0;
+        ((SurfaceWrap *)offscreen_surfaces[i])->kind = 4;
+        ((SurfaceWrap *)offscreen_surfaces[i])->ddsurf = bits + i * size;
+        ((SurfaceWrap *)offscreen_surfaces[i])->sw_pitch = pitch;
+        surf_link_in((SurfaceWrap *)offscreen_surfaces[i]);
     }
-    surface_454900 = mem_alloc_zero(sizeof(SurfaceWrap));
-    fnptr_44b860(surface_454900, m, 0x1c);
-    surface_454900->mem_type = 1;
-    surface_454900->pixels = 0;
-    surface_454900->pitch = 0;
-    surface_454900->kind = 4;
-    surface_454900->ddsurf = (void *)0xdeadbeaf;
-    surf_link_in(surface_454900);
+    primary_surfaces = mem_alloc_zero(sizeof(SurfaceWrap));
+    fast_memcpy(primary_surfaces, m, 0x1c);
+    primary_surfaces->mem_type = 1;
+    primary_surfaces->pixels = 0;
+    primary_surfaces->pitch = 0;
+    primary_surfaces->kind = 4;
+    primary_surfaces->ddsurf = (void *)0xdeadbeaf;
+    surf_link_in(primary_surfaces);
     val_4db240 = 0;
-    fn_ptr_4db244 = soft_blt;
-    fn_ptr_4db248 = 0;
+    blt_opaque = soft_blt;
+    blt_colorkey = 0;
     val_4db254 = 0;
-    fn_ptr_4db24c = 0;
+    blt_alpha = 0;
     val_4db250 = 0;
-    fnptr_453cd4 = (int (*)(void))gdi_present;
+    blit_hook = (int (*)(void))gdi_present;
 }
 
-#define SEG16(x, y) (((unsigned short *)(p + (y) * dword_4db260))[x] = 0xffff)
-#define SEG8(x, y) (p[(y) * dword_4db260 + (x)] = 15)
+#define SEG16(x, y) (((unsigned short *)(p + (y) * screen_pitch))[x] = 0xffff)
+#define SEG8(x, y) (p[(y) * screen_pitch + (x)] = 15)
 
 /* 0x40db00: write digits and a few letters as seven-segment figures of 5 by 7 pixels */
 void text_draw_40db00(int x, int y, const char *s)
@@ -12196,7 +12196,7 @@ void text_draw_40db00(int x, int y, const char *s)
     c = (const unsigned char *)s;
     px = x;
     do {
-        p = (char *)dword_4db264 + y * dword_4db260 + (px << val_4db220);
+        p = (char *)screen_pixels + y * screen_pitch + (px << pixel_shift);
         seg = 0;
         switch (*c) {
         case '0': seg = 0x7d; break;
@@ -12218,7 +12218,7 @@ void text_draw_40db00(int x, int y, const char *s)
         case 'R': seg = 0x7b; break;
         case '-': seg = 2; break;
         case '.':
-            if (dword_4db224 == 16)
+            if (screen_bpp == 16)
                 SEG16(2, 6);
             else
                 SEG8(2, 6);
@@ -12226,7 +12226,7 @@ void text_draw_40db00(int x, int y, const char *s)
             seg = 0;
             break;
         }
-        if (dword_4db224 == 16) {
+        if (screen_bpp == 16) {
             if (seg & 1) {
                 SEG16(3, 0);
                 SEG16(2, 0);
@@ -12306,7 +12306,7 @@ void hud_draw(int n)
     Player *p = &players[n];
     int font, f, t;
 
-    p->field_12c = fade_tick_4c57c0;
+    p->field_12c = fade_tick;
     font = anim_sets[9] + 1;
     frame_draw(20, screen_height - 30, 1, 0, anims[anim_sets[16] + 1].frames[((unsigned int)game_ticks >> 3) % anims[anim_sets[16] + 1].count]);
     if (p->lives <= 0)
@@ -12316,7 +12316,7 @@ void hud_draw(int n)
     text_draw(40, screen_height - 30, text, font);
     t = (unsigned int)game_ticks >> 2;
     f = anims[anim_sets[16] + 2].frames[t % anims[anim_sets[16] + 2].count];
-    frame_draw(frames_481f80[f].pad_08 + screen_width - 100, screen_height - 50, 1, 0, f);
+    frame_draw(sprite_frames[f].pad_08 + screen_width - 100, screen_height - 50, 1, 0, f);
     if (p->super_batteries <= 0)
         strcpy(text, "X 0");
     else
@@ -12337,12 +12337,12 @@ void hud_draw(int n)
 
         f = anims[anim_sets[5] + 4].frames[0];
         save = screen_width;
-        x = frames_481f80[f].pad_08 + screen_width / 2;
-        screen_width = frames_481f80[f].width * p->energy / 7000 + x;
-        ((void (*)(void *, int, int))fnptr_46ed90)(frames_481f80[f].data, x, frames_481f80[f].field_0a + 30);
+        x = sprite_frames[f].pad_08 + screen_width / 2;
+        screen_width = sprite_frames[f].width * p->energy / 7000 + x;
+        ((void (*)(void *, int, int))drawer_plain)(sprite_frames[f].data, x, sprite_frames[f].field_0a + 30);
         screen_width = save;
     }
-    if (fps_on_4c542c)
+    if (fps_on)
         fps_draw();
 }
 
@@ -12353,7 +12353,7 @@ void particles_draw(int n)
     Player *p = &players[n];
     unsigned char *q;
 
-    slots_drawn_452840 = 1;
+    slots_drawn = 1;
     for (i = 0; i < 512; i++) {
         Slot *s = &slots[i];
         int kind;
@@ -12399,10 +12399,10 @@ void particles_draw(int n)
             s->field_16++;
         } else if ((unsigned int)x < (unsigned int)(screen_width - 4) && (unsigned int)y < (unsigned int)(screen_height - 3)) {
             s->field_16++;
-            if (dword_4db224 == 8)
-                q = (unsigned char *)(y * dword_4db260 + x + dword_4db264);
+            if (screen_bpp == 8)
+                q = (unsigned char *)(y * screen_pitch + x + screen_pixels);
             else
-                q = (unsigned char *)(y * dword_4db260 + dword_4db264 + x * 2);
+                q = (unsigned char *)(y * screen_pitch + screen_pixels + x * 2);
             if (kind == 1) {
                 if (s->field_15 == 0) {
                     q[0] = ((unsigned char *)&s->field_17)[0];
@@ -12410,7 +12410,7 @@ void particles_draw(int n)
                     q[0] = ((unsigned char *)&s->field_17)[0];
                     if (((unsigned char *)&s->field_17)[1])
                         q[1] = ((unsigned char *)&s->field_17)[1];
-                    q += dword_4db260;
+                    q += screen_pitch;
                     if (((unsigned char *)&s->field_17)[2])
                         q[0] = ((unsigned char *)&s->field_17)[2];
                     if (((unsigned char *)&s->field_17)[3])
@@ -12421,14 +12421,14 @@ void particles_draw(int n)
                         q[1] = ((unsigned char *)&s->field_17)[1];
                     if (((unsigned char *)&s->field_17)[2])
                         q[2] = ((unsigned char *)&s->field_17)[2];
-                    q += dword_4db260;
+                    q += screen_pitch;
                     if (((unsigned char *)&s->field_17)[3])
                         q[0] = ((unsigned char *)&s->field_17)[3];
                     if (((unsigned char *)&s->field_17)[4])
                         q[1] = ((unsigned char *)&s->field_17)[4];
                     if (((unsigned char *)&s->field_17)[5])
                         q[2] = ((unsigned char *)&s->field_17)[5];
-                    q += dword_4db260;
+                    q += screen_pitch;
                     if (((unsigned char *)&s->field_17)[6])
                         q[0] = ((unsigned char *)&s->field_17)[6];
                     if (((unsigned char *)&s->field_17)[7])
@@ -12447,15 +12447,15 @@ void particles_draw(int n)
                 int dx;
                 q[0] = s->field_17;
                 dx = rnd() & 1;
-                q += rnd() & 1 ? 0 : dword_4db260;
+                q += rnd() & 1 ? 0 : screen_pitch;
                 q[dx] = s->field_17;
             }
         }
     }
 }
 
-#define BLIT(fn, e, y) ((void (*)(void *, int, int))fn)(frames_481f80[(e)->frame].data, (e)->x, y)
-#define BLIT4(fn, e) ((void (*)(void *, int, int, int))fn)(frames_481f80[(e)->frame].data, (e)->x, (e)->y, (e)->field_0a)
+#define BLIT(fn, e, y) ((void (*)(void *, int, int))fn)(sprite_frames[(e)->frame].data, (e)->x, y)
+#define BLIT4(fn, e) ((void (*)(void *, int, int, int))fn)(sprite_frames[(e)->frame].data, (e)->x, (e)->y, (e)->field_0a)
 #define MIRRORED(e) ((char)(e)->field_0b < 0)
 
 /* 0x40e3f0: draw the queued sprites that lie on this layer; on layer 3 the water, shadows and particles too */
@@ -12470,66 +12470,66 @@ void sprite_queue_draw(int layer, int player)
         table_452218_count = 256;
     if (layer == 3) {
         for (i = 0; i < table_452218_count; i++) {
-            e = &draw_ents_4b0120[i];
+            e = &draw_ents[i];
             if (e->field_0c == 4) {
                 water_tint(e->x, e->y, e->frame, 0);
             } else if (e->field_0c == 10) {
                 if (MIRRORED(e))
-                    BLIT(fnptr_46ed84, e, e->y);
+                    BLIT(drawer_plain_mirror, e, e->y);
                 else
-                    BLIT(fnptr_46ed90, e, e->y);
+                    BLIT(drawer_plain, e, e->y);
             }
         }
     }
     for (i = 0; i < table_452218_count; i++) {
-        e = &draw_ents_4b0120[i];
+        e = &draw_ents[i];
         if (e->layer != layer)
             continue;
         switch (e->field_0c) {
         case 0:
             if (MIRRORED(e))
-                BLIT(fnptr_46ed84, e, e->y);
+                BLIT(drawer_plain_mirror, e, e->y);
             else
-                BLIT(fnptr_46ed90, e, e->y);
+                BLIT(drawer_plain, e, e->y);
             break;
         case 1:
             if (MIRRORED(e))
-                BLIT(fnptr_46ed8c, e, e->y);
+                BLIT(drawer_translucent_mirror, e, e->y);
             else
-                BLIT(fnptr_46ed9c, e, e->y);
+                BLIT(drawer_translucent, e, e->y);
             break;
         case 2:
             if (MIRRORED(e))
-                BLIT4(fnptr_46ed94, e);
+                BLIT4(drawer_tint_mirror, e);
             else
-                BLIT4(fnptr_46ed88, e);
+                BLIT4(drawer_tint, e);
             break;
         case 5:
             if (MIRRORED(e))
-                BLIT4(fnptr_46eda4, e);
+                BLIT4(drawer_silhouette_mirror, e);
             else
-                BLIT4(fnptr_46ed98, e);
+                BLIT4(drawer_silhouette, e);
             break;
         case 3:
             sprite_draw_rotated(i);
             break;
         case 8: {
             int h = screen_height;
-            int base = dword_4db264;
+            int base = screen_pixels;
             int t = e->y + e->field_0a;
 
             if (t < screen_height) {
                 if (t >= 0) {
-                    dword_4db264 = t * dword_4db260 + base;
+                    screen_pixels = t * screen_pitch + base;
                     screen_height -= t;
                 } else {
                     t = 0;
                 }
                 if (MIRRORED(e))
-                    BLIT(fnptr_46ed84, e, e->y - t);
+                    BLIT(drawer_plain_mirror, e, e->y - t);
                 else
-                    BLIT(fnptr_46ed90, e, e->y - t);
-                dword_4db264 = base;
+                    BLIT(drawer_plain, e, e->y - t);
+                screen_pixels = base;
                 screen_height = h;
             }
             break;
@@ -12538,17 +12538,17 @@ void sprite_queue_draw(int layer, int player)
     }
     if (layer == 3) {
         for (i = 0; i < table_452218_count; i++) {
-            e = &draw_ents_4b0120[i];
+            e = &draw_ents[i];
             if (e->field_0c == 9) {
                 if (MIRRORED(e))
-                    BLIT(fnptr_46ed84, e, e->y);
+                    BLIT(drawer_plain_mirror, e, e->y);
                 else
-                    BLIT(fnptr_46ed90, e, e->y);
+                    BLIT(drawer_plain, e, e->y);
             }
         }
         particles_draw(player);
         for (i = 0; i < table_452218_count; i++) {
-            e = &draw_ents_4b0120[i];
+            e = &draw_ents[i];
             if (e->field_0c == 4)
                 water_tint(e->x, e->y, e->frame, 1);
         }
@@ -12558,11 +12558,11 @@ void sprite_queue_draw(int layer, int player)
 static __inline unsigned char unlock_in(SurfaceWrap *s)
 {
     if (!s) {
-        if (!dword_4db264)
+        if (!screen_pixels)
             return 0;
-        surface_unlock(surfaces_454910[0]);
-        dword_4db264 = 0;
-        dword_4db260 = 0;
+        surface_unlock(offscreen_surfaces[0]);
+        screen_pixels = 0;
+        screen_pitch = 0;
         return 1;
     }
     if (!s->pixels)
@@ -12593,7 +12593,7 @@ static __inline void surf_free_in(SurfaceWrap *s)
     }
     if (s->extra_buf)
         mem_release(s->extra_buf);
-    list_remove_4548f8((ListNode *)s);
+    surface_list_remove((ListNode *)s);
     memset(s, 0, sizeof(SurfaceWrap));
     mem_release(s);
 }
@@ -12621,7 +12621,7 @@ static __inline void surf_free2_in(SurfaceWrap *s)
     }
     if (s->extra_buf)
         mem_release(s->extra_buf);
-    list_remove_4548f8((ListNode *)s);
+    surface_list_remove((ListNode *)s);
     memset(s, 0, sizeof(SurfaceWrap));
     mem_release(s);
 }
@@ -12636,23 +12636,23 @@ void __fastcall display_close(unsigned char resize)
     int kind;
 
     strcat(text, resize ? "Resizing display " : "Closing display ");
-    if ((flags_4548e0 & 8) || !surface_454900)
+    if ((suspend_flags & 8) || !primary_surfaces)
         return;
-    kind = surface_454900->kind;
+    kind = primary_surfaces->kind;
     for (i = 0; i < 3; i++) {
-        surf_free_in((SurfaceWrap *)surfaces_454910[i]);
-        if ((&surface_454900)[i] && kind == 5) {
+        surf_free_in((SurfaceWrap *)offscreen_surfaces[i]);
+        if ((&primary_surfaces)[i] && kind == 5) {
             unsigned int y;
             int off;
             int pitch;
 
-            s = (&surface_454900)[i];
+            s = (&primary_surfaces)[i];
             if (!s) {
-                if (dword_4db264)
+                if (screen_pixels)
                     continue;
-                surface_lock(surfaces_454910[0]);
-                dword_4db264 = (int)((SurfaceWrap *)surfaces_454910[0])->pixels;
-                dword_4db260 = ((SurfaceWrap *)surfaces_454910[0])->pitch;
+                surface_lock(offscreen_surfaces[0]);
+                screen_pixels = (int)((SurfaceWrap *)offscreen_surfaces[0])->pixels;
+                screen_pitch = ((SurfaceWrap *)offscreen_surfaces[0])->pitch;
             } else {
                 if (s->pixels)
                     continue;
@@ -12664,56 +12664,56 @@ void __fastcall display_close(unsigned char resize)
                     s->pitch = s->sw_pitch;
                 }
             }
-            s = surface_454900;
-            w = ((unsigned int)surface_454900->width * s->bpp) >> 3;
-            pitch = (&surface_454900)[i]->pitch;
-            for (y = 0; y < (unsigned int)surface_454900->height; y++)
-                memset((char *)(&surface_454900)[i]->pixels + y * pitch, 0, w);
-            unlock_in((&surface_454900)[i]);
+            s = primary_surfaces;
+            w = ((unsigned int)primary_surfaces->width * s->bpp) >> 3;
+            pitch = (&primary_surfaces)[i]->pitch;
+            for (y = 0; y < (unsigned int)primary_surfaces->height; y++)
+                memset((char *)(&primary_surfaces)[i]->pixels + y * pitch, 0, w);
+            unlock_in((&primary_surfaces)[i]);
         }
     }
-    surf_free2_in(surface_454900);
+    surf_free2_in(primary_surfaces);
     for (i = 0; i < 3; i++) {
-        (&surface_454900)[i] = 0;
-        surfaces_454910[i] = 0;
+        (&primary_surfaces)[i] = 0;
+        offscreen_surfaces[i] = 0;
     }
-    flags_4548e0 |= 8;
+    suspend_flags |= 8;
     switch (kind) {
     case 5:
         strcat(text, "(DirectDraw)");
         log_printf(text);
         if (!resize && !flag_454920) {
-            ((int (__stdcall **) (void *, HWND, int))*(void ***)ddraw_454934)[20](ddraw_454934, main_window, 8);
-            ((int (__stdcall **) (void *))*(void ***)ddraw_454934)[10](ddraw_454934);
+            ((int (__stdcall **) (void *, HWND, int))*(void ***)ddraw_object)[20](ddraw_object, main_window, 8);
+            ((int (__stdcall **) (void *))*(void ***)ddraw_object)[10](ddraw_object);
         }
-        if (ddclip_45493c) {
-            ((int (__stdcall **) (void *))*(void ***)ddclip_45493c)[2](ddclip_45493c);
-            ddclip_45493c = 0;
+        if (dd_clipper) {
+            ((int (__stdcall **) (void *))*(void ***)dd_clipper)[2](dd_clipper);
+            dd_clipper = 0;
         }
-        if (ddpal_454938) {
-            ((int (__stdcall **) (void *))*(void ***)ddpal_454938)[2](ddpal_454938);
-            ddpal_454938 = 0;
+        if (dd_palette) {
+            ((int (__stdcall **) (void *))*(void ***)dd_palette)[2](dd_palette);
+            dd_palette = 0;
         }
         break;
     case 4:
         strcat(text, "(DIBSection)");
         log_printf(text);
-        if (gdi_bmp_454944) {
-            DeleteObject(gdi_bmp_454944);
-            if (gdi_pal_454948)
-                DeleteObject(gdi_pal_454948);
-            if (gdi_dc_45494c)
-                DeleteDC(gdi_dc_45494c);
-            gdi_bmp_454944 = 0;
-            gdi_pal_454948 = 0;
-            gdi_dc_45494c = 0;
+        if (gdi_bmp) {
+            DeleteObject(gdi_bmp);
+            if (gdi_pal)
+                DeleteObject(gdi_pal);
+            if (gdi_dc)
+                DeleteDC(gdi_dc);
+            gdi_bmp = 0;
+            gdi_pal = 0;
+            gdi_dc = 0;
         }
         break;
     }
-    flags_4548e0 &= ~8;
+    suspend_flags &= ~8;
 }
 
-extern const char *cheat_words_44a9b8[12]; /* 0x44a9b8 */
+extern const char *cheat_words[12]; /* 0x44a9b8 */
 
 /* 0x40f570: the keys of a running level (pause, escape, F1, tab, F12) and the typed cheat words (docs/research/input.md) */
 void level_keys(int n)
@@ -12722,59 +12722,59 @@ void level_keys(int n)
 
     key = (unsigned short)key2_queue_pop();
     player_input_poll(n);
-    if (keys_4db2c0[VK_PAUSE]) {
-        if (!pause_held_45227c) {
-            dword_4d58e4 = !dword_4d58e4;
-            pause_held_45227c = 1;
+    if (keys_held[VK_PAUSE]) {
+        if (!pause_held) {
+            game_paused = !game_paused;
+            pause_held = 1;
         }
-    } else if (pause_held_45227c) {
-        pause_held_45227c = 0;
-        dword_4d58e4 = !dword_4d58e4;
+    } else if (pause_held) {
+        pause_held = 0;
+        game_paused = !game_paused;
     }
     if (key == VK_ESCAPE)
         dword_4daba0 = 1;
     else if (key == VK_F1)
         flag_4d7ec0 = 1;
     else if (key == VK_TAB)
-        fps_on_4c542c = !fps_on_4c542c;
+        fps_on = !fps_on;
     else if (key == VK_F12)
-        dword_4c1404 = 1;
+        screenshot_wanted = 1;
     c = key_queue_pop();
-    if (cheat_len_4af540 <= 1) {
+    if (cheat_len <= 1) {
         if (c == 'h') {
-            cheat_buf_4af520[cheat_len_4af540] = key;
-            cheat_len_4af540++;
-            cheat_buf_4af520[cheat_len_4af540] = 0;
+            cheat_buf[cheat_len] = key;
+            cheat_len++;
+            cheat_buf[cheat_len] = 0;
         } else if (c >= 'a' && c <= 'z') {
-            cheat_len_4af540 = 0;
-            memset(cheat_buf_4af520, 0, 32);
-        } else if (key == VK_BACK && cheat_len_4af540 > 0) {
-            cheat_len_4af540--;
-            cheat_buf_4af520[cheat_len_4af540] = 0;
+            cheat_len = 0;
+            memset(cheat_buf, 0, 32);
+        } else if (key == VK_BACK && cheat_len > 0) {
+            cheat_len--;
+            cheat_buf[cheat_len] = 0;
         }
         return;
     }
     if (key == VK_SPACE || key == VK_RETURN) {
-        cheat_len_4af540 = 0;
-        memset(cheat_buf_4af520, 0, 32);
+        cheat_len = 0;
+        memset(cheat_buf, 0, 32);
     } else if (key == VK_BACK) {
-        cheat_len_4af540--;
-        cheat_buf_4af520[cheat_len_4af540] = 0;
+        cheat_len--;
+        cheat_buf[cheat_len] = 0;
     }
     if (c < 'a' || c > 'z')
         return;
-    if (c == 'h' && cheat_buf_4af520[cheat_len_4af540 - 1] == 'h') {
-        memset(cheat_buf_4af520, 0, 32);
-        cheat_buf_4af520[0] = 'h';
-        cheat_buf_4af520[1] = 'h';
-        cheat_len_4af540 = 2;
+    if (c == 'h' && cheat_buf[cheat_len - 1] == 'h') {
+        memset(cheat_buf, 0, 32);
+        cheat_buf[0] = 'h';
+        cheat_buf[1] = 'h';
+        cheat_len = 2;
         return;
     }
-    cheat_buf_4af520[cheat_len_4af540] = c;
-    cheat_len_4af540++;
-    cheat_buf_4af520[cheat_len_4af540] = 0;
+    cheat_buf[cheat_len] = c;
+    cheat_len++;
+    cheat_buf[cheat_len] = 0;
     for (i = 0; i < 12; i++) {
-        if (stricmp(cheat_buf_4af520, cheat_words_44a9b8[i]) != 0)
+        if (stricmp(cheat_buf, cheat_words[i]) != 0)
             continue;
         players[0].cheats_used++;
         if (i == 0) {
@@ -12784,8 +12784,8 @@ void level_keys(int n)
         } else if (i == 2) {
             players[0].field_120 = players[0].field_120 > 0 ? 0 : 21000;
         } else if (i == 3) {
-            dword_4daba8 = 6;
-            strcpy(level_4d82e0.name, next_level_49f4b3);
+            game_exit_state = 6;
+            strcpy(cur_level.name, next_level);
         } else if (i == 4) {
             players[0].super_batteries = 4;
         } else if (i == 5) {
@@ -12818,14 +12818,14 @@ void level_keys(int n)
             k = 0;
             memset(flags_4b11e0, 0xff, 256);
             for (; k < 256; k++)
-                triggers_4d7dc0[k]++;
+                trigger_counts[k]++;
         } else if (i == 10) {
             players[0].field_1dc = !players[0].field_1dc;
         } else if (i == 11) {
             players[0].lives++;
         }
-        cheat_len_4af540 = 0;
-        memset(cheat_buf_4af520, 0, 32);
+        cheat_len = 0;
+        memset(cheat_buf, 0, 32);
     }
 }
 
@@ -12861,45 +12861,45 @@ int level_load(File *f, char *path, int len)
     unsigned int k, n;
     unsigned short *fr;
 
-    level_4d82e0.snd_far = level_4d82e0.snd_far_y = 0x7fffffff;
+    cur_level.snd_far = cur_level.snd_far_y = 0x7fffffff;
     memset(flags_4b11e0, 0, 256);
-    memset(triggers_4d7dc0, 0, 256);
-    level_4d82e0.won = 0;
-    level_4d82e0.won_ticks = 0;
-    level_4d82e0.field_34 = 0;
-    sound_num_4a87c0 = 0;
-    sound_bytes_4a87c4 = 0;
+    memset(trigger_counts, 0, 256);
+    cur_level.won = 0;
+    cur_level.won_ticks = 0;
+    cur_level.field_34 = 0;
+    sound_num = 0;
+    sound_bytes = 0;
     file_read(f, &hdr, 8);
     idle();
-    if (memcmp(hdr.magic, level_magic_44ac74, 8) != 0)
+    if (memcmp(hdr.magic, level_magic, 8) != 0)
         return -3;
     file_read(f, hdr.name, sizeof(hdr) - 8);
     if (hdr.version != 0x202) {
         log_printf("LEVEL: Level \"%s\" has version %u.%02x, not compatible with newest version %u.%02x", path, (unsigned char)(hdr.version >> 8), hdr.version & 0xff, 2, 2);
         return -4;
     }
-    sprintf(title, "%s - %s", title_449ac4, hdr.name);
+    sprintf(title, "%s - %s", default_title, hdr.name);
     window_set_title(title);
     if (hdr.file_len != len)
         return -5;
     if (hdr.crc != file_crc32(f, len - sizeof(hdr)))
         return -6;
-    err = file_read_packed(f, &level_info_49f440, hdr.info_len, hdr.info_comp);
+    err = file_read_packed(f, &level_info, hdr.info_len, hdr.info_comp);
     if (err)
         return err;
-    level_4d82e0.field_4c = level_info_49f440.field_09;
-    level_4d82e0.field_54 = level_4d82e0.field_50 = level_info_49f440.field_0a;
-    level_4d82e0.split_vert = level_info_49f440.split_vert;
-    level_4d82e0.field_58 = 1;
+    cur_level.field_4c = level_info.field_09;
+    cur_level.field_54 = cur_level.field_50 = level_info.field_0a;
+    cur_level.split_vert = level_info.split_vert;
+    cur_level.field_58 = 1;
     layers_setup();
-    event_map_size_470f60 = hdr.events_len;
-    event_map_rows = pool_alloc(0, layer3_h_470f4c * 4);
-    event_map_rows[0] = pool_alloc(0, event_map_size_470f60);
+    event_map_size = hdr.events_len;
+    event_map_rows = pool_alloc(0, layer3_h * 4);
+    event_map_rows[0] = pool_alloc(0, event_map_size);
     err = file_read_packed(f, event_map_rows[0], hdr.events_len, hdr.events_comp);
     if (err)
         return err;
-    for (i = 1; i < layer3_h_470f4c; i++)
-        event_map_rows[i] = event_map_rows[i - 1] + layer3_w_46ef0c;
+    for (i = 1; i < layer3_h; i++)
+        event_map_rows[i] = event_map_rows[i - 1] + layer3_w;
     layer_words = pool_alloc(0, hdr.words_len);
     dword_4a87c8 = hdr.words_len;
     err = file_read_packed(f, layer_words, hdr.words_len, hdr.words_comp);
@@ -12910,37 +12910,37 @@ int level_load(File *f, char *path, int len)
     if (err)
         return err;
     for (i = 0; i < 8; i++) {
-        int w = (int)(layer_tw_46ef00[i] + 3) >> 2;
-        int h = layer_h_470f40[i];
+        int w = (int)(layer_tw[i] + 3) >> 2;
+        int h = layer_h[i];
 
         layer_46eec0[i] = (int)map;
-        if (layer_vis_46eda8[i])
+        if (layer_vis[i])
             map += h * w;
-        layer_map_46ee60[i] = pool_alloc(0, h * 4);
+        layer_map[i] = pool_alloc(0, h * 4);
         for (j = 0; j < h; j++)
-            layer_map_46ee60[i][j] = j * w + (unsigned short *)layer_46eec0[i];
+            layer_map[i][j] = j * w + (unsigned short *)layer_46eec0[i];
         idle();
     }
-    for (i = 0; i < level_info_49f440.anim_count; i++) {
-        n = level_info_49f440.anim[i].wait_random ? 4 : 1;
-        count = level_info_49f440.anim[i].count;
+    for (i = 0; i < level_info.anim_count; i++) {
+        n = level_info.anim[i].wait_random ? 4 : 1;
+        count = level_info.anim[i].count;
         buf = pool_begin(0, 0x1000);
         total = 0;
         if (!(i & 0xf))
             idle();
         for (k = 0; k < n; k++) {
-            AnimDef *q = &level_info_49f440.anim[i];
+            AnimDef *q = &level_info.anim[i];
 
-            j = ((rnd() & 0x7fff) - 0x3fff) * level_info_49f440.anim[i].wait_random / 0x4000;
+            j = ((rnd() & 0x7fff) - 0x3fff) * level_info.anim[i].wait_random / 0x4000;
             if (j + q->wait < 0)
                 wait = 0;
             else
-                wait = j + level_info_49f440.anim[i].wait;
-            fr = level_info_49f440.anim[i].frames;
+                wait = j + level_info.anim[i].wait;
+            fr = level_info.anim[i].frames;
             for (j = 0; j < count; j++, total++)
                 buf[total] = fr[j];
-            if (level_info_49f440.anim[i].ping_pong) {
-                for (j = 0; j < level_info_49f440.anim[i].turn_wait; j++, total++)
+            if (level_info.anim[i].ping_pong) {
+                for (j = 0; j < level_info.anim[i].turn_wait; j++, total++)
                     buf[total] = buf[total - 1];
                 for (j = count - 1; j >= 0; j--, total++)
                     buf[total] = fr[j];
@@ -12950,11 +12950,11 @@ int level_load(File *f, char *path, int len)
                 total++;
             }
         }
-        *(unsigned short **)level_info_49f440.anim[i].frames = buf;
-        level_info_49f440.anim[i].count = total;
+        *(unsigned short **)level_info.anim[i].frames = buf;
+        level_info.anim[i].count = total;
         pool_end(0, total * 2);
     }
-    err = tileset_open(level_info_49f440.tileset);
+    err = tileset_open(level_info.tileset);
     if (err)
         return err;
     tile_strip_upload();
@@ -12964,7 +12964,7 @@ int level_load(File *f, char *path, int len)
     return 0;
 }
 
-extern VideoMode38 video_mode_cur_44c8b8; /* 0x44c8b8 */
+extern VideoMode38 video_mode_cur; /* 0x44c8b8 */
 
 typedef struct SurfDesc {               /* the first 0x1c bytes of a SurfaceWrap or VideoMode38 */
     unsigned char mem_type;
@@ -12980,15 +12980,15 @@ static __inline unsigned char dd_open_in(VideoMode38 *m, unsigned char same)
         level = 0x11;
         if (!flag_4548d8)
             level = 0x13;
-        if (!ddraw_check_in(((int (__stdcall **)(void *, HWND, int))(*(void ***)ddraw_454934))[20](ddraw_454934, main_window, level)))
+        if (!ddraw_check_in(((int (__stdcall **)(void *, HWND, int))(*(void ***)ddraw_object))[20](ddraw_object, main_window, level)))
             return 0;
     }
-    if (!ddraw_check(((int (__stdcall **)(void *, int, int, int, int, int))(*(void ***)ddraw_454934))[21](ddraw_454934, m->width, m->height, m->bpp, 0, 0)))
+    if (!ddraw_check(((int (__stdcall **)(void *, int, int, int, int, int))(*(void ***)ddraw_object))[21](ddraw_object, m->width, m->height, m->bpp, 0, 0)))
         return 0;
-    for (i = 0, s = &surface_454900; (int)s < (int)(&surface_454900 + 3); s++, i++) {
+    for (i = 0, s = &primary_surfaces; (int)s < (int)(&primary_surfaces + 3); s++, i++) {
         if (i < m->flag_1e) {
             (*s) = mem_alloc_zero(sizeof(SurfaceWrap));
-            fnptr_44b860((*s), m, 0x1c);
+            fast_memcpy((*s), m, 0x1c);
             (*s)->kind = 5;
             (*s)->mem_type = 1;
             (*s)->pixels = 0;
@@ -12998,21 +12998,21 @@ static __inline unsigned char dd_open_in(VideoMode38 *m, unsigned char same)
             (*s) = 0;
         }
     }
-    dd_surface_create(surface_454900, m->flag_1e);
-    list_push_4548f8((ListNode *)surface_454900);
+    dd_surface_create(primary_surfaces, m->flag_1e);
+    surface_list_push((ListNode *)primary_surfaces);
     dd_backbuffers_attach(m);
     dd_palette_set();
     if (m->bpp > 8) {
-        memset(pixfmt_453c98, 0, 32);
-        pixfmt_453c98[0] = 32;
-        ((int (__stdcall **)(void *, void *))(*(void ***)surface_454900->ddsurf))[21](surface_454900->ddsurf, pixfmt_453c98);
-        video_mode_cur_44c8b8.has_masks = 1;
-        video_mode_cur_44c8b8.r_mask = pixfmt_453c98[4];
-        video_mode_cur_44c8b8.g_mask = pixfmt_453c98[5];
-        video_mode_cur_44c8b8.b_mask = pixfmt_453c98[6];
+        memset(desktop_pixfmt, 0, 32);
+        desktop_pixfmt[0] = 32;
+        ((int (__stdcall **)(void *, void *))(*(void ***)primary_surfaces->ddsurf))[21](primary_surfaces->ddsurf, desktop_pixfmt);
+        video_mode_cur.has_masks = 1;
+        video_mode_cur.r_mask = desktop_pixfmt[4];
+        video_mode_cur.g_mask = desktop_pixfmt[5];
+        video_mode_cur.b_mask = desktop_pixfmt[6];
     }
     dd_blitters_init();
-    fnptr_453cd4 = 0;
+    blit_hook = 0;
     return 1;
 }
 
@@ -13024,15 +13024,15 @@ unsigned char display_open(VideoMode *m)
     unsigned char same;
     int i;
 
-    flags_4548e0 |= 4;
+    suspend_flags |= 4;
     if (!video_modes_find((VideoMode38 *)m, &v, 1)) {
-        flags_4548e0 &= ~4;
+        suspend_flags &= ~4;
         return 0;
     }
-    if (dword_4db264) {
-        surface_unlock(surfaces_454910[0]);
-        dword_4db264 = 0;
-        dword_4db260 = 0;
+    if (screen_pixels) {
+        surface_unlock(offscreen_surfaces[0]);
+        screen_pixels = 0;
+        screen_pitch = 0;
     }
     same = (unsigned char)video_system == v.kind;
     if (((VideoMode38 *)m)->flag_1d == 0) {
@@ -13051,10 +13051,10 @@ unsigned char display_open(VideoMode *m)
     }
     screen_width = m->width;
     screen_height = m->height;
-    dword_4db224 = m->bpp;
-    val_4db220 = dword_4db224 >> 4;
+    screen_bpp = m->bpp;
+    pixel_shift = screen_bpp >> 4;
     video_mode_default = *m;
-    video_mode_cur_44c8b8 = v;
+    video_mode_cur = v;
     display_close(same);
     switch (v.kind) {
     case 4:
@@ -13066,34 +13066,34 @@ unsigned char display_open(VideoMode *m)
         window_set_fullscreen(1, 1);
         if (!dd_open_in(&v, same)) {
             if (same) {
-                if (ddclip_45493c) {
-                    ((int (__stdcall **)(void *))(*(void ***)ddclip_45493c))[2](ddclip_45493c);
-                    ddclip_45493c = 0;
+                if (dd_clipper) {
+                    ((int (__stdcall **)(void *))(*(void ***)dd_clipper))[2](dd_clipper);
+                    dd_clipper = 0;
                 }
-                if (ddpal_454938) {
-                    ((int (__stdcall **)(void *))(*(void ***)ddpal_454938))[2](ddpal_454938);
-                    ddpal_454938 = 0;
+                if (dd_palette) {
+                    ((int (__stdcall **)(void *))(*(void ***)dd_palette))[2](dd_palette);
+                    dd_palette = 0;
                 }
             }
-            flags_4548e0 &= ~4;
+            suspend_flags &= ~4;
             return 0;
         }
         break;
     }
     pixel_format_shifts();
     if (v.kind != 4) {
-        desc = *(SurfDesc *)&video_mode_cur_44c8b8;
+        desc = *(SurfDesc *)&video_mode_cur;
         desc.mem_type = 3;
         for (i = 0; i < v.flag_1f; i++) {
-            surfaces_454910[i] = (void *)surface_create(&desc, v.kind == 5);
-            if (!surfaces_454910[i]) {
-                flags_4548e0 &= ~4;
+            offscreen_surfaces[i] = (void *)surface_create(&desc, v.kind == 5);
+            if (!offscreen_surfaces[i]) {
+                suspend_flags &= ~4;
                 return 0;
             }
         }
     }
     SetForegroundWindow(main_window);
-    flags_4548e0 &= ~4;
+    suspend_flags &= ~4;
     byte_4548dc = 1;
     return 1;
 }
@@ -13126,10 +13126,10 @@ unsigned char display_open(VideoMode *m)
         ib += bw;                                                             \
     }
 
-extern unsigned char cpu_model_44f2de;  /* 0x44f2de */
-extern char log_on_449ae0;              /* 0x449ae0 */
-extern char network_on_44b86c;          /* 0x44b86c */
-extern char err_trap_44b87c;            /* 0x44b87c */
+extern unsigned char cpu_model;  /* 0x44f2de */
+extern char log_on;              /* 0x449ae0 */
+extern char network_on;          /* 0x44b86c */
+extern char err_trap;            /* 0x44b87c */
 
 
 /* 0x416ce0: what does this projectile hit? An object's index, -1 for the player (who loses energy), or 0 */
@@ -13144,15 +13144,15 @@ int particle_hit_test(Slot *s)
             if (o->field_6c > 0 && s->x > o->x && s->x < (o->xspeed << 16) + o->x && s->y > o->y && s->y < (o->field_68 << 16) + o->y)
                 return i;
         } else if (o->behavior && o->frame) {
-            if (s->y >= (frames_481f80[o->frame].field_0a << 16) + o->y && s->y < ((frames_481f80[o->frame].height + frames_481f80[o->frame].field_0a) << 16) + o->y) {
+            if (s->y >= (sprite_frames[o->frame].field_0a << 16) + o->y && s->y < ((sprite_frames[o->frame].height + sprite_frames[o->frame].field_0a) << 16) + o->y) {
                 if (o->behavior == obj_405aa0) {
                     if (s->x >= o->x && s->x < (o->field_60 << 16) + o->x)
                         return i;
                 } else if (o->direction >= 0) {
-                    if (s->x >= (frames_481f80[o->frame].pad_08 << 16) + o->x && s->x < ((frames_481f80[o->frame].width + frames_481f80[o->frame].pad_08) << 16) + o->x)
+                    if (s->x >= (sprite_frames[o->frame].pad_08 << 16) + o->x && s->x < ((sprite_frames[o->frame].width + sprite_frames[o->frame].pad_08) << 16) + o->x)
                         return i;
                 } else {
-                    if (s->x >= o->x - (frames_481f80[o->frame].width + frames_481f80[o->frame].pad_08) * 65536 && s->x < o->x - (frames_481f80[o->frame].pad_08 << 16))
+                    if (s->x >= o->x - (sprite_frames[o->frame].width + sprite_frames[o->frame].pad_08) * 65536 && s->x < o->x - (sprite_frames[o->frame].pad_08 << 16))
                         return i;
                 }
             }
@@ -13184,14 +13184,14 @@ typedef struct Span {                   /* 8 bytes: one of the slanted top rows 
     int w;
 } Span;
 
-extern Span spans_46ec80[32];           /* 0x46ec80 */
+extern Span water_spans[32];           /* 0x46ec80 */
 
-extern int cache_hit_452830;            /* 0x452830 */
-extern int menu_modes_452c70[64];       /* 0x452c70 */
-extern unsigned char cursor_mode_44b8ac; /* 0x44b8ac: 0 hides the pointer over the window, 2 hides it in full screen */
-extern unsigned char in_menu_453bb8;    /* 0x453bb8: a menu is open */
-extern char *no_browser_449af4;         /* 0x449af4 */
-extern unsigned char pause_key_453bec;  /* 0x453bec */
+extern int cache_hit;            /* 0x452830 */
+extern int menu_modes[64];       /* 0x452c70 */
+extern unsigned char cursor_mode; /* 0x44b8ac: 0 hides the pointer over the window, 2 hides it in full screen */
+extern unsigned char in_menu;    /* 0x453bb8: a menu is open */
+extern char *no_browser;         /* 0x449af4 */
+extern unsigned char pause_key;  /* 0x453bec */
 
 
 /* 0x41ad70: tint the box of water object n at (x, y), the part above y or (below set) the part under it
@@ -13199,10 +13199,10 @@ extern unsigned char pause_key_453bec;  /* 0x453bec */
  * differs: 106 rows: y stays in memory in the game, in ebp here */
 void water_tint(int x, int y, int n, int below)
 {
-    int base = dword_4db264;
+    int base = screen_pixels;
     int height = screen_height;
-    unsigned char *top_lut = trans_lut_4c58e0[event_value_4dac4c];
-    unsigned char *lut = trans_lut_4c58e0[event_value_4c5420];
+    unsigned char *top_lut = trans_lut[event_value_4dac4c];
+    unsigned char *lut = trans_lut[event_value_4c5420];
     Object *o;
     unsigned char *row, *q;
     int w, h, right, k, i, phase, a, b, t, v, sx, sw;
@@ -13212,7 +13212,7 @@ void water_tint(int x, int y, int n, int below)
             goto done;
         if (y > 0) {
             screen_height -= y;
-            dword_4db264 += y * dword_4db260;
+            screen_pixels += y * screen_pitch;
             y = 0;
         }
     } else {
@@ -13240,30 +13240,30 @@ void water_tint(int x, int y, int n, int below)
     for (i = 0; i < 32; i++) {
         v = 39 - i * 40 / 32;
         if (phase < 4)
-            spans_46ec80[i].x = x + v;
+            water_spans[i].x = x + v;
         else
-            spans_46ec80[i].x = x;
+            water_spans[i].x = x;
         if ((phase & 3) == 1)
-            spans_46ec80[i].w = w - v;
+            water_spans[i].w = w - v;
         else if ((phase & 3) == 2)
-            spans_46ec80[i].w = w;
+            water_spans[i].w = w;
         else if (i <= a)
-            spans_46ec80[i].w = b;
+            water_spans[i].w = b;
         else
-            spans_46ec80[i].w = w - v;
+            water_spans[i].w = w - v;
     }
     k = 0;
     if (y + h >= screen_height)
         h = screen_height - y;
-    row = (unsigned char *)dword_4db264;
+    row = (unsigned char *)screen_pixels;
     if (y < 0)
         k = -y;
     else
-        row += y * dword_4db260;
+        row += y * screen_pitch;
     for (; k < h; k++) {
         if (k < 32) {
-            sx = spans_46ec80[k].x;
-            sw = spans_46ec80[k].w;
+            sx = water_spans[k].x;
+            sw = water_spans[k].w;
             if (sx >= screen_width || sx + sw <= 0)
                 continue;
             if (sx < 0) {
@@ -13277,7 +13277,7 @@ void water_tint(int x, int y, int n, int below)
                 *q = top_lut[*q];
                 q++;
             } while (--sw);
-            row += dword_4db260;
+            row += screen_pitch;
         } else {
             sx = x;
             sw = w;
@@ -13294,11 +13294,11 @@ void water_tint(int x, int y, int n, int below)
                 *q = lut[*q];
                 q++;
             } while (--sw);
-            row += dword_4db260;
+            row += screen_pitch;
         }
     }
     done:
-    dword_4db264 = base;
+    screen_pixels = base;
     screen_height = height;
 }
 
@@ -13333,8 +13333,8 @@ int player_object_overlap(Player *p, Object *o)
         return 0;
     if ((unsigned int)o->frame <= 0 || (unsigned int)o->frame >= 5000)
         return 0;
-    fa = &frames_481f80[p->frame];
-    fb = &frames_481f80[o->frame];
+    fa = &sprite_frames[p->frame];
+    fb = &sprite_frames[o->frame];
     ax = p->x / 65536;
     aw = fa->width;
     adir = p->field_045;
@@ -13402,36 +13402,36 @@ done:
     return hits;
 }
 
-extern int mus_icon_on_44b9d4;          /* 0x44b9d4 */
-extern char old_sound_453a18;           /* 0x453a18: the settings for Cancel */
-extern void *tile_alt_4ab3e4[];         /* 0x4ab3e4 */
+extern int mus_icon_on;          /* 0x44b9d4 */
+extern char old_sound;           /* 0x453a18: the settings for Cancel */
+extern void *tile_alt[];         /* 0x4ab3e4 */
 
-extern char old_music_452e78;           /* 0x452e78 */
-extern int old_sound_vol_45300c;        /* 0x45300c */
-extern int old_music_vol_4539cc;        /* 0x4539cc */
-extern char log_name_452d70[];          /* 0x452d70 */
+extern char old_music;           /* 0x452e78 */
+extern int old_sound_vol;        /* 0x45300c */
+extern int old_music_vol;        /* 0x4539cc */
+extern char log_name[];          /* 0x452d70 */
 
-extern char num_buf_453420[];           /* 0x453420 */
+extern char num_buf[];           /* 0x453420 */
 extern char cpu_detect_44b864;          /* 0x44b864: 0 when the check is switched off */
-extern char has_fpu_453b5c;             /* 0x453b5c */
-/* 0x40c4f0: the main menu; in_game leaves out one line. Sets dword_4daba8 to what was chosen */
+extern char has_fpu;             /* 0x453b5c */
+/* 0x40c4f0: the main menu; in_game leaves out one line. Sets game_exit_state to what was chosen */
 void menu_main(int in_game)
 {
     int done;
     int sel, key;
 
-    memcpy(pal_save_4afce0, pal_4d7900, 0x400);
-    dword_4c5424 = 0;
+    memcpy(pal_save, game_palette, 0x400);
+    skip_menu = 0;
     screen_clear();
     screen_clear();
-    memset(pal_4d7900, 0, 0x400);
-    palette_set(pal_4d7900, 1);
+    memset(game_palette, 0, 0x400);
+    palette_set(game_palette, 1);
     idle();
-    pic_452200 = (char *)library_load((int)"Picture.texten", 10);
-    img_452204 = (unsigned char *)library_load((int)"Picture.basisscherm", 10);
+    menu_text_pic = (char *)library_load((int)"Picture.texten", 10);
+    background_pic = (unsigned char *)library_load((int)"Picture.basisscherm", 10);
     idle();
-    memcpy(pal_4d7900, pic_452200 + 12, 0x400);
-    dword_4daba8 = 0;
+    memcpy(game_palette, menu_text_pic + 12, 0x400);
+    game_exit_state = 0;
     while (key2_queue_pop())
         idle();
     while (key_queue_pop())
@@ -13439,9 +13439,9 @@ void menu_main(int in_game)
     if (in_game && byte_44c618) {
         anim_set_load_all(14, 10);
         music_425460(8);
-        music_4255b0();
+        audio_output_start();
         sleep_ms(dword_44c624);
-        sound_425da0(val_4af43c, -1, 0xff, 0x20, 0);
+        sound_425da0(snd_level_menu_open, -1, 0xff, 0x20, 0);
     }
     sel = 0;
     menu_background_draw(in_game, 0);
@@ -13456,35 +13456,35 @@ void menu_main(int in_game)
             sel--;
             if (sel < 0)
                 sel = 0;
-            sound_425da0(in_game ? val_4af444 : val_4af494, -1, 0xff, 0x20, 0);
+            sound_425da0(in_game ? snd_level_menu_move : snd_menu_move, -1, 0xff, 0x20, 0);
         } else if (key == 0x128) {
             sel++;
             if (sel >= 3 - in_game)
                 sel = 3 - in_game;
-            sound_425da0(in_game ? val_4af444 : val_4af494, -1, 0xff, 0x20, 0);
+            sound_425da0(in_game ? snd_level_menu_move : snd_menu_move, -1, 0xff, 0x20, 0);
         } else if (key == VK_ESCAPE) {
             if (sel != 3 - in_game) {
                 sel = 3 - in_game;
             } else {
                 done = 1;
                 if (in_game)
-                    dword_4daba8 = 4;
+                    game_exit_state = 4;
             }
         } else if (key == VK_RETURN) {
             done = 1;
-            sound_425da0(in_game ? val_4af448 : val_4af4a4, -1, 0xff, 0x20, 0);
+            sound_425da0(in_game ? snd_level_menu_choose : snd_menu_choose, -1, 0xff, 0x20, 0);
             if (in_game) {
                 if (sel == 0) {
-                    strcpy(level_4d82e0.name, "binnen.j2l");
+                    strcpy(cur_level.name, "binnen.j2l");
                 } else if (sel == 1) {
                     if (file_exists("SAVEGAME.000")) {
                         savegame_read(0);
-                        dword_4b00f8 = 0x100;
+                        savegame_slot = 0x100;
                     } else {
                         done = 0;
                     }
                 } else if (sel == 2) {
-                    dword_4daba8 = 4;
+                    game_exit_state = 4;
                 }
             } else {
                 if (sel == 0) {
@@ -13492,21 +13492,21 @@ void menu_main(int in_game)
                 } else if (sel == 1) {
                     if (file_exists("SAVEGAME.000")) {
                         savegame_read(0);
-                        dword_4b00f8 = 0x100;
-                        dword_4daba8 = 6;
+                        savegame_slot = 0x100;
+                        game_exit_state = 6;
                     } else {
                         done = 0;
                     }
                 } else if (sel == 2) {
-                    dword_4daba8 = 4;
+                    game_exit_state = 4;
                 }
             }
-        } else if (quit_flag_453bd0) {
+        } else if (quit_flag) {
             done = 1;
-            dword_4daba8 = 4;
+            game_exit_state = 4;
         }
     } while (!done);
-    if (dword_4daba8 == 4 && in_game) {
+    if (game_exit_state == 4 && in_game) {
         palette_fade(-1);
         credits_show();
     }
@@ -13515,13 +13515,13 @@ void menu_main(int in_game)
     palette_fade(-1);
     screen_clear();
     screen_clear();
-    memcpy(pal_4d7900, pal_save_4afce0, 0x400);
+    memcpy(game_palette, pal_save, 0x400);
     palette_apply();
 }
 
-extern int (__stdcall *dd_create_45435c)(void *, void **, void *); /* 0x45435c */
-extern const GUID iid_dd2_446460;       /* 0x446460 */
-extern const GUID iid_d3d2_446450;      /* 0x446450 */
+extern int (__stdcall *dd_create)(void *, void **, void *); /* 0x45435c */
+extern const GUID iid_dd2;       /* 0x446460 */
+extern const GUID iid_d3d2;      /* 0x446450 */
 
 /* 0x425fa0: look for DirectDraw and Direct3D, log what is found, and list the video modes
  *
@@ -13544,11 +13544,11 @@ void __fastcall directdraw_detect(void)
     char version[512];
 
     log_printf("VID: Checking for available video modes");
-    if (dd_ok_44c904 == -1) {
-        hmod_ddraw_454360 = LoadLibraryA("ddraw.dll");
-        if (hmod_ddraw_454360) {
-            dd_create_45435c = (int (__stdcall *)(void *, void **, void *))GetProcAddress(hmod_ddraw_454360, "DirectDrawCreate");
-            GetModuleFileNameA(hmod_ddraw_454360, path, 259);
+    if (dd_ok == -1) {
+        hmod_ddraw = LoadLibraryA("ddraw.dll");
+        if (hmod_ddraw) {
+            dd_create = (int (__stdcall *)(void *, void **, void *))GetProcAddress(hmod_ddraw, "DirectDrawCreate");
+            GetModuleFileNameA(hmod_ddraw, path, 259);
             size = GetFileVersionInfoSizeA(path, &dummy);
             if (size) {
                 char *value;
@@ -13564,8 +13564,8 @@ void __fastcall directdraw_detect(void)
                 mem_release(info);
             }
         }
-        if (hmod_ddraw_454360 && dd_create_45435c && !dd_create_45435c(0, &ddobj_454930, 0)
-            && !((int (__stdcall **)(void *, const GUID *, void **))(*(void ***)ddobj_454930))[0](ddobj_454930, &iid_dd2_446460, &ddraw_454934)) {
+        if (hmod_ddraw && dd_create && !dd_create(0, &ddobj_454930, 0)
+            && !((int (__stdcall **)(void *, const GUID *, void **))(*(void ***)ddobj_454930))[0](ddobj_454930, &iid_dd2, &ddraw_object)) {
             log_printf("VID:     DirectDraw%s found", version);
             if (dd_memory_query(vid)) {
                 sprintf(text, "VID:     Video memory %uKb (%uKb Free), AGP memory", vid[0] >> 10, vid[1] > 10);
@@ -13578,24 +13578,24 @@ void __fastcall directdraw_detect(void)
             dd = 1;
         } else {
             log_printf("VID:     DirectDraw not found or too old - Disabled");
-            FreeLibrary(hmod_ddraw_454360);
-            hmod_ddraw_454360 = 0;
+            FreeLibrary(hmod_ddraw);
+            hmod_ddraw = 0;
             dd = 0;
         }
-        dd_ok_44c904 = dd;
-        if (ddraw_454934 && !((int (__stdcall **)(void *, const GUID *, void **))(*(void ***)ddraw_454934))[0](ddraw_454934, &iid_d3d2_446450, &d3d_454940)) {
+        dd_ok = dd;
+        if (ddraw_object && !((int (__stdcall **)(void *, const GUID *, void **))(*(void ***)ddraw_object))[0](ddraw_object, &iid_d3d2, &d3d_454940)) {
             log_printf("VID:     Direct3D found");
             d3d = 1;
         } else {
             log_printf("VID:     Direct3D not found - Disabled");
             d3d = 0;
         }
-        dd_alt_44c8fc = 0;
-        d3d_ok_44c908 = d3d;
+        dd_alt = 0;
+        d3d_ok = d3d;
     } else {
         log_printf("VID: DirectDraw check skipped on user request");
     }
-    enum_video_modes_inline(fnptr_4548d0);
+    enum_video_modes_inline(mode_filter_cb);
 }
 
 /* 0x417cc0: draw a textured quad (128 by 128 picture, colour 0 see-through)
@@ -13630,7 +13630,7 @@ void quad_draw(Quad *q)
     if (y1 > screen_height)
         y1 = screen_height;
     y = y0;
-    row = (unsigned char *)(y0 * dword_4db260 + dword_4db264);
+    row = (unsigned char *)(y0 * screen_pitch + screen_pixels);
     ly = y0 - 255;
     ry = y0 - 255;
     dx = q->dx;
@@ -13698,7 +13698,7 @@ void quad_draw(Quad *q)
             next1:
             v += dv;
             y++;
-            row += dword_4db260;
+            row += screen_pitch;
         } while (y < y1);
     } else {
         do {
@@ -13779,7 +13779,7 @@ void quad_draw(Quad *q)
             v += dv;
             rx += drx;
             y++;
-            row += dword_4db260;
+            row += screen_pitch;
         } while (y < y1);
     }
 }
@@ -13790,12 +13790,12 @@ void camera_move(int n)
 {
     int step = 0x10000;
     Player *p = &players[n];
-    int w = vp_w_4b0104 - dword_4d7d00;
+    int w = player_view_w - dword_4d7d00;
     int goal = 0;
-    int h = vp_h_4b0100 - dword_4d7d00 / 2;
+    int h = player_view_h - dword_4d7d00 / 2;
 
-    if (level_4d82e0.won) {
-        if (level_4d82e0.won_ticks < 0x40) {
+    if (cur_level.won) {
+        if (cur_level.won_ticks < 0x40) {
             p->view_x += (p->x - w * 0x8000 - p->view_x) / 4;
             p->view_y += (p->y - h * 0x8000 - p->view_y) / 4;
         } else {
@@ -13804,12 +13804,12 @@ void camera_move(int n)
         }
         if (p->view_x < 0)
             p->view_x = 0;
-        else if (p->view_x > level_4d82e0.fx_w - w * 65536)
-            p->view_x = level_4d82e0.fx_w - w * 65536;
+        else if (p->view_x > cur_level.fx_w - w * 65536)
+            p->view_x = cur_level.fx_w - w * 65536;
         if (p->view_y < 0)
             p->view_y = 0;
-        else if (p->view_y > level_4d82e0.fx_h - h * 65536)
-            p->view_y = level_4d82e0.fx_h - h * 65536;
+        else if (p->view_y > cur_level.fx_h - h * 65536)
+            p->view_y = cur_level.fx_h - h * 65536;
         return;
     } else if (p->field_1c4) {
         if (p->field_1c4 < 0) {
@@ -13835,12 +13835,12 @@ void camera_move(int n)
         }
         if (p->view_x < 0)
             p->view_x = 0;
-        else if (p->view_x > level_4d82e0.fx_w - w * 65536)
-            p->view_x = level_4d82e0.fx_w - w * 65536;
+        else if (p->view_x > cur_level.fx_w - w * 65536)
+            p->view_x = cur_level.fx_w - w * 65536;
         if (p->view_y < 0)
             p->view_y = 0;
-        else if (p->view_y > level_4d82e0.fx_h - h * 65536)
-            p->view_y = level_4d82e0.fx_h - h * 65536;
+        else if (p->view_y > cur_level.fx_h - h * 65536)
+            p->view_y = cur_level.fx_h - h * 65536;
         return;
     }
     if (p->xspeed > 0x8000) {
@@ -13891,19 +13891,19 @@ void camera_move(int n)
     if (!p->field_1a8) {
         if (p->view_x < 0)
             p->view_x = 0;
-        else if (p->view_x > level_4d82e0.fx_w - w * 65536 + 0x10000)
-            p->view_x = level_4d82e0.fx_w - w * 65536 + 0x10000;
+        else if (p->view_x > cur_level.fx_w - w * 65536 + 0x10000)
+            p->view_x = cur_level.fx_w - w * 65536 + 0x10000;
     } else {
-        if (p->field_1ac > level_4d82e0.fx_w - w * 65536)
-            p->field_1ac = level_4d82e0.fx_w - w * 65536;
+        if (p->field_1ac > cur_level.fx_w - w * 65536)
+            p->field_1ac = cur_level.fx_w - w * 65536;
         if (p->field_1ac < p->field_1a8 - 0x10000)
             p->field_1ac += 0x10000;
         else
             p->field_1ac = p->field_1a8;
         if (p->view_x < p->field_1ac)
             p->view_x = p->field_1ac;
-        else if (p->view_x > level_4d82e0.fx_w - w * 65536 + 0x10000)
-            p->view_x = level_4d82e0.fx_w - w * 65536 + 0x10000;
+        else if (p->view_x > cur_level.fx_w - w * 65536 + 0x10000)
+            p->view_x = cur_level.fx_w - w * 65536 + 0x10000;
     }
     step = 0x10000;
     goal = 0;
@@ -13929,8 +13929,8 @@ void camera_move(int n)
     p->view_y = ((p->field_07c - h / 2) << 16) + p->field_184 + p->y + p->field_19c;
     if (p->view_y < 0)
         p->view_y = 0;
-    else if (p->view_y > level_4d82e0.fx_h - h * 65536 + 0x10000)
-        p->view_y = level_4d82e0.fx_h - h * 65536 + 0x10000;
+    else if (p->view_y > cur_level.fx_h - h * 65536 + 0x10000)
+        p->view_y = cur_level.fx_h - h * 65536 + 0x10000;
     if (!p->field_1a0) {
         p->view_x = p->field_190 / 2 + p->view_x / 2;
         p->view_y = p->field_194 / 2 + p->view_y / 2;
@@ -13979,14 +13979,14 @@ void quad_draw_translucent(Quad *q)
     if (y1 > screen_height)
         y1 = screen_height;
     y = y0;
-    row = (unsigned char *)(y0 * dword_4db260 + dword_4db264);
+    row = (unsigned char *)(y0 * screen_pitch + screen_pixels);
     ly = y0 - 255;
     ry = y0 - 255;
     dx = q->dx;
     left = right = first;
     dy = num_in(q->dy);
     data = q->data;
-    lut = trans_lut_4c58e0[q->colour];
+    lut = trans_lut[q->colour];
     if (dy == 0) {
         do {
             if (y > ly) {
@@ -14045,7 +14045,7 @@ void quad_draw_translucent(Quad *q)
             next1:
             v += dv;
             y++;
-            row += dword_4db260;
+            row += screen_pitch;
         } while (y < y1);
     } else {
         do {
@@ -14126,7 +14126,7 @@ void quad_draw_translucent(Quad *q)
             v += dv;
             rx += drx;
             y++;
-            row += dword_4db260;
+            row += screen_pitch;
         } while (y < y1);
     }
 }
@@ -14137,7 +14137,7 @@ extern int particle_hit_test(Slot *s);
 void object_shatter(int n, int kind)
 {
     Object *o = &objects[n];
-    Frame *f = &frames_481f80[o->frame];
+    Frame *f = &sprite_frames[o->frame];
     int i;
     int m;
     int y;
@@ -14250,7 +14250,7 @@ void particles_update(void)
         s = &slots[i];
         if (slots[i].used == 0)
             continue;
-        if (!s->field_16 && slots_drawn_452840) {
+        if (!s->field_16 && slots_drawn) {
             slot_free(i);
             continue;
         }
@@ -14267,10 +14267,10 @@ void particles_update(void)
                 s->vx = -(s->vx * 7) / 8;
             }
             s->y += s->vy;
-            if (s->y > level_4d82e0.snd_far_y)
-                s->vy += level_4d82e0.field_00 / 8;
+            if (s->y > cur_level.snd_far_y)
+                s->vy += cur_level.field_00 / 8;
             else
-                s->vy += level_4d82e0.field_00 / 2;
+                s->vy += cur_level.field_00 / 2;
             if (mask_solid_at(s->x, s->y)) {
                 s->vy = -(s->vy / 2);
                 if ((s->vy > 0 ? s->vy : -s->vy) < 0x4000)
@@ -14288,10 +14288,10 @@ void particles_update(void)
                 slot_free(i);
                 continue;
             }
-            if (s->y > level_4d82e0.snd_far_y)
-                s->vy += level_4d82e0.field_00 / 32;
+            if (s->y > cur_level.snd_far_y)
+                s->vy += cur_level.field_00 / 32;
             else
-                s->vy += level_4d82e0.field_00 / 8;
+                s->vy += cur_level.field_00 / 8;
             s->y += s->vy;
             if (mask_solid_at(s->x, s->y)) {
                 s->y -= s->vy;
@@ -14311,10 +14311,10 @@ void particles_update(void)
                 slot_free(i);
                 continue;
             }
-            if (s->y > level_4d82e0.snd_far_y)
-                s->vy += level_4d82e0.field_00 / 16;
+            if (s->y > cur_level.snd_far_y)
+                s->vy += cur_level.field_00 / 16;
             else
-                s->vy += level_4d82e0.field_00 / 4;
+                s->vy += cur_level.field_00 / 4;
             s->y += s->vy;
         } else if (s->used == 9) {
             if (!(rnd() & 3))
@@ -14398,15 +14398,15 @@ void particles_update(void)
 
             s->y += s->vy;
             s->x += s->vx;
-            gravity = level_4d82e0.field_00;
-            if (s->y > level_4d82e0.snd_far_y)
+            gravity = cur_level.field_00;
+            if (s->y > cur_level.snd_far_y)
                 s->vy += gravity / 8;
             else
                 s->vy += gravity / 2;
         }
         s->field_16 = 0;
     }
-    slots_drawn_452840 = 0;
+    slots_drawn = 0;
 }
 
 static __inline void reg_set_in(const char *subkey, const char *name, int val)
@@ -14427,7 +14427,7 @@ static __inline void reg_set_data2_in(const char *subkey, const char *name, cons
     RegSetValueExA(reg_key, name, 0, REG_BINARY, (const BYTE *)data, size);
 }
 
-extern DWORD main_thread_id_4db26c;     /* 0x4db26c */
+extern DWORD main_thread_id;     /* 0x4db26c */
 extern void galaxy_435b10(void);            /* 0x435b10 */
 extern void net_shutdown(void);            /* 0x42c920 */
 extern void spy_save_position(void);            /* 0x42d290 */
@@ -14442,11 +14442,11 @@ void program_exit(void)
     char path[256];
     int mix;
 
-    if (exiting_453bf0)
+    if (program_exiting)
         return;
-    exiting_453bf0 = 1;
-    if (GetCurrentThreadId() != main_thread_id_4db26c)
-        SuspendThread(main_thread_4db274);
+    program_exiting = 1;
+    if (GetCurrentThreadId() != main_thread_id)
+        SuspendThread(main_thread);
     flag_453b74 = 1;
     log_printf("");
     log_printf("---- Exiting program");
@@ -14460,72 +14460,72 @@ void program_exit(void)
     net_shutdown();
     GetWindowRect(main_window, &rc);
     if (video_system == 4) {
-        saved_rect_ok_4db2a8 = 1;
-        saved_zoomed_4db290 = IsZoomed(main_window);
-        if (!saved_zoomed_4db290 && !IsIconic(main_window)) {
-            saved_x_4db280 = rc.left;
-            saved_y_4db284 = rc.top;
-            saved_w_4db288 = rc.right - rc.left;
-            saved_h_4db28c = rc.bottom - rc.top;
+        saved_rect_ok = 1;
+        saved_zoomed = IsZoomed(main_window);
+        if (!saved_zoomed && !IsIconic(main_window)) {
+            saved_x = rc.left;
+            saved_y = rc.top;
+            saved_w = rc.right - rc.left;
+            saved_h = rc.bottom - rc.top;
         }
     }
     spy_save_position();
-    mix = (-dword_44b8a0 << 31) + dword_44c61c;
+    mix = (-sound_driver_pref << 31) + mix_flags;
     if (flag_453bbc) {
         log_printf("WIN: Writing registry");
         if (video_system == 4 || video_system == 5)
-            reg_set_in("System", "Last VideoMode", (unsigned char)*(int *)&byte_45488c);
-        reg_set_in("System", "Free Scale", dword_4548c0);
-        reg_set_in("System", "Music Active", (unsigned char)*(int *)&byte_44b89c);
-        reg_set_in("System", "Music Volume", *(int *)&byte_44b8a8);
-        reg_set_in("System", "Sound FX Active", (unsigned char)*(int *)&byte_44b898);
-        reg_set_in("System", "Sound FX Volume", *(int *)&byte_44b8a4);
+            reg_set_in("System", "Last VideoMode", (unsigned char)*(int *)&video_driver_wanted);
+        reg_set_in("System", "Free Scale", free_scale);
+        reg_set_in("System", "Music Active", (unsigned char)*(int *)&music_volume_scale);
+        reg_set_in("System", "Music Volume", *(int *)&music_volume);
+        reg_set_in("System", "Sound FX Active", (unsigned char)*(int *)&sfx_volume_scale);
+        reg_set_in("System", "Sound FX Volume", *(int *)&sfx_volume);
         reg_set_in("System", "Sound Mixing Options", mix);
-        reg_set_in("System", "Sound Mixing Rate", dword_44c620);
-        reg_set_in("System", "Spy", spy_on_44b868);
-        reg_set_in("System", "Window Snap Presets", scale_count_453bd8);
-        reg_set_data_in("System", "Window Snap Data", scales_453660, scale_count_453bd8 * 8);
-        if (saved_rect_ok_4db2a8)
-            reg_set_data2_in("System", "Window Position", &saved_x_4db280, 0x2c);
-        sprintf(path, "Software\\%s\\%s\\%s", app_company_449ad4, app_name_449ad8, app_ver_449adc);
+        reg_set_in("System", "Sound Mixing Rate", mix_rate);
+        reg_set_in("System", "Spy", spy_on);
+        reg_set_in("System", "Window Snap Presets", scale_count);
+        reg_set_data_in("System", "Window Snap Data", window_scales, scale_count * 8);
+        if (saved_rect_ok)
+            reg_set_data2_in("System", "Window Position", &saved_x, 0x2c);
+        sprintf(path, "Software\\%s\\%s\\%s", app_company, app_name, app_ver);
         RegCreateKeyExA(HKEY_LOCAL_MACHINE, path, 0, "", 0, KEY_ALL_ACCESS, 0, &key, &disp);
         RegCloseKey(key);
     }
     directdraw_shutdown();
-    UnhookWindowsHookEx(kbd_hook_453788);
-    if (spy_window_45ae98) {
+    UnhookWindowsHookEx(kbd_hook);
+    if (spy_window) {
         log_printf("SPY: Closing spy");
-        if (spy_window_45ae98)
-            SendMessageA(spy_window_45ae98, WM_CLOSE, 0, 0);
+        if (spy_window)
+            SendMessageA(spy_window, WM_CLOSE, 0, 0);
     }
-    while (DeleteMenu(hmenu_453b94, 0, MF_BYPOSITION))
+    while (DeleteMenu(window_menu, 0, MF_BYPOSITION))
         ;
     log_printf("WIN: Closing window");
     if (main_window)
         DestroyWindow(main_window);
-    if (hmenu_453b94)
-        DestroyMenu(hmenu_453b94);
-    if (hdc_453b64)
-        DeleteDC(hdc_453b64);
+    if (window_menu)
+        DestroyMenu(window_menu);
+    if (desktop_dc)
+        DeleteDC(desktop_dc);
     if (reg_key)
         RegCloseKey(reg_key);
     if (handle_453bac)
         CloseHandle(handle_453bac);
     spy_close();
-    if (str_4db268) {
-        LocalFree(str_4db268);
-        str_4db268 = 0;
+    if (command_line) {
+        LocalFree(command_line);
+        command_line = 0;
     }
-    if (log_file_453bb0) {
-        file_close(log_file_453bb0);
-        log_file_453bb0 = 0;
+    if (log_file) {
+        file_close(log_file);
+        log_file = 0;
     }
     mem_shutdown();
     log_printf("WIN: All done! Have a nice day");
-    if (main_thread_4db274)
-        CloseHandle(main_thread_4db274);
-    if (log_mutex_453bc0)
-        CloseHandle(log_mutex_453bc0);
+    if (main_thread)
+        CloseHandle(main_thread);
+    if (log_mutex)
+        CloseHandle(log_mutex);
     ExitProcess(0);
 }
 
@@ -14614,7 +14614,7 @@ void object_make_solid(int n, int x, int y, int w, int h, int kind)
     }
 }
 
-extern RECT tile_src_44aea0;            /* 0x44aea0 */
+extern RECT tile_src;            /* 0x44aea0 */
 
 static __inline void blt_in(SurfaceWrap *dst, RECT *dr, SurfaceWrap *src, RECT *sr, int mode, int flag)
 {
@@ -14639,62 +14639,62 @@ void __fastcall layers_draw_cached(SurfaceWrap *s, int player)
     int w;
     int neg;
 
-    lock_off_452838 = dword_4db264 - (int)s->pixels;
+    view_lock_offset = screen_pixels - (int)s->pixels;
     surface_unlock(s);
-    dword_4db264 = 0;
-    dword_4db260 = 0;
-    cache_tick_4527e0 = time_ms();
+    screen_pixels = 0;
+    screen_pitch = 0;
+    cache_tick = time_ms();
     for (i = 7; i >= 0; i--) {
-        int *mline = layer_masks_4710a0[i][0];
-        int *line = layer_grid_46ef40[i][0];
+        int *mline = layer_masks[i][0];
+        int *line = layer_grid[i][0];
 
-        if (layer_vis_46eda8[i]) {
-            if (layer_tex_flag_46ef28[i] && flag_44ae94) {
+        if (layer_vis[i]) {
+            if (layer_tex_flag[i] && textured_background) {
                 surface_lock(s);
-                dword_4db264 = lock_off_452838 + (int)s->pixels;
-                dword_4db260 = s->pitch;
+                screen_pixels = view_lock_offset + (int)s->pixels;
+                screen_pitch = s->pitch;
                 layer_draw_floor(7, player);
-                lock_off_452838 = dword_4db264 - (int)s->pixels;
+                view_lock_offset = screen_pixels - (int)s->pixels;
                 surface_unlock(s);
-                dword_4db264 = 0;
-                dword_4db260 = 0;
+                screen_pixels = 0;
+                screen_pitch = 0;
             } else {
-                for (y = layer_offy_46edc0[i]; y < vp_h_470f70; y += 32, line += 8, mline += 32) {
+                for (y = layer_offy[i]; y < layer_view_h; y += 32, line += 8, mline += 32) {
                     int *grid = line;
                     int col = 0;
                     int *mask = mline;
-                    unsigned char part = (unsigned int)y >= (unsigned int)vp_h_m32_46ee00;
+                    unsigned char part = (unsigned int)y >= (unsigned int)vp_h_m32;
 
-                    for (x = layer_offx_46ede0[i]; x <= vp_w_471080; x += 128, col += 4) {
+                    for (x = layer_offx[i]; x <= layer_view_w; x += 128, col += 4) {
                         int k = *grid++;
 
                         if (k && (mask[col] || mask[col + 1] || mask[col + 2] || mask[col + 3])) {
-                            TileCache1c *e = &tile_cache_4527e8.tbl[k];
+                            TileCache1c *e = &section_cache.tbl[k];
 
                             if (e->slot_a == 0) {
-                                cache_miss_45282c++;
+                                cache_miss++;
                                 tile_cache_take_slot(k);
-                                e = &tile_cache_4527e8.tbl[k];
+                                e = &section_cache.tbl[k];
                             } else {
                                 if (*(char *)&((SurfaceWrap *)e->slot_a)->pad_38) {
                                     tile_cache_free();
                                     tile_cache_create();
                                 }
-                                cache_hit_452830++;
+                                cache_hit++;
                             }
-                            e->timestamp = cache_tick_4527e0;
-                            if (cache_tick_4527e0 > (unsigned int)e->field_0c)
+                            e->timestamp = cache_tick;
+                            if (cache_tick > (unsigned int)e->field_0c)
                                 tile_cache_update(k, e->flag_18);
-                            if (!part && (unsigned int)x < (unsigned int)vp_w_m128_46ee80) {
+                            if (!part && (unsigned int)x < (unsigned int)vp_w_m128) {
                                 RECT dr;
 
-                                dr.left = vp_rect_471090.left + x;
-                                dr.top = vp_rect_471090.top + y;
+                                dr.left = vp_rect.left + x;
+                                dr.top = vp_rect.top + y;
                                 dr.right = dr.left + 128;
                                 dr.bottom = dr.top + 32;
-                                tile_src_44aea0.top = e->slot_b;
-                                tile_src_44aea0.bottom = e->slot_b + 32;
-                                blt_in(s, &dr, (SurfaceWrap *)e->slot_a, &tile_src_44aea0, e->pad[1], 0);
+                                tile_src.top = e->slot_b;
+                                tile_src.bottom = e->slot_b + 32;
+                                blt_in(s, &dr, (SurfaceWrap *)e->slot_a, &tile_src, e->pad[1], 0);
                             } else {
                                 RECT sr, dr;
                                 int l, t, r, bt;
@@ -14717,20 +14717,20 @@ void __fastcall layers_draw_cached(SurfaceWrap *s, int player)
                                     sr.top -= t;
                                     t = 0;
                                 }
-                                if (r > vp_w_471080) {
-                                    sr.right += vp_w_471080 - r;
-                                    r = vp_w_471080;
+                                if (r > layer_view_w) {
+                                    sr.right += layer_view_w - r;
+                                    r = layer_view_w;
                                 }
-                                if (bt > vp_h_470f70) {
+                                if (bt > layer_view_h) {
                                     sr.bottom += screen_height - bt;
                                     bt = screen_height;
                                 }
                                 if (l < r && t < bt) {
 
-                                    dr.top = t + vp_rect_471090.top;
-                                    dr.bottom = bt + vp_rect_471090.top;
-                                    dr.left = l + vp_rect_471090.left;
-                                    dr.right = r + vp_rect_471090.left;
+                                    dr.top = t + vp_rect.top;
+                                    dr.bottom = bt + vp_rect.top;
+                                    dr.left = l + vp_rect.left;
+                                    dr.right = r + vp_rect.left;
                                     blt_in(s, &dr, (SurfaceWrap *)e->slot_a, &sr, e->pad[1], 0);
                                 }
                             }
@@ -14740,17 +14740,17 @@ void __fastcall layers_draw_cached(SurfaceWrap *s, int player)
             }
         }
         surface_lock(s);
-        dword_4db264 = lock_off_452838 + (int)s->pixels;
-        dword_4db260 = s->pitch;
+        screen_pixels = view_lock_offset + (int)s->pixels;
+        screen_pitch = s->pitch;
         sprite_queue_draw(i, player);
-        lock_off_452838 = dword_4db264 - (int)s->pixels;
+        view_lock_offset = screen_pixels - (int)s->pixels;
         surface_unlock(s);
-        dword_4db264 = 0;
-        dword_4db260 = 0;
+        screen_pixels = 0;
+        screen_pitch = 0;
     }
     surface_lock(s);
-    dword_4db264 = lock_off_452838 + (int)s->pixels;
-    dword_4db260 = s->pitch;
+    screen_pixels = view_lock_offset + (int)s->pixels;
+    screen_pitch = s->pitch;
 }
 
 /* 0x40af90: move player n: speed limits, the water, the platform stood on, then the level's masks in 8 small steps */
@@ -14862,12 +14862,12 @@ void player_move(int n)
         p->field_1a8 = 0x100000;
     if (nx < p->field_1a8)
         nx = p->field_1a8;
-    else if (nx > level_4d82e0.fx_w)
-        nx = level_4d82e0.fx_w;
+    else if (nx > cur_level.fx_w)
+        nx = cur_level.fx_w;
     if (ny < 0)
         ny = 0;
-    else if (ny > level_4d82e0.fx_h)
-        ny = level_4d82e0.fx_h;
+    else if (ny > cur_level.fx_h)
+        ny = cur_level.fx_h;
     if (p->field_10c > 0) {
         p->x = nx;
         p->y = ny;
@@ -14890,11 +14890,11 @@ void player_move(int n)
             hit = 0;
         p->field_0b8 = hit == 0;
         hit = mask_solid_row(tx, 40, ty + 61);
-        if (last_event_4b00f0 == 1 && hit && dy < 0)
+        if (last_event == 1 && hit && dy < 0)
             hit = 0;
         p->field_0b0 = hit == 0;
         hit = mask_solid_row(tx, 40, ty);
-        if (last_event_4b00f0 == 1 && hit && dy < 0)
+        if (last_event == 1 && hit && dy < 0)
             hit = 0;
         p->field_0ac = hit == 0;
         if (!p->field_0b4 && dx < 0)
@@ -14947,12 +14947,12 @@ void player_move(int n)
             }
         }
     }
-    if (event_get(p->x / 0x200000, p->y / 0x200000) == 0x11 && !level_4d82e0.won) {
+    if (event_get(p->x / 0x200000, p->y / 0x200000) == 0x11 && !cur_level.won) {
         log_printf("einde vh level");
-        dword_4daba8 = 6;
-        strcpy(level_4d82e0.name, next_level_49f4b3);
-        level_4d82e0.won = 1;
-        level_4d82e0.won_ticks = 1;
+        game_exit_state = 6;
+        strcpy(cur_level.name, next_level);
+        cur_level.won = 1;
+        cur_level.won_ticks = 1;
         players[0].field_1d8++;
     }
 }
@@ -15526,12 +15526,12 @@ typedef struct MenuDef {                /* 0x10 bytes: an entry of the window's 
     int value;                          /* 0x0c: its bit or value */
 } MenuDef;
 
-extern MenuDef *menu_44b870;            /* 0x44b870 */
+extern MenuDef *menu_table;            /* 0x44b870 */
 
 /* 0x41dc90: build the window's menu from its table: submenus, ticks, and the colour depths and sizes the display can do */
 void menu_build(void)
 {
-    MenuDef *item = menu_44b870;
+    MenuDef *item = menu_table;
     int last = -1;
     int n = 0;
     MENUITEMINFO mii;
@@ -15546,12 +15546,12 @@ void menu_build(void)
         return;
     if (value_453b8c)
         ((void (*)(int))value_453b8c)(0);
-    while (DeleteMenu(hmenu_453b94, 0, MF_BYPOSITION))
+    while (DeleteMenu(window_menu, 0, MF_BYPOSITION))
         ;
     if (flag_4548b0)
         return;
     depth = 0;
-    menus[0] = hmenu_453b94;
+    menus[0] = window_menu;
     pos[0] = 0;
     for (; (item->id & 0xff) != 0x11; item++) {
         if (item->id & 0x8000)
@@ -15560,7 +15560,7 @@ void menu_build(void)
         mii.cbSize = sizeof(mii);
         mii.fMask = MIIM_STATE | MIIM_ID | MIIM_TYPE;
         mii.fType = 0;
-        mii.wID = (item - menu_44b870) + 0x9dd0;
+        mii.wID = (item - menu_table) + 0x9dd0;
         type = item->id & 0xff;
         if (type != 2 && type != 0x10) {
             mii.dwTypeData = item->text;
@@ -15631,7 +15631,7 @@ void menu_build(void)
         case 0x43:
             if (!byte_44c618)
                 mii.fState |= 3;
-            if (!byte_44b89c)
+            if (!music_volume_scale)
                 mii.fState |= 8;
             InsertMenuItem(menus[depth], pos[depth]++, 1, &mii);
             last = 0x43;
@@ -15639,7 +15639,7 @@ void menu_build(void)
         case 0x44:
             if (!byte_44c618)
                 mii.fState |= 3;
-            if (!byte_44b898)
+            if (!sfx_volume_scale)
                 mii.fState |= 8;
             InsertMenuItem(menus[depth], pos[depth]++, 1, &mii);
             last = 0x44;
@@ -15655,14 +15655,14 @@ void menu_build(void)
             }
             break;
         case 0x30:
-            if (!fnptr_4548cc)
+            if (!mode_change_cb)
                 break;
             state = mii.fState;
             mii.fType |= 0x200;
             mii.dwTypeData = buf;
             for (i = 0; i < 4; i++) {
                 if (dword_4548c4 & (1 << i)) {
-                    mii.fState = state | (dword_4db224 / 8 - 1 == i) * 8;
+                    mii.fState = state | (screen_bpp / 8 - 1 == i) * 8;
                     if (!(dword_4548c8 & (1 << i)))
                         mii.fState |= 3;
                     mii.wID = 0xa028 + i;
@@ -15674,50 +15674,50 @@ void menu_build(void)
             }
             break;
         case 0x31:
-            if (!fnptr_4548d0)
+            if (!mode_filter_cb)
                 break;
             state = mii.fState;
             mii.fType |= 0x200;
             mii.dwTypeData = buf;
             mii.fMask |= MIIM_DATA;
-            for (i = mode_cnt_4548e8 - 1, m = &modes_4548e4[i]; i >= 0; i--, m--) {
-                if (m->kind == 4 && dd_alt_44c8fc)
+            for (i = mode_cnt - 1, m = &video_modes[i]; i >= 0; i--, m--) {
+                if (m->kind == 4 && dd_alt)
                     break;
-                if (m->kind == 4 && m->bpp == dword_4db224 && fnptr_4548d0(m)) {
+                if (m->kind == 4 && m->bpp == screen_bpp && mode_filter_cb(m)) {
                     if (n == 64)
                         break;
                     sprintf(buf, item->text, m->width, m->height);
-                    mii.dwItemData = gdi_res_44cd20[i];
+                    mii.dwItemData = gdi_res[i];
                     mii.fState = state | ((m->width == screen_width && m->height == screen_height) << 3);
                     mii.cch = strlen(buf);
                     mii.wID = 0xa032 + n;
-                    menu_modes_452c70[n++] = (((unsigned char)*(int *)&video_system << 12 | (unsigned short)m->height) << 16) | (unsigned short)m->width;
+                    menu_modes[n++] = (((unsigned char)*(int *)&video_system << 12 | (unsigned short)m->height) << 16) | (unsigned short)m->width;
                     InsertMenuItem(menus[depth], pos[depth]++, 1, &mii);
                     last = 0x31;
                 }
             }
             break;
         case 0x32:
-            if (!fnptr_4548d0)
+            if (!mode_filter_cb)
                 break;
             mii.dwTypeData = buf;
-            for (i = mode_cnt_4548e8 - 1, m = &modes_4548e4[i]; i >= 0; i--, m--) {
-                if (m->kind == 5 && m->bpp == dword_4db224 && fnptr_4548d0(m)) {
+            for (i = mode_cnt - 1, m = &video_modes[i]; i >= 0; i--, m--) {
+                if (m->kind == 5 && m->bpp == screen_bpp && mode_filter_cb(m)) {
                     if (n == 64)
                         break;
                     sprintf(buf, item->text, m->width, m->height, "DirectDraw");
                     mii.wID = 0xa032 + n;
                     mii.cch = strlen(buf);
-                    menu_modes_452c70[n++] = ((m->kind << 12 | (unsigned short)m->height) << 16) | (unsigned short)m->width;
+                    menu_modes[n++] = ((m->kind << 12 | (unsigned short)m->height) << 16) | (unsigned short)m->width;
                     InsertMenuItem(menus[depth], pos[depth]++, 1, &mii);
                     last = 0x32;
                 }
             }
             break;
         case 0x33:
-            if (dword_44c910 != 3)
+            if (window_scale_mode != 3)
                 break;
-            if (dword_4548c0)
+            if (free_scale)
                 mii.fState |= 8;
             InsertMenuItem(menus[depth], pos[depth]++, 1, &mii);
             last = 0x33;
@@ -15728,16 +15728,16 @@ void menu_build(void)
             break;
         }
     }
-    SetMenu(main_window, hmenu_453b94);
+    SetMenu(main_window, window_menu);
     DrawMenuBar(main_window);
 }
 
-extern RECT win_rect_453398;            /* 0x453398 */
+extern RECT win_rect;            /* 0x453398 */
 extern BOOL CALLBACK dlg_sound_proc(HWND, UINT, WPARAM, LPARAM); /* 0x420dc0 */
 extern BOOL CALLBACK dlg_viewer_proc(HWND, UINT, WPARAM, LPARAM); /* 0x423bf0 */
 
 #define WINSTATE (*(TitleState *)window_state)
-#define VIDEO_SET(m) (((void (*)(VideoMode *))fnptr_4548cc)(m))
+#define VIDEO_SET(m) (((void (*)(VideoMode *))mode_change_cb)(m))
 
 static __inline int dialog_in(int id, DLGPROC proc, LPARAM arg)
 {
@@ -15747,10 +15747,10 @@ static __inline int dialog_in(int id, DLGPROC proc, LPARAM arg)
 
     if (full)
         display_suspend(0);
-    r = DialogBoxParamA(hinst_453b60, MAKEINTRESOURCE(id), main_window, proc, arg);
+    r = DialogBoxParamA(app_instance, MAKEINTRESOURCE(id), main_window, proc, arg);
     if (full)
         display_resume();
-    timer_pause_453b80 += timer_now_in() - t;
+    timer_pause += timer_now_in() - t;
     return r;
 }
 
@@ -15758,8 +15758,8 @@ extern int win_border_w;                                /* 0x452c60 */
 /* 0x41e610: the window procedure: title bar, cursor, keys and mouse into their queues, menu commands, sizing in whole multiples
  *
  * CONFIRMED by experiment: screen_height and win_border_w have to be declared where they are now, the compiler orders the terms of a sum by it.
- * SPECULATIVE: the spelling of the last entry as (&scales_453660[scale_count_453bd8])[-1], and border used in the vertical half only. Other
- * spellings match too ((scales_453660 - 1)[scale_count_453bd8]); scales_453660[scale_count_453bd8 - 1] does not. i has to be an int */
+ * SPECULATIVE: the spelling of the last entry as (&window_scales[scale_count])[-1], and border used in the vertical half only. Other
+ * spellings match too ((window_scales - 1)[scale_count]); window_scales[scale_count - 1] does not. i has to be an int */
 LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     int border;
@@ -15775,48 +15775,48 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_CREATE:
         WINSTATE.pad_08[0] = 0;
         WINSTATE.pad_08[1] = 0;
-        WINSTATE.field_00 = (int)hicon_453b68;
+        WINSTATE.field_00 = (int)window_icon;
         WINSTATE.field_04 = 7;
         WINSTATE.field_19 = 1;
-        buf_4533f4 = 0;
+        tile_strip_buf = 0;
         window_update_title(hwnd, window_state);
         break;
     case WM_SIZE:
-        GetClientRect(hwnd, &win_rect_453398);
+        GetClientRect(hwnd, &win_rect);
         GetWindowRect(hwnd, &rc);
         if (rc.right - rc.left != WINSTATE.width) {
             window_update_title(hwnd, window_state);
             WINSTATE.width = rc.right - rc.left;
         }
-        if (video_system == 4 && !IsIconic(main_window) && !(flags_4548e0 & 3) && dword_44c910 == 4) {
+        if (video_system == 4 && !IsIconic(main_window) && !(suspend_flags & 3) && window_scale_mode == 4) {
             m = video_mode_default;
-            m.width = win_w_4533a0 - 1;
-            m.height = win_h_4533a4 - 1;
+            m.width = win_w - 1;
+            m.height = win_h - 1;
             VIDEO_SET(&m);
         }
         return 0;
     case WM_KILLFOCUS:
-        memset(keys_4db2c0, 0, 0x200);
+        memset(keys_held, 0, 0x200);
         break;
     case WM_SETFOCUS: {
         int i;
 
-        memset(keys_4db2c0, 0, 0x203);
+        memset(keys_held, 0, 0x203);
         for (i = 2; i < 0x100; i++)
-            keys_4db2c0[i] = ((unsigned)GetAsyncKeyState(i) >> 15) & 1;
-        keys_4db2c0[0x200] = GetKeyState(VK_CAPITAL) & 1;
-        keys_4db2c0[0x202] = GetKeyState(VK_SCROLL) & 1;
-        keys_4db2c0[0x201] = GetKeyState(VK_NUMLOCK) & 1;
+            keys_held[i] = ((unsigned)GetAsyncKeyState(i) >> 15) & 1;
+        keys_held[0x200] = GetKeyState(VK_CAPITAL) & 1;
+        keys_held[0x202] = GetKeyState(VK_SCROLL) & 1;
+        keys_held[0x201] = GetKeyState(VK_NUMLOCK) & 1;
         break;
     }
     case WM_CLOSE:
-        quit_flag_453bd0 = 1;
+        quit_flag = 1;
         return 0;
     case WM_ACTIVATEAPP:
         byte_453bcc = wParam == 0;
         break;
     case WM_SETTEXT:
-        if (win_mode_453bc4 == 2 || !WINSTATE.active_flag)
+        if (win_mode == 2 || !WINSTATE.active_flag)
             break;
         LockWindowUpdate(hwnd);
         DefWindowProc(hwnd, WM_SETTEXT, wParam, lParam);
@@ -15826,7 +15826,7 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_SYSCOLORCHANGE:
     case WM_WININICHANGE:
     case WM_DEVMODECHANGE:
-        bpp_453b7c = GetDeviceCaps(hdc_453b64, BITSPIXEL);
+        desktop_bpp = GetDeviceCaps(desktop_dc, BITSPIXEL);
         win_border_w = GetSystemMetrics(SM_CXFRAME) * 2 + 5;
         win_border_h = GetSystemMetrics(SM_CYFRAME) * 2 + GetSystemMetrics(SM_CYCAPTION) + 5;
         if (!flag_4548b0)
@@ -15851,18 +15851,18 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         unsigned short hit = (unsigned short)lParam;
 
         if (hit == HTCLIENT) {
-            if (cursor_mode_44b8ac && (cursor_mode_44b8ac != 2 || video_system != 5)) {
-                if (cursor_cnt_453b88 < 0)
-                    cursor_cnt_453b88 = ShowCursor(1);
+            if (cursor_mode && (cursor_mode != 2 || video_system != 5)) {
+                if (cursor_cnt < 0)
+                    cursor_cnt = ShowCursor(1);
                 SetCursor(LoadCursor(0, IDC_ARROW));
                 return 1;
             }
-            if (cursor_cnt_453b88 >= 0)
-                cursor_cnt_453b88 = ShowCursor(0);
+            if (cursor_cnt >= 0)
+                cursor_cnt = ShowCursor(0);
             return 1;
         }
-        if (cursor_cnt_453b88 < 0)
-            cursor_cnt_453b88 = ShowCursor(1);
+        if (cursor_cnt < 0)
+            cursor_cnt = ShowCursor(1);
         if (hit == HTBOTTOM || hit == HTTOP)
             SetCursor(LoadCursor(0, IDC_SIZENS));
         else if (hit == HTLEFT || hit == HTRIGHT)
@@ -15878,7 +15878,7 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_GETMINMAXINFO:
         if (screen_width <= 0 || screen_height <= 0)
             return 1;
-        if (dword_44c910 != 4) {
+        if (window_scale_mode != 4) {
             {
                 MINMAXINFO *m = (MINMAXINFO *)lParam;
 
@@ -15888,7 +15888,7 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         }
         return 0;
     case WM_NCPAINT:
-        if (video_system != 4 || IsIconic(main_window) || (flags_4548e0 & 3))
+        if (video_system != 4 || IsIconic(main_window) || (suspend_flags & 3))
             return 0;
         GetWindowRect(hwnd, &rc);
         if (rc.right - rc.left != WINSTATE.width) {
@@ -15909,21 +15909,21 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         }
         return res;
     case WM_NCACTIVATE:
-        if (video_system != 4 || IsIconic(main_window) || (flags_4548e0 & 3))
+        if (video_system != 4 || IsIconic(main_window) || (suspend_flags & 3))
             break;
         if (!WINSTATE.active_flag)
             break;
         title_bar_draw(hwnd, window_state, wParam, 0);
         return 1;
     case WM_NCLBUTTONDOWN:
-        if (win_mode_453bc4 == 2 || !WINSTATE.active_flag)
+        if (win_mode == 2 || !WINSTATE.active_flag)
             break;
         DefWindowProc(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
         title_bar_draw(hwnd, window_state, GetActiveWindow() == hwnd, 0);
         return 1;
     case WM_CHAR:
     case WM_DEADCHAR:
-        if (!in_menu_453bb8)
+        if (!in_menu)
             key_queue[key_queue_count++ & 0xff] = (char)wParam;
         return 0;
     case WM_COMMAND: {
@@ -15931,8 +15931,8 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         VideoMode m;
 
         if (cmd >= 0xa032 && cmd <= 0xa095) {
-            if (fnptr_4548cc) {
-                unsigned int dim = menu_modes_452c70[cmd - 0xa032];
+            if (mode_change_cb) {
+                unsigned int dim = menu_modes[cmd - 0xa032];
                 m = video_mode_default;
 
                 m.width = dim & 0xffff;
@@ -15941,18 +15941,18 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
                 VIDEO_SET(&m);
             }
         } else if (cmd >= 0x9dd0 && cmd < 0x9ed0) {
-            MenuDef *item = &menu_44b870[cmd - 0x9dd0];
+            MenuDef *item = &menu_table[cmd - 0x9dd0];
 
             switch (item->id & 0xff) {
             case 0x46:
                 byte_453bcc ^= 4;
                 break;
             case 0x45:
-                quit_flag_453bd0 = 3;
+                quit_flag = 3;
                 break;
             case 0x40:
                 if ((unsigned int)ShellExecuteA(main_window, "open", (char *)item->ptr, "", "", SW_SHOWNORMAL) <= 32)
-                    info_dialog(no_browser_449af4);
+                    info_dialog(no_browser);
                 break;
             case 0x41:
                 dialog_in(0x89, dlg_viewer_proc, (LPARAM)item->ptr);
@@ -15961,15 +15961,15 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
                 unsigned int t = timer_now_in();
 
                 dialog_in(0x77, dlg_sound_proc, 0);
-                timer_pause_453b80 += timer_now_in() - t;
+                timer_pause += timer_now_in() - t;
                 break;
             }
             case 0x43:
-                byte_44b89c ^= 1;
+                music_volume_scale ^= 1;
                 volumes_apply();
                 break;
             case 0x44:
-                byte_44b898 ^= 1;
+                sfx_volume_scale ^= 1;
                 volumes_apply();
                 break;
             case 0x21:
@@ -15988,8 +15988,8 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
                 *(int *)item->ptr = item->value;
                 break;
             case 0x33:
-                dword_4548c0 ^= 1;
-                if (!dword_4548c0)
+                free_scale ^= 1;
+                if (!free_scale)
                     window_resize();
                 break;
             }
@@ -16022,16 +16022,16 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
                 break;
             return 0;
         case SC_MONITORPOWER:
-            if ((dword_4539c8 & 1) || timer_now_in() < pwr_next_452c6c)
+            if ((dword_4539c8 & 1) || timer_now_in() < pwr_next)
                 return 0;
             log_printf("WIN: Monitor low-power activating");
-            lost_453ba8 = 1;
+            pause_wanted = 1;
             break;
         case SC_SCREENSAVE:
-            if ((dword_4539c8 & 1) || timer_now_in() < ss_next_453760)
+            if ((dword_4539c8 & 1) || timer_now_in() < ss_next)
                 return 0;
             log_printf("WIN: Screensaver activating");
-            lost_453ba8 = 1;
+            pause_wanted = 1;
             break;
         }
         break;
@@ -16039,15 +16039,15 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         menu_build();
         return 0;
     case WM_ENTERMENULOOP:
-        in_menu_453bb8 = 1;
+        in_menu = 1;
         return 0;
     case WM_EXITMENULOOP: {
         int i;
 
-        in_menu_453bb8 = 0;
+        in_menu = 0;
         for (i = 0; i < 0x200; i++) {
-            if (keys_4db2c0[i]) {
-                keys_4db2c0[i] = 0;
+            if (keys_held[i]) {
+                keys_held[i] = 0;
                 ((unsigned short *)key2_queue)[key2_queue_count++ & 0xff] = i | 0x8000;
             }
         }
@@ -16069,10 +16069,10 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         int i;
         int w, h;
 
-        if (dword_4548c0 == 1 || screen_width <= 0 || screen_height <= 0)
+        if (free_scale == 1 || screen_width <= 0 || screen_height <= 0)
             return 1;
         SystemParametersInfo(SPI_GETWORKAREA, 0, &work, 0);
-        if (dword_44c910 == 0) {
+        if (window_scale_mode == 0) {
             if (wParam == WMSZ_LEFT || wParam == WMSZ_BOTTOMLEFT || wParam == WMSZ_TOPLEFT)
                 r->left = r->right - win_border_w - screen_width;
             if (wParam == WMSZ_RIGHT || wParam == WMSZ_BOTTOMRIGHT || wParam == WMSZ_TOPRIGHT)
@@ -16083,7 +16083,7 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
                 r->bottom = r->top + win_border_h + screen_height;
             return 1;
         }
-        if (dword_44c910 == 4)
+        if (window_scale_mode == 4)
             return 1;
         if (wParam == WMSZ_LEFT || wParam == WMSZ_BOTTOMLEFT || wParam == WMSZ_TOPLEFT) {
             w = (r->right - r->left - win_border_w + screen_width / 2) / (unsigned int)screen_width * screen_width + win_border_w;
@@ -16114,28 +16114,28 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         sx = (r->right - win_border_w - r->left) / (unsigned int)screen_width;
         sy = (r->bottom - r->top - win_border_h) / (unsigned int)screen_height;
         if (sx == 1 && sy == 1) {
-            for (i = 0; i < scale_count_453bd8; i++) {
-                if (MAKELONG(screen_width, screen_height) == scales_453660[i].dim) {
-                    if (i != scale_count_453bd8 - 1) {
-                        ScaleEntry *e = &scales_453660[i];
+            for (i = 0; i < scale_count; i++) {
+                if (MAKELONG(screen_width, screen_height) == window_scales[i].dim) {
+                    if (i != scale_count - 1) {
+                        ScaleEntry *e = &window_scales[i];
 
-                        e->dim = (&scales_453660[scale_count_453bd8])[-1].dim;
-                        e->scale = (&scales_453660[scale_count_453bd8])[-1].scale;
+                        e->dim = (&window_scales[scale_count])[-1].dim;
+                        e->scale = (&window_scales[scale_count])[-1].scale;
                     }
-                    scale_count_453bd8--;
+                    scale_count--;
                 }
             }
         } else {
-            for (i = 0; i < scale_count_453bd8; i++) {
-                if (MAKELONG(screen_width, screen_height) == scales_453660[i].dim) {
-                    scales_453660[i].scale = MAKELONG(sx, sy);
+            for (i = 0; i < scale_count; i++) {
+                if (MAKELONG(screen_width, screen_height) == window_scales[i].dim) {
+                    window_scales[i].scale = MAKELONG(sx, sy);
                     break;
                 }
             }
-            if (i == scale_count_453bd8 && scale_count_453bd8 < 32) {
-                scales_453660[i].dim = MAKELONG(screen_width, screen_height);
-                scales_453660[i].scale = MAKELONG(sx, sy);
-                scale_count_453bd8++;
+            if (i == scale_count && scale_count < 32) {
+                window_scales[i].dim = MAKELONG(screen_width, screen_height);
+                window_scales[i].scale = MAKELONG(sx, sy);
+                scale_count++;
             }
         }
         return 1;
@@ -16157,31 +16157,31 @@ static __inline LRESULT key_in(WPARAM wParam, LPARAM lParam)
     if (down == 1) {
         unsigned int t = timer_now_in();
 
-        ss_next_453760 = t + ss_timeout_453a24;
-        pwr_next_452c6c = t + pwr_timeout_4537b8;
+        ss_next = t + ss_timeout;
+        pwr_next = t + pwr_timeout;
         if (wParam == VK_F4 && (GetAsyncKeyState(VK_MENU) & 0x8000))
-            quit_flag_453bd0 = 2;
+            quit_flag = 2;
     }
-    if (wParam < 0x100 && !in_menu_453bb8) {
+    if (wParam < 0x100 && !in_menu) {
         if (wParam == VK_PAUSE) {
-            if (!pause_key_453bec)
-                keys_4db2c0[key | wParam] ^= 1;
-            pause_key_453bec ^= 1;
+            if (!pause_key)
+                keys_held[key | wParam] ^= 1;
+            pause_key ^= 1;
             return 0;
         }
-        if (wParam == VK_RETURN && down == 1 && !flag_4548b8 && (keys_4db2c0[VK_MENU] || keys_4db2c0[0x100 | VK_MENU])) {
-            lost_453ba4 ^= 1;
+        if (wParam == VK_RETURN && down == 1 && !flag_4548b8 && (keys_held[VK_MENU] || keys_held[0x100 | VK_MENU])) {
+            display_lost ^= 1;
             return 0;
         }
         key |= wParam;
         if (key == VK_CAPITAL)
-            keys_4db2c0[0x200] = GetKeyState(key) & 1;
+            keys_held[0x200] = GetKeyState(key) & 1;
         else if (key == VK_SCROLL)
-            keys_4db2c0[0x202] = GetKeyState(key) & 1;
+            keys_held[0x202] = GetKeyState(key) & 1;
         else if (key == (0x100 | VK_NUMLOCK))
-            keys_4db2c0[0x201] = GetKeyState(VK_NUMLOCK) & 1;
+            keys_held[0x201] = GetKeyState(VK_NUMLOCK) & 1;
         key2_queue[key2_queue_count++ & 0xff] = key | (down ? 0 : 0x8000);
-        keys_4db2c0[key] = down;
+        keys_held[key] = down;
     }
     return 0;
 }
@@ -16190,11 +16190,11 @@ static __inline LRESULT key_in(WPARAM wParam, LPARAM lParam)
 LRESULT CALLBACK keyboard_hook(int code, WPARAM wParam, LPARAM lParam)
 {
     if (code < 0)
-        return CallNextHookEx(kbd_hook_453788, code, wParam, lParam);
+        return CallNextHookEx(kbd_hook, code, wParam, lParam);
     return key_in(wParam, lParam);
 }
 
-extern HWND viewer_edit_453658;         /* 0x453658 */
+extern HWND viewer_edit;         /* 0x453658 */
 
 typedef struct EditStream {             /* 0x0c bytes: EDITSTREAM */
     File *cookie;                       /* 0x00 */
@@ -16209,14 +16209,14 @@ BOOL CALLBACK dlg_viewer_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 
     switch (msg) {
     case WM_ACTIVATE:
-        if (dlg_state_453a28.active_flag) {
-            title_bar_draw(hwnd, &dlg_state_453a28, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
+        if (dlg_title_shared.active_flag) {
+            title_bar_draw(hwnd, &dlg_title_shared, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
             return 1;
         }
         break;
     case WM_SIZE:
         GetClientRect(hwnd, &rc);
-        SetWindowPos(viewer_edit_453658, 0, 0, 0, rc.right, rc.bottom, SWP_NOZORDER);
+        SetWindowPos(viewer_edit, 0, 0, 0, rc.right, rc.bottom, SWP_NOZORDER);
         return 0;
     case WM_CLOSE:
         EndDialog(hwnd, 0);
@@ -16237,25 +16237,25 @@ BOOL CALLBACK dlg_viewer_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         SendMessageA(hwnd, WM_SETTEXT, 0, (LPARAM)title);
         LoadLibraryA("RICHED32.DLL");
         GetClientRect(hwnd, &rc);
-        viewer_edit_453658 = CreateWindowExA(0, "RichEdit", "", 0x50310a84, 1, 1, rc.right - 2, rc.bottom - 2,
-                                             hwnd, 0, hinst_453b60, 0);
+        viewer_edit = CreateWindowExA(0, "RichEdit", "", 0x50310a84, 1, 1, rc.right - 2, rc.bottom - 2,
+                                             hwnd, 0, app_instance, 0);
         es.cookie = f;
         es.error = 0;
         es.read = memory_file_read;
-        SendMessageA(viewer_edit_453658, 0x449, 2, (LPARAM)&es);
-        SendMessageA(viewer_edit_453658, EM_SETREADONLY, 1, 0);
-        HideCaret(viewer_edit_453658);
-        icon = LoadImageA(hinst_453b60, MAKEINTRESOURCEA(0x8a), IMAGE_ICON, 16, 16, LR_SHARED);
+        SendMessageA(viewer_edit, 0x449, 2, (LPARAM)&es);
+        SendMessageA(viewer_edit, EM_SETREADONLY, 1, 0);
+        HideCaret(viewer_edit);
+        icon = LoadImageA(app_instance, MAKEINTRESOURCEA(0x8a), IMAGE_ICON, 16, 16, LR_SHARED);
         SendMessageA(hwnd, WM_SETICON, 1, (LPARAM)icon);
         SetWindowLongA(hwnd, GWL_EXSTYLE, 0x300);
         SetForegroundWindow(hwnd);
-        while (cursor_cnt_453b88 < 0)
-            cursor_cnt_453b88 = ShowCursor(1);
-        memset(&dlg_state_453a28, 0, sizeof(dlg_state_453a28));
-        dlg_state_453a28.field_04 = 7;
-        dlg_state_453a28.field_00 = (int)icon;
-        dlg_state_453a28.field_19 = 1;
-        window_update_title(hwnd, &dlg_state_453a28);
+        while (cursor_cnt < 0)
+            cursor_cnt = ShowCursor(1);
+        memset(&dlg_title_shared, 0, sizeof(dlg_title_shared));
+        dlg_title_shared.field_04 = 7;
+        dlg_title_shared.field_00 = (int)icon;
+        dlg_title_shared.field_19 = 1;
+        window_update_title(hwnd, &dlg_title_shared);
         return 1;
     }
     case WM_COMMAND:
@@ -16267,39 +16267,39 @@ BOOL CALLBACK dlg_viewer_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_SYSCOLORCHANGE:
     case WM_WININICHANGE:
     case WM_DEVMODECHANGE:
-        bpp_453b7c = GetDeviceCaps(hdc_453b64, BITSPIXEL);
-        window_update_title(hwnd, &dlg_state_453a28);
+        desktop_bpp = GetDeviceCaps(desktop_dc, BITSPIXEL);
+        window_update_title(hwnd, &dlg_title_shared);
         return 1;
     case WM_NCACTIVATE:
-        if (dlg_state_453a28.active_flag) {
-            title_bar_draw(hwnd, &dlg_state_453a28, wParam, 0);
+        if (dlg_title_shared.active_flag) {
+            title_bar_draw(hwnd, &dlg_title_shared, wParam, 0);
             return wParam;
         }
         break;
     case WM_NCPAINT:
-        if (dlg_state_453a28.active_flag) {
+        if (dlg_title_shared.active_flag) {
             GetWindowRect(hwnd, &rc);
-            if (rc.right - rc.left != dlg_state_453a28.width) {
-                window_update_title(hwnd, &dlg_state_453a28);
-                dlg_state_453a28.width = rc.right - rc.left;
+            if (rc.right - rc.left != dlg_title_shared.width) {
+                window_update_title(hwnd, &dlg_title_shared);
+                dlg_title_shared.width = rc.right - rc.left;
             }
             if (wParam <= 1) {
                 HRGN rgn = CreateRectRgnIndirect(&rc);
-                title_bar_draw(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, rgn);
+                title_bar_draw(hwnd, &dlg_title_shared, GetActiveWindow() == hwnd, rgn);
                 DefWindowProcA(hwnd, WM_NCPAINT, (WPARAM)rgn, lParam);
                 DeleteObject(rgn);
                 return 1;
             } else {
-                title_bar_draw(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, (HRGN)wParam);
+                title_bar_draw(hwnd, &dlg_title_shared, GetActiveWindow() == hwnd, (HRGN)wParam);
                 DefWindowProcA(hwnd, WM_NCPAINT, wParam, lParam);
                 return 1;
             }
         }
         break;
     case WM_NCLBUTTONDOWN:
-        if (dlg_state_453a28.active_flag) {
+        if (dlg_title_shared.active_flag) {
             DefWindowProcA(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
-            title_bar_draw(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, 0);
+            title_bar_draw(hwnd, &dlg_title_shared, GetActiveWindow() == hwnd, 0);
             return 1;
         }
         break;
@@ -16333,7 +16333,7 @@ void __fastcall tile_draw_quarter(int x, int y, int tile, int part)
     quarter.right = 16;
     quarter.bottom = 16;
     src = &quarter;
-    if (byte_45274c && byte_452748 && byte_45488d == 1) {
+    if (tile_cache_on && hw_accel && byte_45488d == 1) {
         screen = (SurfaceWrap *)surface_get(1, 1);
         surface_unlock(screen);
         src = tile_cache_get_tile(tile);
@@ -16356,30 +16356,30 @@ void __fastcall tile_draw_quarter(int x, int y, int tile, int part)
         src->top -= dst.top;
         dst.top = 0;
     }
-    if (dst.right > vp_w_471080) {
-        src->right += vp_w_471080 - dst.right;
-        dst.right = vp_w_471080;
+    if (dst.right > layer_view_w) {
+        src->right += layer_view_w - dst.right;
+        dst.right = layer_view_w;
     }
-    if (dst.bottom > vp_h_470f70) {
-        src->bottom += vp_h_470f70 - dst.bottom;
-        dst.bottom = vp_h_470f70;
+    if (dst.bottom > layer_view_h) {
+        src->bottom += layer_view_h - dst.bottom;
+        dst.bottom = layer_view_h;
     }
-    if (byte_45274c && byte_452748 && byte_45488d == 1) {
+    if (tile_cache_on && hw_accel && byte_45488d == 1) {
         if (dst.left < dst.right && dst.top < dst.bottom) {
             BltArgs blt;
 
-            dst.left += vp_rect_471090.left;
-            dst.right += vp_rect_471090.left;
-            dst.top += vp_rect_471090.top;
-            dst.bottom += vp_rect_471090.top;
+            dst.left += vp_rect.left;
+            dst.right += vp_rect.left;
+            dst.top += vp_rect.top;
+            dst.bottom += vp_rect.top;
             blt.dst = screen;
             blt.dst_rect = &dst;
-            blt.src = (SurfaceWrap *)surface_4527e4;
+            blt.src = (SurfaceWrap *)tile_cache_surface;
             blt.src_rect = src;
             blt.field_10 = 2;
             blt.field_14 = 0;
             if (video_system == 5)
-                ((void (__fastcall *)(BltArgs *))fn_ptr_4db248)(&blt);
+                ((void (__fastcall *)(BltArgs *))blt_colorkey)(&blt);
             else
                 display_blit(&blt);
         }
@@ -16387,18 +16387,18 @@ void __fastcall tile_draw_quarter(int x, int y, int tile, int part)
     } else {
         int w = dst.right - dst.left;
         int h = dst.bottom - dst.top;
-        unsigned char solid = tile_flag_4a8be4[tile];
+        unsigned char solid = tile_flag[tile];
 
         if (w > 0 && h > 0) {
-            unsigned char *d = (unsigned char *)(dst.top * dword_4db260 + dst.left + dword_4db264);
-            unsigned char *s = tile_gfx_4a93e4[tile] + src->top * 32 + src->left;
+            unsigned char *d = (unsigned char *)(dst.top * screen_pitch + dst.left + screen_pixels);
+            unsigned char *s = tile_gfx[tile] + src->top * 32 + src->left;
 
             if (solid) {
                 if (w == 16) {
                     __asm {
                         mov edx, h
                         mov edi, d
-                        mov ecx, dword_4db260
+                        mov ecx, screen_pitch
                         mov esi, s
                     row16:
                         mov eax, [esi]
@@ -16418,7 +16418,7 @@ void __fastcall tile_draw_quarter(int x, int y, int tile, int part)
                     __asm {
                         mov edx, h
                         mov edi, d
-                        mov ebx, dword_4db260
+                        mov ebx, screen_pitch
                         mov esi, s
                     row:
                         mov ecx, w
@@ -16434,7 +16434,7 @@ void __fastcall tile_draw_quarter(int x, int y, int tile, int part)
                 }
             } else {
                 while (h-- > 0) {
-                    unsigned char *dn = d + dword_4db260;
+                    unsigned char *dn = d + screen_pitch;
                     unsigned char *sn = s + 32;
                     int i;
 
@@ -16453,7 +16453,7 @@ static __inline int reg_get_in(const char *subkey, const char *name, int def)
 {
     DWORD type, val, cb = 4;
 
-    if (reg_enabled_44b880) {
+    if (reg_enabled) {
         reg_subkey_open(subkey);
         if (RegQueryValueExA(reg_key, name, 0, &type, (BYTE *)&val, &cb) == 0 && cb == 4 && type == REG_BINARY)
             return val;
@@ -16465,7 +16465,7 @@ static __inline void reg_get_data_in(const char *subkey, const char *name, void 
 {
     DWORD type;
 
-    if (reg_enabled_44b880) {
+    if (reg_enabled) {
         reg_subkey_open(subkey);
         RegQueryValueExA(reg_key, name, 0, &type, (BYTE *)data, size);
     }
@@ -16480,47 +16480,47 @@ void settings_load(void)
     unsigned int mix;
 
     flag_453bbc = 1;
-    sprintf(path, "Software\\%s\\%s\\%s", app_company_449ad4, app_name_449ad8, app_ver_449adc);
+    sprintf(path, "Software\\%s\\%s\\%s", app_company, app_name, app_ver);
     if (RegOpenKeyExA(HKEY_CURRENT_USER, path, 0, KEY_ALL_ACCESS, &key)) {
         log_printf("WIN: First time startup, using defaults");
-        if (spy_on_44b868 == -1)
-            spy_on_44b868 = 0;
-        if (dword_44b8a0 == -1)
-            dword_44b8a0 = 1;
+        if (spy_on == -1)
+            spy_on = 0;
+        if (sound_driver_pref == -1)
+            sound_driver_pref = 1;
         return;
     }
-    if (!byte_45488c)
-        byte_45488c = (unsigned char)reg_get_in("System", "Last VideoMode", 0);
-    dword_4548c0 = reg_get_in("System", "Free Scale", 0);
-    byte_44b89c = (char)reg_get_in("System", "Music Active", 1);
-    *(int *)&byte_44b8a8 = reg_get_in("System", "Music Volume", 80);
-    byte_44b898 = (char)reg_get_in("System", "Sound FX Active", 1);
-    *(int *)&byte_44b8a4 = reg_get_in("System", "Sound FX Volume", 128);
-    dword_44c620 = reg_get_in("System", "Sound Mixing Rate", 22050);
+    if (!video_driver_wanted)
+        video_driver_wanted = (unsigned char)reg_get_in("System", "Last VideoMode", 0);
+    free_scale = reg_get_in("System", "Free Scale", 0);
+    music_volume_scale = (char)reg_get_in("System", "Music Active", 1);
+    *(int *)&music_volume = reg_get_in("System", "Music Volume", 80);
+    sfx_volume_scale = (char)reg_get_in("System", "Sound FX Active", 1);
+    *(int *)&sfx_volume = reg_get_in("System", "Sound FX Volume", 128);
+    mix_rate = reg_get_in("System", "Sound Mixing Rate", 22050);
     mix = reg_get_in("System", "Sound Mixing Options", 0x8001);
-    if (spy_on_44b868 == -1)
-        spy_on_44b868 = reg_get_in("System", "Spy", 0);
-    reg_get_data_in("System", "Window Position", &saved_x_4db280, &size);
-    if ((dword_4548c0 != 0) == (unsigned char)dword_4548c0 && (byte_44b89c != 0) == (unsigned char)*(int *)&byte_44b89c
-        && dword_44c620 % 11025 == 0) {
+    if (spy_on == -1)
+        spy_on = reg_get_in("System", "Spy", 0);
+    reg_get_data_in("System", "Window Position", &saved_x, &size);
+    if ((free_scale != 0) == (unsigned char)free_scale && (music_volume_scale != 0) == (unsigned char)*(int *)&music_volume_scale
+        && mix_rate % 11025 == 0) {
         DWORD len;
 
-        scale_count_453bd8 = reg_get_in("System", "Window Snap Presets", 0);
-        len = scale_count_453bd8 * 8;
-        if (scale_count_453bd8)
-            reg_get_data_in("System", "Window Snap Data", scales_453660, &len);
-        dword_44c61c = mix & 0xff;
-        if (dword_44b8a0 == -1)
-            dword_44b8a0 = mix >> 31;
+        scale_count = reg_get_in("System", "Window Snap Presets", 0);
+        len = scale_count * 8;
+        if (scale_count)
+            reg_get_data_in("System", "Window Snap Data", window_scales, &len);
+        mix_flags = mix & 0xff;
+        if (sound_driver_pref == -1)
+            sound_driver_pref = mix >> 31;
     } else {
         unsigned int t = timer_now_in();
 
         dialog_show(0x92, dlg_about, 0);
-        timer_pause_453b80 += timer_now_in() - t;
-        spy_on_44b868 = 0;
-        byte_44b898 = 1;
-        byte_44b89c = 1;
-        dword_44b8a0 = 1;
+        timer_pause += timer_now_in() - t;
+        spy_on = 0;
+        sfx_volume_scale = 1;
+        music_volume_scale = 1;
+        sound_driver_pref = 1;
     }
     RegCloseKey(key);
 }
@@ -16528,7 +16528,7 @@ void settings_load(void)
 
 static __inline char *num_kb_in(int bytes)
 {
-    char *p = num_buf_453420;
+    char *p = num_buf;
     int k = bytes;
     unsigned int n, div = 1;
 
@@ -16540,7 +16540,7 @@ static __inline char *num_kb_in(int bytes)
     while (n / (div * 1000))
         div *= 1000;
     while (div) {
-        if (p <= num_buf_453420 + 1)
+        if (p <= num_buf + 1)
             sprintf(p, "%u", n / div);
         else
             sprintf(p, "%03u", n / div);
@@ -16551,7 +16551,7 @@ static __inline char *num_kb_in(int bytes)
             *p++ = '.';
     }
     *p = 0;
-    return num_buf_453420;
+    return num_buf;
 }
 
 /* 0x411180: make the colour tables: shadow, 32 shades, mixes with each colour, and eight steps to white */
@@ -16564,11 +16564,11 @@ void colour_tables_make(void)
     idle();
     ((void (*)(void))nothing_401560)();
     for (i = 0; i < 256; i++) {
-        trans_lut_4c58e0[i][0] = i;
-        trans_lut_4c58e0[0][i] = i;
-        trans_lut_4c58e0[1][i] = i;
+        trans_lut[i][0] = i;
+        trans_lut[0][i] = i;
+        trans_lut[1][i] = i;
     }
-    memset(&trans_lut_4c58e0[15][1], 15, 255);
+    memset(&trans_lut[15][1], 15, 255);
     for (k = 0; k < 32; k++) {
         for (i = 0; i < 256; i++) {
             int c = i & 0x7f;
@@ -16583,19 +16583,19 @@ void colour_tables_make(void)
             } else {
                 v = i;
             }
-            shade_4d5900[k][i] = v;
+            shade_tables[k][i] = v;
         }
     }
     idle();
     for (i = 16; i < 240; i++) {
-        int r0 = pal_4d7900[i][0] * 2;
-        int g0 = pal_4d7900[i][1] * 2;
-        int b0 = pal_4d7900[i][2] * 2;
+        int r0 = game_palette[i][0] * 2;
+        int g0 = game_palette[i][1] * 2;
+        int b0 = game_palette[i][2] * 2;
         for (j = 0; j < 256; j++) {
-            r = (pal_4d7900[j][0] + r0) / 3;
-            g = (pal_4d7900[j][1] + g0) / 3;
-            b = (pal_4d7900[j][2] + b0) / 3;
-            trans_lut_4c58e0[i][j] = pal_near(r, g, b);
+            r = (game_palette[j][0] + r0) / 3;
+            g = (game_palette[j][1] + g0) / 3;
+            b = (game_palette[j][2] + b0) / 3;
+            trans_lut[i][j] = pal_near(r, g, b);
         }
     }
     idle();
@@ -16603,10 +16603,10 @@ void colour_tables_make(void)
         int w = (i - 232) * 32;
 
         for (j = 0; j < 256; j++) {
-            r = (pal_4d7900[j][0] * 7 + w) / 8;
-            g = (pal_4d7900[j][1] * 7 + w) / 8;
-            b = (pal_4d7900[j][2] * 7 + w) / 8;
-            trans_lut_4c58e0[i][j] = pal_near(min(r, 255), min(g, 255), min(b, 255));
+            r = (game_palette[j][0] * 7 + w) / 8;
+            g = (game_palette[j][1] * 7 + w) / 8;
+            b = (game_palette[j][2] * 7 + w) / 8;
+            trans_lut[i][j] = pal_near(min(r, 255), min(g, 255), min(b, 255));
         }
     }
     idle();
@@ -16614,18 +16614,18 @@ void colour_tables_make(void)
 /* 0x41c1d0: dialog for a failed allocation: shows the memory of the machine and tries again on demand
  *
  * STRONGLY SUPPORTED: the size asked for and the last memory status were static variables of this function (nothing else uses them). With
- * mem_need_452e7c declared here the plain sum of field 0x41c matches; declared at file level about 300 forms of that sum did not. They are
+ * mem_need declared here the plain sum of field 0x41c matches; declared at file level about 300 forms of that sum did not. They are
  * externs because the addresses are the game's */
 BOOL CALLBACK dlg_memory_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
-    extern int mem_need_452e7c;
-    extern MEMORYSTATUS mem_last_453768;
+    extern int mem_need;
+    extern MEMORYSTATUS mem_last;
     RECT rc;
 
     switch (msg) {
     case WM_ACTIVATE:
-        if (dlg_state_453a28.active_flag) {
-            title_bar_draw(hwnd, &dlg_state_453a28, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
+        if (dlg_title_shared.active_flag) {
+            title_bar_draw(hwnd, &dlg_title_shared, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
             return 1;
         }
         break;
@@ -16635,20 +16635,20 @@ BOOL CALLBACK dlg_memory_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_INITDIALOG: {
         char text[0x200];
 
-        mem_need_452e7c = lParam;
-        sprintf(text, "%s has run out of memory!\nCould not allocate %s KB memory block", title_449ac4, num_kb_in(mem_need_452e7c));
+        mem_need = lParam;
+        sprintf(text, "%s has run out of memory!\nCould not allocate %s KB memory block", default_title, num_kb_in(mem_need));
         SendDlgItemMessageA(hwnd, 0x413, WM_SETTEXT, 0, (LPARAM)text);
-        SendDlgItemMessageA(hwnd, 0x41b, WM_SETTEXT, 0, (LPARAM)num_kb_in(mem_need_452e7c));
+        SendDlgItemMessageA(hwnd, 0x41b, WM_SETTEXT, 0, (LPARAM)num_kb_in(mem_need));
         SetTimer(hwnd, 0xcafe, 250, 0);
         SetWindowLongA(hwnd, GWL_EXSTYLE, 0x300);
         SetForegroundWindow(hwnd);
-        while (cursor_cnt_453b88 < 0)
-            cursor_cnt_453b88 = ShowCursor(1);
-        memset(&dlg_state_453a28, 0, sizeof(dlg_state_453a28));
-        dlg_state_453a28.field_04 = 1;
-        dlg_state_453a28.field_00 = 0;
-        dlg_state_453a28.field_19 = 0;
-        window_update_title(hwnd, &dlg_state_453a28);
+        while (cursor_cnt < 0)
+            cursor_cnt = ShowCursor(1);
+        memset(&dlg_title_shared, 0, sizeof(dlg_title_shared));
+        dlg_title_shared.field_04 = 1;
+        dlg_title_shared.field_00 = 0;
+        dlg_title_shared.field_19 = 0;
+        window_update_title(hwnd, &dlg_title_shared);
         return 1;
     }
     case WM_TIMER:
@@ -16657,14 +16657,14 @@ BOOL CALLBACK dlg_memory_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             char text[0x200];
 
             GlobalMemoryStatus(&ms);
-            if (memcmp(&ms, &mem_last_453768, sizeof(ms))) {
-                ((void (*)(void *, void *, int))fnptr_44b860)(&mem_last_453768, &ms, sizeof(ms));
+            if (memcmp(&ms, &mem_last, sizeof(ms))) {
+                ((void (*)(void *, void *, int))fast_memcpy)(&mem_last, &ms, sizeof(ms));
                 SendDlgItemMessageA(hwnd, 0x414, WM_SETTEXT, 0, (LPARAM)num_kb_in(ms.dwTotalPhys));
                 SendDlgItemMessageA(hwnd, 0x417, WM_SETTEXT, 0, (LPARAM)num_kb_in(ms.dwAvailPhys));
                 SendDlgItemMessageA(hwnd, 0x415, WM_SETTEXT, 0, (LPARAM)num_kb_in(ms.dwTotalPageFile));
                 SendDlgItemMessageA(hwnd, 0x418, WM_SETTEXT, 0, (LPARAM)num_kb_in(ms.dwAvailPageFile));
                 SendDlgItemMessageA(hwnd, 0x41a, WM_SETTEXT, 0, (LPARAM)num_kb_in(ms.dwAvailPhys + ms.dwAvailPageFile));
-                SendDlgItemMessageA(hwnd, 0x41c, WM_SETTEXT, 0, (LPARAM)num_kb_in(ms.dwAvailPageFile - mem_need_452e7c + ms.dwAvailPhys));
+                SendDlgItemMessageA(hwnd, 0x41c, WM_SETTEXT, 0, (LPARAM)num_kb_in(ms.dwAvailPageFile - mem_need + ms.dwAvailPhys));
                 sprintf(text, "%u%%", ms.dwMemoryLoad);
                 SendDlgItemMessageA(hwnd, 0x416, WM_SETTEXT, 0, (LPARAM)text);
                 return 0;
@@ -16674,7 +16674,7 @@ BOOL CALLBACK dlg_memory_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_COMMAND:
         switch (LOWORD(wParam)) {
         case 0x412: {
-            void *p = LocalAlloc(LPTR, mem_need_452e7c);
+            void *p = LocalAlloc(LPTR, mem_need);
 
             if (p)
                 EndDialog(hwnd, (int)p);
@@ -16688,39 +16688,39 @@ BOOL CALLBACK dlg_memory_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_SYSCOLORCHANGE:
     case WM_WININICHANGE:
     case WM_DEVMODECHANGE:
-        bpp_453b7c = GetDeviceCaps(hdc_453b64, BITSPIXEL);
-        window_update_title(hwnd, &dlg_state_453a28);
+        desktop_bpp = GetDeviceCaps(desktop_dc, BITSPIXEL);
+        window_update_title(hwnd, &dlg_title_shared);
         return 1;
     case WM_NCACTIVATE:
-        if (dlg_state_453a28.active_flag) {
-            title_bar_draw(hwnd, &dlg_state_453a28, wParam, 0);
+        if (dlg_title_shared.active_flag) {
+            title_bar_draw(hwnd, &dlg_title_shared, wParam, 0);
             return wParam;
         }
         break;
     case WM_NCPAINT:
-        if (dlg_state_453a28.active_flag) {
+        if (dlg_title_shared.active_flag) {
             GetWindowRect(hwnd, &rc);
-            if (rc.right - rc.left != dlg_state_453a28.width) {
-                window_update_title(hwnd, &dlg_state_453a28);
-                dlg_state_453a28.width = rc.right - rc.left;
+            if (rc.right - rc.left != dlg_title_shared.width) {
+                window_update_title(hwnd, &dlg_title_shared);
+                dlg_title_shared.width = rc.right - rc.left;
             }
             if (wParam <= 1) {
                 HRGN rgn = CreateRectRgnIndirect(&rc);
-                title_bar_draw(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, rgn);
+                title_bar_draw(hwnd, &dlg_title_shared, GetActiveWindow() == hwnd, rgn);
                 DefWindowProcA(hwnd, WM_NCPAINT, (WPARAM)rgn, lParam);
                 DeleteObject(rgn);
                 return 1;
             } else {
-                title_bar_draw(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, (HRGN)wParam);
+                title_bar_draw(hwnd, &dlg_title_shared, GetActiveWindow() == hwnd, (HRGN)wParam);
                 DefWindowProcA(hwnd, WM_NCPAINT, wParam, lParam);
                 return 1;
             }
         }
         break;
     case WM_NCLBUTTONDOWN:
-        if (dlg_state_453a28.active_flag) {
+        if (dlg_title_shared.active_flag) {
             DefWindowProcA(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
-            title_bar_draw(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, 0);
+            title_bar_draw(hwnd, &dlg_title_shared, GetActiveWindow() == hwnd, 0);
             return 1;
         }
         break;
@@ -16748,10 +16748,10 @@ extern void memcpy_fpu();                /* 0x439068 */
 
 static __inline int cpu_is_in(const char *vendor)
 {
-    return cpu_has_id_44f2dc && strncmp(cpu_vendor_44f2e0, vendor, 12) == 0;
+    return cpu_has_id && strncmp(cpu_vendor, vendor, 12) == 0;
 }
 
-extern unsigned char cpu_family_44f2da; /* 0x44f2da */
+extern unsigned char cpu_family; /* 0x44f2da */
 /* 0x4233d0: find out which processor the machine has, log it and pick the block copy for a Pentium */
 void cpu_detect(void)
 {
@@ -16764,9 +16764,9 @@ void cpu_detect(void)
         return;
     cpu_id();
     fpu_id();
-    if (cpu_features_44f2f0 & 1)
-        has_fpu_453b5c = 1;
-    if (cpu_features_44f2f0 & 0x800000)
+    if (cpu_features & 1)
+        has_fpu = 1;
+    if (cpu_features & 0x800000)
         flag_453b58 = 1;
     if (cpu_is_in("GenuineIntel")) {
         vendor = 0;
@@ -16792,27 +16792,27 @@ void cpu_detect(void)
         vendor = 5;
         strcpy(name, "NexGen ");
     }
-    if (cpu_family_44f2da == 3) {
+    if (cpu_family == 3) {
         strcat(name, "386 processor ");
-        if (cpu_fpu_44f2db == 2)
+        if (cpu_fpu == 2)
             strcat(name, "with 287 coprocessor unit");
-        else if (cpu_fpu_44f2db == 3)
+        else if (cpu_fpu == 3)
             strcat(name, "with 387 coprocessor unit");
-    } else if (cpu_family_44f2da == 4) {
+    } else if (cpu_family == 4) {
         if (vendor == 3)
             strcat(name, "5x86 processor");
         else
-            sprintf(name + strlen(name), "486%s processor ", dx[cpu_fpu_44f2db != 0]);
-    } else if (cpu_family_44f2da == 5) {
+            sprintf(name + strlen(name), "486%s processor ", dx[cpu_fpu != 0]);
+    } else if (cpu_family == 5) {
         if (vendor == 1) {
-            if (cpu_model_44f2de < 6)
-                sprintf(name + strlen(name), "K5 (Model %u) ", cpu_model_44f2de);
-            else if (cpu_model_44f2de < 8)
-                sprintf(name + strlen(name), "K6 (Model %u) ", cpu_model_44f2de);
-            else if (cpu_model_44f2de < 9)
-                sprintf(name + strlen(name), "K6 3D (Model %u) ", cpu_model_44f2de);
+            if (cpu_model < 6)
+                sprintf(name + strlen(name), "K5 (Model %u) ", cpu_model);
+            else if (cpu_model < 8)
+                sprintf(name + strlen(name), "K6 (Model %u) ", cpu_model);
+            else if (cpu_model < 9)
+                sprintf(name + strlen(name), "K6 3D (Model %u) ", cpu_model);
             else
-                sprintf(name + strlen(name), "K6+ 3D (Model %u) ", cpu_model_44f2de);
+                sprintf(name + strlen(name), "K6+ 3D (Model %u) ", cpu_model);
         } else if (vendor == 3)
             strcat(name, "6x86 ");
         else if (vendor == 5)
@@ -16822,9 +16822,9 @@ void cpu_detect(void)
         if (flag_453b58)
             strcat(name, "MMX ");
         strcat(name, "processor ");
-        if (!cpu_fpu_44f2db)
+        if (!cpu_fpu)
             strcat(name, "(without coprocessor)");
-    } else if (cpu_family_44f2da == 6) {
+    } else if (cpu_family == 6) {
         if (vendor == 0 && flag_453b58)
             strcat(name, "Pentium II ");
         else if (vendor == 3 && flag_453b58)
@@ -16835,25 +16835,25 @@ void cpu_detect(void)
                 strcat(name, "MMX ");
         }
         strcat(name, "processor ");
-        if (!cpu_fpu_44f2db)
+        if (!cpu_fpu)
             strcat(name, "(without coprocessor)");
-    } else if (cpu_family_44f2da > 6)
-        sprintf(name + strlen(name), "Unknown processor, type %u ", cpu_family_44f2da);
+    } else if (cpu_family > 6)
+        sprintf(name + strlen(name), "Unknown processor, type %u ", cpu_family);
     log_printf("CPU: %sfound", name);
-    if (cpu_has_id_44f2dc) {
-        log_printf("CPU: Processor Vendor ID '%s', Family %u, Model %u, Stepping %u", cpu_vendor_44f2e0, cpu_family_44f2da,
-                   cpu_model_44f2de, cpu_step_44f2dd);
-        log_printf("CPU: Processor Features %08X (%sFPU, %sMMX)", cpu_features_44f2f0, no[cpu_features_44f2f0 & 1],
-                   no[(cpu_features_44f2f0 >> 23) & 1]);
+    if (cpu_has_id) {
+        log_printf("CPU: Processor Vendor ID '%s', Family %u, Model %u, Stepping %u", cpu_vendor, cpu_family,
+                   cpu_model, cpu_step);
+        log_printf("CPU: Processor Features %08X (%sFPU, %sMMX)", cpu_features, no[cpu_features & 1],
+                   no[(cpu_features >> 23) & 1]);
     } else
         log_printf("CPU: CPUID Not supported, no more information available");
-    if (cpu_family_44f2da == 4 && cpu_fpu_44f2db)
-        has_fpu_453b5c = 1;
-    if (has_fpu_453b5c && cpu_family_44f2da >= 5)
-        fnptr_44b860 = (void *)memcpy_fpu;
+    if (cpu_family == 4 && cpu_fpu)
+        has_fpu = 1;
+    if (has_fpu && cpu_family >= 5)
+        fast_memcpy = (void *)memcpy_fpu;
 }
 
-extern TitleState dlg_state_4533a8;     /* 0x4533a8 */
+extern TitleState dlg_crash_title;     /* 0x4533a8 */
 
 /* 0x4218b0: the crash dialog: the registers, what went wrong and where */
 int __stdcall dlg_crash_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
@@ -16863,8 +16863,8 @@ int __stdcall dlg_crash_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 
     switch (msg) {
     case WM_ACTIVATE:
-        if (dlg_state_4533a8.active_flag) {
-            title_bar_draw(hwnd, &dlg_state_4533a8, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
+        if (dlg_crash_title.active_flag) {
+            title_bar_draw(hwnd, &dlg_crash_title, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
             return 1;
         }
         break;
@@ -16882,42 +16882,42 @@ int __stdcall dlg_crash_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         SendDlgItemMessageA(hwnd, 0x423, WM_SETTEXT, 0, (LPARAM)text);
         sprintf(text, "%04Xh:%08Xh\n%04Xh:%08Xh\n%04Xh:%08Xh", ctx->SegCs, ctx->Eip, ctx->SegSs, ctx->Esp, ctx->SegSs, ctx->Ebp);
         SendDlgItemMessageA(hwnd, 0x424, WM_SETTEXT, 0, (LPARAM)text);
-        sprintf(text, "%s has ", title_449ac4);
+        sprintf(text, "%s has ", default_title);
         switch (rec->ExceptionCode) {
         case EXCEPTION_BREAKPOINT:
-            strcpy(err_name_4539d8, "Breakpoint");
+            strcpy(err_name, "Breakpoint");
             strcat(text, "caused a Breakpoint Exception");
             break;
         case EXCEPTION_ACCESS_VIOLATION:
-            strcpy(err_name_4539d8, "Access Violation");
+            strcpy(err_name, "Access Violation");
             strcat(text, "caused an access violation");
             break;
         case EXCEPTION_FLT_STACK_CHECK:
-            strcpy(err_name_4539d8, "Stack Overflow");
+            strcpy(err_name, "Stack Overflow");
             strcat(text, "caused a (floating point) Stack Overflow");
             break;
         case EXCEPTION_STACK_OVERFLOW:
-            strcpy(err_name_4539d8, "Stack Overflow");
+            strcpy(err_name, "Stack Overflow");
             strcat(text, "caused a Stack Overflow");
             break;
         case EXCEPTION_IN_PAGE_ERROR:
-            strcpy(err_name_4539d8, "Page Fault");
+            strcpy(err_name, "Page Fault");
             strcat(text, "caused a Page Fault");
             break;
         case EXCEPTION_ILLEGAL_INSTRUCTION:
-            strcpy(err_name_4539d8, "Illegal Opcode");
+            strcpy(err_name, "Illegal Opcode");
             strcat(text, "attempted to execute an Illegal Instruction");
             break;
         case EXCEPTION_PRIV_INSTRUCTION:
-            strcpy(err_name_4539d8, "Private Instruction");
+            strcpy(err_name, "Private Instruction");
             strcat(text, "attempted to execute a Priviledged Instruction");
             break;
         case EXCEPTION_INT_DIVIDE_BY_ZERO:
-            strcpy(err_name_4539d8, "Divide by Zero");
+            strcpy(err_name, "Divide by Zero");
             strcat(text, "performed a Divide by Zero");
             break;
         case EXCEPTION_FLT_DIVIDE_BY_ZERO:
-            strcpy(err_name_4539d8, "Divide by Zero");
+            strcpy(err_name, "Divide by Zero");
             strcat(text, "performed a floating-point Divide by Zero");
             break;
         }
@@ -16927,17 +16927,17 @@ int __stdcall dlg_crash_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         log_printf("WIN: %s", text);
         strcat(text, ".");
         SendDlgItemMessageA(hwnd, 0x421, WM_SETTEXT, 0, (LPARAM)text);
-        sprintf(text, "Application Error - %s", err_name_4539d8);
+        sprintf(text, "Application Error - %s", err_name);
         SendMessageA(hwnd, WM_SETTEXT, 0, (LPARAM)text);
         SetWindowLongA(hwnd, GWL_EXSTYLE, 0x300);
         SetForegroundWindow(hwnd);
-        while (cursor_cnt_453b88 < 0)
-            cursor_cnt_453b88 = ShowCursor(1);
-        memset(&dlg_state_4533a8, 0, sizeof(dlg_state_4533a8));
-        dlg_state_4533a8.field_04 = 1;
-        dlg_state_4533a8.field_00 = 0;
-        dlg_state_4533a8.field_19 = 0;
-        window_update_title(hwnd, &dlg_state_4533a8);
+        while (cursor_cnt < 0)
+            cursor_cnt = ShowCursor(1);
+        memset(&dlg_crash_title, 0, sizeof(dlg_crash_title));
+        dlg_crash_title.field_04 = 1;
+        dlg_crash_title.field_00 = 0;
+        dlg_crash_title.field_19 = 0;
+        window_update_title(hwnd, &dlg_crash_title);
         return 1;
     }
     case WM_DRAWITEM:
@@ -16945,7 +16945,7 @@ int __stdcall dlg_crash_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             DRAWITEMSTRUCT *dis = (DRAWITEMSTRUCT *)lParam;
             HGDIOBJ old = SelectObject(dis->hDC, CreateFontA(GetDeviceCaps(dis->hDC, LOGPIXELSY) / 3, 0, 0, 0, FW_BOLD, 0, 0, 0, 0, 0, 1, 0, 0x20, "Arial"));
 
-            DrawTextA(dis->hDC, err_name_4539d8, strlen(err_name_4539d8), &dis->rcItem, 0x825);
+            DrawTextA(dis->hDC, err_name, strlen(err_name), &dis->rcItem, 0x825);
             SelectObject(dis->hDC, old);
             return 1;
         }
@@ -16957,39 +16957,39 @@ int __stdcall dlg_crash_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_SYSCOLORCHANGE:
     case WM_WININICHANGE:
     case WM_DEVMODECHANGE:
-        bpp_453b7c = GetDeviceCaps(hdc_453b64, BITSPIXEL);
-        window_update_title(hwnd, &dlg_state_4533a8);
+        desktop_bpp = GetDeviceCaps(desktop_dc, BITSPIXEL);
+        window_update_title(hwnd, &dlg_crash_title);
         return 1;
     case WM_NCACTIVATE:
-        if (dlg_state_4533a8.active_flag) {
-            title_bar_draw(hwnd, &dlg_state_4533a8, wParam, 0);
+        if (dlg_crash_title.active_flag) {
+            title_bar_draw(hwnd, &dlg_crash_title, wParam, 0);
             return wParam;
         }
         break;
     case WM_NCPAINT:
-        if (dlg_state_4533a8.active_flag) {
+        if (dlg_crash_title.active_flag) {
             GetWindowRect(hwnd, &rc);
-            if (rc.right - rc.left != dlg_state_4533a8.width) {
-                window_update_title(hwnd, &dlg_state_4533a8);
-                dlg_state_4533a8.width = rc.right - rc.left;
+            if (rc.right - rc.left != dlg_crash_title.width) {
+                window_update_title(hwnd, &dlg_crash_title);
+                dlg_crash_title.width = rc.right - rc.left;
             }
             if (wParam <= 1) {
                 HRGN rgn = CreateRectRgnIndirect(&rc);
-                title_bar_draw(hwnd, &dlg_state_4533a8, GetActiveWindow() == hwnd, rgn);
+                title_bar_draw(hwnd, &dlg_crash_title, GetActiveWindow() == hwnd, rgn);
                 DefWindowProcA(hwnd, WM_NCPAINT, (WPARAM)rgn, lParam);
                 DeleteObject(rgn);
                 return 1;
             } else {
-                title_bar_draw(hwnd, &dlg_state_4533a8, GetActiveWindow() == hwnd, (HRGN)wParam);
+                title_bar_draw(hwnd, &dlg_crash_title, GetActiveWindow() == hwnd, (HRGN)wParam);
                 DefWindowProcA(hwnd, WM_NCPAINT, wParam, lParam);
                 return 1;
             }
         }
         break;
     case WM_NCLBUTTONDOWN:
-        if (dlg_state_4533a8.active_flag) {
+        if (dlg_crash_title.active_flag) {
             DefWindowProcA(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
-            title_bar_draw(hwnd, &dlg_state_4533a8, GetActiveWindow() == hwnd, 0);
+            title_bar_draw(hwnd, &dlg_crash_title, GetActiveWindow() == hwnd, 0);
             return 1;
         }
         break;
@@ -17011,8 +17011,8 @@ int __stdcall dlg_crash_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     return 0;
 }
 
-extern const char *log_default_449af0;  /* 0x449af0 */
-extern LARGE_INTEGER timer_hz_453650;   /* 0x453650 */
+extern const char *log_default;  /* 0x449af0 */
+extern LARGE_INTEGER timer_hz;   /* 0x453650 */
 void splash_show(void);                   /* 0x42dcc0 */
 void spy_start(void);                   /* 0x42d0e0 */
 void net_init(void);                   /* 0x42c5d0 */
@@ -17027,7 +17027,7 @@ static __inline unsigned int timer_ms_in(void)
         __asm {
             mov edx, c.HighPart
             mov eax, c.LowPart
-            div timer_freq_452e74
+            div timer_freq
             mov c.LowPart, eax
         }
         return c.LowPart;
@@ -17060,34 +17060,34 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmd_line, int show)
     int i;
     DWORD style;
 
-    hinst_453b60 = hinst;
-    if (!lock_off_4521f4) {
+    app_instance = hinst;
+    if (!many_copies_ok) {
         char lock[MAX_PATH];
 
-        sprintf(lock, "Lock_%s", app_name_449ad8);
+        sprintf(lock, "Lock_%s", app_name);
         handle_453bac = CreateFileMappingA((HANDLE)-1, 0, PAGE_READONLY, 0, 32, lock);
         if (handle_453bac && GetLastError() == ERROR_ALREADY_EXISTS)
             ExitProcess(1);
     }
     splash_show();
-    strcpy(log_name_452d70, log_default_449af0);
-    main_thread_id_4db26c = GetCurrentThreadId();
-    DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &main_thread_4db274, 0, 0, DUPLICATE_SAME_ACCESS);
+    strcpy(log_name, log_default);
+    main_thread_id = GetCurrentThreadId();
+    DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &main_thread, 0, 0, DUPLICATE_SAME_ACCESS);
     mem_init();
-    QueryPerformanceFrequency(&timer_hz_453650);
-    timer_qpc_ok = (timer_hz_453650.LowPart >= 1000 && timer_hz_453650.HighPart == 0) ? 1 : 0;
+    QueryPerformanceFrequency(&timer_hz);
+    timer_qpc_ok = (timer_hz.LowPart >= 1000 && timer_hz.HighPart == 0) ? 1 : 0;
     if (timer_qpc_ok)
-        timer_freq_452e74 = timer_hz_453650.LowPart / 1000;
+        timer_freq = timer_hz.LowPart / 1000;
     if (timer_qpc_ok)
-        timer_qpc_div = timer_hz_453650.LowPart / 70;
-    timer_base_4539d0 = timer_ms_in();
+        timer_qpc_div = timer_hz.LowPart / 70;
+    timer_base_ms = timer_ms_in();
     timer_base = timer_70_in();
 
     {
     char cmd[512];
 
-    str_4db268 = (char *)mem_alloc_zero(strlen(cmd_line) + 2);
-    strcpy(str_4db268, cmd_line);
+    command_line = (char *)mem_alloc_zero(strlen(cmd_line) + 2);
+    strcpy(command_line, cmd_line);
     strcpy(cmd, cmd_line);
     _strlwr(cmd);
     if (strstr(cmd, "-log=")) {
@@ -17097,79 +17097,79 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmd_line, int show)
 
         at = strstr(cmd, "-log=") - cmd;
         do {
-            c = str_4db268[at + n];
-            log_name_452d70[n - 5] = c;
+            c = command_line[at + n];
+            log_name[n - 5] = c;
             n++;
         } while (c && c != ' ');
-        log_name_452d70[n - 6] = 0;
+        log_name[n - 6] = 0;
         memmove(cmd + at, cmd + at + n, strlen(cmd) - at);
-        memmove(str_4db268 + at, str_4db268 + at + n, strlen(str_4db268) - at);
+        memmove(command_line + at, command_line + at + n, strlen(command_line) - at);
     }
     if (option_find(cmd, "-safe", 1))
         flag_453bc8 = 1;
     if (option_find(cmd, "-windowed", 1))
-        byte_45488c = 1;
+        video_driver_wanted = 1;
     if (option_find(cmd, "-fullscreen", 1))
-        byte_45488c = 2;
+        video_driver_wanted = 2;
     if (option_find(cmd, "-log", 1))
-        log_on_449ae0 = 1;
+        log_on = 1;
     if (option_find(cmd, "-nolog", 1))
-        log_on_449ae0 = 0;
+        log_on = 0;
     if (option_find(cmd, "-safelog", 1))
-        log_flush_453bb4 = 1;
+        log_flush = 1;
     if (option_find(cmd, "-spy", 1))
-        spy_on_44b868 = 1;
+        spy_on = 1;
     if (option_find(cmd, "-nospy", 1))
-        spy_on_44b868 = 0;
+        spy_on = 0;
     if (option_find(cmd, "-nosound", 1))
         byte_44c618 = 0;
     if (option_find(cmd, "-nodsound", 1))
-        dword_44b8a0 = 0;
+        sound_driver_pref = 0;
     if (option_find(cmd, "-nonetwork", 1))
-        network_on_44b86c = 0;
+        network_on = 0;
     if (option_find(cmd, "-noddrawwin", 1))
-        dd_alt_44c8fc = 0;
+        dd_alt = 0;
     if (option_find(cmd, "-noddraw", 1))
-        dd_ok_44c904 = 0;
+        dd_ok = 0;
     if (option_find(cmd, "-noddrawmemcheck", 1))
         byte_44c90c = 0;
     if (option_find(cmd, "-noreg", 1))
-        reg_enabled_44b880 = 0;
+        reg_enabled = 0;
     if (option_find(cmd, "-nojoy", 1))
         joystick_enabled = 0;
     if (option_find(cmd, "-noerrtrap", 1))
-        err_trap_44b87c = 0;
+        err_trap = 0;
     if (option_find(cmd, "-nocpucheck", 1))
         cpu_detect_44b864 = 0;
     if (flag_453bc8) {
         log_printf("WIN: Safe mode startup");
-        byte_45488c = 4;
+        video_driver_wanted = 4;
         byte_44c618 = 0;
-        spy_on_44b868 = 0;
-        dword_44b8a0 = 0;
-        network_on_44b86c = 0;
+        spy_on = 0;
+        sound_driver_pref = 0;
+        network_on = 0;
         joystick_enabled = 0;
-        dd_ok_44c904 = 0;
-        dd_alt_44c8fc = 0;
+        dd_ok = 0;
+        dd_alt = 0;
         cpu_detect_44b864 = 0;
-        err_trap_44b87c = 0;
+        err_trap = 0;
     }
     }
-    if (strstr(str_4db268, "/?")) {
+    if (strstr(command_line, "/?")) {
         dialog_show_param(0x87, dlg_options_help);
         ExitProcess(0);
     }
-    log_mutex_453bc0 = CreateMutexA(0, 0, 0);
-    if (log_on_449ae0)
-        log_file_453bb0 = ((File *(*)(const char *, int))file_open_write)(log_name_452d70, 1);
-    GetModuleFileNameA(0, exe_path_453548, MAX_PATH);
-    log_printf("LOG: GRADE (Build 98-98W), Executable: %s", exe_path_453548);
-    log_printf("LOG: %s version %s", title_449ac4, version_449ac8);
+    log_mutex = CreateMutexA(0, 0, 0);
+    if (log_on)
+        log_file = ((File *(*)(const char *, int))file_open_write)(log_name, 1);
+    GetModuleFileNameA(0, exe_path, MAX_PATH);
+    log_printf("LOG: GRADE (Build 98-98W), Executable: %s", exe_path);
+    log_printf("LOG: %s version %s", default_title, version_text);
     log_printf("");
     InitCommonControls();
-    if (err_trap_44b87c)
+    if (err_trap)
         SetUnhandledExceptionFilter((LPTOP_LEVEL_EXCEPTION_FILTER)crash_filter);
-    memset(&mouse_buttons_452e80, 0, 0x18c);
+    memset(&mouse_buttons, 0, 0x18c);
     {
         OSVERSIONINFO os;
         HDC dc;
@@ -17182,9 +17182,9 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmd_line, int show)
             exit(3);
         }
         dc = GetDC(0);
-        bpp_453b7c = GetDeviceCaps(dc, BITSPIXEL);
+        desktop_bpp = GetDeviceCaps(dc, BITSPIXEL);
         ReleaseDC(0, dc);
-        if (bpp_453b7c < 8) {
+        if (desktop_bpp < 8) {
             MessageBoxA(main_window, "This program requires a 256 color display mode.", 0, MB_ICONERROR | MB_SETFOREGROUND);
             exit(2);
         }
@@ -17193,7 +17193,7 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmd_line, int show)
             strcpy(os_name, "Microsoft Windows");
             break;
         case VER_PLATFORM_WIN32_NT:
-            is_nt_453b78 = 1;
+            is_nt = 1;
             strcpy(os_name, "Microsoft Windows NT");
             break;
         default:
@@ -17210,28 +17210,28 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmd_line, int show)
         rnd_table[i] = rnd_seed_table[i & 0xff];
     rnd_index = 0;
     keyboard_hook_install();
-    hdc_453b64 = CreateCompatibleDC(0);
+    desktop_dc = CreateCompatibleDC(0);
     screensaver_deadlines();
     cpu_detect();
     window_border_measure();
     window_classes_register();
-    saved_x_4db280 = saved_y_4db284 = CW_USEDEFAULT;
-    saved_rect_ok_4db2a8 = 0;
+    saved_x = saved_y = CW_USEDEFAULT;
+    saved_rect_ok = 0;
     saved_field_4db294 = saved_field_4db298 = 0x90000000;
-    saved_w_4db288 = win_border_w + 320;
-    saved_h_4db28c = win_border_h + 240;
+    saved_w = win_border_w + 320;
+    saved_h = win_border_h + 240;
     saved_field_4db29c = saved_field_4db2a0 = 0x90000000;
-    saved_zoomed_4db290 = saved_field_4db2a4 = 0;
+    saved_zoomed = saved_field_4db2a4 = 0;
     settings_load();
     style = WS_OVERLAPPEDWINDOW;
-    if (saved_zoomed_4db290)
+    if (saved_zoomed)
         style |= WS_MAXIMIZE;
-    main_window = CreateWindowExA(0x300, "DDWndClass", title_449ac4, style & ~WS_VISIBLE, saved_x_4db280, saved_y_4db284,
-                                  saved_w_4db288, saved_h_4db28c, 0, 0, hinst_453b60, 0);
+    main_window = CreateWindowExA(0x300, "DDWndClass", default_title, style & ~WS_VISIBLE, saved_x, saved_y,
+                                  saved_w, saved_h, 0, 0, app_instance, 0);
     if (main_window) {
         directdraw_detect();
         spy_start();
-        memset(joy_prev_453018, 0, 0x280);
+        memset(joy_prev, 0, 0x280);
         net_init();
         sound_init();
         log_printf("---- Starting execution: invoke MainProg()");
@@ -17242,28 +17242,28 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmd_line, int show)
     return 0;
 }
 
-extern HICON snd_icons_453c00[2];       /* 0x453c00: sound off, on */
-extern HICON mus_icons_453c08[2];       /* 0x453c08: music off, on */
-extern HWND snd_dialog_453bf8;          /* 0x453bf8 */
-extern int old_rate_453a50;             /* 0x453a50 */
+extern HICON snd_icons[2];       /* 0x453c00: sound off, on */
+extern HICON mus_icons[2];       /* 0x453c08: music off, on */
+extern HWND snd_dialog;          /* 0x453bf8 */
+extern int old_rate;             /* 0x453a50 */
 
 static __inline void snd_icon_in(HWND hwnd)
 {
-    int on = (*(int *)&byte_44b898 & 0xff) * *(int *)&byte_44b8a4 > 0;
+    int on = (*(int *)&sfx_volume_scale & 0xff) * *(int *)&sfx_volume > 0;
 
-    if (snd_icon_on_44b9d0 != on) {
-        snd_icon_on_44b9d0 = on;
-        SendDlgItemMessageA(hwnd, 0x405, STM_SETIMAGE, IMAGE_ICON, (LPARAM)snd_icons_453c00[on]);
+    if (snd_icon_on != on) {
+        snd_icon_on = on;
+        SendDlgItemMessageA(hwnd, 0x405, STM_SETIMAGE, IMAGE_ICON, (LPARAM)snd_icons[on]);
     }
 }
 
 static __inline void mus_icon_in(HWND hwnd)
 {
-    int on = (*(int *)&byte_44b89c & 0xff) * *(int *)&byte_44b8a8 > 0;
+    int on = (*(int *)&music_volume_scale & 0xff) * *(int *)&music_volume > 0;
 
-    if (mus_icon_on_44b9d4 != on) {
-        mus_icon_on_44b9d4 = on;
-        SendDlgItemMessageA(hwnd, 0x419, STM_SETIMAGE, IMAGE_ICON, (LPARAM)mus_icons_453c08[on]);
+    if (mus_icon_on != on) {
+        mus_icon_on = on;
+        SendDlgItemMessageA(hwnd, 0x419, STM_SETIMAGE, IMAGE_ICON, (LPARAM)mus_icons[on]);
     }
 }
 
@@ -17272,83 +17272,83 @@ BOOL CALLBACK dlg_sound_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     RECT rc;
 
-    if (snd_icon_on_44b9d0 == -1) {
-        snd_icons_453c00[0] = LoadIconA(hinst_453b60, MAKEINTRESOURCEA(0x7a));
-        snd_icons_453c00[1] = LoadIconA(hinst_453b60, MAKEINTRESOURCEA(0x78));
-        mus_icons_453c08[0] = LoadIconA(hinst_453b60, MAKEINTRESOURCEA(0x8c));
-        mus_icons_453c08[1] = LoadIconA(hinst_453b60, MAKEINTRESOURCEA(0x8b));
+    if (snd_icon_on == -1) {
+        snd_icons[0] = LoadIconA(app_instance, MAKEINTRESOURCEA(0x7a));
+        snd_icons[1] = LoadIconA(app_instance, MAKEINTRESOURCEA(0x78));
+        mus_icons[0] = LoadIconA(app_instance, MAKEINTRESOURCEA(0x8c));
+        mus_icons[1] = LoadIconA(app_instance, MAKEINTRESOURCEA(0x8b));
     }
-    if (snd_dialog_453bf8 == hwnd) {
+    if (snd_dialog == hwnd) {
         snd_icon_in(hwnd);
         mus_icon_in(hwnd);
     }
     switch (msg) {
     case WM_ACTIVATE:
-        if (dlg_state_453a28.active_flag) {
-            title_bar_draw(hwnd, &dlg_state_453a28, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
+        if (dlg_title_shared.active_flag) {
+            title_bar_draw(hwnd, &dlg_title_shared, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
             return 1;
         }
         break;
     case WM_CLOSE:
-        byte_44b898 = old_sound_453a18;
-        byte_44b89c = old_music_452e78;
-        *(int *)&byte_44b8a4 = old_sound_vol_45300c;
-        *(int *)&byte_44b8a8 = old_music_vol_4539cc;
+        sfx_volume_scale = old_sound;
+        music_volume_scale = old_music;
+        *(int *)&sfx_volume = old_sound_vol;
+        *(int *)&music_volume = old_music_vol;
         volumes_apply();
         EndDialog(hwnd, 0);
         return 0;
     case WM_SYSCOLORCHANGE:
     case WM_WININICHANGE:
     case WM_DEVMODECHANGE:
-        bpp_453b7c = GetDeviceCaps(hdc_453b64, BITSPIXEL);
-        window_update_title(hwnd, &dlg_state_453a28);
+        desktop_bpp = GetDeviceCaps(desktop_dc, BITSPIXEL);
+        window_update_title(hwnd, &dlg_title_shared);
         return 1;
     case WM_INITDIALOG:
-        old_sound_453a18 = byte_44b898;
-        old_music_452e78 = byte_44b89c;
-        old_sound_vol_45300c = *(int *)&byte_44b8a4;
-        old_music_vol_4539cc = *(int *)&byte_44b8a8;
-        old_rate_453a50 = dword_44c620;
-        snd_dialog_453bf8 = hwnd;
+        old_sound = sfx_volume_scale;
+        old_music = music_volume_scale;
+        old_sound_vol = *(int *)&sfx_volume;
+        old_music_vol = *(int *)&music_volume;
+        old_rate = mix_rate;
+        snd_dialog = hwnd;
         SendDlgItemMessageA(hwnd, 0x3f9, 0x413, 0, 0);
         SendDlgItemMessageA(hwnd, 0x3f9, 0x409, 0, 0);
         SendDlgItemMessageA(hwnd, 0x3f9, 0x406, 0, 0x800000);
         SendDlgItemMessageA(hwnd, 0x3f9, 0x414, 0x13, 0);
-        SendDlgItemMessageA(hwnd, 0x3f9, 0x405, 1, 0x80 - *(int *)&byte_44b8a8);
+        SendDlgItemMessageA(hwnd, 0x3f9, 0x405, 1, 0x80 - *(int *)&music_volume);
         SendDlgItemMessageA(hwnd, 0x3fb, 0x413, 0, 0);
         SendDlgItemMessageA(hwnd, 0x3fb, 0x409, 0, 0);
         SendDlgItemMessageA(hwnd, 0x3fb, 0x406, 0, 0x800000);
         SendDlgItemMessageA(hwnd, 0x3fb, 0x414, 0x13, 0);
-        SendDlgItemMessageA(hwnd, 0x3fb, 0x405, 1, 0x80 - *(int *)&byte_44b8a4);
-        SendDlgItemMessageA(hwnd, 0x3fa, BM_SETCHECK, (unsigned char)*(int *)&byte_44b89c ^ 1, 0);
-        SendDlgItemMessageA(hwnd, 0x3fd, BM_SETCHECK, (unsigned char)*(int *)&byte_44b898 ^ 1, 0);
-        SendDlgItemMessageA(hwnd, 0x3fc, BM_SETCHECK, dword_44c620 == 11025, 0);
-        SendDlgItemMessageA(hwnd, 0x3fe, BM_SETCHECK, dword_44c620 == 22050, 0);
-        SendDlgItemMessageA(hwnd, 0x3ff, BM_SETCHECK, dword_44c620 == 44100, 0);
-        SendDlgItemMessageA(hwnd, 0x411, BM_SETCHECK, ((unsigned int)dword_44c61c >> 2) & 1, 0);
-        SendDlgItemMessageA(hwnd, 0x40f, BM_SETCHECK, ((unsigned int)dword_44c61c >> 1) & 1, 0);
-        SendDlgItemMessageA(hwnd, 0x410, BM_SETCHECK, dword_44c61c & 1, 0);
-        SendDlgItemMessageA(hwnd, 0x412, BM_SETCHECK, dword_44b8a0 != 0, 0);
-        snd_icon_on_44b9d0 = -10;
+        SendDlgItemMessageA(hwnd, 0x3fb, 0x405, 1, 0x80 - *(int *)&sfx_volume);
+        SendDlgItemMessageA(hwnd, 0x3fa, BM_SETCHECK, (unsigned char)*(int *)&music_volume_scale ^ 1, 0);
+        SendDlgItemMessageA(hwnd, 0x3fd, BM_SETCHECK, (unsigned char)*(int *)&sfx_volume_scale ^ 1, 0);
+        SendDlgItemMessageA(hwnd, 0x3fc, BM_SETCHECK, mix_rate == 11025, 0);
+        SendDlgItemMessageA(hwnd, 0x3fe, BM_SETCHECK, mix_rate == 22050, 0);
+        SendDlgItemMessageA(hwnd, 0x3ff, BM_SETCHECK, mix_rate == 44100, 0);
+        SendDlgItemMessageA(hwnd, 0x411, BM_SETCHECK, ((unsigned int)mix_flags >> 2) & 1, 0);
+        SendDlgItemMessageA(hwnd, 0x40f, BM_SETCHECK, ((unsigned int)mix_flags >> 1) & 1, 0);
+        SendDlgItemMessageA(hwnd, 0x410, BM_SETCHECK, mix_flags & 1, 0);
+        SendDlgItemMessageA(hwnd, 0x412, BM_SETCHECK, sound_driver_pref != 0, 0);
+        snd_icon_on = -10;
         SetWindowLongA(hwnd, GWL_EXSTYLE, 0x300);
         SetForegroundWindow(hwnd);
-        while (cursor_cnt_453b88 < 0)
-            cursor_cnt_453b88 = ShowCursor(1);
-        memset(&dlg_state_453a28, 0, sizeof(dlg_state_453a28));
-        dlg_state_453a28.field_04 = 1;
-        dlg_state_453a28.field_00 = 0;
-        dlg_state_453a28.field_19 = 0;
-        window_update_title(hwnd, &dlg_state_453a28);
+        while (cursor_cnt < 0)
+            cursor_cnt = ShowCursor(1);
+        memset(&dlg_title_shared, 0, sizeof(dlg_title_shared));
+        dlg_title_shared.field_04 = 1;
+        dlg_title_shared.field_00 = 0;
+        dlg_title_shared.field_19 = 0;
+        window_update_title(hwnd, &dlg_title_shared);
         return 1;
     case WM_VSCROLL:
         if ((HWND)lParam == GetDlgItem(hwnd, 0x3f9)) {
-            *(int *)&byte_44b8a8 = 0x80 - SendDlgItemMessageA(hwnd, 0x3f9, 0x400, 0, 0);
+            *(int *)&music_volume = 0x80 - SendDlgItemMessageA(hwnd, 0x3f9, 0x400, 0, 0);
             volumes_apply();
             mus_icon_in(hwnd);
             return 0;
         }
         if ((HWND)lParam == GetDlgItem(hwnd, 0x3fb)) {
-            *(int *)&byte_44b8a4 = 0x80 - SendDlgItemMessageA(hwnd, 0x3fb, 0x400, 0, 0);
+            *(int *)&sfx_volume = 0x80 - SendDlgItemMessageA(hwnd, 0x3fb, 0x400, 0, 0);
             volumes_apply();
             snd_icon_in(hwnd);
             return 0;
@@ -17357,23 +17357,23 @@ BOOL CALLBACK dlg_sound_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_COMMAND:
         switch (wParam & 0xffff) {
         case 0x3fd:
-            byte_44b898 = (char)SendDlgItemMessageA(hwnd, 0x3fd, BM_GETCHECK, 0, 0) ^ 1;
+            sfx_volume_scale = (char)SendDlgItemMessageA(hwnd, 0x3fd, BM_GETCHECK, 0, 0) ^ 1;
             volumes_apply();
             return 0;
         case 0x3fa:
-            byte_44b89c = (char)SendDlgItemMessageA(hwnd, 0x3fa, BM_GETCHECK, 0, 0) ^ 1;
+            music_volume_scale = (char)SendDlgItemMessageA(hwnd, 0x3fa, BM_GETCHECK, 0, 0) ^ 1;
             volumes_apply();
             return 0;
         case 0x3f2:
-            byte_44b898 = old_sound_453a18;
-            byte_44b89c = old_music_452e78;
-            *(int *)&byte_44b8a4 = old_sound_vol_45300c;
-            *(int *)&byte_44b8a8 = old_music_vol_4539cc;
+            sfx_volume_scale = old_sound;
+            music_volume_scale = old_music;
+            *(int *)&sfx_volume = old_sound_vol;
+            *(int *)&music_volume = old_music_vol;
             if (byte_44c618) {
                 galaxy_436110();
-                dword_44c620 = old_rate_453a50;
-                galaxy_4383a0((unsigned short)dword_44c620);
-                music_4255b0();
+                mix_rate = old_rate;
+                galaxy_4383a0((unsigned short)mix_rate);
+                audio_output_start();
             }
             volumes_apply();
         case 0x3f3:
@@ -17382,94 +17382,94 @@ BOOL CALLBACK dlg_sound_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         case 0x3ff:
             if (byte_44c618) {
                 galaxy_436110();
-                dword_44c620 = 44100;
+                mix_rate = 44100;
                 galaxy_4383a0(44100);
-                music_4255b0();
+                audio_output_start();
                 return 0;
             }
             break;
         case 0x3fe:
             if (byte_44c618) {
                 galaxy_436110();
-                dword_44c620 = 22050;
+                mix_rate = 22050;
                 galaxy_4383a0(22050);
-                music_4255b0();
+                audio_output_start();
                 return 0;
             }
             break;
         case 0x3fc:
             if (byte_44c618) {
                 galaxy_436110();
-                dword_44c620 = 11025;
+                mix_rate = 11025;
                 galaxy_4383a0(11025);
-                music_4255b0();
+                audio_output_start();
                 return 0;
             }
             break;
         case 0x411:
             if (byte_44c618) {
                 galaxy_436110();
-                dword_44c61c ^= 4;
-                music_4255b0();
+                mix_flags ^= 4;
+                audio_output_start();
                 return 0;
             }
             break;
         case 0x40f:
             if (byte_44c618) {
                 galaxy_436110();
-                dword_44c61c ^= 2;
-                music_4255b0();
+                mix_flags ^= 2;
+                audio_output_start();
                 return 0;
             }
             break;
         case 0x410:
             if (byte_44c618) {
                 galaxy_436110();
-                dword_44c61c ^= 1;
-                music_4255b0();
+                mix_flags ^= 1;
+                audio_output_start();
                 return 0;
             }
             break;
         case 0x412:
             if (byte_44c618) {
                 galaxy_436110();
-                dword_44b8a0 ^= 1;
-                music_4255b0();
+                sound_driver_pref ^= 1;
+                audio_output_start();
                 return 0;
             }
             break;
         }
         break;
     case WM_NCACTIVATE:
-        if (dlg_state_453a28.active_flag) {
-            title_bar_draw(hwnd, &dlg_state_453a28, wParam, 0);
+        if (dlg_title_shared.active_flag) {
+            title_bar_draw(hwnd, &dlg_title_shared, wParam, 0);
             return wParam;
         }
         break;
     case WM_NCPAINT:
-        if (dlg_state_453a28.active_flag) {
+        if (dlg_title_shared.active_flag) {
             GetWindowRect(hwnd, &rc);
-            if (rc.right - rc.left != dlg_state_453a28.width) {
-                window_update_title(hwnd, &dlg_state_453a28);
-                dlg_state_453a28.width = rc.right - rc.left;
+            if (rc.right - rc.left != dlg_title_shared.width) {
+                window_update_title(hwnd, &dlg_title_shared);
+                dlg_title_shared.width = rc.right - rc.left;
             }
             if (wParam <= 1) {
                 HRGN rgn = CreateRectRgnIndirect(&rc);
-                title_bar_draw(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, rgn);
+                title_bar_draw(hwnd, &dlg_title_shared, GetActiveWindow() == hwnd, rgn);
                 DefWindowProcA(hwnd, WM_NCPAINT, (WPARAM)rgn, lParam);
                 DeleteObject(rgn);
                 return 1;
             } else {
-                title_bar_draw(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, (HRGN)wParam);
+                title_bar_draw(hwnd, &dlg_title_shared, GetActiveWindow() == hwnd, (HRGN)wParam);
                 DefWindowProcA(hwnd, WM_NCPAINT, wParam, lParam);
                 return 1;
             }
         }
         break;
     case WM_NCLBUTTONDOWN:
-        if (dlg_state_453a28.active_flag) {
+        if (dlg_title_shared.active_flag) {
             DefWindowProcA(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
-            title_bar_draw(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, 0);
+            title_bar_draw(hwnd, &dlg_title_shared, GetActiveWindow() == hwnd, 0);
             return 1;
         }
         break;
@@ -17491,7 +17491,7 @@ BOOL CALLBACK dlg_sound_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     return 0;
 }
 
-extern int persp_shade_4af560[];        /* 0x4af560: light per row of the plane, doubled */
+extern int persp_shade[];        /* 0x4af560: light per row of the plane, doubled */
 extern void persp_shade_build(void);            /* 0x40da00 */
 
 /* 0x40c9d0: draw layer 'layer' as a plane seen in perspective (the 8 bit background texture), two screen rows and two pixels at a
@@ -17510,19 +17510,19 @@ int layer_draw_persp(int layer, int unused)
     int t;
     int pitch32;
 
-    dst = (char *)dword_4db264;
-    pitch32 = dword_4db260 * 32;
+    dst = (char *)screen_pixels;
+    pitch32 = screen_pitch * 32;
     trow = 0;
     t = game_ticks << 16;
-    sx = layer_scrollx_46eee0[4] + fixmul(t, lvl_layers_4a1513.autox[layer]);
-    ybase = layer_scrolly_46eea0[4] + fixmul(t, lvl_layers_4a1513.autoy[layer]);
-    height2 = vp_h_470f70 / 2;
+    sx = layer_scrollx[4] + fixmul(t, lvl_layers.autox[layer]);
+    ybase = layer_scrolly[4] + fixmul(t, lvl_layers.autoy[layer]);
+    height2 = layer_view_h / 2;
     top = -height2;
-    cols = (vp_w_471080 + 31) >> 5;
+    cols = (layer_view_w + 31) >> 5;
     persp_shade_build();
     sy = 0;
     wy = top;
-    while (sy < vp_h_470f70) {
+    while (sy < layer_view_h) {
         char *p_e;
         int ady;
         int zoom;
@@ -17538,7 +17538,7 @@ int layer_draw_persp(int layer, int unused)
         unsigned int bits;
         int light;
 
-        mask = layer_masks_4710a0[layer][trow];
+        mask = layer_masks[layer][trow];
         trow = trow + 1;
         yend = sy + 32;
         for (i = cols - 1; i >= 0; i--) {
@@ -17550,7 +17550,7 @@ int layer_draw_persp(int layer, int unused)
         dst += pitch32;
         continue;
 draw_rows:
-        for (; sy < yend; sy += 2, wy += 2, dst += dword_4db260 * 2) {
+        for (; sy < yend; sy += 2, wy += 2, dst += screen_pitch * 2) {
             unsigned char color1;
             unsigned char color0;
             unsigned char between;
@@ -17577,9 +17577,9 @@ draw_rows:
             }
             ady = abs(wy);
             zoom = 0x3c0000 / (ady + 8);
-            light = persp_shade_4af560[sy] >> 1;
+            light = persp_shade[sy] >> 1;
             __asm {
-                mov edi, vp_w_471080
+                mov edi, layer_view_w
                 mov esi, sx
                 shr edi, 1
                 mov ecx, wy
@@ -17597,9 +17597,9 @@ draw_rows:
                 mov dx32, ebx
             }
             bits = m;
-            count = vp_w_471080;
+            count = layer_view_w;
             p_e = dst;
-            p2 = dst + dword_4db260;
+            p2 = dst + screen_pitch;
             prev_v = 0;
             dbl = du << 1;
             sum = dbl + 0x8000;
@@ -17638,19 +17638,19 @@ draw_rows:
                 mov ah, byte ptr light
                 and esi, 0xff00
                 and edi, 0xff
-                add esi, offset tex_bg_4b1400
+                add esi, offset tex_bg
                 xor edx, edx
                 xor ebx, ebx
                 mov dl, byte ptr [edi + esi]
                 add edi, dtab
-                mov bl, byte ptr [eax + edx + shade_4d5900]
+                mov bl, byte ptr [eax + edx + shade_tables]
                 and edi, 0xff
                 xor edx, edx
                 xor ecx, ecx
                 mov dl, byte ptr [edi + esi]
                 add edi, dtab[4]
                 and edi, 0xff
-                mov ch, byte ptr [eax + edx + shade_4d5900]
+                mov ch, byte ptr [eax + edx + shade_tables]
                 or ebx, ecx
                 xor edx, edx
                 shl ebx, 0x10
@@ -17658,14 +17658,14 @@ draw_rows:
                 add edi, dtab[8]
                 xor ecx, ecx
                 and edi, 0xff
-                mov cl, byte ptr [eax + edx + shade_4d5900]
+                mov cl, byte ptr [eax + edx + shade_tables]
                 or ebx, ecx
                 xor edx, edx
                 mov dl, byte ptr [edi + esi]
                 add edi, dtab[12]
                 and edi, 0xff
                 xor ecx, ecx
-                mov ch, byte ptr [eax + edx + shade_4d5900]
+                mov ch, byte ptr [eax + edx + shade_tables]
                 xor edx, edx
                 or ebx, ecx
                 mov dl, byte ptr [edi + esi]
@@ -17675,14 +17675,14 @@ draw_rows:
                 and edi, 0xff
                 xor ecx, ecx
                 xor ebx, ebx
-                mov cl, byte ptr [eax + edx + shade_4d5900]
+                mov cl, byte ptr [eax + edx + shade_tables]
                 xor edx, edx
                 or ebx, ecx
                 mov dl, byte ptr [edi + esi]
                 add edi, dtab[20]
                 xor ecx, ecx
                 and edi, 0xff
-                mov ch, byte ptr [eax + edx + shade_4d5900]
+                mov ch, byte ptr [eax + edx + shade_tables]
                 xor edx, edx
                 or ebx, ecx
                 mov dl, byte ptr [edi + esi]
@@ -17690,13 +17690,13 @@ draw_rows:
                 add edi, dtab[24]
                 xor ecx, ecx
                 and edi, 0xff
-                mov cl, byte ptr [eax + edx + shade_4d5900]
+                mov cl, byte ptr [eax + edx + shade_tables]
                 xor edx, edx
                 or ebx, ecx
                 mov dl, byte ptr [edi + esi]
                 add edi, dtab[28]
                 xor ecx, ecx
-                mov ch, byte ptr [eax + edx + shade_4d5900]
+                mov ch, byte ptr [eax + edx + shade_tables]
                 and edi, 0xff
                 or ebx, ecx
                 rol ebx, 0x10
@@ -17707,14 +17707,14 @@ draw_rows:
                 add edi, dtab[32]
                 xor ecx, ecx
                 and edi, 0xff
-                mov cl, byte ptr [eax + edx + shade_4d5900]
+                mov cl, byte ptr [eax + edx + shade_tables]
                 or ebx, ecx
                 xor edx, edx
                 mov dl, byte ptr [edi + esi]
                 add edi, dtab[36]
                 and edi, 0xff
                 xor ecx, ecx
-                mov ch, byte ptr [eax + edx + shade_4d5900]
+                mov ch, byte ptr [eax + edx + shade_tables]
                 or ebx, ecx
                 shl ebx, 0x10
                 xor edx, edx
@@ -17722,14 +17722,14 @@ draw_rows:
                 add edi, dtab[40]
                 and edi, 0xff
                 xor ecx, ecx
-                mov cl, byte ptr [eax + edx + shade_4d5900]
+                mov cl, byte ptr [eax + edx + shade_tables]
                 xor edx, edx
                 or ebx, ecx
                 mov dl, byte ptr [edi + esi]
                 add edi, dtab[44]
                 xor ecx, ecx
                 and edi, 0xff
-                mov ch, byte ptr [eax + edx + shade_4d5900]
+                mov ch, byte ptr [eax + edx + shade_tables]
                 or ebx, ecx
                 rol ebx, 0x10
                 mov dword ptr pix[8], ebx
@@ -17739,14 +17739,14 @@ draw_rows:
                 add edi, dtab[48]
                 xor ecx, ecx
                 and edi, 0xff
-                mov cl, byte ptr [eax + edx + shade_4d5900]
+                mov cl, byte ptr [eax + edx + shade_tables]
                 or ebx, ecx
                 xor edx, edx
                 mov dl, byte ptr [edi + esi]
                 add edi, dtab[52]
                 and edi, 0xff
                 xor ecx, ecx
-                mov ch, byte ptr [eax + edx + shade_4d5900]
+                mov ch, byte ptr [eax + edx + shade_tables]
                 or ebx, ecx
                 xor edx, edx
                 shl ebx, 0x10
@@ -17754,20 +17754,20 @@ draw_rows:
                 add edi, dtab[56]
                 xor ecx, ecx
                 and edi, 0xff
-                mov cl, byte ptr [eax + edx + shade_4d5900]
+                mov cl, byte ptr [eax + edx + shade_tables]
                 or ebx, ecx
                 xor edx, edx
                 mov dl, byte ptr [edi + esi]
                 add edi, dtab[60]
                 and edi, 0xff
                 xor ecx, ecx
-                mov ch, byte ptr [eax + edx + shade_4d5900]
+                mov ch, byte ptr [eax + edx + shade_tables]
                 or ebx, ecx
                 rol ebx, 0x10
                 xor edx, edx
                 mov dword ptr pix[12], ebx
                 mov dl, byte ptr [edi + esi]
-                mov bl, byte ptr [eax + edx + shade_4d5900]
+                mov bl, byte ptr [eax + edx + shade_tables]
                 mov byte ptr pix[16], bl
                 cmp count, 0x20
                 jl clipped
@@ -17917,7 +17917,7 @@ done:       ;
     }
 }
 
-extern int persp_height_44a75c;         /* 0x44a75c: the height the table was made for */
+extern int persp_height;         /* 0x44a75c: the height the table was made for */
 
 static __inline int light_curve_in(int r)
 {
@@ -17940,23 +17940,23 @@ static __inline int light_curve_in(int r)
 /* 0x40da00: the light per screen row for layer_draw_persp: dark at the horizon, smoothed, the lower half a mirror of the upper */
 void persp_shade_build(void)
 {
-    int y = vp_h_470f70 / -2;
+    int y = layer_view_h / -2;
     int i, j, avg;
 
-    if (persp_height_44a75c == vp_h_470f70)
+    if (persp_height == layer_view_h)
         return;
-    persp_height_44a75c = vp_h_470f70;
-    for (i = 0; i < vp_h_470f70 / 2; i++, y++)
-        persp_shade_4af560[i] = light_curve_in((abs(y) << 16) / vp_h_470f70);
-    avg = persp_shade_4af560[0];
-    for (i = 0; i < vp_h_470f70 / 2; i++) {
+    persp_height = layer_view_h;
+    for (i = 0; i < layer_view_h / 2; i++, y++)
+        persp_shade[i] = light_curve_in((abs(y) << 16) / layer_view_h);
+    avg = persp_shade[0];
+    for (i = 0; i < layer_view_h / 2; i++) {
         int v;
 
-        avg = (avg + persp_shade_4af560[i]) / 2;
+        avg = (avg + persp_shade[i]) / 2;
         v = avg / 8;
-        persp_shade_4af560[i] = v < 0 ? 0 : v > 63 ? 63 : v;
+        persp_shade[i] = v < 0 ? 0 : v > 63 ? 63 : v;
     }
     j = i - 1;
-    for (; i < vp_h_470f70; i++, j--)
-        persp_shade_4af560[i] = persp_shade_4af560[j];
+    for (; i < layer_view_h; i++, j--)
+        persp_shade[i] = persp_shade[j];
 }

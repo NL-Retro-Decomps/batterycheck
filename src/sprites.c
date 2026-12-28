@@ -7,11 +7,11 @@
  * is followed by that many pixels (less 0x80), 0x80 ends the line. Each routine has a copy that draws from right to left, for objects that
  * look the other way; x is then the right edge. All of them clip at the edges of the screen. */
 
-extern int dword_4db260;                /* 0x4db260: bytes from one line of the screen to the next */
-extern int dword_4db264;                /* 0x4db264: the first pixel */
+extern int screen_pitch;                /* 0x4db260: bytes from one line of the screen to the next */
+extern int screen_pixels;                /* 0x4db264: the first pixel */
 extern int screen_width;                /* 0x4db25c */
 extern int screen_height;               /* 0x4db258 */
-extern unsigned char trans_lut_4c58e0[256][256]; /* 0x4c58e0: the colour closest to the mix of two */
+extern unsigned char trans_lut[256][256]; /* 0x4c58e0: the colour closest to the mix of two */
 
 /* 0x419640: draw a picture as it is */
 void spr_plain(const void *pic, int x, int y)
@@ -19,7 +19,7 @@ void spr_plain(const void *pic, int x, int y)
     int width, height, lines, line, save, left;
 
     __asm {
-        mov edi, dword_4db260
+        mov edi, screen_pitch
         mov esi, pic
         mov ecx, y
         mov edx, x
@@ -47,7 +47,7 @@ void spr_plain(const void *pic, int x, int y)
         test ecx, ecx
         jl L20
     L2:
-        add edi, dword_4db264
+        add edi, screen_pixels
         mov edx, x
         test edx, edx
         js L6
@@ -78,7 +78,7 @@ void spr_plain(const void *pic, int x, int y)
         jmp L4
     L5:
         mov edi, line
-        mov eax, dword_4db260
+        mov eax, screen_pitch
         add edi, eax
         dec lines
         mov line, edi
@@ -130,7 +130,7 @@ void spr_plain(const void *pic, int x, int y)
     L12:
         mov edi, line
         mov eax, x
-        add edi, dword_4db260
+        add edi, screen_pitch
         dec lines
         mov line, edi
         jne L7
@@ -182,7 +182,7 @@ void spr_plain(const void *pic, int x, int y)
     L18:
         mov edx, left
         mov edi, line
-        add edi, dword_4db260
+        add edi, screen_pitch
         dec lines
         mov line, edi
         jne L14
@@ -219,7 +219,7 @@ void spr_plain_mirror(const void *pic, int x, int y)
     int width, height, lines, line, save, left;
 
     __asm {
-        mov edi, dword_4db260
+        mov edi, screen_pitch
         mov esi, pic
         mov ecx, y
         mov edx, x
@@ -248,7 +248,7 @@ void spr_plain_mirror(const void *pic, int x, int y)
         test ecx, ecx
         jl L32
     L2:
-        add edi, dword_4db264
+        add edi, screen_pixels
         mov edx, x
         cmp edx, screen_width
         jge L10
@@ -293,7 +293,7 @@ void spr_plain_mirror(const void *pic, int x, int y)
         jmp L4
     L9:
         mov edi, line
-        mov eax, dword_4db260
+        mov eax, screen_pitch
         add edi, eax
         dec lines
         mov line, edi
@@ -364,7 +364,7 @@ void spr_plain_mirror(const void *pic, int x, int y)
     L20:
         mov edi, line
         mov eax, left
-        add edi, dword_4db260
+        add edi, screen_pitch
         dec lines
         mov line, edi
         jne L11
@@ -431,7 +431,7 @@ void spr_plain_mirror(const void *pic, int x, int y)
         mov edx, x
         mov edi, line
         inc edx
-        add edi, dword_4db260
+        add edi, screen_pitch
         dec lines
         mov line, edi
         jne L22
@@ -469,7 +469,7 @@ void spr_shift(const void *pic, int x, int y, int delta)
 
     __asm {
         mov eax, delta
-        mov edi, dword_4db260
+        mov edi, screen_pitch
         mov ah, al
         mov esi, pic
         mov word ptr delta, ax
@@ -500,7 +500,7 @@ void spr_shift(const void *pic, int x, int y, int delta)
         test ecx, ecx
         jl L23
     L2:
-        add edi, dword_4db264
+        add edi, screen_pixels
         mov edx, x
         test edx, edx
         js L7
@@ -534,7 +534,7 @@ void spr_shift(const void *pic, int x, int y, int delta)
         jmp L4
     L6:
         mov edi, line
-        mov eax, dword_4db260
+        mov eax, screen_pitch
         add edi, eax
         dec lines
         mov line, edi
@@ -589,7 +589,7 @@ void spr_shift(const void *pic, int x, int y, int delta)
     L14:
         mov edi, line
         mov eax, x
-        add edi, dword_4db260
+        add edi, screen_pitch
         dec lines
         mov line, edi
         jne L8
@@ -644,7 +644,7 @@ void spr_shift(const void *pic, int x, int y, int delta)
     L21:
         mov edx, left
         mov edi, line
-        add edi, dword_4db260
+        add edi, screen_pitch
         dec lines
         mov line, edi
         jne L16
@@ -682,7 +682,7 @@ void spr_shift_mirror(const void *pic, int x, int y, int delta)
 
     __asm {
         mov eax, delta
-        mov edi, dword_4db260
+        mov edi, screen_pitch
         mov ah, al
         mov esi, pic
         mov word ptr delta, ax
@@ -714,7 +714,7 @@ void spr_shift_mirror(const void *pic, int x, int y, int delta)
         test ecx, ecx
         jl L23
     L2:
-        add edi, dword_4db264
+        add edi, screen_pixels
         mov edx, x
         cmp edx, screen_width
         jge L7
@@ -746,7 +746,7 @@ void spr_shift_mirror(const void *pic, int x, int y, int delta)
         jmp L4
     L6:
         mov edi, line
-        mov eax, dword_4db260
+        mov eax, screen_pitch
         add edi, eax
         dec lines
         mov line, edi
@@ -804,7 +804,7 @@ void spr_shift_mirror(const void *pic, int x, int y, int delta)
     L14:
         mov edi, line
         mov eax, left
-        add edi, dword_4db260
+        add edi, screen_pitch
         dec lines
         mov line, edi
         jne L8
@@ -858,7 +858,7 @@ void spr_shift_mirror(const void *pic, int x, int y, int delta)
         mov edx, x
         mov edi, line
         inc edx
-        add edi, dword_4db260
+        add edi, screen_pitch
         dec lines
         mov line, edi
         jne L16
@@ -895,7 +895,7 @@ void spr_translucent(const void *pic, int x, int y)
     int width, height, lines, line, save, left;
 
     __asm {
-        mov edi, dword_4db260
+        mov edi, screen_pitch
         mov esi, pic
         mov ecx, y
         mov edx, x
@@ -923,7 +923,7 @@ void spr_translucent(const void *pic, int x, int y)
         test ecx, ecx
         jl L23
     L2:
-        add edi, dword_4db264
+        add edi, screen_pixels
         mov edx, x
         test edx, edx
         js L7
@@ -945,7 +945,7 @@ void spr_translucent(const void *pic, int x, int y)
         jns L3
         and ecx, 127
         je L6
-        mov ebx, offset trans_lut_4c58e0
+        mov ebx, offset trans_lut
         xor eax, eax
     L5:
         mov ah, [esi]
@@ -959,7 +959,7 @@ void spr_translucent(const void *pic, int x, int y)
         jmp L4
     L6:
         mov edi, line
-        mov eax, dword_4db260
+        mov eax, screen_pitch
         add edi, eax
         dec lines
         mov line, edi
@@ -999,7 +999,7 @@ void spr_translucent(const void *pic, int x, int y)
         je L14
     L12:
         mov save, eax
-        mov ebx, offset trans_lut_4c58e0
+        mov ebx, offset trans_lut
         xor eax, eax
     L13:
         mov ah, [esi]
@@ -1016,7 +1016,7 @@ void spr_translucent(const void *pic, int x, int y)
     L14:
         mov edi, line
         mov eax, x
-        add edi, dword_4db260
+        add edi, screen_pitch
         dec lines
         mov line, edi
         jne L8
@@ -1045,7 +1045,7 @@ void spr_translucent(const void *pic, int x, int y)
         add ecx, edx
     L18:
         mov save, edx
-        mov ebx, offset trans_lut_4c58e0
+        mov ebx, offset trans_lut
         xor eax, eax
     L19:
         mov ah, [esi]
@@ -1073,7 +1073,7 @@ void spr_translucent(const void *pic, int x, int y)
     L21:
         mov edx, left
         mov edi, line
-        add edi, dword_4db260
+        add edi, screen_pitch
         dec lines
         mov line, edi
         jne L16
@@ -1110,7 +1110,7 @@ void spr_translucent_mirror(const void *pic, int x, int y)
     int width, height, lines, line, save, left;
 
     __asm {
-        mov edi, dword_4db260
+        mov edi, screen_pitch
         mov esi, pic
         mov ecx, y
         mov edx, x
@@ -1139,7 +1139,7 @@ void spr_translucent_mirror(const void *pic, int x, int y)
         test ecx, ecx
         jl L23
     L2:
-        add edi, dword_4db264
+        add edi, screen_pixels
         mov edx, x
         cmp edx, screen_width
         jge L7
@@ -1159,7 +1159,7 @@ void spr_translucent_mirror(const void *pic, int x, int y)
         jns L3
         and ecx, 127
         je L6
-        mov ebx, offset trans_lut_4c58e0
+        mov ebx, offset trans_lut
         xor eax, eax
     L5:
         mov ah, [esi]
@@ -1173,7 +1173,7 @@ void spr_translucent_mirror(const void *pic, int x, int y)
         jmp L4
     L6:
         mov edi, line
-        mov eax, dword_4db260
+        mov eax, screen_pitch
         add edi, eax
         dec lines
         mov line, edi
@@ -1216,7 +1216,7 @@ void spr_translucent_mirror(const void *pic, int x, int y)
         je L14
     L12:
         mov save, eax
-        mov ebx, offset trans_lut_4c58e0
+        mov ebx, offset trans_lut
         xor eax, eax
     L13:
         mov ah, [esi]
@@ -1233,7 +1233,7 @@ void spr_translucent_mirror(const void *pic, int x, int y)
     L14:
         mov edi, line
         mov eax, left
-        add edi, dword_4db260
+        add edi, screen_pitch
         dec lines
         mov line, edi
         jne L8
@@ -1260,7 +1260,7 @@ void spr_translucent_mirror(const void *pic, int x, int y)
         add ecx, edx
     L18:
         mov save, edx
-        mov ebx, offset trans_lut_4c58e0
+        mov ebx, offset trans_lut
         xor eax, eax
     L19:
         mov ah, [esi]
@@ -1289,7 +1289,7 @@ void spr_translucent_mirror(const void *pic, int x, int y)
         mov edx, x
         mov edi, line
         inc edx
-        add edi, dword_4db260
+        add edi, screen_pitch
         dec lines
         mov line, edi
         jne L16
@@ -1327,7 +1327,7 @@ void spr_silhouette(const void *pic, int x, int y, int colour)
 
     __asm {
         mov eax, colour
-        mov edi, dword_4db260
+        mov edi, screen_pitch
         mov ah, al
         mov esi, pic
         mov word ptr colour, ax
@@ -1358,7 +1358,7 @@ void spr_silhouette(const void *pic, int x, int y, int colour)
         test ecx, ecx
         jl L20
     L2:
-        add edi, dword_4db264
+        add edi, screen_pixels
         mov edx, x
         test edx, edx
         js L6
@@ -1391,7 +1391,7 @@ void spr_silhouette(const void *pic, int x, int y, int colour)
         jmp L4
     L5:
         mov edi, line
-        mov eax, dword_4db260
+        mov eax, screen_pitch
         add edi, eax
         dec lines
         mov line, edi
@@ -1445,7 +1445,7 @@ void spr_silhouette(const void *pic, int x, int y, int colour)
     L12:
         mov edi, line
         mov eax, x
-        add edi, dword_4db260
+        add edi, screen_pitch
         dec lines
         mov line, edi
         jne L7
@@ -1499,7 +1499,7 @@ void spr_silhouette(const void *pic, int x, int y, int colour)
     L18:
         mov edx, left
         mov edi, line
-        add edi, dword_4db260
+        add edi, screen_pitch
         dec lines
         mov line, edi
         jne L14
@@ -1537,7 +1537,7 @@ void spr_silhouette_mirror(const void *pic, int x, int y, int colour)
 
     __asm {
         mov eax, colour
-        mov edi, dword_4db260
+        mov edi, screen_pitch
         mov ah, al
         mov esi, pic
         mov word ptr colour, ax
@@ -1569,7 +1569,7 @@ void spr_silhouette_mirror(const void *pic, int x, int y, int colour)
         test ecx, ecx
         jl L20
     L2:
-        add edi, dword_4db264
+        add edi, screen_pixels
         mov edx, x
         cmp edx, screen_width
         jge L6
@@ -1604,7 +1604,7 @@ void spr_silhouette_mirror(const void *pic, int x, int y, int colour)
         jmp L4
     L5:
         mov edi, line
-        mov eax, dword_4db260
+        mov eax, screen_pitch
         add edi, eax
         dec lines
         mov line, edi
@@ -1665,7 +1665,7 @@ void spr_silhouette_mirror(const void *pic, int x, int y, int colour)
     L12:
         mov edi, line
         mov eax, left
-        add edi, dword_4db260
+        add edi, screen_pitch
         dec lines
         mov line, edi
         jne L7
@@ -1722,7 +1722,7 @@ void spr_silhouette_mirror(const void *pic, int x, int y, int colour)
         mov edx, x
         mov edi, line
         inc edx
-        add edi, dword_4db260
+        add edi, screen_pitch
         dec lines
         mov line, edi
         jne L14
@@ -1759,7 +1759,7 @@ void spr_tint(const void *pic, int x, int y, int colour)
     int width, height, lines, line, save, left;
 
     __asm {
-        mov edi, dword_4db260
+        mov edi, screen_pitch
         mov esi, pic
         mov ecx, y
         mov edx, x
@@ -1787,7 +1787,7 @@ void spr_tint(const void *pic, int x, int y, int colour)
         test ecx, ecx
         jl L23
     L2:
-        add edi, dword_4db264
+        add edi, screen_pixels
         mov edx, x
         test edx, edx
         js L7
@@ -1810,7 +1810,7 @@ void spr_tint(const void *pic, int x, int y, int colour)
         and ecx, 127
         je L6
         xor eax, eax
-        mov ebx, offset trans_lut_4c58e0
+        mov ebx, offset trans_lut
         mov ah, byte ptr colour
     L5:
         mov al, [esi]
@@ -1823,7 +1823,7 @@ void spr_tint(const void *pic, int x, int y, int colour)
         jmp L4
     L6:
         mov edi, line
-        mov eax, dword_4db260
+        mov eax, screen_pitch
         add edi, eax
         dec lines
         mov line, edi
@@ -1864,7 +1864,7 @@ void spr_tint(const void *pic, int x, int y, int colour)
     L12:
         mov save, eax
         xor eax, eax
-        mov ebx, offset trans_lut_4c58e0
+        mov ebx, offset trans_lut
         mov ah, byte ptr colour
     L13:
         mov al, [esi]
@@ -1880,7 +1880,7 @@ void spr_tint(const void *pic, int x, int y, int colour)
     L14:
         mov edi, line
         mov eax, x
-        add edi, dword_4db260
+        add edi, screen_pitch
         dec lines
         mov line, edi
         jne L8
@@ -1910,7 +1910,7 @@ void spr_tint(const void *pic, int x, int y, int colour)
     L18:
         mov save, edx
         xor eax, eax
-        mov ebx, offset trans_lut_4c58e0
+        mov ebx, offset trans_lut
         mov ah, byte ptr colour
     L19:
         mov al, [esi]
@@ -1937,7 +1937,7 @@ void spr_tint(const void *pic, int x, int y, int colour)
     L21:
         mov edx, left
         mov edi, line
-        add edi, dword_4db260
+        add edi, screen_pitch
         dec lines
         mov line, edi
         jne L16
@@ -1974,7 +1974,7 @@ void spr_tint_mirror(const void *pic, int x, int y, int colour)
     int width, height, lines, line, save, left;
 
     __asm {
-        mov edi, dword_4db260
+        mov edi, screen_pitch
         mov esi, pic
         mov ecx, y
         mov edx, x
@@ -2003,7 +2003,7 @@ void spr_tint_mirror(const void *pic, int x, int y, int colour)
         test ecx, ecx
         jl L23
     L2:
-        add edi, dword_4db264
+        add edi, screen_pixels
         mov edx, x
         cmp edx, screen_width
         jge L7
@@ -2023,7 +2023,7 @@ void spr_tint_mirror(const void *pic, int x, int y, int colour)
         jns L3
         and ecx, 127
         je L6
-        mov ebx, offset trans_lut_4c58e0
+        mov ebx, offset trans_lut
         xor eax, eax
         mov ah, byte ptr colour
     L5:
@@ -2037,7 +2037,7 @@ void spr_tint_mirror(const void *pic, int x, int y, int colour)
         jmp L4
     L6:
         mov edi, line
-        mov eax, dword_4db260
+        mov eax, screen_pitch
         add edi, eax
         dec lines
         mov line, edi
@@ -2080,7 +2080,7 @@ void spr_tint_mirror(const void *pic, int x, int y, int colour)
         je L14
     L12:
         mov save, eax
-        mov ebx, offset trans_lut_4c58e0
+        mov ebx, offset trans_lut
         xor eax, eax
         mov ah, byte ptr colour
     L13:
@@ -2097,7 +2097,7 @@ void spr_tint_mirror(const void *pic, int x, int y, int colour)
     L14:
         mov edi, line
         mov eax, left
-        add edi, dword_4db260
+        add edi, screen_pitch
         dec lines
         mov line, edi
         jne L8
@@ -2124,7 +2124,7 @@ void spr_tint_mirror(const void *pic, int x, int y, int colour)
         add ecx, edx
     L18:
         mov save, edx
-        mov ebx, offset trans_lut_4c58e0
+        mov ebx, offset trans_lut
         xor eax, eax
         mov ah, byte ptr colour
     L19:
@@ -2153,7 +2153,7 @@ void spr_tint_mirror(const void *pic, int x, int y, int colour)
         mov edx, x
         mov edi, line
         inc edx
-        add edi, dword_4db260
+        add edi, screen_pitch
         dec lines
         mov line, edi
         jne L16

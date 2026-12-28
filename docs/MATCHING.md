@@ -205,7 +205,7 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
   listing can be strength reduction: `buf[k * 32 + x + y * stride]` with no pointer locals took
   tile_strip_upload from 29 rows to 5. Not always: colour_nearest and layers_setup got worse by it.
 - The same for values: no local copy of what is read. `buf[i]` three times in one expression matched
-  tile_strip_upload where a local `c` and a byte pointer left 5 rows; `surfaces_454910[i]` written out in
+  tile_strip_upload where a local `c` and a byte pointer left 5 rows; `offscreen_surfaces[i]` written out in
   every line matched gdi_open; `m >>= 1` and `1 << bits` again matched event_param after a month.
   `tools/vc5/aliasclimb.py` flips single references between `o->` and `objects[n].`.
 - `tools/vc5/permute.py` knows these moves since 2026-12-26 (`inline`, `reuse`, `split`, `oneblock`,
@@ -302,7 +302,7 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
   declarations had each counted as a symbol, so twelve declarations from further down had to move up to keep the numbers of the later functions.
 - **Read a cast pointer into a local when the original must have.** `MINMAXINFO *m = (MINMAXINFO *)lParam;` gave the game's order of
   `ptMinTrackSize.y`; the cast written out twice did not.
-- **A global that only one function uses may have been a static variable of it.** Declare it inside the function. `mem_need_452e7c` as the first
+- **A global that only one function uses may have been a static variable of it.** Declare it inside the function. `mem_need` as the first
   declaration of `dlg_memory_proc` gave the plain sum that 300 forms with a file-level declaration did not.
   `tools/vc5/declorder.py 0xADDR` tries this for every global of a function, in seconds. Start it from the plainest source, without `num_in()`.
 - **Two forms that are each 2 rows off, in different places: search from both.** `window_proc` needed the last entry read through

@@ -48,7 +48,7 @@ def keys(g):
         print(f"  {k}: input {bits:#06x}")
     t = g.u32("game_ticks")
     g.key("Pause")
-    g.until(lambda: g.u32("dword_4d58e4"), "the pause")
+    g.until(lambda: g.u32("game_paused"), "the pause")
     import time
     time.sleep(0.2)
     t = g.u32("game_ticks")
@@ -56,7 +56,7 @@ def keys(g):
     print("paused: ticks in 1 s", g.u32("game_ticks") - t)
     g.key("space")
     time.sleep(0.3)
-    print("after space: paused", g.u32("dword_4d58e4"))
+    print("after space: paused", g.u32("game_paused"))
 
 
 def cheats(g):
@@ -88,13 +88,13 @@ def stand_at(g, o, side):
 
 def swap_one(g, o):
     ident = g.u32(o, 0x50)
-    before, trig = get(g, "energy", "full", "supers", "empty"), g.u8("triggers_4d7dc0", ident)
+    before, trig = get(g, "energy", "full", "supers", "empty"), g.u8("trigger_counts", ident)
     t = g.u32("game_ticks")
     g.down("space")
     g.wait_ticks(4)
     g.up("space")
     print("  space:", before, "->", get(g, "energy", "full", "supers", "empty"))
-    g.until(lambda: g.u8("triggers_4d7dc0", ident) != trig, "the trigger", 5)
+    g.until(lambda: g.u8("trigger_counts", ident) != trig, "the trigger", 5)
     print("  trigger", ident, "steps after", g.u32("game_ticks") - t, "ticks, charge", g.u8("flags_4b11e0", ident))
     return ident
 
@@ -154,14 +154,14 @@ def death(g):
         time.sleep(0.6)
         g.up("Control_L")
         time.sleep(3)
-        print("  after ctrl: energy", g.i32(P, F["energy"]), "lives", g.i32(P, F["lives"]), "level state", g.u32("dword_4daba8"))
+        print("  after ctrl: energy", g.i32(P, F["energy"]), "lives", g.i32(P, F["lives"]), "level state", g.u32("game_exit_state"))
         if g.i32(P, F["lives"]) < 0:
             g.shot(".work/exp-gameover.png")
             return
 
 
 def level(g):
-    return g.read("lvl_name_49f453", 0, 32).split(b"\0")[0].decode("latin1")
+    return g.read("lvl_name", 0, 32).split(b"\0")[0].decode("latin1")
 
 
 def boss(g):
@@ -178,7 +178,7 @@ def boss(g):
     for i, o in find(g, "battery_holder"):
         ident = g.u32(o, 0x50)
         for _ in range(40):
-            if g.u8("triggers_4d7dc0", ident):
+            if g.u8("trigger_counts", ident):
                 break
             if g.i32(P, 0x11C) or g.i32(P, 0x58) == 0x16:
                 hits += 1
@@ -187,7 +187,7 @@ def boss(g):
             stand_at(g, o, 40)
             g.key("space", 0.06)
             g.wait_ticks(80 if g.i32(P, 0x58) == 5 else 2)
-        print("  holder", ident, "trigger", g.u8("triggers_4d7dc0", ident), "supers", g.i32(P, F["supers"]), "full", g.i32(P, F["full"]))
+        print("  holder", ident, "trigger", g.u8("trigger_counts", ident), "supers", g.i32(P, F["supers"]), "full", g.i32(P, F["full"]))
     print("  hit by the boss about", hits, "times; button state", hex(g.u8(button, 0x41)))
     for _ in range(30):
         if g.u8(b, 0x3E) == 255 or g.u8(b, 0x41) in (14, 16):
@@ -246,7 +246,7 @@ def stamper(g):
         g.poke32(P, 7000, F["energy"])
         put(g, g.i32(o, 0x0C), g.i32(o, 0x08) - (45 << 16))
         ident = g.u32(o, 0x50)
-        g.poke8("triggers_4d7dc0", g.u8("triggers_4d7dc0", ident) + 1, ident)
+        g.poke8("trigger_counts", g.u8("trigger_counts", ident) + 1, ident)
         g.until(lambda: g.i32(P, 0x150) or g.i32(o, 0x24) == 0, "the stamper", 10)
         d = drops(g, 60)
         print("stamper", i, "crushes", g.i32(P, 0x150), "state", hex(g.i32(P, F["state"])), "losses", d, "energy", g.i32(P, F["energy"]))

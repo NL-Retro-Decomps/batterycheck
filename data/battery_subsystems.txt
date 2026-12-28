@@ -5,7 +5,7 @@
 ## Start-up, settings and leaving
 WinMain game_main game_init command_line_parse option_take option_find
 config_defaults config_load config_save settings_load reg_flush reg_subkey_open
-reg_read_int reg_write_int program_exit cpu_detect set_value_453b8c
+reg_read_int reg_write_int program_exit cpu_detect set_value
 
 ## Errors and dialogs
 error_dialog error_reinstall error_fixable error_internal log_printf
@@ -109,8 +109,8 @@ joystick_present joystick_init joystick_poll joystick_action_held action_held
 sound_init sound_shutdown sounds_update sound_echo volumes_apply
 sound_play sound_loop sound_stop_all sound_reap sounds_free_all sound_callback
 sample_playing sound_425400 sound_425d80 sound_425d90 sound_425da0
-sound_425e30 sound_425e60 list_push_4548f8 list_remove_4548f8 music_load
-music_load_file music_load_level music_fade_step music_4252b0 music_4255b0
+sound_425e30 sound_425e60 surface_list_push surface_list_remove music_load
+music_load_file music_load_level music_fade_step music_fade audio_output_start
 music_play_level music_open music_start music_425460 music_425e80
 music_425e90 music_fread music_fwrite music_fseek music_ftell music_malloc
 music_realloc music_free
@@ -133,7 +133,7 @@ net_init net_shutdown net_close net_thread net_window_proc net_dispatch
 
 ## Spy window and splash screen
 spy_start spy_close spy_thread spy_save_position spy_dialog_proc
-spy_line_42d170 splash_show splash_close splash_window_proc
+spy_line splash_show splash_close splash_window_proc
 
 ## Small helpers
 sign compare_byte_0d nothing_401560 zero_40e970 one_41b130 one_4264e0

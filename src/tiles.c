@@ -8,14 +8,14 @@
  * Without optimization the compiler orders the locals by a hash of their names. All ten routines have the same list, so these names are a
  * set that gives the game's order; the original's names are unknown.
  *
- * mask has a bit for each line, the highest one the first: a line with a 0 bit is not drawn. tile_flag_4a8be4 is 1 for a
- * tile without holes. The others have runs in tile_alt_4ab3e4, from byte 128 on: for each line a count, then (skip, length) pairs, where
+ * mask has a bit for each line, the highest one the first: a line with a 0 bit is not drawn. tile_flag is 1 for a
+ * tile without holes. The others have runs in tile_alt, from byte 128 on: for each line a count, then (skip, length) pairs, where
  * length 32 is a whole line. */
 
-extern int pitch_4526f8;                /* 0x4526f8 */
-extern unsigned char *tile_gfx_4a93e4[]; /* 0x4a93e4 */
-extern unsigned char tile_flag_4a8be4[]; /* 0x4a8be4 */
-extern void *tile_alt_4ab3e4[];         /* 0x4ab3e4 */
+extern int tile_pitch;                /* 0x4526f8 */
+extern unsigned char *tile_gfx[]; /* 0x4a93e4 */
+extern unsigned char tile_flag[]; /* 0x4a8be4 */
+extern void *tile_alt[];         /* 0x4ab3e4 */
 
 /* 0x411b60: draw a tile: the whole tile */
 void tile_draw(int tile, char *dst, int mask)
@@ -34,13 +34,13 @@ void tile_draw(int tile, char *dst, int mask)
         mov eax, 32
         mov edi, dst
         mov lines_left, eax
-        mov esi, tile_gfx_4a93e4[edx*4]
-        mov al, tile_flag_4a8be4[edx]
-        mov edx, tile_alt_4ab3e4[edx*4]
+        mov esi, tile_gfx[edx*4]
+        mov al, tile_flag[edx]
+        mov edx, tile_alt[edx*4]
         add edx, 128
         test al, al
         je L3
-        mov eax, pitch_4526f8
+        mov eax, tile_pitch
         mov edx, 32
     L1:
         shl mask, 1
@@ -68,7 +68,7 @@ void tile_draw(int tile, char *dst, int mask)
         jne L1
         jmp done
     L3:
-        mov ebx, pitch_4526f8
+        mov ebx, tile_pitch
         lea ecx, [esi + 32]
         add ebx, edi
         xor eax, eax
@@ -150,17 +150,17 @@ void tile_draw_clip_top(int skip, int tile, char *dst, int mask)
         mov eax, num_rows
         mov edi, dst
         mov lines_left, eax
-        mov esi, tile_gfx_4a93e4[edx*4]
+        mov esi, tile_gfx[edx*4]
         mov ecx, skip
         shl mask, cl
         shl ecx, 5
-        mov al, tile_flag_4a8be4[edx]
+        mov al, tile_flag[edx]
         add esi, ecx
-        mov edx, tile_alt_4ab3e4[edx*4]
+        mov edx, tile_alt[edx*4]
         add edx, 128
         test al, al
         je L3
-        mov eax, pitch_4526f8
+        mov eax, tile_pitch
         mov edx, num_rows
     L1:
         shl mask, 1
@@ -200,7 +200,7 @@ void tile_draw_clip_top(int skip, int tile, char *dst, int mask)
         dec ecx
         jne L4
     L5:
-        mov ebx, pitch_4526f8
+        mov ebx, tile_pitch
         lea ecx, [esi + 32]
         add ebx, edi
         xor eax, eax
@@ -281,13 +281,13 @@ void tile_draw_clip_bottom(int lines, int tile, char *dst, int mask)
         mov eax, lines
         mov edi, dst
         mov lines_left, eax
-        mov esi, tile_gfx_4a93e4[edx*4]
-        mov al, tile_flag_4a8be4[edx]
-        mov edx, tile_alt_4ab3e4[edx*4]
+        mov esi, tile_gfx[edx*4]
+        mov al, tile_flag[edx]
+        mov edx, tile_alt[edx*4]
         add edx, 128
         test al, al
         je L3
-        mov eax, pitch_4526f8
+        mov eax, tile_pitch
         mov edx, lines
     L1:
         shl mask, 1
@@ -315,7 +315,7 @@ void tile_draw_clip_bottom(int lines, int tile, char *dst, int mask)
         jne L1
         jmp done
     L3:
-        mov ebx, pitch_4526f8
+        mov ebx, tile_pitch
         lea ecx, [esi + 32]
         add ebx, edi
         xor eax, eax
@@ -397,18 +397,18 @@ void tile_draw_clip_left(int skip, int lines, int xoff, int tile, char *dst, int
         mov eax, lines
         mov edi, dst
         mov lines_left, eax
-        mov esi, tile_gfx_4a93e4[edx*4]
+        mov esi, tile_gfx[edx*4]
         mov ecx, skip
         shl mask, cl
         shl ecx, 5
-        mov al, tile_flag_4a8be4[edx]
+        mov al, tile_flag[edx]
         add esi, ecx
-        mov edx, tile_alt_4ab3e4[edx*4]
+        mov edx, tile_alt[edx*4]
         add edx, 128
         test al, al
         je L4
         mov ebx, xoff
-        mov eax, pitch_4526f8
+        mov eax, tile_pitch
         mov edx, lines
         add edi, ebx
         add esi, ebx
@@ -450,7 +450,7 @@ void tile_draw_clip_left(int skip, int lines, int xoff, int tile, char *dst, int
         dec ecx
         jne L5
     L6:
-        mov ebx, pitch_4526f8
+        mov ebx, tile_pitch
         lea ecx, [esi + 32]
         add ebx, edi
         xor eax, eax
@@ -547,17 +547,17 @@ void tile_draw_clip_right(int skip, int lines, int cols, int tile, char *dst, in
         mov eax, lines
         mov edi, dst
         mov lines_left, eax
-        mov esi, tile_gfx_4a93e4[edx*4]
+        mov esi, tile_gfx[edx*4]
         mov ecx, skip
         shl mask, cl
         shl ecx, 5
-        mov al, tile_flag_4a8be4[edx]
+        mov al, tile_flag[edx]
         add esi, ecx
-        mov edx, tile_alt_4ab3e4[edx*4]
+        mov edx, tile_alt[edx*4]
         add edx, 128
         test al, al
         je L4
-        mov eax, pitch_4526f8
+        mov eax, tile_pitch
         mov edx, lines
     L1:
         shl mask, 1
@@ -597,7 +597,7 @@ void tile_draw_clip_right(int skip, int lines, int cols, int tile, char *dst, in
         dec ecx
         jne L5
     L6:
-        mov ebx, pitch_4526f8
+        mov ebx, tile_pitch
         lea ecx, [esi + 32]
         add ebx, edi
         xor eax, eax
@@ -673,13 +673,13 @@ void tile_draw_mmx(int tile, char *dst, int mask)
         mov eax, 32
         mov edi, dst
         mov lines_left, eax
-        mov esi, tile_gfx_4a93e4[edx*4]
-        mov al, tile_flag_4a8be4[edx]
-        mov edx, tile_alt_4ab3e4[edx*4]
+        mov esi, tile_gfx[edx*4]
+        mov al, tile_flag[edx]
+        mov edx, tile_alt[edx*4]
         add edx, 128
         test al, al
         je L3
-        mov eax, pitch_4526f8
+        mov eax, tile_pitch
         mov edx, 32
         mov ebx, mask
     L1:
@@ -700,7 +700,7 @@ void tile_draw_mmx(int tile, char *dst, int mask)
         jne L1
         jmp done
     L3:
-        mov ebx, pitch_4526f8
+        mov ebx, tile_pitch
         lea ecx, [esi + 32]
         add ebx, edi
         xor eax, eax
@@ -796,17 +796,17 @@ void tile_draw_mmx_clip_top(int skip, int tile, char *dst, int mask)
         mov eax, num_rows
         mov edi, dst
         mov lines_left, eax
-        mov esi, tile_gfx_4a93e4[edx*4]
+        mov esi, tile_gfx[edx*4]
         mov ecx, skip
         shl mask, cl
         shl ecx, 5
-        mov al, tile_flag_4a8be4[edx]
+        mov al, tile_flag[edx]
         add esi, ecx
-        mov edx, tile_alt_4ab3e4[edx*4]
+        mov edx, tile_alt[edx*4]
         add edx, 128
         test al, al
         je L3
-        mov eax, pitch_4526f8
+        mov eax, tile_pitch
         mov edx, num_rows
         mov ebx, mask
     L1:
@@ -839,7 +839,7 @@ void tile_draw_mmx_clip_top(int skip, int tile, char *dst, int mask)
         dec ecx
         jne L4
     L5:
-        mov ebx, pitch_4526f8
+        mov ebx, tile_pitch
         lea ecx, [esi + 32]
         add ebx, edi
         xor eax, eax
@@ -934,13 +934,13 @@ void tile_draw_mmx_clip_bottom(int lines, int tile, char *dst, int mask)
         mov eax, lines
         mov edi, dst
         mov lines_left, eax
-        mov esi, tile_gfx_4a93e4[edx*4]
-        mov al, tile_flag_4a8be4[edx]
-        mov edx, tile_alt_4ab3e4[edx*4]
+        mov esi, tile_gfx[edx*4]
+        mov al, tile_flag[edx]
+        mov edx, tile_alt[edx*4]
         add edx, 128
         test al, al
         je L3
-        mov eax, pitch_4526f8
+        mov eax, tile_pitch
         mov edx, lines
         mov ebx, mask
     L1:
@@ -961,7 +961,7 @@ void tile_draw_mmx_clip_bottom(int lines, int tile, char *dst, int mask)
         jne L1
         jmp done
     L3:
-        mov ebx, pitch_4526f8
+        mov ebx, tile_pitch
         lea ecx, [esi + 32]
         add ebx, edi
         xor eax, eax
@@ -1057,18 +1057,18 @@ void tile_draw_mmx_clip_left(int skip, int lines, int xoff, int tile, char *dst,
         mov eax, lines
         mov edi, dst
         mov lines_left, eax
-        mov esi, tile_gfx_4a93e4[edx*4]
+        mov esi, tile_gfx[edx*4]
         mov ecx, skip
         shl mask, cl
         shl ecx, 5
-        mov al, tile_flag_4a8be4[edx]
+        mov al, tile_flag[edx]
         add esi, ecx
-        mov edx, tile_alt_4ab3e4[edx*4]
+        mov edx, tile_alt[edx*4]
         add edx, 128
         test al, al
         je L7
         mov ebx, xoff
-        mov eax, pitch_4526f8
+        mov eax, tile_pitch
         mov edx, lines
         add edi, ebx
         add esi, ebx
@@ -1118,7 +1118,7 @@ void tile_draw_mmx_clip_left(int skip, int lines, int xoff, int tile, char *dst,
         dec ecx
         jne L8
     L9:
-        mov ebx, pitch_4526f8
+        mov ebx, tile_pitch
         lea ecx, [esi + 32]
         add ebx, edi
         xor eax, eax
@@ -1215,17 +1215,17 @@ void tile_draw_mmx_clip_right(int skip, int lines, int cols, int tile, char *dst
         mov eax, lines
         mov edi, dst
         mov lines_left, eax
-        mov esi, tile_gfx_4a93e4[edx*4]
+        mov esi, tile_gfx[edx*4]
         mov ecx, skip
         shl mask, cl
         shl ecx, 5
-        mov al, tile_flag_4a8be4[edx]
+        mov al, tile_flag[edx]
         add esi, ecx
-        mov edx, tile_alt_4ab3e4[edx*4]
+        mov edx, tile_alt[edx*4]
         add edx, 128
         test al, al
         je L7
-        mov eax, pitch_4526f8
+        mov eax, tile_pitch
         mov edx, lines
     L1:
         shl mask, 1
@@ -1273,7 +1273,7 @@ void tile_draw_mmx_clip_right(int skip, int lines, int cols, int tile, char *dst
         dec ecx
         jne L8
     L9:
-        mov ebx, pitch_4526f8
+        mov ebx, tile_pitch
         lea ecx, [esi + 32]
         add ebx, edi
         xor eax, eax

@@ -22,8 +22,8 @@ _picture_unpack_nibbles:
         {load} mov ebx, eax
         shr eax, 16
         and ebx, 0x7fff
-        mov dword ptr ss:[_unpack_lines_44b7f4], eax
-        mov dword ptr ss:[_unpack_width_44b7f8], ebx
+        mov dword ptr ss:[_unpack_lines], eax
+        mov dword ptr ss:[_unpack_width], ebx
         {load} xor ecx, ecx
 L1:
         mov cl, [esi]
@@ -83,8 +83,8 @@ L3:
         jmp L1
 L4:
         {load} add edi, ebx
-        mov ebx, dword ptr ss:[_unpack_width_44b7f8]
-        dec dword ptr ss:[_unpack_lines_44b7f4]
+        mov ebx, dword ptr ss:[_unpack_width]
+        dec dword ptr ss:[_unpack_lines]
         jne.d32 L1
         jmp L6
 L5:

@@ -46,6 +46,9 @@ def main():
     bad = ['there is no ' + a for a in new if a not in used and a not in listed]
     bad += ['more than one becomes ' + n for n in sorted(set(to)) if to.count(n) > 1]
     bad += ['%s: %s is in use' % (a, n) for a, (n, _, _) in new.items() if n not in new and (n in used or n in listed)]
+    # the tools read the address from the end of a name that is not in the list
+    bad += ['%s is not in %s: add its address there first' % (a, NAMES) for a, (n, _, _) in new.items()
+            if a not in listed and re.search(r'_4[0-9a-f]{5}$', a) and not re.search(r'_4[0-9a-f]{5}$', n)]
     if bad or '-n' in sys.argv:
         print('\n'.join(bad) or 'fine: %d names' % len(new))
         return bool(bad)
@@ -72,9 +75,6 @@ def main():
             count += n
         if done != t:
             (ROOT / p).write_bytes(done.encode('latin-1'))
-    for a in new:
-        if a not in listed:
-            print('not in %s: %s' % (NAMES, a))
     print('%d names, %d places' % (len(new), count))
 
 
