@@ -3,7 +3,7 @@
 extern Player players[];                /* 0x4c55e0 */
 extern Object *objects;                 /* 0x4b11dc */
 extern unsigned char charge_levels[4];   /* 0x4b11e0 */
-extern int object_4c1408;               /* 0x4c1408: an object index */
+extern int boss_object;               /* 0x4c1408: an object index */
 extern int anim_sets[];                 /* 0x4a7740: first anim index of each set */
 extern int game_ticks;                  /* 0x4b11c0 */
 extern int sine[1024];                  /* 0x448030 */

@@ -8,6 +8,7 @@
 #include <windows.h>
 #include <commctrl.h>
 /* The order of the includes and of the functions is ours: the compiler's code depends on it (docs/MATCHING.md). */
+#define NO_NUMBERS
 #include "structs.h"
 #include "particles.h"
 #include "heap.h"

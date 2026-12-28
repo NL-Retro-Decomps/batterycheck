@@ -119,19 +119,19 @@ void object_shatter(int n, int kind)
         if (kind == 0) {
             s->vx = ((rnd() & 0x7fff) - 0x3fff) * 4;
             s->vy = (-0x4000 - (rnd() & 0x7fff)) * 4;
-            s->used = 1;
+            s->used = PARTICLE_DEBRIS;
         } else if (kind == 1) {
             s->vy = rnd() & 0x7fff;
-            s->used = 2;
+            s->used = PARTICLE_EMBER;
             s->field_15 = rnd() & 3;
             s->field_17 = 0x28;
             m = rnd() & 7;
             if ((unsigned char)m == kind)
-                particle_spawn_kind(s->x, s->y - 0x10000, 3);
+                particle_spawn_kind(s->x, s->y - 0x10000, PARTICLE_SMOKE);
         } else if (kind == 2) {
             s->vx = ((rnd() & 0x7fff) - 0x3fff) * 8;
             s->vy = (-0x4000 - (rnd() & 0x7fff)) * 8;
-            s->used = 1;
+            s->used = PARTICLE_DEBRIS;
             s->field_15 = rnd() & 3;
         }
         s->draws = 1;
@@ -338,7 +338,7 @@ void objects_init(void)
     }
     log_printf("Total objects in level %i", total);
     idle();
-    dword_4c1408 = 0;
+    boss_present = 0;
     pool_trim(0);
     event_info_setup();
     for (i = 0; i < 80; i++) {
@@ -391,10 +391,10 @@ void object_damage(int n, int attacker, int bullet)
     }
 
     o = &objects[n];
-    if (o->state == 3)
+    if (o->state == STATE_KILL)
         return;
 
-    if ((o->hit_mode & 4) == 4) {
+    if ((o->hit_mode & HIT_RICOCHET) == HIT_RICOCHET) {
         if ((b->field_50 & 6) == 0) {
             deflect = 1;
             if (b->xspeed == 0 || (unsigned int)b->yspeed > 7) {
@@ -422,34 +422,34 @@ void object_damage(int n, int attacker, int bullet)
     }
 
     {
-        unsigned char mode = o->hit_mode & 3;
-        if (mode == 1)
+        unsigned char mode = o->hit_mode & HIT_MASK;
+        if (mode == HIT_IGNORE)
             return;
-        if (mode == 2) {
-            b->state = 10;
+        if (mode == HIT_STOP) {
+            b->state = STATE_EXPLODE;
             return;
         }
-        if (o->health > 0 && mode != 3) {
+        if (o->health > 0 && mode != HIT_DETECT) {
             o->hit_flash = 5;
             o->health -= (char)dmg;
             if (o->health <= 0) {
                 o->health = 0;
-                o->state = 3;
+                o->state = STATE_KILL;
                 killed = 1;
                 object_award_points(attacker, n);
             }
         }
         if (b->field_68 == 8)
             deflect = 1;
-        if ((o->kind & 0xf) == 8) {
+        if ((o->kind & 0xf) == KIND_SPECIAL) {
             switch (o->event) {
-            case 60:
+            case EVENT_HEAD:
                 p->lives++;
                 break;
-            case 62:
+            case EVENT_FULL_BATTERY:
                 p->full_batteries++;
                 break;
-            case 63:
+            case EVENT_SUPER_BATTERY:
                 p->super_batteries++;
                 break;
             }
@@ -468,7 +468,7 @@ void object_damage(int n, int attacker, int bullet)
             }
         }
         if (!deflect && bullet > 0)
-            b->state = 10;
+            b->state = STATE_EXPLODE;
     }
 }
 
@@ -482,22 +482,22 @@ void bullet_collide(int n)
         Object *o = &objects[i];
         if (o->behavior) {
             unsigned char k = o->kind & 0xf;
-            if (k == 0 || k == 8) {
+            if (k == KIND_ENEMY || k == KIND_SPECIAL) {
                 int hit = player_object_overlap((Player *)&objects[n], o);
                 if (hit) {
-                    if (b->freeze && (objects[i].hit_mode & 8) != 8) {
+                    if (b->freeze && (objects[i].hit_mode & HIT_NO_FREEZE) != HIT_NO_FREEZE) {
                         if (o->freeze != -1)
                             o->freeze = b->freeze;
-                        if (o->state != 0x17)
+                        if (o->state != STATE_FREEZE)
                             o->prev_state = o->state;
-                        o->state = 0x17;
-                        b->state = 0xa;
+                        o->state = STATE_FREEZE;
+                        b->state = STATE_EXPLODE;
                     } else {
                         object_damage(i, b->creator, n);
                     }
                     return;
                 }
-            } else if (k == 5) {
+            } else if (k == KIND_PICKUP) {
                 if (player_object_overlap((Player *)&objects[n], o) && o->vx == 0 && o->vy == 0) {
                     o->vx = b->vx / 2;
                     o->vy = b->vy / 2;
@@ -518,7 +518,7 @@ void objects_destroy_below(int n)
     for (i = 1; i < object_count; i++, o++) {
         if (o->behavior == obj_sucker_orange || o->behavior == obj_sucker_red) {
             if (o->y > b->y + 0x400000 && o->y < b->y + 0x640000 && o->x > b->x - 0x100000 && o->x < b->x + 0x100000) {
-                sound_play(o->x, o->y, 0x26, 0x64, 0);
+                sound_play(o->x, o->y, SOUND_SHATTER, 0x64, 0);
                 object_shatter(i, 2);
                 object_free(i);
             }
@@ -532,12 +532,12 @@ void object_pre_update(int n)
     int k = num_in(n);
     Object *o = &objects[k];
 
-    if ((o->kind & 0xf) == 1) {
-        if (o->state != 0 && o->state != 0xa)
+    if ((o->kind & 0xf) == KIND_BULLET) {
+        if (o->state != STATE_START && o->state != STATE_EXPLODE)
             bullet_collide(k);
     } else {
         player_check_touch(k);
-        if (event_get(o->x / 0x200000, o->y / 0x200000 + 1) == 0xa)
+        if (event_get(o->x / 0x200000, o->y / 0x200000 + 1) == EVENT_BELT)
             o->x += event_param(o->x / 0x200000, o->y / 0x200000, 0, -8) << 16;
     }
 }
@@ -685,7 +685,7 @@ void object_make_solid(int n, int x, int y, int w, int h, int kind)
         } else if (o->vy > 0 && p->x > left + 16*65536 && p->x < right - 16*65536 && p->y > top + 32*65536 && p->y < bottom + 64*65536) {
             where = 1;
             if (p->crushed_by != n)
-                sound_play(0, 0, 0x1a, 0, 0);
+                sound_play(0, 0, SOUND_CRUSHED, 0, 0);
             p->crushed_by = n;
         } else if (p->y >= top - 4*65536 && p->x > left + 0x8000 && p->x < right - 0x8000 && p->y < top + 62*65536) {
             where = 2;
@@ -715,7 +715,7 @@ void object_make_solid(int n, int x, int y, int w, int h, int kind)
         if (p->side_hit_ticks < 60)
             p->side_hit_ticks = 60;
         if (p->crushed_by == 0)
-            player_anim_set(p, 0, 0x12);
+            player_anim_set(p, 0, ANIM_REST | ANIM_KEEP_FRAME);
     } else {
         p->stand_dy = top - o->y;
         if (p->standing_on != n)

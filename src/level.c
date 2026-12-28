@@ -63,7 +63,7 @@ void level_loop(void)
     joystick_init();
     dword_4b1120 = 4;
     dword_4dac48 = 0;
-    game_exit_state = 0;
+    game_exit_state = EXIT_NONE;
     game_ticks = 0;
     frame_count = 0;
     rnd_seed(0);
@@ -105,7 +105,7 @@ void level_loop(void)
             frame_count++;
             player_view_draw(0);
             if ((game_paused || byte_453bcc) && !dword_4b12e8) {
-                text_draw_wavy(0x8000, screen_height / 2, fade_tick << 3, 0x2000, "PAUZE", anim_sets[9] + 1);
+                text_draw_wavy(0x8000, screen_height / 2, fade_tick << 3, 0x2000, "PAUZE", anim_sets[SET_FONT] + 1);
                 if (!sound_paused) {
                     music_stop();
                     volumes_mute();
@@ -121,7 +121,7 @@ void level_loop(void)
             screen_unlock(0);
             screen_present(0);
         }
-    } while ((game_exit_state == 0 || (game_exit_state & 0x8000)) && !quit_flag);
+    } while ((game_exit_state == EXIT_NONE || (game_exit_state & 0x8000)) && !quit_flag);
     log_printf("***gameloop ended after %u gameticks", game_ticks);
 }
 
@@ -186,7 +186,7 @@ void levels_run(void)
     cur_level.in_level = 1;
     skip_menu = 0;
     do {
-        game_exit_state = 0;
+        game_exit_state = EXIT_NONE;
         ((void (*)(int))loading_screen_show)(0);
         anims_reset();
         err = level_open(cur_level.name);
@@ -236,12 +236,12 @@ void levels_run(void)
         if (byte_44c618)
             sound_shutdown();
         anims_reset();
-        if (game_exit_state == 6)
-            game_exit_state = 0;
-    } while (game_exit_state == 0 && !quit_flag);
+        if (game_exit_state == EXIT_LEVEL)
+            game_exit_state = EXIT_NONE;
+    } while (game_exit_state == EXIT_NONE && !quit_flag);
     cur_level.in_level = 0;
     if (!quit_flag)
-        game_exit_state = 0;
+        game_exit_state = EXIT_NONE;
     tile_strip_free();
 }
 
@@ -459,12 +459,12 @@ void level_keys(int n)
         } else if (i == 2) {
             players[0].jezus_ticks = players[0].jezus_ticks > 0 ? 0 : 21000;
         } else if (i == 3) {
-            game_exit_state = 6;
+            game_exit_state = EXIT_LEVEL;
             strcpy(cur_level.name, next_level);
         } else if (i == 4) {
             players[0].super_batteries = 4;
         } else if (i == 5) {
-            players[0].energy = 7000;
+            players[0].energy = ENERGY_FULL;
             if (players[0].lives < 0)
                 players[0].lives = 0;
         } else if (i == 6) {
@@ -473,7 +473,7 @@ void level_keys(int n)
             for (k = 1; k < object_count; k++) {
                 if (objects[k].behavior == obj_freddy) {
                     if (near_player(objects[k].x, objects[k].y)) {
-                        sound_play(objects[k].x, objects[k].y, 0x26, 100, 0);
+                        sound_play(objects[k].x, objects[k].y, SOUND_SHATTER, 100, 0);
                         object_shatter(k, 2);
                     }
                     object_free(k);
@@ -483,7 +483,7 @@ void level_keys(int n)
             for (k = 1; k < object_count; k++) {
                 if (objects[k].behavior == obj_sucker_orange || objects[k].behavior == obj_sucker_red) {
                     if (near_player(objects[k].x, objects[k].y)) {
-                        sound_play(objects[k].x, objects[k].y, 0x26, 100, 0);
+                        sound_play(objects[k].x, objects[k].y, SOUND_SHATTER, 100, 0);
                         object_shatter(k, 2);
                     }
                     object_free(k);
