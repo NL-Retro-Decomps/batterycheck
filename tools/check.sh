@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The batterycheck contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 # Compile src/ with the original compiler and compare it with the game. Fails when a function that
 # docs/progress/PROGRESS.md lists as byte-identical no longer matches, and names it.
 #

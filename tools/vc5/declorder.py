@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The batterycheck contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Does the place where a global is declared matter for a near miss?
 
   .work/venv/bin/python tools/vc5/declorder.py 0xADDR [--pairs] [--src FILE]

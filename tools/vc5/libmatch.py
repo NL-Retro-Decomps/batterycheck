@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The batterycheck contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Which functions of a COFF static library (.LIB) occur in Battery.exe.
 
     tools/vc5/libmatch.py LIB.LIB [LIB2.LIB ...]       counts per library

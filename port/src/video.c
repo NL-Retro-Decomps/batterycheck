@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The batterycheck contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* video.c: the window, by SDL3. The game's picture is stretched to the window in its own proportions. */
 #include <SDL3/SDL.h>
 #include <stdlib.h>

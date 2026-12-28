@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The batterycheck contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Write a hand-written pixel routine of the game as a C function with one __asm block, to start from.
 
     tools/vc5/asm2c.py 0xSTART 0xEND "void tile_draw(int tile, char *dst, int mask)" [--locals count,_,_,next,...] [--from 0xADDR] [--size name=1] [--naked]

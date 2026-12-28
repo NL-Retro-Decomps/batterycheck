@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The batterycheck contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* stubs.c: parts of the original that the port does without, or not has yet. */
 #include <stdarg.h>
 #include <stdlib.h>

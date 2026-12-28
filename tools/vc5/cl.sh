@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The batterycheck contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 # Run Visual C++ 5.0's cl (or link, lib, dumpbin) under Wine, headless.
 #
 #   tools/vc5/cl.sh [cl options] FILE.c        compile in the current directory

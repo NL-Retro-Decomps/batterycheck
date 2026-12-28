@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The batterycheck contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 # SDL loads the X11 libraries when it starts, but to know their names its build looks for libX11.so and the
 # others, which are in the -dev packages. The 64-bit ones of those have the same headers. So with the headers
 # there and the 32-bit libraries installed, as they are on a computer that runs 32-bit games, the names

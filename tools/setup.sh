@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The batterycheck contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 # Check (and where it needs no root, set up) everything this project needs.
 #
 #   tools/setup.sh     check tools; create .work/venv with the Python packages

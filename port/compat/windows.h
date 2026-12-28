@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The batterycheck contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* What the game uses of Windows, for every target of the port (on Windows too: SDL3 is what talks to the system there).
  * The functions are in port/src/win32.c and gdi.c; the structures have the layout of Win32, 4-byte packing where it matters. */
 #ifndef PORT_WINDOWS_H

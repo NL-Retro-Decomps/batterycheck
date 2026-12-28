@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The batterycheck contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """progress.py: writes docs/progress/PROGRESS.md, how much of Battery.exe is rebuilt from C.
 
 usage: tools/progress.py [--no-build] [--out FILE]

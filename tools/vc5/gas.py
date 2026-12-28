@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The batterycheck contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Assemble a src/*.s file with GNU as into a Win32 object like the compiler's.
 
     gas.py FILE.s FILE.OBJ

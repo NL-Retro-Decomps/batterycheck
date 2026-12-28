@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The batterycheck contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* main.c: options, the player's files, and then the original's WinMain. */
 #include <SDL3/SDL.h>
 #include <stdlib.h>
@@ -12,7 +16,11 @@ static const char help[] =
     "  --save FOLDER   where saved games go; without it a folder of your own (--help names it)\n"
     "  --fullscreen    start on the whole screen; Alt+Enter switches\n"
     "  --help          this text\n\n"
-    "Anything else goes to the game as its own command line.\n";
+    "Anything else goes to the game as its own command line.\n\n"
+    "Based on the Battery Check decompilation by NL Retro Decomps\n"
+    "https://github.com/NL-Retro-Decomps/batterycheck\n"
+    "Copyright (C) 2026 The batterycheck contributors. Licensed under GPL-3.0-or-later\n"
+    "with section 7(b) attribution (see LICENSE and NOTICE.md). WITHOUT ANY WARRANTY.\n";
 
 int main(int argc, char **argv)
 {

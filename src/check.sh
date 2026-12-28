@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The batterycheck contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 # Compile each C file of src/ and its folders with the game's compiler and compare every function
 # with Battery.exe at the address in the comment above it.
 #

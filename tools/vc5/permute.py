@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The batterycheck contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Search for a matching spelling of near misses by random meaning-preserving rewrites.
 
     tools/vc5/permute.py [--minutes N] [--slice N] [--helpers] ADDR...

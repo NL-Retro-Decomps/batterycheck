@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The batterycheck contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 # Make the 32-bit Wine prefix .work/wine and put a writable copy of the game
 # in its C:\Games\Battery (the installer's default path).
 #

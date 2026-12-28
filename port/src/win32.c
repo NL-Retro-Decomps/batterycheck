@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The batterycheck contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
 /* win32.c: the functions of Windows that the game calls (compat/winfunc.h), as far as a game in one window needs them. Everything it draws goes
  * through GDI: a bitmap of 8 bits per pixel with a palette, that gdi_present (0x429b50) copies to the window. */
 #include <SDL3/SDL.h>

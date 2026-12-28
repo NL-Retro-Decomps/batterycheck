@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The batterycheck contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
 """Run the original and read its variables while it plays: experiments for the research notes.
 
   .work/venv/bin/python tools/winmem.py EXPERIMENT.py [ARGS...]
