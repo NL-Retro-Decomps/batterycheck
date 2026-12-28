@@ -146,7 +146,7 @@ class Replay(winmem.Game):
         for i in range(n):
             f = struct.unpack_from("<I", objs, i * 0x80)[0]
             struct.pack_into("<I", objs, i * 0x80, self.back.get(f, f))
-        return {"players": self.read(P, 0, 0x1E0), "objects": bytes(objs), "flags": self.read("flags_4b11e0", 0, 256),
+        return {"players": self.read(P, 0, 0x1E0), "objects": bytes(objs), "flags": self.read("charge_levels", 0, 256),
                 "triggers": self.read("trigger_counts", 0, 256), "id_objects": self.read("id_objects", 0, 0x400),
                 "water_ids": self.read("water_ids", 0, 0x80), "slots": self.read("slots", 0, 0x4000),
                 "random": self.read("rnd_table", 0, 0x104) + self.read("rnd_index", 0, 4),

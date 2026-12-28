@@ -61,14 +61,13 @@ Every function matches (2026-12-28). The goal now is a port for Windows, Linux a
 order; each step ends with `tools/check.sh` at 581 of 581, and each batch with `tools/relink.py` still giving the original file:
 
 1. **Names.** `tools/rename.py LIST` changes them everywhere at once.
-   - Functions: done but for the behaviours (`obj_401e10`: which machine or enemy is it?), about a dozen `music_` and `sound_` ones that still
-     have an address, and GALAXY's.
-   - Variables: 420 done. Those that still have an address in their name (`dword_4dabac`) have no known meaning yet, or are a second name of an
-     address, which has to go without changing the compiled code.
-   - Then the fields with only an offset (`field_0b0`), fixed numbers and locals.
-2. **Structure.** One header with every variable, its address and its meaning; one with the structures; `battery.c` split by subsystem
-   (`data/battery_subsystems.txt`). The compiler's code depends on what stands before a function in its file ([MATCHING.md](MATCHING.md)), so the
-   split may need the pieces to be included in one file in the original's order.
+   - Functions and most variables: done. What still has an address in its name has no known meaning yet, does nothing (`one_41b130`), or is a
+     second name of an address, which has to go without changing the compiled code.
+   - Fields (`tools/fields.py`): 72 done. `field_50` to `field_74` of `Object` stay: each behaviour uses them for something else.
+   - To do: the fixed numbers (states, events, sounds, animation sets) and locals.
+2. **Structure.** `battery.c` is split into 24 files with a header per subsystem, `structs.h` and `helpers.h` (2026-12-28, 581 of 581, relinked
+   exe identical). What it took: [MATCHING.md](MATCHING.md), "Splitting". To do: one line per function on what it does, where that is
+   missing, and the small files from before the split (`f407170.c`, `f411090.c`, `tiles.c`, `sprites.c`) into the same shape.
 3. **The port** ([port/README.md](../port/README.md)): the same source with SDL3, 32-bit for Linux and Windows, and wasm32 for the browser. The game's
    `__asm`, DirectDraw and GALAXY's mixer need C in their place. The data tables that are not in `src/` yet
    ([research/linking.md](research/linking.md)) come from the player's own `Battery.exe`.

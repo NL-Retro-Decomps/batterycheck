@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import cart  # noqa: E402
+import srcfile, cart  # noqa: E402
 import permute as p  # noqa: E402
 
 N = 15
@@ -22,7 +22,7 @@ def main():
     addr, start, pair = sys.argv[1:4]
     a, b = pair.split('=>')
     p.OUT = p.R / '.work/unalias'
-    s = p.Search(addr, cart.SRC.read_text())
+    s = p.Search(addr, srcfile.find(addr).read_text())
     s.head, body = p.cparse.split(Path(start).read_text())
     now = s.place(body)
     if not now:

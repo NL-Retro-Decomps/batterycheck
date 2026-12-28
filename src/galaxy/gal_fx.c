@@ -2,7 +2,7 @@
 #include "gal_asm.h"
 
 /* 0x43683e: effect 0: the note, and the two of the parameter above it, by turns */
-ASM_FILE void gal_fx_0_arpeggio_43683e(void)
+ASM_FILE void gal_fx_0_arpeggio(void)
 {
     __asm {
         mov al, gal_45ce07
@@ -19,17 +19,17 @@ ASM_FILE void gal_fx_0_arpeggio_43683e(void)
         rol cx, cl
         and ecx, 0xf
         mov ax, CH.period2
-        mul word ptr gal_notes_down_44e85c[ecx*2]
+        mul word ptr gal_notes_down[ecx*2]
         shrd ax, dx, 0xf
         mov CH.period, ax
-        call gal_set_rate_436232
+        call gal_set_rate
     L1:
         ret
     }
 }
 
 /* 0x43688e: effect 1: slide up */
-ASM_FILE void gal_fx_1_up_43688e(void)
+ASM_FILE void gal_fx_1_up(void)
 {
     __asm {
         mov al, gal_45ce07
@@ -46,14 +46,14 @@ ASM_FILE void gal_fx_1_up_43688e(void)
         sub CH.period, ax
         mov ax, CH.period
         mov CH.period2, ax
-        call gal_set_rate_436232
+        call gal_set_rate
     L2:
         ret
     }
 }
 
 /* 0x4368d8: effect 2: slide down */
-ASM_FILE void gal_fx_2_down_4368d8(void)
+ASM_FILE void gal_fx_2_down(void)
 {
     __asm {
         mov al, gal_45ce07
@@ -70,7 +70,7 @@ ASM_FILE void gal_fx_2_down_4368d8(void)
         add CH.period, ax
         mov ax, CH.period
         mov CH.period2, ax
-        call gal_set_rate_436232
+        call gal_set_rate
     L2:
         ret
     }
@@ -78,7 +78,7 @@ ASM_FILE void gal_fx_2_down_4368d8(void)
 
 /* 0x436922: effects 3 (slide to a note), 4 (vibrato), 5 (3 with a volume slide) and 6 (4 with a volume slide). Four entries, one block
  * here: 5 and 6 jump into 3 and 4 */
-ASM_FILE void gal_fx_3_to_6_436922(void)
+ASM_FILE void gal_fx_3_to_6(void)
 {
     __asm {
         mov al, CH.param
@@ -105,7 +105,7 @@ ASM_FILE void gal_fx_3_to_6_436922(void)
         sub CH.period, ax
         mov ax, CH.period
         mov CH.period2, ax
-        call gal_set_rate_436232
+        call gal_set_rate
         ret
     L3:
         mov dx, CH.slide_to
@@ -121,7 +121,7 @@ ASM_FILE void gal_fx_3_to_6_436922(void)
         add CH.period, ax
         mov ax, CH.period
         mov CH.period2, ax
-        call gal_set_rate_436232
+        call gal_set_rate
     L5:
         ret
         ; effect 4 starts here
@@ -146,7 +146,7 @@ ASM_FILE void gal_fx_3_to_6_436922(void)
         and CH.vib_pos, 0x3f
         movzx edx, CH.vib_pos
         movzx esi, CH.vib_wave
-        mov esi, dword ptr gal_waves_44e84c[esi*4]
+        mov esi, dword ptr gal_waves[esi*4]
         mov ax, word ptr [esi+edx*2]
         mov dl, CH.vib_param
         and dx, 0xf
@@ -154,20 +154,20 @@ ASM_FILE void gal_fx_3_to_6_436922(void)
         shrd ax, dx, 3
         add ax, CH.period2
         mov CH.period, ax
-        call gal_set_rate_436232
+        call gal_set_rate
     L8:
         ret
         ; effect 5 starts here
-        call gal_fx_a_volume_slide_436b99
+        call gal_fx_a_volume_slide
         jmp L1
         ; effect 6 starts here
-        call gal_fx_a_volume_slide_436b99
+        call gal_fx_a_volume_slide
         jmp L7
     }
 }
 
 /* 0x436a8a: effect 7: tremolo */
-ASM_FILE void gal_fx_7_tremolo_436a8a(void)
+ASM_FILE void gal_fx_7_tremolo(void)
 {
     __asm {
         mov al, CH.param
@@ -191,7 +191,7 @@ ASM_FILE void gal_fx_7_tremolo_436a8a(void)
         and CH.trem_pos, 0x3f
         movzx edx, CH.trem_pos
         movzx esi, CH.trem_wave
-        mov esi, dword ptr gal_waves_44e84c[esi*4]
+        mov esi, dword ptr gal_waves[esi*4]
         mov ax, word ptr [esi+edx*2]
         mov dl, CH.trem_param
         and dx, 0xf
@@ -211,7 +211,7 @@ ASM_FILE void gal_fx_7_tremolo_436a8a(void)
 }
 
 /* 0x436b1d: effect 8: pan; 0xa4 is surround */
-ASM_FILE void gal_fx_8_pan_436b1d(void)
+ASM_FILE void gal_fx_8_pan(void)
 {
     __asm {
         mov al, CH.param
@@ -234,7 +234,7 @@ ASM_FILE void gal_fx_8_pan_436b1d(void)
 }
 
 /* 0x436b47: effect 9: start at parameter * 256 in the sample */
-ASM_FILE void gal_fx_9_offset_436b47(void)
+ASM_FILE void gal_fx_9_offset(void)
 {
     __asm {
         mov ah, CH.param
@@ -261,7 +261,7 @@ ASM_FILE void gal_fx_9_offset_436b47(void)
 }
 
 /* 0x436b99: effect A: slide the volume */
-ASM_FILE void gal_fx_a_volume_slide_436b99(void)
+ASM_FILE void gal_fx_a_volume_slide(void)
 {
     __asm {
         mov al, gal_45ce07
@@ -288,11 +288,11 @@ ASM_FILE void gal_fx_a_volume_slide_436b99(void)
 }
 
 /* 0x436bdb: effect B: go to an order; back only when the music may loop */
-ASM_FILE void gal_fx_b_jump_436bdb(void)
+ASM_FILE void gal_fx_b_jump(void)
 {
     __asm {
         mov al, CH.param
-        cmp al, gal_last_45ce4d
+        cmp al, gal_last
         ja L2
         cmp gal_45ce9d, 1
         je L1
@@ -311,7 +311,7 @@ ASM_FILE void gal_fx_b_jump_436bdb(void)
 }
 
 /* 0x436c17: effect C: set the volume */
-ASM_FILE void gal_fx_c_volume_436c17(void)
+ASM_FILE void gal_fx_c_volume(void)
 {
     __asm {
         mov al, CH.param
@@ -329,7 +329,7 @@ ASM_FILE void gal_fx_c_volume_436c17(void)
 }
 
 /* 0x436c3e: effect D: next pattern, from this row (decimal) */
-ASM_FILE void gal_fx_d_break_436c3e(void)
+ASM_FILE void gal_fx_d_break(void)
 {
     __asm {
         mov al, CH.param
@@ -360,7 +360,7 @@ ASM_FILE void gal_fx_e_436c6f(void)
 }
 
 /* 0x436c80: effect F: to 32 the ticks in a row (0 stops), above it the tempo */
-ASM_FILE void gal_fx_f_speed_436c80(void)
+ASM_FILE void gal_fx_f_speed(void)
 {
     __asm {
         mov al, CH.param
@@ -377,7 +377,7 @@ ASM_FILE void gal_fx_f_speed_436c80(void)
     L2:
         mov gal_45ce06, al
         movzx ebp, al
-        mov eax, gal_rate_45cea0
+        mov eax, gal_rate
         lea eax, [eax+eax*4]
         shld edx, eax, 16
         shl ebp, 1
@@ -392,7 +392,7 @@ ASM_FILE void gal_fx_f_speed_436c80(void)
 }
 
 /* 0x436cd1: E0 (the filter of the Amiga): nothing */
-ASM_FILE void gal_fx_e0_436cd1(void)
+ASM_FILE void gal_fx_e0(void)
 {
     __asm {
         ret
@@ -400,7 +400,7 @@ ASM_FILE void gal_fx_e0_436cd1(void)
 }
 
 /* 0x436cd2: E1: up once */
-ASM_FILE void gal_fx_e1_up_436cd2(void)
+ASM_FILE void gal_fx_e1_up(void)
 {
     __asm {
         mov al, gal_45ce07
@@ -418,14 +418,14 @@ ASM_FILE void gal_fx_e1_up_436cd2(void)
         sub CH.period, ax
         mov ax, CH.period
         mov CH.period2, ax
-        call gal_set_rate_436232
+        call gal_set_rate
     L2:
         ret
     }
 }
 
 /* 0x436d1b: E2: down once */
-ASM_FILE void gal_fx_e2_down_436d1b(void)
+ASM_FILE void gal_fx_e2_down(void)
 {
     __asm {
         mov al, gal_45ce07
@@ -443,14 +443,14 @@ ASM_FILE void gal_fx_e2_down_436d1b(void)
         add CH.period, ax
         mov ax, CH.period
         mov CH.period2, ax
-        call gal_set_rate_436232
+        call gal_set_rate
     L2:
         ret
     }
 }
 
 /* 0x436d64: E3 (slide in half notes): takes the parameter and does nothing with it */
-ASM_FILE void gal_fx_e3_glissando_436d64(void)
+ASM_FILE void gal_fx_e3_glissando(void)
 {
     __asm {
         mov al, CH.param
@@ -463,7 +463,7 @@ ASM_FILE void gal_fx_e3_glissando_436d64(void)
 }
 
 /* 0x436d7b: E4: the wave of the vibrato, and whether a new note starts it again */
-ASM_FILE void gal_fx_e4_vibrato_wave_436d7b(void)
+ASM_FILE void gal_fx_e4_vibrato_wave(void)
 {
     __asm {
         mov al, CH.param
@@ -481,13 +481,13 @@ ASM_FILE void gal_fx_e4_vibrato_wave_436d7b(void)
 }
 
 /* 0x436da7: E5: tune the sample */
-ASM_FILE void gal_fx_e5_tune_436da7(void)
+ASM_FILE void gal_fx_e5_tune(void)
 {
     __asm {
         movzx esi, CH.param
         and esi, 0xf
         mov eax, 0x20ab
-        mul word ptr gal_tunes_44e87c[esi*2]
+        mul word ptr gal_tunes[esi*2]
         shrd ax, dx, 0xf
         mov CH.rate, eax
         xor al, al
@@ -498,7 +498,7 @@ ASM_FILE void gal_fx_e5_tune_436da7(void)
 }
 
 /* 0x436dd8: E6: 0 marks a row, another number plays from there again so many times */
-ASM_FILE void gal_fx_e6_loop_436dd8(void)
+ASM_FILE void gal_fx_e6_loop(void)
 {
     __asm {
         mov al, CH.param
@@ -528,7 +528,7 @@ ASM_FILE void gal_fx_e6_loop_436dd8(void)
 }
 
 /* 0x436e2c: E7: E4 for the tremolo */
-ASM_FILE void gal_fx_e7_tremolo_wave_436e2c(void)
+ASM_FILE void gal_fx_e7_tremolo_wave(void)
 {
     __asm {
         mov al, CH.param
@@ -546,7 +546,7 @@ ASM_FILE void gal_fx_e7_tremolo_wave_436e2c(void)
 }
 
 /* 0x436e58: E8: pan in 16 steps */
-ASM_FILE void gal_fx_e8_pan_436e58(void)
+ASM_FILE void gal_fx_e8_pan(void)
 {
     __asm {
         mov al, CH.param
@@ -559,7 +559,7 @@ ASM_FILE void gal_fx_e8_pan_436e58(void)
 }
 
 /* 0x436e6c: E9: start the note again each so many ticks */
-ASM_FILE void gal_fx_e9_again_436e6c(void)
+ASM_FILE void gal_fx_e9_again(void)
 {
     __asm {
         mov dl, CH.param
@@ -581,7 +581,7 @@ ASM_FILE void gal_fx_e9_again_436e6c(void)
 }
 
 /* 0x436ea7: EA: louder once */
-ASM_FILE void gal_fx_ea_louder_436ea7(void)
+ASM_FILE void gal_fx_ea_louder(void)
 {
     __asm {
         mov al, gal_45ce07
@@ -602,7 +602,7 @@ ASM_FILE void gal_fx_ea_louder_436ea7(void)
 }
 
 /* 0x436edf: EB: softer once */
-ASM_FILE void gal_fx_eb_softer_436edf(void)
+ASM_FILE void gal_fx_eb_softer(void)
 {
     __asm {
         mov al, gal_45ce07
@@ -623,7 +623,7 @@ ASM_FILE void gal_fx_eb_softer_436edf(void)
 }
 
 /* 0x436f17: EC: silent after so many ticks */
-ASM_FILE void gal_fx_ec_cut_436f17(void)
+ASM_FILE void gal_fx_ec_cut(void)
 {
     __asm {
         mov al, CH.param
@@ -640,7 +640,7 @@ ASM_FILE void gal_fx_ec_cut_436f17(void)
 }
 
 /* 0x43701e: EE: this row so many times longer */
-ASM_FILE void gal_fx_ee_wait_43701e(void)
+ASM_FILE void gal_fx_ee_wait(void)
 {
     __asm {
         mov al, CH.param
@@ -654,7 +654,7 @@ ASM_FILE void gal_fx_ee_wait_43701e(void)
 }
 
 /* 0x43703a: EF: nothing */
-ASM_FILE void gal_fx_ef_43703a(void)
+ASM_FILE void gal_fx_ef(void)
 {
     __asm {
         ret

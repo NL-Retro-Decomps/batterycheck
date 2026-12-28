@@ -17,6 +17,7 @@ from multiprocessing import Pool
 
 import objmatch
 import permute
+import srcfile
 
 ROOT = objmatch.ROOT
 
@@ -35,7 +36,7 @@ def compile_one(job):
     va, name, n, ws, text = job
     d = ROOT / ".work/declorder" / f"{va:#x}" / str(n)
     d.mkdir(parents=True, exist_ok=True)
-    shutil.copy(ROOT / "src/battery.h", d)
+    srcfile.headers(d)
     (d / "u.c").write_text(text)
     (d / "u.obj").unlink(missing_ok=True)
     subprocess.run([str(ROOT / "tools/vc5/cl.sh"), "/nologo", "/c", "/W3", "/O2", "u.c"], cwd=d, capture_output=True)
@@ -51,9 +52,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("addr")
     ap.add_argument("--pairs", action="store_true")
-    ap.add_argument("--src", default=str(ROOT / "src/battery.c"))
+    ap.add_argument("--src", help="default: the file of src/ with the function")
     a = ap.parse_args()
-    src = open(a.src).read()
+    src = open(a.src or srcfile.find(a.addr)).read()
     i, j = permute.span(src, a.addr)
     head = src.index("*/", i) + 2
     code = src[head:j]

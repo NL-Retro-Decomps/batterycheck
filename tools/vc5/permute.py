@@ -1057,7 +1057,7 @@ def r_callvar(root, inf, rng):
                         continue
                     h, j = s[1], 3
                 e = h[j]
-                while e[0] == 'bin' and e[1] in ('&&', '||'):  # what is on the right comes later (obj_402db0)
+                while e[0] == 'bin' and e[1] in ('&&', '||'):  # what is on the right comes later (obj_umbrella)
                     h, j, e = e, 2, e[2]
                 for a, b in always(h[j], h, j):
                     x = a[b]
@@ -1446,7 +1446,7 @@ def ready(root, l, k, inf):
 
 def r_ghost(root, inf, rng):
     """s;  ->  if (a > b) s; else s;   VC5 folds the branches and keeps a load, as after a value that the
-    original computed and never used (obj_405310), and back"""
+    original computed and never used (obj_suction_tube), and back"""
     c = [(l, k) for l in lists(root) for k, s in enumerate(l) if s[0] == 'if' and s[3] and s[2] == s[3] and not effects(s[1])]
     if c and rng.random() < .3:
         l, k = rng.choice(c)
@@ -1477,7 +1477,7 @@ def r_ghost(root, inf, rng):
         return False
     x = rng.choice(a)
     y = rng.choice([z for z in e if z != x])
-    if rng.random() < .5:  # a value set on a condition and never used: gone, but it splits the block (obj_406890)
+    if rng.random() < .5:  # a value set on a condition and never used: gone, but it splits the block (obj_battery_holder)
         v = fresh(root, inf, 'unused')
         top_decl(root, ['decl', 'int', [[v, v, None]]])
         inf.loc[v] = 'int'
@@ -1871,7 +1871,7 @@ def r_scope(root, inf, rng):
 
 def r_wrap(root, inf, rng):
     """a + b  ->  num_in(a) + b, and back. num_in(n) returns n, and 0 for 0: no code is left, but the compiler no longer regroups
-    a sum through it and treats the value as one that it has to keep (obj_405890, object_pre_update, sprite_draw_rotated)"""
+    a sum through it and treats the value as one that it has to keep (obj_rain, object_pre_update, sprite_draw_rotated)"""
     f = inf.T.wrap
     if not f:
         return False

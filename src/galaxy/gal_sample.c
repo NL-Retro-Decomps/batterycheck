@@ -34,7 +34,7 @@ int gal_read_sample(Sample *s, void *f)
         s->data = gal_malloc_44e5c8((s->length + extra) * width);
         if (!s->data)
             return 11;
-        gal_read_44e5d8(s->data, width, s->length, f);
+        gal_read(s->data, width, s->length, f);
         if (s->flags & (SF_STEREO | SF_UNSIGNED | SF_DELTA)) {
             if ((s->flags & SF_STEREO) && !(s->flags2 & 0x80)) {
                 char *t = gal_malloc_44e5c8(s->length * width);

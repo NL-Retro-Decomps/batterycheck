@@ -148,31 +148,31 @@ typedef struct Riff {
 extern void *(*gal_malloc_44e5c8)(unsigned int);
 extern void *(*gal_realloc_44e5cc)(void *, unsigned int);
 extern void (*gal_free_44e5d0)(void *);
-extern int (*gal_seek_44e5d4)(void *, int, int);
-extern int (*gal_read_44e5d8)(void *, unsigned int, unsigned int, void *);
-extern int (*gal_write_44e5dc)(void *, int, int, void *);
-extern int (*gal_tell_44e5e0)(void *);
-extern Chunk gal_aiff_44e5e8[2];
-extern Chunk gal_amff_44e5f8[2];
-extern Chunk gal_asff_44e608[2];
-extern Chunk gal_main_44e618;
-extern Chunk gal_ordr_44e620;
-extern Chunk gal_patt_44e628;
-extern Chunk gal_note_44e630;
-extern Chunk gal_inst_44e638;
-extern Chunk gal_samp_44e640;
-extern Chunk gal_wave_44e648[2];
-extern Chunk gal_fmt_44e658;
-extern Chunk gal_data_44e660;
+extern int (*gal_seek)(void *, int, int);
+extern int (*gal_read)(void *, unsigned int, unsigned int, void *);
+extern int (*gal_write)(void *, int, int, void *);
+extern int (*gal_tell)(void *);
+extern Chunk gal_aiff[2];
+extern Chunk gal_amff[2];
+extern Chunk gal_asff[2];
+extern Chunk gal_main;
+extern Chunk gal_ordr;
+extern Chunk gal_patt;
+extern Chunk gal_note;
+extern Chunk gal_inst;
+extern Chunk gal_samp;
+extern Chunk gal_wave[2];
+extern Chunk gal_fmt;
+extern Chunk gal_data;
 extern char *gal_mix_4dacac;            /* one second of sound */
-extern char *gal_banner_44e7c4;
-extern char *gal_driver_44e7c8;
-extern unsigned char gal_started_44f2cd;
+extern char *gal_banner;
+extern char *gal_driver;
+extern unsigned char gal_started;
 extern int gal_44f2ce;
 extern int gal_44f2d2;
 extern unsigned short gal_cpu_44f2d8;   /* what cpu_id and fpu_id found */
 extern unsigned char gal_cpu_44f2da;    /* 4: 486, 5: Pentium, ... */
-extern unsigned char gal_fpu_44f2db;
+extern unsigned char gal_fpu;
 extern unsigned char gal_cpu_44f2dc;
 extern unsigned char gal_cpu_44f2dd;
 extern char gal_cpu_44f2de[2];
@@ -180,10 +180,10 @@ extern int gal_cpu_44f2e0;
 extern int gal_cpu_44f2e4;
 extern int gal_cpu_44f2e8;
 extern int gal_cpu_44f2f0;
-extern unsigned int gal_ahead_45b2b8;   /* place in the mix buffer: mixed up to */
-extern unsigned int gal_played_45b2bc;  /* played up to */
-extern int gal_busy_45b2c4;             /* the timer does nothing while this is not 0 */
-extern Card gal_card_45b2d0;
+extern unsigned int gal_ahead;   /* place in the mix buffer: mixed up to */
+extern unsigned int gal_played;  /* played up to */
+extern int gal_busy;             /* the timer does nothing while this is not 0 */
+extern Card gal_card;
 extern int gal_45b2dc;
 extern void *gal_45b2e0;
 extern int gal_45b2ec;
@@ -191,11 +191,11 @@ extern short gal_45b2f0;
 extern int gal_45b2f2;
 extern short gal_45b2f6;
 extern unsigned char gal_45b2f8;
-extern Channel gal_channels_45b2fc[64];
-extern Instrument *gal_insts_45c6fc[128];
-extern unsigned char gal_orders_45c8fc[256];
-extern unsigned int gal_offsets_4dad80[256];     /* gal_stm.c, gal_it.c: where each sample is */
-extern void *gal_patterns_45c9fc[256];
+extern Channel gal_channels[64];
+extern Instrument *gal_insts[128];
+extern unsigned char gal_orders[256];
+extern unsigned int gal_offsets[256];     /* gal_stm.c, gal_it.c: where each sample is */
+extern void *gal_patterns[256];
 extern void *gal_45cdfc;
 extern unsigned short gal_45ce00;
 extern unsigned char gal_45ce04;
@@ -208,8 +208,8 @@ extern unsigned char gal_45ce0a;
 extern unsigned char gal_45ce0b;
 extern unsigned char gal_45ce0c;
 extern char gal_45ce0d[32];             /* in an AMFF file after the name: the author? */
-extern char gal_name_45ce2d[32];        /* of the music */
-extern unsigned char gal_last_45ce4d;   /* the number of the last order */
+extern char gal_name[32];        /* of the music */
+extern unsigned char gal_last;   /* the number of the last order */
 extern unsigned char gal_45ce4e;
 extern unsigned char gal_volume_45ce4f; /* of the music */
 extern unsigned char gal_45ce50;        /* the change to volume 45ce51 */
@@ -219,17 +219,17 @@ extern unsigned char gal_45ce53;        /* the change to volume 45ce54 */
 extern unsigned char gal_45ce54;
 extern unsigned char gal_45ce55;
 extern unsigned char gal_45ce56;
-extern unsigned char gal_loaded_45ce57; /* number of channels of the music, 0 without music */
-extern unsigned char gal_sfx_45ce58;    /* number of channels for samples */
-extern unsigned char gal_pan_45ce59[64];
-extern unsigned char gal_speed_45ce99;  /* ticks in a row */
-extern unsigned char gal_tempo_45ce9a;
-extern unsigned char gal_on_45ce9b;     /* the output runs */
+extern unsigned char gal_loaded; /* number of channels of the music, 0 without music */
+extern unsigned char gal_sfx;    /* number of channels for samples */
+extern unsigned char gal_pan[64];
+extern unsigned char gal_speed;  /* ticks in a row */
+extern unsigned char gal_tempo;
+extern unsigned char gal_on;     /* the output runs */
 extern unsigned char gal_45ce9c;
 extern unsigned char gal_45ce9d;
 extern unsigned char gal_45ce9e;
 extern unsigned char gal_45ce9f;
-extern unsigned int gal_rate_45cea0;    /* of the output */
+extern unsigned int gal_rate;    /* of the output */
 extern unsigned short gal_45cea4;
 extern unsigned short gal_45cea6;
 extern unsigned short gal_45cea8;                /* the lowest period */
@@ -252,29 +252,29 @@ extern int gal_45cee0;
 extern short gal_45cee4;
 extern unsigned char gal_45cee6;
 extern unsigned char gal_45cee7;
-extern void *gal_callback_45cef4;
-extern MemFile gal_mem_4db180;
+extern void *gal_callback;
+extern MemFile gal_mem;
 
 /* the assembler: the mixer and the player */
-extern void galaxy_437e7f(char *, unsigned int);
-extern void galaxy_437eea(char *, unsigned int);
-extern int galaxy_4383a0(int);
-extern int galaxy_43843d(void);
-extern int galaxy_4385a3(void *, int, int);
-extern int galaxy_43861d(void);
-extern int galaxy_438642(void);
-extern int galaxy_4386f3(void);
-extern int galaxy_4387c2(void);
-extern int galaxy_438a5c(int, Sample *, int, int, int, int);    /* play a sample */
-extern int galaxy_438c7d(Channel *, int, int, int);     /* rate, volume, pan; -1 leaves it */
-extern int galaxy_438cfd(Channel *);                    /* stop it */
-extern int galaxy_438d27(int, int);
-extern int galaxy_438d52(int, int);
-extern int galaxy_438da1(int, int);
-extern int galaxy_438df0(void *);
-extern int galaxy_438e14(Channel *, int);               /* mute it */
-extern int galaxy_438e4f(char **, char **);
-extern int galaxy_438e83(int);
+extern void galaxy_mix_music(char *, unsigned int);
+extern void galaxy_mix_samples(char *, unsigned int);
+extern int galaxy_set_rate(int);
+extern int galaxy_reset(void);
+extern int galaxy_output_prepare(void *, int, int);
+extern int galaxy_output_stopped(void);
+extern int galaxy_music_start(void);
+extern int galaxy_music_reset(void);
+extern int galaxy_music_stop(void);
+extern int galaxy_sample_play(int, Sample *, int, int, int, int);    /* play a sample */
+extern int galaxy_sample_change(Channel *, int, int, int);     /* rate, volume, pan; -1 leaves it */
+extern int galaxy_channel_stop(Channel *);                    /* stop it */
+extern int galaxy_main_volume(int, int);
+extern int galaxy_music_volume(int, int);
+extern int galaxy_sample_volume(int, int);
+extern int galaxy_set_callback(void *);
+extern int galaxy_set_silent(Channel *, int);               /* mute it */
+extern int galaxy_version(char **, char **);
+extern int galaxy_sample_channels(int);
 extern int cpu_id(void);
 extern int fpu_id(void);
 extern void memcpy_fpu(void *, void *, int);
@@ -307,7 +307,7 @@ extern Sample *gal_load_asff(Sample *, void *), *gal_load_au(Sample *, void *), 
 
 /* keeps the timer out: it does nothing while the counter is not 0 */
 #define GAL_ENTER() \
-    gal_busy_45b2c4++; \
-    while (*(volatile int *)&gal_busy_45b2c4 > 1) \
+    gal_busy++; \
+    while (*(volatile int *)&gal_busy > 1) \
         ;
-#define GAL_LEAVE() gal_busy_45b2c4--
+#define GAL_LEAVE() gal_busy--

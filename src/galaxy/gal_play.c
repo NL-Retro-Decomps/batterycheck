@@ -2,7 +2,7 @@
 #include "gal_asm.h"
 
 /* 0x4377da: the next of three buffers; not used in this version */
-ASM_FILE void gal_next_buffer_4377da(void)
+ASM_FILE void gal_next_buffer(void)
 {
     __asm {
         push eax
@@ -14,7 +14,7 @@ ASM_FILE void gal_next_buffer_4377da(void)
         mov cl, gal_45cee7
         and cl, 1
         shl eax, cl
-        mov cl, byte ptr gal_card_45b2d0[1]
+        mov cl, byte ptr gal_card[1]
         and cl, 2
         shr cl, 1
         shl eax, cl
@@ -26,7 +26,7 @@ ASM_FILE void gal_next_buffer_4377da(void)
         xor ebx, ebx
         mov bl, gal_45b2f8
         imul ebx
-        add eax, dword ptr gal_card_45b2d0[16]
+        add eax, dword ptr gal_card[16]
         mov gal_45b2f2, eax
         pop edx
         pop ecx
@@ -37,7 +37,7 @@ ASM_FILE void gal_next_buffer_4377da(void)
 }
 
 /* 0x437e4a: the mixed samples to the form of the output */
-ASM_FILE void gal_convert_437e4a(void)
+ASM_FILE void gal_convert(void)
 {
     __asm {
         xor ebp, ebp
@@ -45,7 +45,7 @@ ASM_FILE void gal_convert_437e4a(void)
         mov cl, gal_45cee7
         and cl, 1
         shl ebp, cl
-        mov al, byte ptr gal_card_45b2d0[1]
+        mov al, byte ptr gal_card[1]
         xor ebx, ebx
         xor ecx, ecx
         mov edx, gal_45cee0
@@ -56,7 +56,7 @@ ASM_FILE void gal_convert_437e4a(void)
 }
 
 /* 0x437e7f: mix n samples of the music to `to`, at most 4096 at a time */
-ASM_FILE void galaxy_437e7f(char *to, unsigned int n)
+ASM_FILE void galaxy_mix_music(char *to, unsigned int n)
 {
     __asm {
         enter 0, 0
@@ -74,14 +74,14 @@ ASM_FILE void galaxy_437e7f(char *to, unsigned int n)
         mov gal_45ceb0, ax
         push ebp
         call gal_mix_4378c4
-        call gal_convert_437e4a
+        call gal_convert
         pop ebp
         xor eax, eax
         mov ax, gal_45ceb0
         mov cl, gal_45cee7
         and cl, 1
         shl eax, cl
-        mov cl, byte ptr gal_card_45b2d0[1]
+        mov cl, byte ptr gal_card[1]
         and cl, 2
         shr cl, 1
         shl eax, cl
@@ -97,7 +97,7 @@ ASM_FILE void galaxy_437e7f(char *to, unsigned int n)
 }
 
 /* 0x437eea: add the game's own samples to n that are mixed already, at most 2048 at a time */
-ASM_FILE void galaxy_437eea(char *to, unsigned int n)
+ASM_FILE void galaxy_mix_samples(char *to, unsigned int n)
 {
     __asm {
         enter 0, 0
@@ -115,7 +115,7 @@ ASM_FILE void galaxy_437eea(char *to, unsigned int n)
         sub word ptr n, ax
         mov gal_45ceb0, ax
         push ebp
-        call gal_mix_echo_437b7f
+        call gal_mix_echo
         mov eax, gal_44f2d2
         movzx ebx, gal_45ceb0
         mov ecx, gal_p_45ced0
@@ -127,14 +127,14 @@ ASM_FILE void galaxy_437eea(char *to, unsigned int n)
         call gal_p_45cec8
         mov gal_44f2ce, ebp
         mov gal_44f2d2, eax
-        call gal_convert_437e4a
+        call gal_convert
         pop ebp
         xor eax, eax
         mov ax, gal_45ceb0
         mov cl, gal_45cee7
         and cl, 1
         shl eax, cl
-        mov cl, byte ptr gal_card_45b2d0[1]
+        mov cl, byte ptr gal_card[1]
         and cl, 2
         shr cl, 1
         shl eax, cl
@@ -151,7 +151,7 @@ ASM_FILE void galaxy_437eea(char *to, unsigned int n)
 }
 
 /* 0x437fa5: what is in the output already, back into the mix buffer */
-ASM_FILE void gal_unconvert_437fa5(void)
+ASM_FILE void gal_unconvert(void)
 {
     __asm {
         cmp gal_45ce9c, 1
@@ -165,7 +165,7 @@ ASM_FILE void gal_unconvert_437fa5(void)
         mov edi, gal_p_45ceb8
         shl ebp, cl
         sub ebp, 16
-        test byte ptr gal_card_45b2d0[1], 2
+        test byte ptr gal_card[1], 2
         jne L8
         test gal_45cee7, 2
         jne L4

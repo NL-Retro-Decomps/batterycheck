@@ -20,7 +20,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
 - STRONGLY SUPPORTED (code 0x401da0 compares `[obj+0]` with the code address
   0x404c60; 0x4097c0 object_free stores 0 there): field 0x00 is the
   behaviour function pointer and 0 marks a free record. No caller of it
-  is matched yet. Port: `Object.behavior`, `src/battery.c`.
+  is matched yet. C: `Object.behavior`, `src/structs.h`.
 - STRONGLY SUPPORTED (code 0x4096e0, `rep movsd` of 0x20 dwords from
   0x4d83a0 + event*0x80): every event id has a whole template object in
   `event_info`; creating an object copies the template, then sets x, y
@@ -65,12 +65,12 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   0x1f = further phases. Parameters come from `event_param(tx, ty, pos,
   bits)` on the object's own tile, `event_difficulty` added in 0x405310.
 - STRONGLY SUPPORTED (code 0x403090, 0x405310): four bytes at 0x4b11e0
-  (`flags_4b11e0`) link objects: event 66 waits for any of them, event 48
+  (`charge_levels`) link objects: event 66 waits for any of them, event 48
   takes its index from its tile parameters (`event_difficulty` + 6 bits)
   and runs while its byte is nonzero, its looping sound's rate ramping up
   from 0 and down after 0xdf (22050 at full).
 - STRONGLY SUPPORTED (code 0x403fd0, matched): event 42 is a recharge
-  station: with the player close (field_10c and field_154 clear) and energy
+  station: with the player close (in_tube and grabbed_by clear) and energy
   (`energy`, player.md) below 6650 it stops the player, sounds 0x1e when
   players[0].station changes to it and calls 0x409880(p, 7, 0) every frame
   (animation 7: +70 energy a tick); energy 6650 and above is set to 7000.
@@ -128,9 +128,9 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
 - LIKELY (code 0x4056e0, matched): event 53 is a collection point (Freddy the dragon, gameplay.md). Idle (0x1c): animates anim set 0xa. When player field 0x148 is
   above 0 and `object_nearest_player(n, 0x1000)` returns player 0 (within
   64 pixels), state 0x10: every 32 ticks it takes one from 0x148 and
-  spawns event 67 at the player with itself as creator (obj_4055d0 flies
+  spawns event 67 at the player with itself as creator (obj_fly_to_creator flies
   to its creator: the item flies into the bin); every third one it also
-  spawns event 62 (a kind-5 pickup, obj_406f10: a reward). Back to idle
+  spawns event 62 (a kind-5 pickup, obj_pickup: a reward). Back to idle
   when 0x148 reaches 0. Player 0x148 is named `batteries` on that reading
   (SPECULATIVE; check by watching it under the harness).
 - LIKELY (code 0x406d40, matched): event 61 is a checkpoint. It follows
@@ -139,7 +139,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   and 8 below, copying its direction. When its trigger byte (0x4d7dc0)
   changes it copies player 0's x/y into player fields 0x4/0x8 (named
   start_x/start_y: the respawn point, LIKELY), plays sound 0x3b, and from
-  then sets `flags_4b11e0[id]` = 0xff every tick and loops frames 1..5 of
+  then sets `charge_levels[id]` = 0xff every tick and loops frames 1..5 of
   anim set 3 + 1 (a flag waving). Gap: who writes 0x4d7ee0 and the
   trigger bytes; whether 0x4/0x8 is used on death.
 - STRONGLY SUPPORTED (code 0x405100, matched; its error string "pomp at
@@ -149,7 +149,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   fill flag (water field 0x5c); then every tick each water level (0x6c)
   moves one step to 0 or to its depth (0x58), with looping sound 0x39 at
   the pump and 0x3a at each water still moving, until both are done. It
-  also counts `flags_4b11e0[id]` down by one per tick.
+  also counts `charge_levels[id]` down by one per tick.
 - LIKELY (code 0x402db0, near miss): event 58 moves like event 40 (same
   tile parameters, trigger byte, turns at event 0x27 / 0x407990, sound
   0x38) but has no 0x40b800 call (nothing to stand on), bobs 8 * sine
@@ -232,7 +232,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
 - LIKELY (code 0x406890, near miss of registers): event 33 is a charging
   point. Parameters: id (6 bits, plus the difficulty), direction (1 bit).
   It registers in id_objects[id] and sits 11 px below its tile. Its level
-  is flags_4b11e0[id] (0..255; 0 at creation), which drops by one every 4
+  is charge_levels[id] (0..255; 0 at creation), which drops by one every 4
   ticks. At rest it draws a base (anim set 3, frame 0), a lamp 16 px
   behind it and 31 px up (anim set 13 + 4 when empty, + 6 when not, + 0x3f
   while object_4c1408 is set), and, while the level is above 0, an
@@ -258,7 +258,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   2-5 times. Hit (state 0x10, set by event 66, code 0x403090, while object
   field 0x3e >= 0): sound 4, 5 or 6 for 1, 2 or 3+ triggers set, then
   (state 14) it flashes (anim 0 + 6) for 35 ticks per trigger while every
-  flags_4b11e0[0..3] drops by 7, and plays its hit animations (state
+  charge_levels[0..3] drops by 7, and plays its hit animations (state
   0x1d: anims 0 + 11, 12, 13 and 0, with anim 0 + 18 above it).
   With 3+ triggers it is beaten: field 0x3e = -1 (no more hits), sound 0,
   state 3: anim 0 + 4, a burst of 64 particle_spawn_9 effects, and after 140
@@ -266,7 +266,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   end banner?). Its switch is a jump table with a byte index table; case
   0x10 falls through into 14, and an inner switch on field 0x58 has its own
   table. Gap: what the anims show; the end banner.
-- LIKELY (code 0x401f50, near miss in `src/battery.c`, 250 rows; the earlier "811 instructions like
+- LIKELY (code 0x401f50, `obj_sucker_orange` in `src/behaviours.c`, matched; the earlier "811 instructions like
   the game's, 324 rows" was wrong: the game has two copies of the draw tail, ours had one,
   corrected 2026-11-22): event 51 is a walking
   creature that wakes, chases and grabs the player. State 0: its event tile's
@@ -285,20 +285,20 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   direction (that step is stored into x); `object_box_at` on the new position
   puts it in water (state 3, anim anim_next + 5). It turns when the two
   `mask_solid_at` probes disagree: 48 px ahead of the front foot, and 2 px ahead
-  at the y given by `sprite_frames[frame].field_0a - field_06` (a per-frame
+  at the y given by `sprite_frames[frame].field_0a - ground_y` (a per-frame
   foot offset, CONFIRMED as offsets, LIKELY as "foot").
   When `players[0].energy > 0`, player 0 is within 64 px in y, both
-  `field_10c` and `field_154` are 0 and player 0 is 0-160 px ahead in the
+  `in_tube` and `grabbed_by` are 0 and player 0 is 0-160 px ahead in the
   facing direction it lunges (state 6): vy = -4 px/tick and vx = the distance
   to player 0 divided by 4 * the animation's frame count, clamped to +-6 px.
   Lunge (6, 0x4023b3) moves by vx/vy with vy += 0x4000 (no clamp) and stops in
   water; at the next-to-last frame it checks `object_nearest_player(n, 0x1000)`
-  < 0 or `field_154`/`field_10c` set, and if so goes to state 0x14 (0x4026e2,
+  < 0 or `grabbed_by`/`in_tube` set, and if so goes to state 0x14 (0x4026e2,
   a fall towards the player with the same probes as 0x13).
   When the animation ends without that, it grabs: state 0x1d, `players[0].
-  energy -= 700`, `players[0].field_154 = n`, player 0's speeds and fields
+  energy -= 700`, `players[0].grabbed_by = n`, player 0's speeds and fields
   0x1c, 0x10c cleared, `player_anim_set(&players[0], 0x17, 0)` and its frame to 0.
-  Holding (0x1d, 0x40251a) ends when `field_154` is cleared by someone else;
+  Holding (0x1d, 0x40251a) ends when `grabbed_by` is cleared by someone else;
   carrying (0x20, 0x40255f) then falls like 0x13 and drops into state 0x1c
   (0x40263e), which plays anim frames with sounds 0x40 (frame 1) and 0x41
   (frame 0xa) and after 0x23 more field_50 rounds returns to walking (5).
@@ -315,7 +315,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   `anim_set_22`), event 52 set 4 (0x4a7750, port: `anim_set_4`).
   WRONG, corrected: an earlier note here read 0x4a7798 as an id counter that
   only moves up; it is a per-set base, fixed after loading.
-- STRONGLY SUPPORTED (code 0x404250, near miss in `src/battery.c`): event 52
+- STRONGLY SUPPORTED (code 0x404250, matched in `src/behaviours.c`): event 52
   is event 51's creature with its own art (anim set 4) and a second walk. The
   ten case bodies are in the same source order as event 51's (byte index
   table 0x404c38, jump table 0x404c08), and states 0, 0x24, 0x13, 0x1d, 0x20,
@@ -333,7 +333,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   0x18, 0)` (event 51: 0x17). State 0x1c plays samples 0xa and 0xb (event 51:
   0x40, 0x41). It is the red energy-sucker (gameplay.md).
 - CONFIRMED (code 0x401f50): player 0 has fields at 0x1c and 0xa0 (port:
-  `Player.field_01c`, `energy`); 0xa0 is read as "> 0" twice and lowered by
+  `Player.accel`, `energy`); 0xa0 is read as "> 0" twice and lowered by
   700 when event 51 grabs, and `Frame` (0x481f80, 0x18 bytes) has shorts at
   0x06 and 0x0a whose difference is a pixel offset in y (the y of a foot).
 
@@ -345,6 +345,6 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
 - A VC5 `switch` lays its case bodies out in source order while the jump
   table's slots are in value order, with a byte table mapping value to slot
   when the values are sparse. Read the byte table to get the original case
-  order and write the cases in that order: obj_401f50 0x401f50 went 1386 ->
+  order and write the cases in that order: obj_sucker_orange 0x401f50 went 1386 ->
   324 rows that way (the game's order was 0, 0x24, 0x13, 5, 6, 0x1d, 0x20,
   0x1c, 0x14, 3). [generic VC5]

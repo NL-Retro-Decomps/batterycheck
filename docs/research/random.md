@@ -11,7 +11,7 @@ ring, inlined at each use (no call): `rnd_index` 0x4db270 and `rnd_table`
 ## Findings
 
 - CONFIRMED (code 0x401e10, matched with the inline `rnd()` in
-  `src/battery.c`): one draw takes the dword at byte offset
+  `src/helpers.h`): one draw takes the dword at byte offset
   `(i - 0x2c) & 0xff`, sets `i = (i + 4) & 0xff`, XORs the drawn value into
   the dword at the new `i`, and returns the drawn value. Dwords are read at
   byte offsets, so the ring is 256 bytes plus 3 of overlap.

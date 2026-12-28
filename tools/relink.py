@@ -445,7 +445,7 @@ class Orig:
                 i += 1
             self.sections[k] = (name, flags, al, raw, sel, labels, rels)
         for i in game.imports.values():
-            if i not in syms and i[1] != 17:  # COMCTL32's InitCommonControls has no name there; battery.c asks for it
+            if i not in syms and i[1] != 17:  # COMCTL32's InitCommonControls has no name there; startup.c asks for it
                 print("import without a name:", i)
 
 

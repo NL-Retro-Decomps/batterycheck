@@ -1,12 +1,12 @@
 /* GALAXY, assembler: the mixers
  *
- * The first four are never called where they are. gal_make_mixer_43da85 copies them to memory of their own and writes the address of the volume
+ * The first four are never called where they are. gal_make_mixer copies them to memory of their own and writes the address of the volume
  * tables over 0xc0dec0de: the program changes its own code, to have one register more. */
 #include "gal_asm.h"
 
 /* 0x43cb60: template: add a sample to a mono buffer. ch table of the volume, esi place, edx count << 16 and fractions, ebp step, edi out;
  * eax bit 0 16 bits, bit 1 between two samples */
-ASM_FILE void gal_mono_43cb60(void)
+ASM_FILE void gal_mono(void)
 {
     __asm {
         mov ecx, 0xc0dec0de
@@ -276,7 +276,7 @@ ASM_FILE void gal_mono_43cb60(void)
 }
 
 /* 0x43ce92: template: the same for stereo; bit 2 surround, the other side upside down */
-ASM_FILE void gal_stereo_43ce92(void)
+ASM_FILE void gal_stereo(void)
 {
     __asm {
         test edx, 0xffff0000
@@ -1057,7 +1057,7 @@ ASM_FILE void gal_echo_43d7bf(void)
 }
 
 /* 0x43d950: template: the mixed 32-bit samples to 8 or 16 bits, clipped */
-ASM_FILE void gal_out_43d950(void)
+ASM_FILE void gal_out(void)
 {
     __asm {
         test al, 2
@@ -1171,7 +1171,7 @@ ASM_FILE void gal_out_43d950(void)
 }
 
 /* 0x43da85: copy the template for these flags to `code` and fill in where the tables are; returns where the converter is */
-ASM_FILE char *gal_make_mixer_43da85(int flags, char *tables, char *code)
+ASM_FILE char *gal_make_mixer(int flags, char *tables, char *code)
 {
     __asm {
         enter 0, 0
@@ -1186,7 +1186,7 @@ ASM_FILE char *gal_make_mixer_43da85(int flags, char *tables, char *code)
         mov eax, tables
         mov ebx, code
         mov ecx, 0x332
-        mov esi, offset gal_mono_43cb60
+        mov esi, offset gal_mono
         mov edi, ebx
         rep movsb
         mov dword ptr [ebx+1], eax
@@ -1213,7 +1213,7 @@ ASM_FILE char *gal_make_mixer_43da85(int flags, char *tables, char *code)
         mov dword ptr [ebx+0x214], eax
         mov eax, edi
         mov ecx, 0x135
-        mov esi, offset gal_out_43d950
+        mov esi, offset gal_out
         rep movsb
         pop edi
         pop esi
@@ -1227,7 +1227,7 @@ ASM_FILE char *gal_make_mixer_43da85(int flags, char *tables, char *code)
         mov eax, tables
         mov ebx, code
         mov ecx, 0x92d
-        mov esi, offset gal_stereo_43ce92
+        mov esi, offset gal_stereo
         mov edi, ebx
         rep movsb
         mov dword ptr [ebx+0x47], eax
@@ -1343,7 +1343,7 @@ ASM_FILE char *gal_make_mixer_43da85(int flags, char *tables, char *code)
         mov dword ptr [ebx+0x591], eax
         mov eax, edi
         mov ecx, 0x135
-        mov esi, offset gal_out_43d950
+        mov esi, offset gal_out
         rep movsb
         pop edi
         pop esi
@@ -1356,7 +1356,7 @@ ASM_FILE char *gal_make_mixer_43da85(int flags, char *tables, char *code)
 }
 
 /* 0x43ddf0: copy the echo to `code` and fill in its six places and volumes. No caller */
-ASM_FILE void gal_make_echo_43ddf0(int flags, char *tables, char *code, int *settings)
+ASM_FILE void gal_make_echo(int flags, char *tables, char *code, int *settings)
 {
     __asm {
         enter 0, 0

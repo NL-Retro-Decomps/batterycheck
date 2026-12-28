@@ -164,7 +164,7 @@ def main(argv):
             return known[n]
         if "@" in n and plain(n) in jumps:
             return jumps[plain(n)]
-        # placeholder names carry their address: camera_move, galaxy_435050
+        # placeholder names carry their address: camera_move, galaxy_sample_free
         m = re.search(r"_([0-9a-f]{6})$", plain(n))
         return int(m[1], 16) if m else None
 
@@ -248,7 +248,7 @@ def main(argv):
                     mine = orig + mine - (place[oi, si] + f["value"])
                 elif mine in back or o.symbols[symidx]["name"] in funcs:
                     # a pointer to one of our functions (event_info_setup)
-                    # or to a place in it (gal_make_mmx_echo_43e6a5 fills in numbers there)
+                    # or to a place in it (gal_make_mmx_echo fills in numbers there)
                     n = o.symbols[symidx]["name"]
                     mine = back.get(mine) or funcs[n][0] + (mine - glob[n] if n in glob else 0)
                 elif o.symbols[symidx]["name"].startswith(("$SG", "??_C@")):

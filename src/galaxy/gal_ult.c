@@ -28,62 +28,62 @@ int gal_load_ult(void *f)
     data = gal_malloc_44e5c8(33 * 320);         /* 320 bytes from the file, then 64 rows of 5 bytes for each channel */
     if (!data)
         return 9;
-    gal_read_44e5d8(h, 1, sizeof(UltHeader), f);
-    gal_seek_44e5d4(f, h->text * 32, SEEK_CUR);
+    gal_read(h, 1, sizeof(UltHeader), f);
+    gal_seek(f, h->text * 32, SEEK_CUR);
     if (h->version > '4')
         return 15;
-    memcpy(gal_name_45ce2d, h->name, 32);
+    memcpy(gal_name, h->name, 32);
     nsamples = 0;
-    gal_read_44e5d8(&nsamples, 1, 1, f);
+    gal_read(&nsamples, 1, 1, f);
     for (i = 0; i < nsamples; i++) {
         smp->rate = 8363;
-        gal_read_44e5d8(smp, 1, 0x40, f);
+        gal_read(smp, 1, 0x40, f);
         if (h->version >= '4')
-            gal_read_44e5d8(&smp->rate, 1, 2, f);
-        gal_insts_45c6fc[i] = gal_malloc_44e5c8(sizeof(Instrument));
-        if (!gal_insts_45c6fc[i])
+            gal_read(&smp->rate, 1, 2, f);
+        gal_insts[i] = gal_malloc_44e5c8(sizeof(Instrument));
+        if (!gal_insts[i])
             return 9;
-        memset(gal_insts_45c6fc[i], 0, sizeof(Instrument));
-        gal_insts_45c6fc[i]->id[0] = 'I';
-        gal_insts_45c6fc[i]->id[1] = 'N';
-        gal_insts_45c6fc[i]->id[2] = 'S';
-        gal_insts_45c6fc[i]->id[3] = 'T';
-        gal_insts_45c6fc[i]->size = 0x121;
-        gal_insts_45c6fc[i]->number = i;
-        memcpy(gal_insts_45c6fc[i]->name, smp->name, 28);
-        memset(gal_insts_45c6fc[i]->map, 0, 120);
-        gal_insts_45c6fc[i]->nsamples = 1;
-        gal_insts_45c6fc[i]->samples[0].length = smp->end - smp->start;
-        gal_insts_45c6fc[i]->samples[0].loop_start = smp->loop_start;
-        gal_insts_45c6fc[i]->samples[0].loop_end = smp->loop_end;
-        gal_insts_45c6fc[i]->samples[0].volume = smp->volume >> 2;
-        gal_insts_45c6fc[i]->samples[0].flags = 0x80 | (smp->type & (SF_16BIT | SF_LOOP | SF_PINGPONG));
-        gal_insts_45c6fc[i]->samples[0].flags2 = 0;
-        gal_insts_45c6fc[i]->samples[0].rate = smp->rate + smp->tune;
-        if (gal_insts_45c6fc[i]->samples[0].flags & SF_16BIT) {
-            gal_insts_45c6fc[i]->samples[0].loop_start >>= 1;
-            gal_insts_45c6fc[i]->samples[0].loop_end >>= 1;
+        memset(gal_insts[i], 0, sizeof(Instrument));
+        gal_insts[i]->id[0] = 'I';
+        gal_insts[i]->id[1] = 'N';
+        gal_insts[i]->id[2] = 'S';
+        gal_insts[i]->id[3] = 'T';
+        gal_insts[i]->size = 0x121;
+        gal_insts[i]->number = i;
+        memcpy(gal_insts[i]->name, smp->name, 28);
+        memset(gal_insts[i]->map, 0, 120);
+        gal_insts[i]->nsamples = 1;
+        gal_insts[i]->samples[0].length = smp->end - smp->start;
+        gal_insts[i]->samples[0].loop_start = smp->loop_start;
+        gal_insts[i]->samples[0].loop_end = smp->loop_end;
+        gal_insts[i]->samples[0].volume = smp->volume >> 2;
+        gal_insts[i]->samples[0].flags = 0x80 | (smp->type & (SF_16BIT | SF_LOOP | SF_PINGPONG));
+        gal_insts[i]->samples[0].flags2 = 0;
+        gal_insts[i]->samples[0].rate = smp->rate + smp->tune;
+        if (gal_insts[i]->samples[0].flags & SF_16BIT) {
+            gal_insts[i]->samples[0].loop_start >>= 1;
+            gal_insts[i]->samples[0].loop_end >>= 1;
         }
     }
-    gal_read_44e5d8(o, 1, 0x102, f);
-    memcpy(gal_orders_45c8fc, o->orders, 256);
+    gal_read(o, 1, 0x102, f);
+    memcpy(gal_orders, o->orders, 256);
     memset(o->pan, 7, 32);
     if (h->version >= '3')
-        gal_read_44e5d8(o->pan, 1, o->last_channel + 1, f);
+        gal_read(o->pan, 1, o->last_channel + 1, f);
     for (i = 0; i < o->last_channel + 1; i++)
-        gal_pan_45ce59[i] = o->pan[i] * 4 + 2;
-    gal_last_45ce4d = 0;
-    while (gal_orders_45c8fc[gal_last_45ce4d] != 0xff)
-        gal_last_45ce4d++;
-    gal_last_45ce4d--;
+        gal_pan[i] = o->pan[i] * 4 + 2;
+    gal_last = 0;
+    while (gal_orders[gal_last] != 0xff)
+        gal_last++;
+    gal_last--;
     /* the file has all patterns of channel 0, then those of channel 1: find them first */
     tracks = gal_malloc_44e5c8((o->last_channel + 1) * (o->last_pattern + 1) * sizeof(UltTrack));
     for (ch = 0; ch < o->last_channel + 1; ch++) {
         for (pat = 0; pat < o->last_pattern + 1; pat++) {
-            tracks[ch * (o->last_pattern + 1) + pat].pos = gal_tell_44e5e0(f);
+            tracks[ch * (o->last_pattern + 1) + pat].pos = gal_tell(f);
             n = 0;
             row = 0;
-            gal_read_44e5d8(data, 1, 320, f);
+            gal_read(data, 1, 320, f);
             while (row < 64) {
                 if (data[n] == 0xfc) {
                     row += data[n + 1];
@@ -93,7 +93,7 @@ int gal_load_ult(void *f)
                     n += 5;
                 }
             }
-            gal_seek_44e5d4(f, n - 320, SEEK_CUR);
+            gal_seek(f, n - 320, SEEK_CUR);
             tracks[ch * (o->last_pattern + 1) + pat].size = n;
         }
     }
@@ -101,8 +101,8 @@ int gal_load_ult(void *f)
         for (ch = 0; ch < o->last_channel + 1; ch++) {
             n = 0;
             row = 0;
-            gal_seek_44e5d4(f, tracks[ch * (o->last_pattern + 1) + pat].pos, SEEK_SET);
-            gal_read_44e5d8(data, 1, tracks[ch * (o->last_pattern + 1) + pat].size, f);
+            gal_seek(f, tracks[ch * (o->last_pattern + 1) + pat].pos, SEEK_SET);
+            gal_read(data, 1, tracks[ch * (o->last_pattern + 1) + pat].size, f);
             while (row < 64) {
                 if (data[n] == 0xfc) {          /* the same row a number of times */
                     while (data[n + 1]--) {
@@ -117,7 +117,7 @@ int gal_load_ult(void *f)
                 }
             }
         }
-        dst = gal_patterns_45c9fc[pat] = gal_malloc_44e5c8(0x3041);
+        dst = gal_patterns[pat] = gal_malloc_44e5c8(0x3041);
         if (!dst)
             return 10;
         *dst++ = 63;
@@ -169,27 +169,27 @@ int gal_load_ult(void *f)
                     *p |= NOTE_NOTE;
                 }
                 if (*p & 0xe0)
-                    gal_loaded_45ce57 = MAX(ch, gal_loaded_45ce57);
+                    gal_loaded = MAX(ch, gal_loaded);
                 else
                     dst = p;
                 src += 320;
             }
             *dst++ = 0;
         }
-        gal_patterns_45c9fc[pat] = gal_realloc_44e5cc(gal_patterns_45c9fc[pat], dst - (unsigned char *)gal_patterns_45c9fc[pat]);
+        gal_patterns[pat] = gal_realloc_44e5cc(gal_patterns[pat], dst - (unsigned char *)gal_patterns[pat]);
     }
     gal_free_44e5d0(tracks);
     for (i = 0; i < nsamples; i++) {
-        for (j = 0; j < gal_insts_45c6fc[i]->nsamples; j++) {
-            err = gal_read_sample(&gal_insts_45c6fc[i]->samples[j], f);
+        for (j = 0; j < gal_insts[i]->nsamples; j++) {
+            err = gal_read_sample(&gal_insts[i]->samples[j], f);
             if (err)
                 return err;
         }
     }
     gal_45ce9e = 3;
-    gal_speed_45ce99 = 6;
-    gal_loaded_45ce57++;
-    gal_tempo_45ce9a = 125;
+    gal_speed = 6;
+    gal_loaded++;
+    gal_tempo = 125;
     gal_45cea8 = 0x716;
     gal_45ceaa = 0x3580;
     gal_free_44e5d0(h);

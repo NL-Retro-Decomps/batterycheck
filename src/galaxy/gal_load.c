@@ -1,37 +1,37 @@
 /* GALAXY: loading, freeing, and the functions the game can set */
 #include "galaxy.h"
 
-/* where the data comes from: 1 a FILE *, 2 memory, else what galaxy_435240 set */
+/* where the data comes from: 1 a FILE *, 2 memory, else what galaxy_set_files set */
 #define SET_SOURCE(f, flags) \
     if (flags & 1) { \
-        gal_seek_44e5d4 = gal_fseek; \
-        gal_read_44e5d8 = gal_fread; \
-        gal_write_44e5dc = gal_fwrite; \
-        gal_tell_44e5e0 = gal_ftell; \
+        gal_seek = gal_fseek; \
+        gal_read = gal_fread; \
+        gal_write = gal_fwrite; \
+        gal_tell = gal_ftell; \
     } \
     if (flags & 2) { \
-        gal_mem_4db180.start = f; \
-        gal_mem_4db180.pos = f; \
-        gal_seek_44e5d4 = gal_mem_seek; \
-        gal_read_44e5d8 = gal_mem_read; \
-        gal_write_44e5dc = gal_mem_write; \
-        gal_tell_44e5e0 = gal_mem_tell; \
-        f = &gal_mem_4db180; \
+        gal_mem.start = f; \
+        gal_mem.pos = f; \
+        gal_seek = gal_mem_seek; \
+        gal_read = gal_mem_read; \
+        gal_write = gal_mem_write; \
+        gal_tell = gal_mem_tell; \
+        f = &gal_mem; \
     }
 
 /* 0x434c70: load music; the first 0x30 bytes tell the format */
-int galaxy_434c70(void *f, int flags)
+int galaxy_music_load(void *f, int flags)
 {
     char h[0x30];
 
     if (!f)
         return 16;
-    if (gal_loaded_45ce57)
+    if (gal_loaded)
         return 1;
-    galaxy_4386f3();
+    galaxy_music_reset();
     SET_SOURCE(f, flags)
-    gal_read_44e5d8(h, 1, 0x30, f);
-    gal_seek_44e5d4(f, -0x30, SEEK_CUR);
+    gal_read(h, 1, 0x30, f);
+    gal_seek(f, -0x30, SEEK_CUR);
     if (!memcmp(h, "MTM", 3))
         return gal_load_mtm(f);
     if (!memcmp(h, "FAR\xfe", 4))
@@ -56,7 +56,7 @@ int galaxy_434c70(void *f, int flags)
 }
 
 /* 0x434ee0: load a sample. flags: as for music, and 8: do not read all of it, but play it from the file */
-Sample *galaxy_434ee0(void *f, int flags)
+Sample *galaxy_sample_load(void *f, int flags)
 {
     char h[0x50];
     Sample *s;
@@ -68,8 +68,8 @@ Sample *galaxy_434ee0(void *f, int flags)
             memset(s, 0, sizeof(Sample));
             if (flags & 8)
                 s->flags2 = 1;
-            gal_read_44e5d8(h, 1, 0x50, f);
-            gal_seek_44e5d4(f, -0x50, SEEK_CUR);
+            gal_read(h, 1, 0x50, f);
+            gal_seek(f, -0x50, SEEK_CUR);
             if (!memcmp(h + 8, "ASFF", 4))
                 return gal_load_asff(s, f);
             if (!memcmp(h, ".snd", 4))
@@ -84,15 +84,15 @@ Sample *galaxy_434ee0(void *f, int flags)
 }
 
 /* 0x435050: free a sample, after stopping the channels that play it */
-int galaxy_435050(Sample *s)
+int galaxy_sample_free(Sample *s)
 {
     int i;
 
     if (s && !memcmp(s->id, "SAMP", 4) && s->data) {
         GAL_ENTER();
         for (i = 0; i < 64; i++)
-            if (gal_channels_45b2fc[i].sample == s)
-                galaxy_438cfd(&gal_channels_45b2fc[i]);
+            if (gal_channels[i].sample == s)
+                galaxy_channel_stop(&gal_channels[i]);
         gal_free_44e5d0(s->data);
         s->data = NULL;
         gal_free_44e5d0(s);
@@ -103,39 +103,39 @@ int galaxy_435050(Sample *s)
 }
 
 /* 0x435100: stop the music and free it */
-int galaxy_435100(void)
+int galaxy_music_free(void)
 {
     int i, j, err;
 
-    err = galaxy_4387c2();
+    err = galaxy_music_stop();
     if (!err) {
         GAL_ENTER();
         for (i = 0; i < 256; i++) {
-            if (gal_patterns_45c9fc[i]) {
-                gal_free_44e5d0(gal_patterns_45c9fc[i]);
-                gal_patterns_45c9fc[i] = NULL;
+            if (gal_patterns[i]) {
+                gal_free_44e5d0(gal_patterns[i]);
+                gal_patterns[i] = NULL;
             }
         }
         for (i = 0; i < 128; i++) {
-            if (gal_insts_45c6fc[i] && !memcmp(gal_insts_45c6fc[i]->id, "INST", 4)) {
-                for (j = 0; j < gal_insts_45c6fc[i]->nsamples; j++) {
-                    if (gal_insts_45c6fc[i]->samples[j].data) {
-                        gal_free_44e5d0(gal_insts_45c6fc[i]->samples[j].data);
-                        gal_insts_45c6fc[i]->samples[j].data = NULL;
+            if (gal_insts[i] && !memcmp(gal_insts[i]->id, "INST", 4)) {
+                for (j = 0; j < gal_insts[i]->nsamples; j++) {
+                    if (gal_insts[i]->samples[j].data) {
+                        gal_free_44e5d0(gal_insts[i]->samples[j].data);
+                        gal_insts[i]->samples[j].data = NULL;
                     }
                 }
-                gal_free_44e5d0(gal_insts_45c6fc[i]);
-                gal_insts_45c6fc[i] = NULL;
+                gal_free_44e5d0(gal_insts[i]);
+                gal_insts[i] = NULL;
             }
         }
         GAL_LEAVE();
-        gal_loaded_45ce57 = 0;
+        gal_loaded = 0;
     }
     return err;
 }
 
 /* 0x4351f0: the functions for memory; NULL is the default */
-int galaxy_4351f0(void *(*alloc)(unsigned int), void *(*re)(void *, unsigned int), void (*release)(void *))
+int galaxy_set_memory(void *(*alloc)(unsigned int), void *(*re)(void *, unsigned int), void (*release)(void *))
 {
     gal_malloc_44e5c8 = alloc;
     if (!alloc)
@@ -150,19 +150,19 @@ int galaxy_4351f0(void *(*alloc)(unsigned int), void *(*re)(void *, unsigned int
 }
 
 /* 0x435240: the functions for files; NULL is the default */
-int galaxy_435240(int (*rd)(void *, int, int, void *), int (*seek)(void *, int, int), int (*tell)(void *), int (*wr)(void *, int, int, void *))
+int galaxy_set_files(int (*rd)(void *, int, int, void *), int (*seek)(void *, int, int), int (*tell)(void *), int (*wr)(void *, int, int, void *))
 {
-    gal_read_44e5d8 = rd;
+    gal_read = rd;
     if (!rd)
-        gal_read_44e5d8 = gal_fread;
-    gal_seek_44e5d4 = seek;
+        gal_read = gal_fread;
+    gal_seek = seek;
     if (!seek)
-        gal_seek_44e5d4 = gal_fseek;
-    gal_tell_44e5e0 = tell;
+        gal_seek = gal_fseek;
+    gal_tell = tell;
     if (!tell)
-        gal_tell_44e5e0 = gal_ftell;
-    gal_write_44e5dc = wr;
+        gal_tell = gal_ftell;
+    gal_write = wr;
     if (!wr)
-        gal_write_44e5dc = gal_fwrite;
+        gal_write = gal_fwrite;
     return 0;
 }

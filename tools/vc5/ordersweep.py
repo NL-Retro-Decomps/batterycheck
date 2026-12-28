@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Find the source order of independent stores that VC5 schedules like the game.
 
-    tools/vc5/ordersweep.py FUNC 0xADDR [--file src/battery.c] [--apply] [-j 4]
+    tools/vc5/ordersweep.py FUNC 0xADDR [--file src/FILE.c] [--apply] [-j 4]
 
 VC5 /O2 moves loads above stores and pairs instructions, and where it puts a
 store follows where the statement sits among its independent neighbours
-(obj_404250: `o->anim = ...` written first in a run of four stores gave the
+(obj_sucker_red: `o->anim = ...` written first in a run of four stores gave the
 game's code exactly; no other order did). This walks FUNC's body, finds runs
 of consecutive one-line stores (`o->f = ...;`, `o->f++;`, `players[0].f ...`,
 `x = ...;`) at the same indentation with no call on the line, and tries the
@@ -21,6 +21,9 @@ move other functions (GOTCHAS).
 """
 import argparse, itertools, os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import srcfile  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 CL = os.path.join(ROOT, 'tools/vc5/cl.sh')
@@ -84,7 +87,7 @@ def orders(block):
 def score(text, func, addr, d, cflags):
     os.makedirs(d, exist_ok=True)
     open(f'{d}/battery.c', 'w').write(text)
-    subprocess.run(['cp', os.path.join(ROOT, 'src/battery.h'), d])
+    srcfile.headers(d)
     subprocess.run(f'cd {d} && {CL} /nologo /c /W3 {cflags} battery.c > build.log 2>&1', shell=True)
     r = subprocess.run([PY, OBJMATCH, '--diff', f'{d}/battery.obj', func, addr],
                        capture_output=True, text=True).stdout.strip().splitlines()
@@ -95,11 +98,12 @@ def score(text, func, addr, d, cflags):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('func'); ap.add_argument('addr')
-    ap.add_argument('--file', default='src/battery.c')
+    ap.add_argument('--file', help='default: the file of src/ with ADDR')
     ap.add_argument('--apply', action='store_true')
     ap.add_argument('-j', type=int, default=4)
     a = ap.parse_args()
     os.chdir(ROOT)
+    a.file = a.file or str(srcfile.find(a.addr))
     text = open(a.file).read()
     m = re.search(r'/\*\s*cflags:\s*(.*?)\s*\*/', text)
     cflags = m.group(1) if m else '/O2'

@@ -2,7 +2,7 @@
 #include "gal_asm.h"
 
 /* 0x4385a3: get everything ready for an output with these flags */
-ASM_FILE int galaxy_4385a3(void *hwnd, int flags, int ms)
+ASM_FILE int galaxy_output_prepare(void *hwnd, int flags, int ms)
 {
     __asm {
         enter 0, 0
@@ -10,28 +10,28 @@ ASM_FILE int galaxy_4385a3(void *hwnd, int flags, int ms)
         push es
         pushad
         mov eax, 5
-        cmp gal_on_45ce9b, 1
+        cmp gal_on, 1
         je L1
         mov bl, byte ptr flags
-        mov byte ptr gal_card_45b2d0[1], bl
-        mov cl, gal_loaded_45ce57
-        add cl, gal_sfx_45ce58
+        mov byte ptr gal_card[1], bl
+        mov cl, gal_loaded
+        add cl, gal_sfx
         je L1
         mov eax, 7
         cmp cl, 64
         ja L1
         mov gal_45ce56, cl
-        mov dl, byte ptr gal_card_45b2d0[1]
+        mov dl, byte ptr gal_card[1]
         and dl, 0x85
         or dl, 2
-        call gal_build_43782e
-        call gal_tables_43769d
-        mov eax, gal_rate_45cea0
+        call gal_build
+        call gal_tables
+        mov eax, gal_rate
         push eax
-        call galaxy_4383a0
+        call galaxy_set_rate
         add esp, 4
         call gal_buffer_437759
-        mov gal_on_45ce9b, 1
+        mov gal_on, 1
         mov eax, 0
     L1:
         mov dword ptr [esp+0x1c], eax
@@ -44,16 +44,16 @@ ASM_FILE int galaxy_4385a3(void *hwnd, int flags, int ms)
 }
 
 /* 0x43861d: the output stops */
-ASM_FILE int galaxy_43861d(void)
+ASM_FILE int galaxy_output_stopped(void)
 {
     __asm {
         push ds
         push es
         pushad
         mov eax, 5
-        cmp gal_on_45ce9b, 1
+        cmp gal_on, 1
         jne L1
-        mov gal_on_45ce9b, 0
+        mov gal_on, 0
         mov eax, 0
     L1:
         mov dword ptr [esp+0x1c], eax
@@ -65,20 +65,20 @@ ASM_FILE int galaxy_43861d(void)
 }
 
 /* 0x438642: start the music */
-ASM_FILE int galaxy_438642(void)
+ASM_FILE int galaxy_music_start(void)
 {
     __asm {
         pushad
         mov eax, 3
-        cmp gal_loaded_45ce57, 0
+        cmp gal_loaded, 0
         je L2
         mov gal_45ce9c, 1
         xor ebx, ebx
-        mov bl, gal_sfx_45ce58
+        mov bl, gal_sfx
         shl ebx, 4
         lea ebx, [ebx+ebx*4]
-        movzx ecx, gal_loaded_45ce57
-        mov esi, offset gal_pan_45ce59
+        movzx ecx, gal_loaded
+        mov esi, offset gal_pan
     L1:
         lodsb
         mov CH.pan, al
@@ -86,7 +86,7 @@ ASM_FILE int galaxy_438642(void)
         add ebx, 80
         loop L1
         mov eax, 0
-        mov gal_started_44f2cd, 0
+        mov gal_started, 0
     L2:
         mov dword ptr [esp+0x1c], eax
         popad
@@ -95,7 +95,7 @@ ASM_FILE int galaxy_438642(void)
 }
 
 /* 0x438697: 1: go to order `value` (253 and more: from here), 2: loop the music or not. No caller in the game */
-ASM_FILE int gal_control_438697(int what, int value)
+ASM_FILE int gal_control(int what, int value)
 {
     __asm {
         enter 0, 0
@@ -110,12 +110,12 @@ ASM_FILE int gal_control_438697(int what, int value)
         add bl, 2
         add bl, gal_45ce08
     L1:
-        cmp bl, gal_last_45ce4d
+        cmp bl, gal_last
         ja L4
         dec bl
         mov gal_45ce05, 0
         mov gal_45ce08, bl
-        mov gal_started_44f2cd, 0
+        mov gal_started, 0
         jmp L3
     L2:
         cmp bl, 2
@@ -133,19 +133,19 @@ ASM_FILE int gal_control_438697(int what, int value)
 }
 
 /* 0x4387c2: stop the music */
-ASM_FILE int galaxy_4387c2(void)
+ASM_FILE int galaxy_music_stop(void)
 {
     __asm {
         pushad
         mov eax, 3
-        cmp gal_loaded_45ce57, 0
+        cmp gal_loaded, 0
         je L2
         mov gal_45ce9c, 0
         xor ebx, ebx
-        mov bl, gal_sfx_45ce58
+        mov bl, gal_sfx
         shl ebx, 4
         lea ebx, [ebx+ebx*4]
-        movzx ecx, gal_loaded_45ce57
+        movzx ecx, gal_loaded
     L1:
         mov CH.muted, 0
         add ebx, 80
@@ -159,17 +159,17 @@ ASM_FILE int galaxy_4387c2(void)
 }
 
 /* 0x438804: play a note of an instrument of the music on a channel for samples; 0: a free one, or the oldest. No caller in the game */
-ASM_FILE Channel *gal_play_note_438804(int channel, int inst, int note, int tune, int volume, int pan, int keep)
+ASM_FILE Channel *gal_play_note(int channel, int inst, int note, int tune, int volume, int pan, int keep)
 {
     __asm {
         enter 0, 0
         pushad
         mov eax, 0
         mov ebx, inst
-        mov esi, dword ptr gal_insts_45c6fc[ebx*4]
+        mov esi, dword ptr gal_insts[ebx*4]
         test esi, esi
         je L9
-        cmp gal_sfx_45ce58, 0
+        cmp gal_sfx, 0
         je L9
         cmp dword ptr [esi], 0x54534e49         ; INST
         jne L9
@@ -179,7 +179,7 @@ ASM_FILE Channel *gal_play_note_438804(int channel, int inst, int note, int tune
         lea ebx, [ebx+ebx*4-80]
         jne L3
         xor ecx, ecx
-        mov cl, gal_sfx_45ce58
+        mov cl, gal_sfx
         mov edx, 0xffffffff
     L1:
         add ebx, 80
@@ -262,11 +262,11 @@ ASM_FILE Channel *gal_play_note_438804(int channel, int inst, int note, int tune
         mov CH.pan_env, 0x2000
         mov CH.fade, 0x4000
         mov al, CH.note
-        call gal_period_4361d0
+        call gal_period
         mov CH.period, ax
         mov CH.period2, ax
         add ax, word ptr tune
-        call gal_set_rate_436232
+        call gal_set_rate
         lea eax, CH
     L9:
         mov dword ptr [esp+0x1c], eax
@@ -277,7 +277,7 @@ ASM_FILE Channel *gal_play_note_438804(int channel, int inst, int note, int tune
 }
 
 /* 0x4389db: change that note; 255 leaves it. No caller in the game */
-ASM_FILE int gal_change_note_4389db(Channel *channel, int tune, int volume, int pan)
+ASM_FILE int gal_change_note(Channel *channel, int tune, int volume, int pan)
 {
     __asm {
         enter 0, 0
@@ -286,10 +286,10 @@ ASM_FILE int gal_change_note_4389db(Channel *channel, int tune, int volume, int 
         mov ebx, channel
         test ebx, ebx
         je L3
-        sub ebx, offset gal_channels_45b2fc
+        sub ebx, offset gal_channels
         mov ax, CH.period
         add ax, word ptr tune
-        call gal_set_rate_436232
+        call gal_set_rate
         cmp byte ptr volume, 255
         je L1
         mov al, byte ptr volume
@@ -311,7 +311,7 @@ ASM_FILE int gal_change_note_4389db(Channel *channel, int tune, int volume, int 
 }
 
 /* 0x438a32: let that note go. No caller in the game */
-ASM_FILE int gal_let_go_438a32(Channel *channel)
+ASM_FILE int gal_let_go(Channel *channel)
 {
     __asm {
         enter 0, 0
@@ -320,7 +320,7 @@ ASM_FILE int gal_let_go_438a32(Channel *channel)
         mov ebx, channel
         test ebx, ebx
         je L1
-        sub ebx, offset gal_channels_45b2fc
+        sub ebx, offset gal_channels
         mov CH.note, 0x7f
         mov eax, 0
     L1:
@@ -332,7 +332,7 @@ ASM_FILE int gal_let_go_438a32(Channel *channel)
 }
 
 /* 0x438a5c: play a sample on a channel; 0: a free one, or the oldest. -1 or 255: as in the sample. A stereo sample takes two channels */
-ASM_FILE int galaxy_438a5c(int channel, Sample *sample, int rate, int volume, int pan, int keep)
+ASM_FILE int galaxy_sample_play(int channel, Sample *sample, int rate, int volume, int pan, int keep)
 {
     __asm {
         enter 0, 0
@@ -343,7 +343,7 @@ ASM_FILE int galaxy_438a5c(int channel, Sample *sample, int rate, int volume, in
         je L15
         cmp dword ptr [esi], 0x504d4153         ; SAMP
         jne L15
-        cmp gal_sfx_45ce58, 0
+        cmp gal_sfx, 0
         je L15
         mov cl, [esi]Sample.flags
         and ecx, 64
@@ -356,7 +356,7 @@ ASM_FILE int galaxy_438a5c(int channel, Sample *sample, int rate, int volume, in
         lea ebx, [ebx+ebx*4-80]
         jne L4
         xor ecx, ecx
-        mov cl, gal_sfx_45ce58
+        mov cl, gal_sfx
         mov edx, 0xffffffff
     L2:
         add ebx, 80
@@ -401,10 +401,10 @@ ASM_FILE int galaxy_438a5c(int channel, Sample *sample, int rate, int volume, in
     L7:
         mov CH.rate, eax
         xor edx, edx
-        div gal_rate_45cea0
+        div gal_rate
         mov CH.step, al
         xor eax, eax
-        div word ptr gal_rate_45cea0
+        div word ptr gal_rate
         mov CH.step_frac, ax
         mov al, [esi]Sample.volume
         cmp byte ptr volume, 255
@@ -477,7 +477,7 @@ ASM_FILE int galaxy_438a5c(int channel, Sample *sample, int rate, int volume, in
 }
 
 /* 0x438c7d: change that sample; -1 or 255 leaves it */
-ASM_FILE int galaxy_438c7d(Channel *channel, int rate, int volume, int pan)
+ASM_FILE int galaxy_sample_change(Channel *channel, int rate, int volume, int pan)
 {
     __asm {
         enter 0, 0
@@ -486,16 +486,16 @@ ASM_FILE int galaxy_438c7d(Channel *channel, int rate, int volume, int pan)
         mov ebx, channel
         test ebx, ebx
         je L6
-        sub ebx, offset gal_channels_45b2fc
+        sub ebx, offset gal_channels
         cmp rate, -1
         je L1
         mov eax, rate
         mov CH.rate, eax
         xor edx, edx
-        div gal_rate_45cea0
+        div gal_rate
         mov CH.step, al
         xor eax, eax
-        div word ptr gal_rate_45cea0
+        div word ptr gal_rate
         mov CH.step_frac, ax
     L1:
         cmp byte ptr volume, 255
@@ -527,7 +527,7 @@ ASM_FILE int galaxy_438c7d(Channel *channel, int rate, int volume, int pan)
 }
 
 /* 0x438cfd: stop a channel */
-ASM_FILE int galaxy_438cfd(Channel *channel)
+ASM_FILE int galaxy_channel_stop(Channel *channel)
 {
     __asm {
         enter 0, 0
@@ -536,7 +536,7 @@ ASM_FILE int galaxy_438cfd(Channel *channel)
         mov ebx, channel
         test ebx, ebx
         je L1
-        sub ebx, offset gal_channels_45b2fc
+        sub ebx, offset gal_channels
         mov CH.playing, 0
         mov eax, 0
     L1:
@@ -548,7 +548,7 @@ ASM_FILE int galaxy_438cfd(Channel *channel)
 }
 
 /* 0x438d27: a main volume of all: kept in gal_45ce55, which nothing reads */
-ASM_FILE int galaxy_438d27(int volume, int speed)
+ASM_FILE int galaxy_main_volume(int volume, int speed)
 {
     __asm {
         enter 0, 0
@@ -573,7 +573,7 @@ ASM_FILE int galaxy_438d27(int volume, int speed)
 }
 
 /* 0x438d52: the volume of the music, 0 to 128, at once (0) or with this step in each tick */
-ASM_FILE int galaxy_438d52(int volume, int speed)
+ASM_FILE int galaxy_music_volume(int volume, int speed)
 {
     __asm {
         enter 0, 0
@@ -605,7 +605,7 @@ ASM_FILE int galaxy_438d52(int volume, int speed)
 }
 
 /* 0x438da1: the volume of the samples, the same way */
-ASM_FILE int galaxy_438da1(int volume, int speed)
+ASM_FILE int galaxy_sample_volume(int volume, int speed)
 {
     __asm {
         enter 0, 0
@@ -637,7 +637,7 @@ ASM_FILE int galaxy_438da1(int volume, int speed)
 }
 
 /* 0x438df0: who to ask for more of a sample or of the music */
-ASM_FILE int galaxy_438df0(void *callback)
+ASM_FILE int galaxy_set_callback(void *callback)
 {
     __asm {
         enter 0, 0
@@ -646,7 +646,7 @@ ASM_FILE int galaxy_438df0(void *callback)
         cmp callback, 0
         je L1
         mov eax, callback
-        mov gal_callback_45cef4, eax
+        mov gal_callback, eax
         mov eax, 0
     L1:
         mov dword ptr [esp+0x1c], eax
@@ -657,7 +657,7 @@ ASM_FILE int galaxy_438df0(void *callback)
 }
 
 /* 0x438e14: 0 silent, 1 not, 2 change it */
-ASM_FILE int galaxy_438e14(Channel *channel, int how)
+ASM_FILE int galaxy_set_silent(Channel *channel, int how)
 {
     __asm {
         enter 0, 0
@@ -666,7 +666,7 @@ ASM_FILE int galaxy_438e14(Channel *channel, int how)
         mov ebx, channel
         test ebx, ebx
         je L2
-        sub ebx, offset gal_channels_45b2fc
+        sub ebx, offset gal_channels
         mov dl, byte ptr how
         cmp dl, 1
         jbe L1
@@ -685,7 +685,7 @@ ASM_FILE int galaxy_438e14(Channel *channel, int how)
 }
 
 /* 0x438e4f: the text of the version, and the name of the output */
-ASM_FILE int galaxy_438e4f(char **banner, char **driver)
+ASM_FILE int galaxy_version(char **banner, char **driver)
 {
     __asm {
         enter 0, 0
@@ -694,12 +694,12 @@ ASM_FILE int galaxy_438e4f(char **banner, char **driver)
         mov edi, banner
         test edi, edi
         je L1
-        mov ebx, gal_banner_44e7c4
+        mov ebx, gal_banner
         mov dword ptr [edi], ebx
         mov edi, driver
         test edi, edi
         je L1
-        mov ebx, gal_driver_44e7c8
+        mov ebx, gal_driver
         mov dword ptr [edi], ebx
         mov eax, 0
     L1:
@@ -711,23 +711,23 @@ ASM_FILE int galaxy_438e4f(char **banner, char **driver)
 }
 
 /* 0x438e83: how many channels are for the game's samples; 1 when it worked */
-ASM_FILE int galaxy_438e83(int n)
+ASM_FILE int galaxy_sample_channels(int n)
 {
     __asm {
         enter 0, 0
         pushad
         mov eax, 0
-        cmp gal_on_45ce9b, 1
+        cmp gal_on, 1
         je L2
         mov bl, byte ptr n
-        add bl, gal_loaded_45ce57
+        add bl, gal_loaded
         cmp bl, 64
         ja L2
-        sub bl, gal_loaded_45ce57
-        mov gal_sfx_45ce58, bl
+        sub bl, gal_loaded
+        mov gal_sfx, bl
         je L2
         xor ebx, ebx
-        movzx ecx, gal_sfx_45ce58
+        movzx ecx, gal_sfx
     L1:
         mov CH.muted, 255
         add ebx, 80
@@ -742,7 +742,7 @@ ASM_FILE int galaxy_438e83(int n)
 }
 
 /* 0x438ed3: the callback when there is none */
-ASM_FILE int gal_no_callback_438ed3(int a, int b, int c)
+ASM_FILE int gal_no_callback(int a, int b, int c)
 {
     __asm {
         enter 0, 0

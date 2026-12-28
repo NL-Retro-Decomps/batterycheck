@@ -2,8 +2,8 @@
 
 typedef struct { char pad_00[0x138]; int autox[8]; int autoy[8]; } LevelLayers;
 extern LevelLayers lvl_layers;   /* 0x4a1513 */
-extern int layer_46ee20[8];             /* 0x46ee20 */
-extern int layer_46ee40[8];             /* 0x46ee40 */
+extern int layer_speed_y[8];             /* 0x46ee20 */
+extern int layer_speed_x[8];             /* 0x46ee40 */
 extern int layer_scrolly[8];             /* 0x46eea0 */
 extern int layer_scrollx[8];             /* 0x46eee0 */
 extern char layer_452700[8];            /* 0x452700 */
@@ -35,11 +35,11 @@ void __fastcall layer_positions(int n, int x, int y, RECT *rc)
     y += (h - 200) << 15;
     for (i = 0; i < 7; i++) {
         if (lvl_layers.autox[i] == 0)
-            layer_scrollx[i] = fixmul_in(layer_46ee40[i], x);
+            layer_scrollx[i] = fixmul_in(layer_speed_x[i], x);
         else
             layer_scrollx[i] = lvl_layers.autox[i] * t;
         if (lvl_layers.autoy[i] == 0)
-            layer_scrolly[i] = fixmul_in(layer_46ee20[i], y);
+            layer_scrolly[i] = fixmul_in(layer_speed_y[i], y);
         else
             layer_scrolly[i] = lvl_layers.autoy[i] * t;
         layer_scrollx[i] += (320 - w) << 15;

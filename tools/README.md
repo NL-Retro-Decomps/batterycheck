@@ -21,10 +21,11 @@ Every tool prints its usage with no arguments.
 | `vc5/gas.py FILE.s FILE.OBJ` | assemble a `src/*.s` file with GNU as into a Win32 object; `src/check.sh` runs it |
 | `winrun.py start --exe PATH` | run another build (the hybrid) as `Hybrid.exe` in the game folder |
 | `winmem.py EXPERIMENT.py` | start the original and read or write its variables while it plays (`experiments/rules.py`: keys, cheats, batteries, the boss) |
+| `fields.py LIST` | give fields of structures other names; the compiler finds which uses belong to which structure |
 | `rename.py [-n] LIST` | give functions and variables other names in the source, the notes and the tools at once, and keep the evidence in `data/battery_names.txt` |
 | `relink.py [--ours]` | link `.work/src` into a complete `.work/link/Battery.exe` with the game's linker and compare it with the original; `--ours`: also our version of functions that do not match |
 | `replay.py check SCRIPT` | play a script of `data/replays/` tick by tick in the original and the hybrid, and compare the state and every pixel; `self` compares the original with itself |
-| `vc5/variants.py FUNC 0xADDR FILE.py` | compile many spellings of one function (copies of battery.c that FILE.py puts in `V`) and print each one's differing-row count |
+| `vc5/variants.py FUNC 0xADDR FILE.py` | compile many spellings of one function (copies of its file that FILE.py puts in `V`) and print each one's differing-row count |
 | `vc5/symshift.py [N...]` | rows of each near miss against the number of symbols before it: which ones depend on it, and the best number for `permute.py 0xADDR+N` |
 | `vc5/aliasclimb.py SECONDS 0xADDR[+N] 'A=>B'... [START.c]` | climb over which references use the local pointer (`o->`) and which are written out (`objects[n].`), 15 copies to a build |
 | `vc5/unalias.py 0xADDR START.c 'A=>B'` | takes the written-out references that are not needed out of a result of `aliasclimb.py` |
@@ -33,7 +34,7 @@ Every tool prints its usage with no arguments.
 | `vc5/permute_test.py [ROUNDS [SEED]]` | checks that the rewrites of `permute.py` keep the meaning: random copies of small functions, compiled with gcc and compared. Run it after adding a rule |
 | `vc5/permmin.py 0xADDR[+N] [--apply]` | takes out of a permuter result what its score does not need |
 | `vc5/nearrefs.py [NAME...]` | addresses and strings a near miss uses that the game's function does not (the row diff masks them) |
-| `vc5/placesweep.py FUNC 0xADDR [LAST]` | the function's row count when moved after each of the last LAST functions in battery.c (its code follows what comes before it, GOTCHAS) |
+| `vc5/placesweep.py FUNC 0xADDR [LAST]` | the function's row count when moved after each of the last LAST functions in its file (its code follows what comes before it, GOTCHAS) |
 | `vc5/declsweep.py FUNC 0xADDR` | the function's row count with 0..12 extra declarations before it (VC5's call-order tie-break, GOTCHAS) |
 | `vc5/todo.py [MAXSIZE]` / `-d 0xADDR` | unnamed game functions, smallest first / one disassembled with names and strings |
 | `vc5/nearmiss.py [--no-build]` | rank the near misses by differing rows into `src/nearmiss.txt`, keeping its hand-written status column |
