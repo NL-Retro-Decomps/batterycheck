@@ -73,6 +73,7 @@ typedef struct Anim {                   /* 8 bytes, table at 0x4a77c0 */
 #define EVENT_SOUND_NEAR        1
 #define EVENT_BELT              10      /* moves what stands on it */
 #define EVENT_EXIT              17
+#define EVENT_START             29
 #define EVENT_BATTERY_HOLDER    33
 #define EVENT_FLOAT             35
 #define EVENT_PUMP              37

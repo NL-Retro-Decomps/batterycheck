@@ -119,10 +119,10 @@ void object_shatter(int n, int kind)
         if (kind == 0) {
             s->vx = ((rnd() & 0x7fff) - 0x3fff) * 4;
             s->vy = (-0x4000 - (rnd() & 0x7fff)) * 4;
-            s->used = PARTICLE_DEBRIS;
+            s->kind = PARTICLE_DEBRIS;
         } else if (kind == 1) {
             s->vy = rnd() & 0x7fff;
-            s->used = PARTICLE_EMBER;
+            s->kind = PARTICLE_EMBER;
             s->field_15 = rnd() & 3;
             s->field_17 = 0x28;
             m = rnd() & 7;
@@ -131,7 +131,7 @@ void object_shatter(int n, int kind)
         } else if (kind == 2) {
             s->vx = ((rnd() & 0x7fff) - 0x3fff) * 8;
             s->vy = (-0x4000 - (rnd() & 0x7fff)) * 8;
-            s->used = PARTICLE_DEBRIS;
+            s->kind = PARTICLE_DEBRIS;
             s->field_15 = rnd() & 3;
         }
         s->draws = 1;

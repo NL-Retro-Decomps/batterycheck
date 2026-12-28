@@ -43,7 +43,7 @@ int slots_advance(void)
     n = slot_next;
     if (n < 512) {
         for (i = n; i < 512; i++)
-            if (!slots[i].used)
+            if (!slots[i].kind)
                 break;
     } else
         i = 512;
@@ -59,7 +59,7 @@ void slot_free(int n)
 {
     if (n < slot_next)
         slot_next = n;
-    slots[n].used = 0;
+    slots[n].kind = 0;
 }
 
 /* 0x4161b0: spawn a type-3 particle in slots near (x, y) */
@@ -75,7 +75,7 @@ void particle_spawn_3(int x, int y)
         s->y = y - (rnd() & 0x7fff) * 2;
         s->field_15 = (char)(rnd() & 3);
         s->draws = 1;
-        s->used = PARTICLE_SMOKE;
+        s->kind = PARTICLE_SMOKE;
         s->field_17 = 0x47;
     }
 }
@@ -92,7 +92,7 @@ void particle_spawn_kind(int x, int y, int kind)
     s->x = x;
     s->y = y;
     s->draws = 1;
-    s->used = (char)kind;
+    s->kind = (char)kind;
     if (kind == 2)
         return;
     if (kind == 3) {
@@ -119,7 +119,7 @@ void particle_spawn_5(int x, int y, int unused)
     s->x = x;
     s->y = y;
     s->draws = 1;
-    s->used = PARTICLE_SPARK;
+    s->kind = PARTICLE_SPARK;
     s->field_15 = 0;
     s->field_17 = 0x28;
     s->vy = -(rnd() & 0x7fff) * 4;
@@ -140,7 +140,7 @@ void particle_spawn_score(int x, int y, unsigned int score)
     s->vx = -0x8000 - (rnd() & 0x3fff);
     s->vy = -0x10000 - (rnd() & 0x7fff);
     s->draws = 1;
-    s->used = PARTICLE_SCORE;
+    s->kind = PARTICLE_SCORE;
     s->field_15 = 0;
     sprintf(&s->field_17, "%u", score);
 }
@@ -236,7 +236,7 @@ void particle_spawn_7(int x, int y)
     s->vx = (rnd() & 0x3fff) - 0x1fff;
     s->vy = (rnd() & 0x3fff) + 0x8000;
     s->draws = 1;
-    s->used = PARTICLE_RAIN;
+    s->kind = PARTICLE_RAIN;
     s->field_15 = 0;
     s->field_17 = 0;
     s->field_18 = 0;
@@ -257,7 +257,7 @@ void water_bubble(int x, int y, int id)
     s->vx = (rnd() & 0x3fff) - 0x1fff;
     s->vy = (-0x2000 - (rnd() & 0x7fff)) * 2;
     s->draws = 1;
-    s->used = PARTICLE_BUBBLE;
+    s->kind = PARTICLE_BUBBLE;
     s->field_15 = 0;
     s->field_17 = id;
     s->field_18 = 0;
@@ -281,7 +281,7 @@ void particle_spawn(int x, int y)
     s->vx = 0x7ff - (rnd() & 0xfff);
     s->vy = (rnd() & 0x7fff) * 8 + 0x50000;
     s->draws = 1;
-    s->used = PARTICLE_RAIN;
+    s->kind = PARTICLE_RAIN;
     s->field_15 = 0;
     s->field_17 = 0;
     s->field_18 = 0;
@@ -347,7 +347,7 @@ void particle_spawn_9(int x, int y, int a)
     s->x = x;
     s->y = y;
     s->draws = 1;
-    s->used = PARTICLE_BURST;
+    s->kind = PARTICLE_BURST;
     s->field_15 = 0;
     s->field_17 = 0;
     if (a < 0) {
@@ -372,9 +372,9 @@ void particles_draw(int n)
         Slot *s = &slots[i];
         int kind;
 
-        if (slots[i].used == 0)
+        if (slots[i].kind == 0)
             continue;
-        kind = s->used;
+        kind = s->kind;
         x = (s->x - p->view_x) / 65536;
         y = (s->y - p->view_y) / 65536;
         if (kind >= PARTICLE_TILE) {
@@ -584,13 +584,13 @@ void particles_update(void)
 
     for (i = 0; i < 512; i++) {
         s = &slots[i];
-        if (slots[i].used == 0)
+        if (slots[i].kind == 0)
             continue;
         if (!s->draws && slots_drawn) {
             slot_free(i);
             continue;
         }
-        if (s->used == PARTICLE_DEBRIS) {
+        if (s->kind == PARTICLE_DEBRIS) {
             if (s->vx > 0x100)
                 s->vx -= 0x100;
             else if (s->vx < -0x100)
@@ -614,7 +614,7 @@ void particles_update(void)
                 else
                     s->y += s->vy;
             }
-        } else if (s->used == PARTICLE_EMBER) {
+        } else if (s->kind == PARTICLE_EMBER) {
             if (!(rnd() & 7)) {
                 s->field_17++;
                 if (!(rnd() & 7))
@@ -633,14 +633,14 @@ void particles_update(void)
                 s->y -= s->vy;
                 s->vy = -(s->vy / 2);
             }
-        } else if (s->used == PARTICLE_SMOKE) {
+        } else if (s->kind == PARTICLE_SMOKE) {
             s->y += -(rnd() & 0x7fff) * 2;
             s->x += sine[rnd() & 0x3ff];
             if (!(rnd() & 0xf))
                 s->field_17--;
             if (s->field_17 < 0x40)
                 slot_free(i);
-        } else if (s->used == PARTICLE_DRIP) {
+        } else if (s->kind == PARTICLE_DRIP) {
             if (!(rnd() & 7))
                 s->field_17++;
             if (s->field_17 > 0x27) {
@@ -652,7 +652,7 @@ void particles_update(void)
             else
                 s->vy += cur_level.field_00 / 4;
             s->y += s->vy;
-        } else if (s->used == PARTICLE_BURST) {
+        } else if (s->kind == PARTICLE_BURST) {
             if (!(rnd() & 3))
                 s->field_17++;
             if (s->field_17 > 10) {
@@ -662,16 +662,16 @@ void particles_update(void)
             s->vy += 0x1000;
             s->y += s->vy;
             s->x += s->vx;
-        } else if (s->used == PARTICLE_SPARK) {
+        } else if (s->kind == PARTICLE_SPARK) {
             s->vy += 0x1000;
             s->y += s->vy;
             s->x += s->vx;
-        } else if (s->used == PARTICLE_SCORE) {
+        } else if (s->kind == PARTICLE_SCORE) {
             s->y += s->vy;
             s->x += s->vx;
             s->vy += s->vy / 16;
             s->vx += s->vx / 16;
-        } else if (s->used == PARTICLE_BUBBLE) {
+        } else if (s->kind == PARTICLE_BUBBLE) {
             if (s->field_18 >= 8) {
                 if (!((i ^ game_ticks) & 7))
                     s->field_18++;
@@ -687,7 +687,7 @@ void particles_update(void)
                 if (s->y < o->y + 0xa0000 || s->x < o->x + 0x80000 || s->x > ((o->xspeed - 8) << 16) + o->x)
                     s->field_18 = 8;
             }
-        } else if (s->used == PARTICLE_RAIN) {
+        } else if (s->kind == PARTICLE_RAIN) {
             if (!s->field_18) {
                 s->x += s->vx;
                 s->y += s->vy;
@@ -729,7 +729,7 @@ void particles_update(void)
                         slot_free(i);
                 }
             }
-        } else if (s->used >= PARTICLE_TILE) {
+        } else if (s->kind >= PARTICLE_TILE) {
             int gravity;
 
             s->y += s->vy;

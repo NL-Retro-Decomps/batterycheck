@@ -381,7 +381,7 @@ void obj_umbrella(int n)
                 x = o->x + 80*65536;
             y0 = o->y0;
             e = event_get(x >> 21, y0 >> 21);
-            if (e == 0x27 || mask_solid_at(x, y0)) {
+            if (e == EVENT_TURN || mask_solid_at(x, y0)) {
                 if (o->vx > 0)
                     o->accel = -abs(o->accel);
                 else

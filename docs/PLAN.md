@@ -64,7 +64,9 @@ order; each step ends with `tools/check.sh` at 581 of 581, and each batch with `
    - Functions and most variables: done. What still has an address in its name has no known meaning yet, does nothing (`one_41b130`), or is a
      second name of an address, which has to go without changing the compiled code.
    - Fields (`tools/fields.py`): 72 done. `field_50` to `field_74` of `Object` stay: each behaviour uses them for something else.
-   - To do: the fixed numbers (states, events, sounds, animation sets) and locals.
+   - Fixed numbers: events, object states and classes, player animations, sounds, animation sets, particles and exit states have names
+     (`src/battery.h`, with where each kind of name comes from). `event_param`'s bit fields and the menu's Windows ids still are numbers.
+   - To do: locals, a few at a time, where a function is worked on.
 2. **Structure.** `battery.c` is split into 24 files with a header per subsystem, `structs.h` and `helpers.h` (2026-12-28, 581 of 581, relinked
    exe identical). What it took: [MATCHING.md](MATCHING.md), "Splitting". To do: one line per function on what it does, where that is
    missing, and the small files from before the split (`f407170.c`, `f411090.c`, `tiles.c`, `sprites.c`) into the same shape.

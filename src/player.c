@@ -713,7 +713,7 @@ void player_find_start(int player_idx)
     count = 0;
     for (y = 0; y <= cur_level.map_h; y++) {
         for (x = 0; x <= cur_level.map_w; x++) {
-            if ((unsigned char)event_map_rows[y][x] == 0x1d && count < 2048) {
+            if ((unsigned char)event_map_rows[y][x] == EVENT_START && count < 2048) {
                 log_printf("found (%i,%i)", x, y);
                 positions[count].x = x << 21;
                 positions[count].y = y << 21;

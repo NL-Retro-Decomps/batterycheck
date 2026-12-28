@@ -514,6 +514,10 @@ one, so run `tools/check.sh` after each move.
 - **A missing Windows header can be the problem too.** `window_proc` needs 120 to 320 more symbols before it: `#include <ddraw.h>` gives them.
 - **A sum of globals follows the order of their declarations.** `window_proc` also needs `win_border_w` declared after the headers, so it is in
   no header. The same goes for `frame_count`: `obj_battery_holder` needs it declared inside the function, and that does nothing once a header has it.
+- **An included file is a symbol, a `#define` is not** (CONFIRMED 2026-12-28 by compiles that differ in one thing). A header with only
+  `#define`s broke `obj_lift` and `obj_stamper` wherever its `#include` stood; the same lines pasted in the file did nothing, and neither did 1 to 64
+  more of them. So the names of the game's numbers are in `battery.h`. With `/FR` a `#define` counts too: `quads.c` leaves them out
+  (`NO_NUMBERS`), because one more already breaks `quad_draw_translucent`.
 - **Vary two distances at the same time** when one count finds nothing: symbols before the structures, and between the globals and the function.
   Count rows, not the first difference: an early swap hides that the rest is right.
 - **`quad_draw` and `quad_draw_translucent` depend on the whole file, also on what comes after them** (CONFIRMED by a probe: somewhere between
