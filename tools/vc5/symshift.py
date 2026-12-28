@@ -3,32 +3,36 @@
 
     tools/vc5/symshift.py [N...]
 
-VC5's operand order and register choice follow symbol numbers. This compiles src/battery.c with N
+VC5's operand order and register choice follow symbol numbers. This compiles the file of the first near miss with N
 declarations added at its top (default: residues 0..7 in 16 blocks of 32) and prints, for each near
 miss, its rows now, its best rows and the first N that give them. Needs a finished src/check.sh run.
 Search one with `permute.py 0xADDR+N`; when it matches, move the function (or a declaration) so that
 it has that many symbols before it.
 """
 import re
-import shutil
 import subprocess
 import sys
 from multiprocessing import Pool
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import cart  # noqa: E402
 import permute as p  # noqa: E402
+import srcfile  # noqa: E402
 from hybrid import checked  # noqa: E402
 
-SRC, NEAR = cart.SRC.read_text(), {k: v[0] for k, v in checked().items() if v[1] == "DIFFER"}
+NEAR = {k: v[0] for k, v in checked().items() if v[1] == "DIFFER"}
+if not NEAR:
+    sys.exit("no near misses in .work/src/check.txt: nothing to do")
+FILE = srcfile.find(hex(next(iter(NEAR.values()))))  # one file at a time: that of the first near miss
+SRC = FILE.read_text()
+NEAR = {k: a for k, a in NEAR.items() if srcfile.find(hex(a)) == FILE}
 FLAGS = (re.findall(r"^/\* cflags: (.*) \*/$", SRC, re.M) or ["/O2"])[0].split()
 
 
 def one(n):
     d = p.R / ".work/symshift" / str(n)
     d.mkdir(parents=True, exist_ok=True)
-    shutil.copy(p.R / "src/battery.h", d)
+    srcfile.headers(d)
     (d / "u.c").write_text(p.shift(SRC, n))
     (d / "u.obj").unlink(missing_ok=True)
     subprocess.run([str(p.R / "tools/vc5/cl.sh"), "/nologo", "/c", "/W3", *FLAGS, "u.c"], cwd=d, capture_output=True)
@@ -43,7 +47,7 @@ def main():
     with Pool(5) as pool:
         res = dict(pool.imap_unordered(one, ns, 1))
     if not res[0]:
-        sys.exit("src/battery.c does not compile")
+        sys.exit(f"{FILE} does not compile")
     rows = []
     for k, va in NEAR.items():
         best = min(r[k] for r in res.values() if r)

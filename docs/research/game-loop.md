@@ -7,7 +7,7 @@ Status: OPEN (WinMain and its helpers read; `MainProg` 0x401c80 and the frame lo
 `WinMain` 0x41cfb0 lets one copy run, starts the clock, reads the command
 line, opens the log, checks the Windows version and the colour depth, makes
 the window, and calls `game_main` ("MainProg" in the log), then the shutdown
-`program_exit`. The C is in `src/battery.c` (8 rows from a match).
+`program_exit`. The C is in `src/startup.c`.
 
 ## Findings
 

@@ -6,7 +6,7 @@
 VC5 keeps `o->x` and `objects[n].x` apart, so a near miss can hang on a few references. This flips
 random references between the two spellings, 15 copies to a build, in JOBS processes (default 3),
 and keeps what lowers the score of permute.py. +N adds N declarations at the top of the file
-(symshift.py). START.c is a function to start from in place of the one in src/battery.c, such as an
+(symshift.py). START.c is a function to start from in place of the one in src/, such as an
 earlier result. The best one is written to .work/aliasclimb/0xADDR/best.c. Flips only that pair:
 read the winner before use.
 """
@@ -19,7 +19,7 @@ from multiprocessing import Pool
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import cart  # noqa: E402
+import srcfile, cart  # noqa: E402
 import permute as p  # noqa: E402
 
 N = 15
@@ -28,7 +28,7 @@ N = 15
 def climb(a):
     seed, limit, addr, pairs, start = a
     p.OUT = p.R / '.work/aliasclimb' / addr / str(seed)
-    s = p.Search(addr, cart.SRC.read_text())
+    s = p.Search(addr, srcfile.find(addr).read_text())
     s.head, body = p.cparse.split(start or s.src0)
     words = sorted({w for q in pairs for w in q}, key=len, reverse=True)
     other = {a: b for q in pairs for a, b in (q, q[::-1])}

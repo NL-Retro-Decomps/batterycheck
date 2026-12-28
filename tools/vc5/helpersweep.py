@@ -11,14 +11,13 @@ builds at a time (default 4).
 """
 import os
 import re
-import shutil
 import subprocess
 import sys
 from multiprocessing import Pool
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import cart  # noqa: E402
+import srcfile  # noqa: E402
 import permute as p  # noqa: E402
 
 
@@ -34,7 +33,7 @@ def rows(a):
     k, name, text, users = a
     d = p.R / '.work/helpersweep' / str(k)
     d.mkdir(parents=True, exist_ok=True)
-    shutil.copy(p.R / 'src/battery.h', d)
+    srcfile.headers(d)
     (d / 'u.obj').unlink(missing_ok=True)
     (d / 'u.c').write_text(text)
     subprocess.run([str(p.R / 'tools/vc5/cl.sh'), '/nologo', '/c', '/W3', '/O2', 'u.c'], cwd=d, capture_output=True)
@@ -46,7 +45,8 @@ def rows(a):
 
 if __name__ == '__main__':
     helper, spec, n = sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 0
-    src = cart.SRC.read_text()
+    # SRC=src/FILE.c: whose callers to compile. The helpers are in helpers.h: put its text in place of the #include
+    src = Path(os.environ['SRC']).read_text().replace('#include "helpers.h"\n', (p.R / 'src/helpers.h').read_text())
     i, j = p.helper_span(src, helper)
     forms = [('base', src[i:j])]
     exec(Path(spec).read_text(), {'h': src[i:j], 'v': lambda name, text: forms.append((name, text))})

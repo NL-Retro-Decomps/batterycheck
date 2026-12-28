@@ -20,7 +20,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
 - STRONGLY SUPPORTED (code 0x401da0 compares `[obj+0]` with the code address
   0x404c60; 0x4097c0 object_free stores 0 there): field 0x00 is the
   behaviour function pointer and 0 marks a free record. No caller of it
-  is matched yet. Port: `Object.behavior`, `src/battery.c`.
+  is matched yet. C: `Object.behavior`, `src/structs.h`.
 - STRONGLY SUPPORTED (code 0x4096e0, `rep movsd` of 0x20 dwords from
   0x4d83a0 + event*0x80): every event id has a whole template object in
   `event_info`; creating an object copies the template, then sets x, y
@@ -266,7 +266,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   end banner?). Its switch is a jump table with a byte index table; case
   0x10 falls through into 14, and an inner switch on field 0x58 has its own
   table. Gap: what the anims show; the end banner.
-- LIKELY (code 0x401f50, near miss in `src/battery.c`, 250 rows; the earlier "811 instructions like
+- LIKELY (code 0x401f50, `obj_sucker_orange` in `src/behaviours.c`, matched; the earlier "811 instructions like
   the game's, 324 rows" was wrong: the game has two copies of the draw tail, ours had one,
   corrected 2026-11-22): event 51 is a walking
   creature that wakes, chases and grabs the player. State 0: its event tile's
@@ -315,7 +315,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   `anim_set_22`), event 52 set 4 (0x4a7750, port: `anim_set_4`).
   WRONG, corrected: an earlier note here read 0x4a7798 as an id counter that
   only moves up; it is a per-set base, fixed after loading.
-- STRONGLY SUPPORTED (code 0x404250, near miss in `src/battery.c`): event 52
+- STRONGLY SUPPORTED (code 0x404250, matched in `src/behaviours.c`): event 52
   is event 51's creature with its own art (anim set 4) and a second walk. The
   ten case bodies are in the same source order as event 51's (byte index
   table 0x404c38, jump table 0x404c08), and states 0, 0x24, 0x13, 0x1d, 0x20,

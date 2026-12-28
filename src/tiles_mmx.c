@@ -1,8 +1,8 @@
 #include <windows.h>
 
-/* The renderer for processors with MMX: layers_draw_soft and tile_block_draw (battery.c) once more, with other tile routines and an emms */
+/* The renderer for processors with MMX: layers_draw_soft and tile_block_draw (layers.c) once more, with other tile routines and an emms */
 
-typedef struct SurfaceWrap {            /* 0x44 bytes; battery.c has all of it */
+typedef struct SurfaceWrap {            /* 0x44 bytes; structs.h has all of it */
     char pad_00[0x1c];
     void *pixels;                       /* 0x1c */
 } SurfaceWrap;

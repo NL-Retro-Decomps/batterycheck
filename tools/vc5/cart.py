@@ -7,7 +7,7 @@ SPEC.py is Python that fills F[(name, addr)] = [(old, [new, ...]), ...]: each
 `old` must occur exactly once in that function's text (its address comment to
 its closing brace); keeping `old` is always tried too; body(addr) gives a function's
 statements. Every combination goes
-into src/battery.c as a renamed copy (NAME_v12), all of them in JOBS=N files
+into the function's file as a renamed copy (NAME_v12), all of them in JOBS=N files
 (default 4), so hundreds of spellings cost a few seconds. Copies that do not
 compile are dropped and named. Other functions are cut to prototypes. Prints
 the best row counts and the alternatives that gave them; --apply writes the
@@ -21,8 +21,7 @@ from multiprocessing import Pool
 from pathlib import Path
 R = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(R / 'tools' / 'vc5'))
-import objmatch
-SRC = R / 'src' / 'battery.c'
+import objmatch, srcfile
 
 
 def body_end(src, i):
@@ -121,7 +120,7 @@ def build(job):
     n, src, names, C, picks = job
     d = R / '.work' / 'cart' / str(n)
     d.mkdir(parents=True, exist_ok=True)
-    shutil.copy(R / 'src' / 'battery.h', d)
+    srcfile.headers(d)
     bad, errs = set(), []
     for _ in range(6):
         t, where = src, []
@@ -137,7 +136,7 @@ def build(job):
             where.append(cur)
         (d / 'battery.c').write_text(t)
         (d / 'battery.obj').unlink(missing_ok=True)
-        r = subprocess.run([str(R / 'tools/vc5/cl.sh'), '/nologo', '/c', '/W3', '/O2', 'battery.c'], cwd=d, capture_output=True)
+        r = subprocess.run([str(R / 'tools/vc5/cl.sh'), '/nologo', '/c', '/W3', *srcfile.flags(t).split(), 'battery.c'], cwd=d, capture_output=True)
         if (d / 'battery.obj').exists():
             break
         el = re.findall(r'battery\.c\((\d+)\) : (?:fatal )?error (.*)', r.stdout.decode(errors='replace'))
@@ -156,6 +155,7 @@ def build(job):
 def main():
     apply = '--apply' in sys.argv
     F = {}
+    SRC = srcfile.first(sys.argv[-1])  # all functions of one script stand in one file
     src = SRC.read_text()
 
     def body(a):
