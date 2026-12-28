@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Does a function's code depend on where it stands in src/battery.c?
+"""Does a function's code depend on where it stands in its file?
 
     tools/vc5/placesweep.py FUNC 0xADDR [LAST]
 
 Moves FUNC (its address comment and body) to just after each of the LAST
-(default 20) functions defined before it in src/battery.c, compiles every
+(default 20) functions defined before it in that file, compiles every
 copy in .work/placesweep/FUNC/<after>/ and prints FUNC's differing-row
 count for each position. VC5's register choices and call order follow what
 comes before a function, not only the number of declarations (GOTCHAS:
@@ -18,9 +18,12 @@ import re
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import srcfile  # noqa: E402
+
 func, addr = sys.argv[1], sys.argv[2]
 last = int(sys.argv[3]) if len(sys.argv) > 3 else 20
-src = open('src/battery.c').read()
+src = srcfile.find(addr).read_text()
 start = re.search(r'^/\* %s[: ]' % addr, src, re.M).start()  # as src/check.sh finds it
 fdef = re.search(r'\n[a-z][^\n;]*\b%s\([^)]*\)\n\{' % func, src[start:])
 end = src.index('\n}\n', start + fdef.start()) + 3
@@ -39,11 +42,11 @@ for e in ends[-last:] + [None]:
     d = os.path.join(base, name)
     os.makedirs(d, exist_ok=True)
     open(os.path.join(d, 'battery.c'), 'w').write(text)
-    open(os.path.join(d, 'battery.h'), 'w').write(open('src/battery.h').read())
+    srcfile.headers(d)
     obj = os.path.join(d, 'battery.obj')
     if os.path.exists(obj):
         os.remove(obj)
-    subprocess.run(f'cd {d} && {os.path.abspath("tools/vc5/cl.sh")} /nologo /c /W3 /O2 battery.c > build.log 2>&1',
+    subprocess.run(f'cd {d} && {os.path.abspath("tools/vc5/cl.sh")} /nologo /c /W3 {srcfile.flags(src)} battery.c > build.log 2>&1',
                    shell=True)
     if not os.path.exists(obj):
         res.append((name, 'compile failed'))

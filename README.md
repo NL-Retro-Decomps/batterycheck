@@ -68,7 +68,7 @@ the compiler.
 tools/check.sh                                  # compile everything, and name each function that no longer matches
 src/check.sh                                    # the result of every function
 .work/venv/bin/python tools/progress.py         # rewrite the progress pages and the numbers above
-.work/venv/bin/python tools/vc5/objmatch.py --diff .work/src/BATTERY.OBJ NAME 0xADDR    # where one function differs
+.work/venv/bin/python tools/vc5/objmatch.py --diff .work/src/FILE.OBJ NAME 0xADDR       # where one function differs
 ```
 
 ### The whole program

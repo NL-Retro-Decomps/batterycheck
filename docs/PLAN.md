@@ -65,11 +65,9 @@ order; each step ends with `tools/check.sh` at 581 of 581, and each batch with `
      second name of an address, which has to go without changing the compiled code.
    - Fields (`tools/fields.py`): 72 done. `field_50` to `field_74` of `Object` stay: each behaviour uses them for something else.
    - To do: the fixed numbers (states, events, sounds, animation sets) and locals.
-2. **Structure.** One header with every variable, its address and its meaning; one with the structures; `battery.c` split into a file per
-   subsystem (`data/battery_subsystems.txt`). The compiler's code depends on what stands before a function in its file
-   ([MATCHING.md](MATCHING.md)). Measured 2026-12-28 with `tools/vc5/splittest.py`: of the 359 functions in `battery.c` 339 still match in a file
-   of their subsystem, with all declarations kept in their place. The 20 others need the right declarations before them
-   (`tools/vc5/declsweep.py`) or another place. Not measured: the same with one shared header.
+2. **Structure.** `battery.c` is split into 24 files with a header per subsystem, `structs.h` and `helpers.h` (2026-12-28, 581 of 581, relinked
+   exe identical). What it took: [MATCHING.md](MATCHING.md), "Splitting". To do: one line per function on what it does, where that is
+   missing, and the small files from before the split (`f407170.c`, `f411090.c`, `tiles.c`, `sprites.c`) into the same shape.
 3. **The port** ([port/README.md](../port/README.md)): the same source with SDL3, 32-bit for Linux and Windows, and wasm32 for the browser. The game's
    `__asm`, DirectDraw and GALAXY's mixer need C in their place. The data tables that are not in `src/` yet
    ([research/linking.md](research/linking.md)) come from the player's own `Battery.exe`.

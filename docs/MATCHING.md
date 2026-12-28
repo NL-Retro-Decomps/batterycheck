@@ -66,7 +66,7 @@ has no source available: its C half is decompiled like the game itself.
 
 ```sh
 src/check.sh                          # compile every src/*.c, compare every function
-.work/venv/bin/python tools/vc5/objmatch.py --diff .work/src/BATTERY.OBJ NAME 0xADDR
+.work/venv/bin/python tools/vc5/objmatch.py --diff .work/src/FILE.OBJ NAME 0xADDR
 .work/venv/bin/python tools/progress.py   # docs/progress/PROGRESS.md, docs/progress/BATTERYPROGRESS.*
 ```
 
@@ -85,7 +85,7 @@ VC5's code for a function depends on what came before it in the same file
 
 ## 5. Matching one function
 
-1. **Write the C** in `src/battery.c`, after the functions already there,
+1. **Write the C** in the file of its subsystem in `src/`, after the functions already there,
    with the address comment above it. Declare new globals and prototypes
    right before the function that first uses them, not at the top of the file.
 2. **Run `src/check.sh`.** MATCH: update the findings, the names and
@@ -111,7 +111,7 @@ VC5's code for a function depends on what came before it in the same file
    - store order, signedness (`unsigned` for `jae`), a `switch` case
      tail-merged with its default.
 5. **Probe spellings in bulk:** `tools/vc5/variants.py FUNC 0xADDR FILE.py`
-   compiles every copy of `battery.c` that FILE.py puts in `V` and prints each
+   compiles every copy of the function's file that FILE.py puts in `V` and prints each
    one's row count. Apply the winner to `src/` and run the whole check.
    For several functions, or alternatives in several places, use
    `tools/vc5/cart.py [--apply] SPEC.py`: it tries every combination, packed
@@ -123,7 +123,7 @@ VC5's code for a function depends on what came before it in the same file
    A function that stays a few rows off can match at another place in the
    file (0x426560, 0x42a620, 0x40dec0, 0x40edf0): moving it is cheap to try.
 6. **Write down what you learned.** A near miss keeps a `differs:` note in
-   its comment in `src/battery.c` with the causes and the spellings tried,
+   its comment in `src/` with the causes and the spellings tried,
    and its `src/nearmiss.txt` line the count and the status. A
    new lever goes into GOTCHAS, and into `../DREA/harness/TRAPS.md` when it
    is about VC5 rather than this game. Commit after each function.
@@ -497,3 +497,26 @@ For a long time 16 rows were left: the slots -0x18 and -0x1c were swapped, and o
   slots that differ, and apart from that the other rows. `permute.py` counts rows, and stopped at 5 with a form nobody would write.
 - The order of the two loads then depended on the number of variables: with `state` and `dither` as variables of their own it is right.
 - The match is CONFIRMED. The names, and that the original shared its counters in exactly this way, are SPECULATIVE: other mixes with the same number may match too.
+
+## Splitting `battery.c` into a file per subsystem
+
+Done 2026-12-28: `battery.c` (359 functions) became 24 files with a header per subsystem, `structs.h` and `helpers.h`; all still match and the
+linked exe is the original's. Every result here is a compile compared with the game. Moving a function or a declaration can break another
+one, so run `tools/check.sh` after each move.
+
+- **What moves a function's code** is the list of symbols before it: how many, and in which order those that the function uses were declared
+  (STRONGLY SUPPORTED: counts and orders changed one at a time). For a count that works, the count plus 512 worked too in the functions tried.
+- **Replacing bodies by prototypes is not neutral:** a body adds symbols (locals, labels).
+- **The order of the headers is a lever,** and so is the order of the functions in the file. A random search over both, keeping what is not
+  worse, solved all but six functions. The orders in the files come from that search and mean nothing else.
+- **A header that the file does not need can be the problem.** `obj_stamper` and `obj_stamper_long` never matched behind all headers and did
+  at once with the eight that they need (`stampers.c`).
+- **A missing Windows header can be the problem too.** `window_proc` needs 120 to 320 more symbols before it: `#include <ddraw.h>` gives them.
+- **A sum of globals follows the order of their declarations.** `window_proc` also needs `win_border_w` declared after the headers, so it is in
+  no header. The same goes for `frame_count`: `obj_battery_holder` needs it declared inside the function, and that does nothing once a header has it.
+- **Vary two distances at the same time** when one count finds nothing: symbols before the structures, and between the globals and the function.
+  Count rows, not the first difference: an early swap hides that the rest is right.
+- **`quad_draw` and `quad_draw_translucent` depend on the whole file, also on what comes after them** (CONFIRMED by a probe: somewhere between
+  1200 and 2000 more small functions that return a string, before or after them, give the match; unused declarations after them do not). In a small file they match with
+  `/FR` (browse information), which changes no code by itself. That is a workaround and not the original's option: with `/FR` on every file 58
+  functions stop matching, among them zlib's, whose source is known. What the original had there is unknown.

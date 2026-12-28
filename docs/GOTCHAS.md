@@ -33,7 +33,7 @@ it can be copied back into DREA.
 7. **The same call failed twice with the same message: stop repeating it.**
    Change the approach, or mark the item BLOCKED and work offline.
 
-## VC5 matching levers that worked (src/battery.c)
+## VC5 matching levers that worked (src/)
 
 - Two calls the compiler merged (both paths push the same arguments, then `jmp` to one
   `call`): write the call twice, once per branch (event_spawn 0x408a30).
@@ -57,7 +57,7 @@ it can be copied back into DREA.
   as the first function of a file, with no header that has function bodies
   (`<windows.h>`, `<stdio.h>` and even three empty functions ahead of it flip it;
   `<stdlib.h>`, `<string.h>` and 3000 extern declarations do not). It lives in
-  `src/f411090.c`. A function that matches alone but not in battery.c: try it as
+  `src/f411090.c`. A function that matches alone but not in the file of its subsystem: try it as
   the first function of its own file. That is evidence of a file boundary.
 - `push edx; push ecx; call` in a `__fastcall` function: its callees are cdecl
   (layer_draw_floor 0x40c9a0); fastcall callees would become tail jumps.

@@ -32,7 +32,7 @@ The 1998 Windows 95 game Battery Check (Orange Games for Stibat, on the Jazz Jac
    matching: [docs/MATCHING.md](docs/MATCHING.md).
 
 Keep your context small. Grep before reading, and read a range, not a file. Never read whole: `.work/ghidra/*.c`,
-`docs/reference/TRAPS.md` (mostly about DOS; grep it when something looks impossible), `src/battery.c`. If the same call fails twice with
+`docs/reference/TRAPS.md` (mostly about DOS; grep it when something looks impossible). If the same call fails twice with
 the same message, change the approach.
 
 ## Where things go
@@ -42,7 +42,7 @@ the same message, change the approach.
 | Facts about the game, by subsystem | `docs/research/<subsystem>.md` (index: `docs/research/INDEX.md`) |
 | Open questions and hypotheses | `docs/research/open-questions.md` |
 | Function and variable names | `data/battery_names.txt` (`0xADDR name  # LEVEL: why`) |
-| The decompiled game | `src/battery.c`: address comment above each function, `differs:` notes on near misses |
+| The decompiled game | `src/`, a file per subsystem: address comment above each function, `differs:` notes on near misses. Variables and prototypes in the subsystem's header, structures in `src/structs.h`, inline helpers and macros in `src/helpers.h`. The order in the files matters ([docs/MATCHING.md](docs/MATCHING.md), "Splitting") |
 | Harness and tool traps | `docs/GOTCHAS.md`, "This project's traps". A trap of the game goes in the research file's `## Traps`. Tag one that is not about this game `[generic]` |
 | Captures and logs the notes use | `data/captures/`, listed in its `MANIFEST.md` |
 | Pictures for the README | `docs/media/`, taken from the original |
@@ -64,7 +64,7 @@ tools/setup.sh                  # what is missing on this computer
 tools/check.sh                  # compile everything and compare it with the game
 tools/lint.sh                   # what CI checks
 src/check.sh                    # the result per function
-.work/venv/bin/python tools/vc5/objmatch.py --diff .work/src/BATTERY.OBJ NAME 0xADDR     # ours next to the original
+.work/venv/bin/python tools/vc5/objmatch.py --diff .work/src/FILE.OBJ NAME 0xADDR        # ours next to the original
 .work/venv/bin/python tools/vc5/nearmiss.py --no-build                                   # refresh src/nearmiss.txt after a check
 .work/venv/bin/python tools/progress.py                                                  # the progress pages, when a count changes
 .work/venv/bin/python tools/winrun.py                                                    # run the original: start, key, shot, log, stop

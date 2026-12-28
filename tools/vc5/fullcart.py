@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Score spellings of one function in the whole, otherwise unchanged battery.c.
+"""Score spellings of one function in the whole, otherwise unchanged file.
 
     tools/vc5/fullcart.py [--apply] SPEC.py
 
@@ -15,7 +15,7 @@ import os, re, shutil, subprocess, sys
 from multiprocessing import Pool
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import cart, objmatch
+import cart, objmatch, srcfile
 R = cart.R
 
 
@@ -38,10 +38,10 @@ def one(job):
     tag, src, name, a = job
     d = R / '.work' / 'fullcart' / tag
     d.mkdir(parents=True, exist_ok=True)
-    shutil.copy(R / 'src' / 'battery.h', d)
+    srcfile.headers(d)
     (d / 'battery.c').write_text(src)
     (d / 'battery.obj').unlink(missing_ok=True)
-    r = subprocess.run([str(R / 'tools/vc5/cl.sh'), '/nologo', '/c', '/W3', '/O2', 'battery.c'], cwd=d, capture_output=True)
+    r = subprocess.run([str(R / 'tools/vc5/cl.sh'), '/nologo', '/c', '/W3', *srcfile.flags(src).split(), 'battery.c'], cwd=d, capture_output=True)
     if not (d / 'battery.obj').exists():
         return tag, None, re.findall(r'error .*', r.stdout.decode(errors='replace'))[:1]
     return tag, cart.rows(str(d / 'battery.obj'), name, a), matches(str(d / 'battery.obj'), src)
@@ -49,7 +49,8 @@ def one(job):
 
 def main():
     F = {}
-    src = cart.SRC.read_text()
+    path = srcfile.first(sys.argv[-1])
+    src = path.read_text()
 
     def body(a):
         t = src[slice(*cart.span(src, a))]
@@ -70,7 +71,7 @@ def main():
         win = [k for r, l, k in ok if l == 0 and r < base]
         if '--apply' in sys.argv and win:
             src = full[f'v{win[0]}']
-            cart.SRC.write_text(src)
+            path.write_text(src)
 
 
 if __name__ == '__main__':
