@@ -77,7 +77,7 @@ def main():
             result = list(pool.map(compile_one, todo))
         todo = []
         for p, out in result:
-            lines, hit = read(p).split('\n'), {}
+            lines, hit, macro = read(p).split('\n'), {}, set()
             for m in re.finditer(r"\((\d+)\) : error C2039: '(\w+)' : is not a member of '(\w+)'", out):
                 n = rest.get((tags.get(m[3], m[3]), m[2]))
                 if not n:
@@ -85,6 +85,19 @@ def main():
                 hit.setdefault((int(m[1]) - 1, m[2]), []).append(n)
             for (i, old), names in hit.items():
                 lines[i], k = re.subn(r'(?<=[.>])%s\b' % old, names[0], lines[i])
+                if not k:       # in a macro that this line uses
+                    for j, line in enumerate(lines):
+                        m = re.match(r'#define (\w+)', line)
+                        while m and m[1] in re.findall(r'\w+', lines[i]):
+                            lines[j], n = re.subn(r'(?<=[.>])%s\b' % old, names[0], lines[j])
+                            k += n
+                            if n:
+                                macro.add((m[1], old))
+                            if not lines[j].endswith('\\'):
+                                break
+                            j += 1
+                    if not k and any(o == old and re.search(r'\b%s\b' % w, lines[i]) for w, o in macro):
+                        continue    # done for an earlier use of the macro
                 if len(set(names)) > 1 or not k:
                     sys.exit('by hand: %s:%d %s' % (p.name, i + 1, lines[i]))
                 places += k

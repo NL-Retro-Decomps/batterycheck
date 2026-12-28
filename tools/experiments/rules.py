@@ -200,7 +200,7 @@ def boss(g):
     time.sleep(0.1)
     print("  boss after the button: state", g.u8(b, 0x41), "batteries counted", g.u32(b, 0x70))
     g.until(lambda: g.u8(b, 0x41) == 3, "the boss's last state", 20)
-    print("  boss in state 3, field_3e", g.u8(b, 0x3E))
+    print("  boss in state 3, health", g.u8(b, 0x3E))
     g.wait_ticks(330)
     g.shot(".work/exp-boss.png")
 

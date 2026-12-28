@@ -22,66 +22,66 @@ typedef struct Player {                 /* 0x1e0 bytes */
     int y;                              /* 0x010 */
     int xspeed;                         /* 0x014 */
     int yspeed;                         /* 0x018 */
-    int field_01c;                      /* 0x01c */
-    int field_020;                      /* 0x020 */
+    int accel;                      /* 0x01c */
+    int accel_y;                      /* 0x020 */
     char pad_024[0x28 - 0x24];
     int frame;                          /* 0x028 */
     char pad_02c[0x34 - 0x2c];
     unsigned short anim;                /* 0x034: index into anims */
     char pad_036[0x3c - 0x36];
-    char field_03c;                     /* 0x03c: obj_4029f0 raises it towards counter / 100 */
+    char anim_frame;                     /* 0x03c: obj_4029f0 raises it towards counter / 100 */
     char pad_03d;
-    char field_03e;                     /* 0x03e: 5 at reset */
+    char health;                     /* 0x03e: 5 at reset */
     char pad_03f[0x41 - 0x3f];
-    unsigned char field_041;            /* 0x041: 0x3a and 0x3b tested by obj_405310 */
+    unsigned char state;            /* 0x041: 0x3a and 0x3b tested by obj_405310 */
     char pad_042[0x45 - 0x42];
-    char field_045;                     /* 0x045: 1 at reset */
+    char direction;                     /* 0x045: 1 at reset */
     char pad_046;
-    unsigned char field_047;            /* 0x047: field_041 before the last change */
-    int field_048;                      /* 0x048: at least 60 after hitting the side of a platform */
+    unsigned char prev_state;            /* 0x047: state before the last change */
+    int side_hit_ticks;                      /* 0x048: at least 60 after hitting the side of a platform */
     char pad_04c[4];
-    int field_050;                      /* 0x050: the platform whose side the player touches */
+    int side_object;                      /* 0x050: the platform whose side the player touches */
     char pad_054[4];
-    int field_058;                      /* 0x058: animation asked for (player_anim_set) */
-    int field_05c;                      /* 0x05c */
+    int state_wanted;                      /* 0x058: animation asked for (player_anim_set) */
+    int resting;                      /* 0x05c */
     int energy;                         /* 0x060: 7000 is full; obj_403fd0 refills it */
     int energy_prev;                    /* 0x064: energy at the last tick (player_input_anim) */
     char pad_068[0x70 - 0x68];
-    int field_070;                      /* 0x070 */
+    int fly_cheat;                      /* 0x070 */
     char pad_074[0x7c - 0x74];
-    int field_07c;                      /* 0x07c: the camera looks so many pixels up or down (0x401000) */
+    int look_y;                      /* 0x07c: the camera looks so many pixels up or down (0x401000) */
     char pad_080[0xa0 - 0x80];
     int field_0a0;                      /* 0x0a0 */
     char pad_0a4[0xac - 0xa4];
-    int field_0ac;                      /* 0x0ac: free above (player_move) */
-    int field_0b0;                      /* 0x0b0: free below */
-    int field_0b4;                      /* 0x0b4: free to the left */
-    int field_0b8;                      /* 0x0b8: free to the right */
-    int field_0bc;                      /* 0x0bc */
+    int free_above;                      /* 0x0ac: free above (player_move) */
+    int free_below;                      /* 0x0b0: free below */
+    int free_left;                      /* 0x0b4: free to the left */
+    int free_right;                      /* 0x0b8: free to the right */
+    int at_ledge;                      /* 0x0bc */
     int field_0c0;                      /* 0x0c0: 0 after events_init */
     int field_0c4;                      /* 0x0c4 */
     char pad_0c8[0xd0 - 0xc8];
     int field_0d0;                      /* 0x0d0 */
-    int field_0d4;                      /* 0x0d4 */
-    int field_0d8;                      /* 0x0d8 */
+    int idle_ticks;                      /* 0x0d4 */
+    int idle_state;                      /* 0x0d8 */
     char pad_0dc[0xe4 - 0xdc];
-    int field_0e4;                      /* 0x0e4: sound channel of an animation's looped noise */
-    int field_0e8;                      /* 0x0e8: sound channel of the falling noise */
-    int field_0ec;                      /* 0x0ec: ticks spent falling fast */
+    int anim_sound_channel;                      /* 0x0e4: sound channel of an animation's looped noise */
+    int fall_sound_channel;                      /* 0x0e8: sound channel of the falling noise */
+    int fall_ticks;                      /* 0x0ec: ticks spent falling fast */
     char pad_0f0[0xf8 - 0xf0];
-    int field_0f8;                      /* 0x0f8: ticks per animation frame */
-    int field_0fc;                      /* 0x0fc */
-    int field_100;                      /* 0x100 */
-    int field_104;                      /* 0x104 */
-    int field_108;                      /* 0x108 */
-    int field_10c;                      /* 0x10c */
+    int anim_period;                      /* 0x0f8: ticks per animation frame */
+    int anim_ticks;                      /* 0x0fc */
+    int anim_once;                      /* 0x100 */
+    int anim_done;                      /* 0x104 */
+    int launch_ticks;                      /* 0x108 */
+    int in_tube;                      /* 0x10c */
     char pad_110[0x118 - 0x110];
     int lives;                          /* 0x118: 5 at reset; below 0 the game is over (0x409e30) */
-    int field_11c;                      /* 0x11c */
-    int field_120;                      /* 0x120: 21000 after cheat hhjezus; nothing reads it */
-    int field_124;                      /* 0x124 */
+    int hurt_ticks;                      /* 0x11c */
+    int jezus_ticks;                      /* 0x120: 21000 after cheat hhjezus; nothing reads it */
+    int blink_ticks;                      /* 0x124 */
     int pad_128;
-    unsigned int field_12c;             /* 0x12c: fade_tick at the last HUD drawing (0x40beb0) */
+    unsigned int hud_tick;             /* 0x12c: fade_tick at the last HUD drawing (0x40beb0) */
     int score;                          /* 0x130 */
     int pad_134;
     int in_water;                       /* 0x138: the water object the player is in */
@@ -89,50 +89,50 @@ typedef struct Player {                 /* 0x1e0 bytes */
     int full_batteries;                 /* 0x140: 15 at reset */
     int super_batteries;                /* 0x144 */
     int empty_batteries;                /* 0x148: handed in at obj_4056e0, Freddy */
-    int field_14c;                      /* 0x14c: the platform the player hit from below */
-    int field_150;                      /* 0x150: an object index (compared with n by obj_4029f0) */
-    int field_154;                      /* 0x154 */
+    int head_object;                      /* 0x14c: the platform the player hit from below */
+    int crushed_by;                      /* 0x150: an object index (compared with n by obj_4029f0) */
+    int grabbed_by;                      /* 0x154 */
     int station;                        /* 0x158: the obj_403fd0 last used */
-    int field_15c;                      /* 0x15c */
+    int belt_jump_ticks;                      /* 0x15c */
     int standing_on;                    /* 0x160: object the player stands on (obj_404fd0) */
-    int field_164;                      /* 0x164 */
+    int platform_kind;                      /* 0x164 */
     int pad_168;
-    int field_16c;                      /* 0x16c: x from the platform stood on (0x40b6b0) */
-    int field_170;                      /* 0x170: minus the platform height, 16.16 (0x40b6b0) */
-    int field_174;                      /* 0x174: a conveyor belt sets its speed << 16 here (obj_405aa0) */
-    int field_178;                      /* 0x178 */
-    int field_17c;                      /* 0x17c */
-    int field_180;                      /* 0x180 */
-    int field_184;                      /* 0x184 */
+    int stand_dx;                      /* 0x16c: x from the platform stood on (0x40b6b0) */
+    int stand_dy;                      /* 0x170: minus the platform height, 16.16 (0x40b6b0) */
+    int belt_speed;                      /* 0x174: a conveyor belt sets its speed << 16 here (obj_405aa0) */
+    int platform_vy;                      /* 0x178 */
+    int shake_ticks;                      /* 0x17c */
+    int shake_x;                      /* 0x180 */
+    int shake_y;                      /* 0x184 */
     int view_x;                         /* 0x188: camera, 16.16 (obj_405890) */
     int view_y;                         /* 0x18c */
-    int field_190;                      /* 0x190 */
-    int field_194;                      /* 0x194 */
-    int field_198;                      /* 0x198 */
-    int field_19c;                      /* 0x19c */
-    int field_1a0;                      /* 0x1a0: 1 at reset */
+    int prev_view_x;                      /* 0x190 */
+    int prev_view_y;                      /* 0x194 */
+    int look_ahead_x;                      /* 0x198 */
+    int look_ahead_y;                      /* 0x19c */
+    int view_snap;                      /* 0x1a0: 1 at reset */
     int field_1a4;                      /* 0x1a4 */
-    int field_1a8;                      /* 0x1a8 */
-    int field_1ac;                      /* 0x1ac */
+    int left_limit;                      /* 0x1a8 */
+    int view_left_limit;                      /* 0x1ac */
     int vp_x;                           /* 0x1b0 */
     int vp_y;                           /* 0x1b4 */
     int vp_x0;                          /* 0x1b8 */
     int vp_y0;                          /* 0x1bc */
     int field_1c0;                      /* 0x1c0: under 70 the level is drawn (0x401650) */
-    int field_1c4;                      /* 0x1c4 */
-    int field_1c8;                      /* 0x1c8 */
-    int field_1cc;                      /* 0x1cc */
+    int view_pan_ticks;                      /* 0x1c4 */
+    int view_pan_dx;                      /* 0x1c8 */
+    int view_pan_dy;                      /* 0x1cc */
     signed char xdir : 4;               /* 0x1d0: the input of player_input_poll: -1 left, 1 right */
     signed char ydir : 4;               /* -1 up, 1 down */
     unsigned char in_bit0 : 1;          /* 0x1d1 */
     unsigned char fire : 1;
-    unsigned char in_bit2 : 1;
+    unsigned char enter : 1;
     unsigned char jump : 1;
     unsigned char in_bits4 : 4;
     char pad_1d2[0x1d4 - 0x1d2];
     int cheats_used;                    /* 0x1d4 */
-    int field_1d8;                      /* 0x1d8: levels finished (player_move) */
-    int field_1dc;                      /* 0x1dc */
+    int levels_finished;                      /* 0x1d8: levels finished (player_move) */
+    int smoke_cheat;                      /* 0x1dc */
 } Player;
 
 #include "battery.h"
@@ -199,9 +199,9 @@ typedef struct Frame {                  /* 0x18 bytes, at 0x481f80 */
     unsigned short width;               /* 0x0: passed as a width by obj_404fd0 */
     unsigned short height;              /* 0x2 (obj_406890) */
     short pad_04;
-    short field_06;                     /* 0x6 */
+    short ground_y;                     /* 0x6 */
     short pad_08;
-    short field_0a;                     /* 0xa */
+    short hotspot_y;                     /* 0xa */
     int pad_0c;
     void *data;                         /* 0x10 */
     int pad_14;
@@ -215,7 +215,7 @@ typedef struct Slot {                   /* 0x20 bytes, 512 of them at 0x4c1420 *
     int pad_10;
     unsigned char used;                          /* 0x14 */
     unsigned char field_15;                      /* 0x15 */
-    unsigned char field_16;                      /* 0x16 */
+    unsigned char draws;                      /* 0x16 */
     unsigned char field_17;                      /* 0x17 */
     unsigned char field_18;                      /* 0x18 */
     unsigned char field_19;                      /* 0x19 */
@@ -573,11 +573,11 @@ void player_reset(int n)
     memset(p, 0, sizeof(Player));
     p->energy = 7000;
     p->lives = 5;
-    p->field_03e = 5;
+    p->health = 5;
     p->full_batteries = 15;
     p->super_batteries = 0;
-    p->field_045 = 1;
-    p->field_1a0 = 1;
+    p->direction = 1;
+    p->view_snap = 1;
 }
 
 /* ---- a table of 512 slots of 0x20 bytes (meaning open) */
@@ -1385,15 +1385,15 @@ void obj_401f50(int n)
         }
         ahead = mask_solid_at(o->x + (o->direction * 3 << 20), o->y);
         below = mask_solid_at(o->x + (o->direction << 21),
-                          o->y + ((sprite_frames[o->frame].field_0a
-                                    - sprite_frames[o->frame].field_06) << 16));
+                          o->y + ((sprite_frames[o->frame].hotspot_y
+                                    - sprite_frames[o->frame].ground_y) << 16));
         if (below == 0 || ahead != 0)
             o->direction = (char)-o->direction;
         if (players[0].energy <= 0)
             o->state = 5;
         else if (players[0].y > o->y - 64*65536 && players[0].y < o->y + 64*65536) {
             o->state = 5;
-            if (players[0].field_10c == 0 && players[0].field_154 == 0
+            if (players[0].in_tube == 0 && players[0].grabbed_by == 0
                 && ((o->direction > 0 && players[0].x > o->x
                      && players[0].x < o->x + 160*65536)
                     || (o->direction < 0 && players[0].x < o->x
@@ -1434,8 +1434,8 @@ void obj_401f50(int n)
             o->counter = 0;
             o->frame = anims[o->anim].frames[0];
         } else if (o->anim_frame == (int)anims[o->anim].count - 2) {
-            if (object_nearest_player(n, 0x1000) < 0 || players[0].field_154 != 0
-                || players[0].field_10c != 0)
+            if (object_nearest_player(n, 0x1000) < 0 || players[0].grabbed_by != 0
+                || players[0].in_tube != 0)
                 o->state = 0x14;
         }
         if (o->anim_frame < anims[o->anim].count) {
@@ -1445,17 +1445,17 @@ void obj_401f50(int n)
         }
         o->anim_frame = 0;
         o->state = 0x1d;
-        players[0].field_154 = n;
+        players[0].grabbed_by = n;
         players[0].xspeed = 0;
-        players[0].field_01c = 0;
+        players[0].accel = 0;
         players[0].yspeed = 0;
-        players[0].field_10c = 0;
+        players[0].in_tube = 0;
         players[0].energy -= 700;
         player_anim_set(&players[0], 0x17, 0);
         o->frame = 0;
         return;
     case 0x1d:                                      /* 0x40251a: holding the player */
-        if (players[0].field_154 != 0)
+        if (players[0].grabbed_by != 0)
             return;
         o->vy = 0;
         o->vx = 0;
@@ -1746,7 +1746,7 @@ void obj_403090(int n)
         sprite_draw(o->x, o->y, 3, 0, 10, 0, o->frame);
         if (object_nearest_player(n, 0x1900) == 0 && players[0].fire) {
             o->state = 0x1d;
-            if (objects[object_4c1408].field_3e >= 0) {
+            if (objects[object_4c1408].health >= 0) {
                 objects[object_4c1408].state = 0x10;
                 objects[object_4c1408].counter = 0;
                 objects[object_4c1408].anim_frame = 0;
@@ -1759,7 +1759,7 @@ void obj_403090(int n)
         o->anim = anim_sets[0] + 10;
         o->frame = anims[o->anim].frames[0];
         sprite_draw(o->x, o->y, 3, 0, 10, 0, o->frame);
-        if (objects[object_4c1408].field_3e >= 0)
+        if (objects[object_4c1408].health >= 0)
             if (++o->counter > 140)
                 o->state = 0x1f;
         break;
@@ -1767,7 +1767,7 @@ void obj_403090(int n)
 }
 
 /* 0x403fd0 (event 42): drawn in layers with random flicker; player 0 close
- * by, with field_10c and field_154 clear: energy below 6650 stops the
+ * by, with in_tube and grabbed_by clear: energy below 6650 stops the
  * player, plays sound 0x1e when players[0].station is not n, sets the
  * station and calls 0x409880(p, 7, 0) every frame; energy 6650 and
  * above is set to 7000. */
@@ -1793,8 +1793,8 @@ void obj_403fd0(int n)
     sprite_draw(o->x, o->y, 3, o->direction, 9, 0, anims[a].frames[3]);
     sprite_draw(o->x, o->y, 3, o->direction, 9, 0, anims[a].frames[((o->counter / 16) & 3) + 4]);
     sprite_draw(o->x, o->y, 3, o->direction, 9, 0, anims[a].frames[(rnd() & 3) + 8]);
-    if (object_nearest_player(n, 0x1000) == 0 && players[0].field_10c == 0
-        && players[0].field_154 == 0) {
+    if (object_nearest_player(n, 0x1000) == 0 && players[0].in_tube == 0
+        && players[0].grabbed_by == 0) {
         if (players[0].energy < 0x19fa) {
             players[0].xspeed = 0;
             players[0].yspeed = 0;
@@ -1825,12 +1825,12 @@ void obj_405310(int n)
     o = &objects[n];
     if (o->state) {
         if (o->state == 0x1c) {
-            if (players[0].field_041 != 0x3a) {
+            if (players[0].state != 0x3a) {
                 o->anim = anim_sets[0x19];
                 o->frame = anims[o->anim].frames[0];
                 sprite_draw(o->x + 16*65536, o->y + ((32 - o->xspeed) << 16), 3, 0, 0, 0, o->frame);
             }
-            if (players[0].field_041 != 0x3b) {
+            if (players[0].state != 0x3b) {
                 o->anim = anim_sets[0x19] + 1;
                 o->frame = anims[o->anim].frames[0];
                 sprite_draw(o->x + 16*65536, o->y - 5*65536, 3, 0, 0, 0, o->frame);
@@ -1867,11 +1867,11 @@ void obj_405310(int n)
     if (players[0].x > o->x + 21*65536 && players[0].x < o->x + 43*65536
         && players[0].y > o->y - (o->xspeed << 16) && players[0].y < o->y + 64*65536
         && flags_4b11e0[o->field_50] > 0 && players[0].y > o->y - 32*65536
-        && players[0].field_10c != n) {
+        && players[0].in_tube != n) {
         player_anim_set(&players[0], 0x3b, 0);
-        players[0].field_10c = n;
-        players[0].field_178 = 0;
-        players[0].field_174 = 0;
+        players[0].in_tube = n;
+        players[0].platform_vy = 0;
+        players[0].belt_speed = 0;
         players[0].xspeed = 0;
         players[0].yspeed = 0;
         sound_play(0, 0, 0x1b, 0, 0);
@@ -2145,7 +2145,7 @@ void obj_405db0(int n)
         if (o->counter < o->field_5c && players[0].standing_on == n) {
             players[0].yspeed = -8 * 65536;
             players[0].y -= 4 * 65536;
-            if (players[0].field_10c == 0 && players[0].field_150 == 0)
+            if (players[0].in_tube == 0 && players[0].crushed_by == 0)
                 if (players[0].xdir)
                     player_anim_set(&players[0], 0x2b, 0);
                 else
@@ -2167,8 +2167,8 @@ void obj_405db0(int n)
     } else
         o->vy = 0;
     q1 = &players[0];
-    if (q1->field_150 == n && q1->standing_on != n && 400 > o->counter && q1->field_03c < 6)
-        q1->field_03c = 3 * o->counter / 200;
+    if (q1->crushed_by == n && q1->standing_on != n && 400 > o->counter && q1->anim_frame < 6)
+        q1->anim_frame = 3 * o->counter / 200;
     if (o->field_64 < 0) {
         o->field_64--;
         k = 2 + o->field_64 / 4;
@@ -2762,7 +2762,7 @@ void objects_destroy_below(int n);                  /* 0x402940 */
  * down over the last 128; the speed turns its animation counter and sets
  * the sound's pitch (22050 at full speed, at the listener when player 0
  * stands on it), and player 0 standing on it gets speed << 16 in
- * field_174. It is drawn as an end, the middle pieces and the other end
+ * belt_speed. It is drawn as an end, the middle pieces and the other end
  * (anim set 2 + 0, 1, 2) and is a platform (object_make_solid) as wide as that.
  * Matching: field_5c - t written twice, not kept in a local (36 rows with
  * one: the local takes a register of its own and moves t and speed). */
@@ -2835,7 +2835,7 @@ void obj_405aa0(int n)
     sprite_draw(x, y, 3, 0, 0, 0, o->frame);
     object_make_solid(n, o->x, o->y, o->field_60 - 16, 14, 1);
     if (players[0].standing_on == n && o->field_68 > 0)
-        players[0].field_174 = speed << 16;
+        players[0].belt_speed = speed << 16;
 }
 
 /* frame f of animation a; LIKELY a helper of the original: three functions need its test, which leaves no code
@@ -2884,7 +2884,7 @@ void obj_406890(int n)
         flags_4b11e0[o->field_50] = 0;
         o->y += 11*65536;
         o->state = 0x1c;
-        o->field_3e = 0;
+        o->health = 0;
     }
     if (flags_4b11e0[o->field_50] > 0 && (game_ticks & 3) == 0)
         flags_4b11e0[o->field_50]--;
@@ -3084,7 +3084,7 @@ void obj_403580(int n)
                 o->anim = anim_sets[0] + 12;
                 o->field_6c = 3;
             } else if (o->field_70 >= 3) {
-                o->field_3e = -1;
+                o->health = -1;
                 o->anim = anim_sets[0] + 5;
                 o->field_6c = 6;
             }
@@ -3293,8 +3293,8 @@ void obj_404250(int n)
         }
         ahead = mask_solid_at(o->x + (o->direction * 3 << 20), o->y);
         every = mask_solid_at(o->x + (o->direction << 21),
-                          o->y + ((sprite_frames[o->frame].field_0a
-                                    - sprite_frames[o->frame].field_06) << 16));
+                          o->y + ((sprite_frames[o->frame].hotspot_y
+                                    - sprite_frames[o->frame].ground_y) << 16));
         if (every == 0 || ahead != 0)
             o->direction = (char)-o->direction;
         if (players[0].energy <= 0)
@@ -3307,7 +3307,7 @@ void obj_404250(int n)
                 o->state = 0x1b;
             else
                 o->state = 5;
-            if (players[0].field_10c == 0 && players[0].field_154 == 0
+            if (players[0].in_tube == 0 && players[0].grabbed_by == 0
                 && ((o->direction > 0 && players[0].x > o->x
                      && players[0].x < o->x + 160*65536)
                     || (o->direction < 0 && players[0].x < o->x
@@ -3348,8 +3348,8 @@ void obj_404250(int n)
             o->counter = 0;
             o->frame = anims[o->anim].frames[0];
         } else if (o->anim_frame == (int)anims[o->anim].count - 2) {
-            if (object_nearest_player(n, 0x1000) < 0 || players[0].field_10c != 0
-                || players[0].field_154 != 0)
+            if (object_nearest_player(n, 0x1000) < 0 || players[0].in_tube != 0
+                || players[0].grabbed_by != 0)
                 o->state = 0x14;
         }
         if (o->anim_frame < anims[o->anim].count) {
@@ -3359,17 +3359,17 @@ void obj_404250(int n)
         }
         o->anim_frame = 0;
         o->state = 0x1d;
-        players[0].field_154 = n;
+        players[0].grabbed_by = n;
         players[0].xspeed = 0;
-        players[0].field_01c = 0;
+        players[0].accel = 0;
         players[0].yspeed = 0;
-        players[0].field_10c = 0;
+        players[0].in_tube = 0;
         players[0].energy -= 1400;
         player_anim_set(&players[0], 0x18, 0);
         o->frame = 0;
         return;
     case 0x1d:                                      /* 0x404842: holding the player */
-        if (players[0].field_154 != 0)
+        if (players[0].grabbed_by != 0)
             return;
         o->vy = 0;
         o->vx = 0;
@@ -3521,7 +3521,7 @@ void particle_spawn_3(int x, int y)
         s->x = x + (rnd() & 0x7fff) * 2 - 0x7ffe;
         s->y = y - (rnd() & 0x7fff) * 2;
         s->field_15 = (char)(rnd() & 3);
-        s->field_16 = 1;
+        s->draws = 1;
         s->used = 3;
         s->field_17 = 0x47;
     }
@@ -3590,7 +3590,7 @@ void obj_4029f0(int n)
         if (o->counter < o->field_5c && players[0].standing_on == n) {
             players[0].yspeed = -8*65536;
             players[0].y -= 4*65536;
-            if (players[0].field_10c == 0 && players[0].field_150 == 0)
+            if (players[0].in_tube == 0 && players[0].crushed_by == 0)
                 if (players[0].xdir)
                     player_anim_set(&players[0], 0x2b, 0);
                 else
@@ -3612,9 +3612,9 @@ void obj_4029f0(int n)
         }
     } else
         o->vy = 0;
-    if (players[0].field_150 == n && players[0].standing_on != n && o->counter < 400
-            && players[0].field_03c < 4)
-        players[0].field_03c = o->counter * 2 / 200;
+    if (players[0].crushed_by == n && players[0].standing_on != n && o->counter < 400
+            && players[0].anim_frame < 4)
+        players[0].anim_frame = o->counter * 2 / 200;
     if (o->field_64 < 0) {
         o->field_64--;
         k = o->field_64 / 4 + 2;
@@ -3748,7 +3748,7 @@ typedef struct VideoCfg {               /* 0x20 bytes */
     int field_04;
     int field_08;
     int field_0c;
-    int field_10;
+    int scale_mode;
     void *fn_14;
     void *fn_18;
     void *fn_1c;
@@ -3768,7 +3768,7 @@ void video_init(void)
     cfg.field_0c = 1;
     cfg.fn_18 = video_mode_wanted;
     cfg.fn_1c = video_set_mode;
-    cfg.field_10 = 3;
+    cfg.scale_mode = 3;
     cfg.fn_14 = video_set_default_mode;
     video_configure(&cfg);
     video_modes_list();
@@ -4640,23 +4640,23 @@ void player_level_reset(int n)
 {
     Player *p = &players[n];
 
-    p->field_03e = 5;
+    p->health = 5;
     p->energy = 7000;
-    p->field_1cc = 0;
-    p->field_1c8 = 0;
-    p->field_11c = 0;
-    p->field_120 = -210;
-    p->field_124 = -210;
+    p->view_pan_dy = 0;
+    p->view_pan_dx = 0;
+    p->hurt_ticks = 0;
+    p->jezus_ticks = -210;
+    p->blink_ticks = -210;
     p->standing_on = 0;
-    p->field_164 = 0;
-    p->field_0d4 = 0;
-    p->field_1a0 = 1;
+    p->platform_kind = 0;
+    p->idle_ticks = 0;
+    p->view_snap = 1;
     cur_level.won = 0;
     cur_level.won_ticks = 0;
-    p->field_1a8 = 0;
-    p->field_174 = 0;
-    p->field_178 = 0;
-    p->field_1c4 = 0;
+    p->left_limit = 0;
+    p->belt_speed = 0;
+    p->platform_vy = 0;
+    p->view_pan_ticks = 0;
 }
 
 extern int mode_option_bpp;                /* 0x4af544 */
@@ -4827,7 +4827,7 @@ void particle_spawn_kind(int x, int y, int kind)
     s = &slots[idx];
     s->x = x;
     s->y = y;
-    s->field_16 = 1;
+    s->draws = 1;
     s->used = (char)kind;
     if (kind == 2)
         return;
@@ -4928,13 +4928,13 @@ void player_draw(int n)
     Player *p = &players[n];
     int y;
 
-    if (p->field_041 == 0x39)
+    if (p->state == 0x39)
         return;
     y = p->y;
-    if (p->field_070 == -1)
+    if (p->fly_cheat == -1)
         y += sine[(game_ticks * 12) & 0x3ff] * 8 - 0x80000;
-    if ((p->field_124 ? ((time_ms() >> 7) & 1) : 1))
-        sprite_draw(p->x, y, 3, p->field_045, 0, 0, p->frame);
+    if ((p->blink_ticks ? ((time_ms() >> 7) & 1) : 1))
+        sprite_draw(p->x, y, 3, p->direction, 0, 0, p->frame);
 }
 
 /* 0x40e2e0: fill backbuffer with byte color */
@@ -4986,7 +4986,7 @@ void particle_spawn_5(int x, int y, int unused)
     s = &slots[idx];
     s->x = x;
     s->y = y;
-    s->field_16 = 1;
+    s->draws = 1;
     s->used = 5;
     s->field_15 = 0;
     s->field_17 = 0x28;
@@ -5035,24 +5035,24 @@ void player_death(int flag)
 {
     players[0].xspeed = 0;
     players[0].yspeed = 0;
-    players[0].field_01c = 0;
-    players[0].field_020 = 0;
-    if (players[0].energy < 0 && (players[0].field_104 || !flag) && players[0].jump) {
+    players[0].accel = 0;
+    players[0].accel_y = 0;
+    if (players[0].energy < 0 && (players[0].anim_done || !flag) && players[0].jump) {
         if (players[0].lives < 0) {
             game_exit_state = 5;
             return;
         }
-        if (players[0].field_041 == 0xe) {
+        if (players[0].state == 0xe) {
             player_anim_set(&players[0], 0xf, 0);
             return;
         }
-        if (players[0].field_041 == 0xc) {
+        if (players[0].state == 0xc) {
             player_anim_set(&players[0], 0xd, 0);
             return;
         }
         players[0].x = players[0].start_x;
         players[0].y = players[0].start_y;
-        players[0].field_150 = 0;
+        players[0].crushed_by = 0;
         players[0].energy = 7000;
         players[0].in_water = 0;
         player_anim_set(&players[0], 0x3e, 0);
@@ -5094,7 +5094,7 @@ void particle_spawn_score(int x, int y, unsigned int score)
     s->y = y;
     s->vx = -0x8000 - (rnd() & 0x3fff);
     s->vy = -0x10000 - (rnd() & 0x7fff);
-    s->field_16 = 1;
+    s->draws = 1;
     s->used = 6;
     s->field_15 = 0;
     sprintf(&s->field_17, "%u", score);
@@ -5938,7 +5938,7 @@ void frame_draw(int x, int y, int dir, int mode, int frame)
         return;
     w = fr->width;
     h = fr->height;
-    y += fr->field_0a;
+    y += fr->hotspot_y;
     if (dir < 0) {
         x -= fr->pad_08;
         if (x - w >= screen_width || y >= screen_height || x <= 0 || y + h < 0)
@@ -6595,10 +6595,10 @@ int player_floor_ahead(void)
     int ok = 0;
     int px, py, step, i;
 
-    if (players[0].field_0b0 == 0 && players[0].field_164 == 0) {
+    if (players[0].free_below == 0 && players[0].platform_kind == 0) {
         px = (players[0].x / 65536 - 20) << 16;
         py = (players[0].y / 65536 + 46) << 16;
-        step = (-players[0].field_045) << 16;
+        step = (-players[0].direction) << 16;
         for (i = 0; i < 88; i++) {
             if (!mask_solid_at(px, py))
                 goto done;
@@ -6945,7 +6945,7 @@ unsigned char video_configure(VideoCfg *cfg)
     flag_4548bc = b[5];
     dword_4548c4 = cfg->field_08;
     dword_4548c8 = cfg->field_0c;
-    window_scale_mode = cfg->field_10;
+    window_scale_mode = cfg->scale_mode;
     mode_filter_cb = (int (__cdecl *)(VideoMode38 *))cfg->fn_18;
     switch_away_cb = cfg->fn_14;
     mode_change_cb = cfg->fn_1c;
@@ -7206,7 +7206,7 @@ void text_draw_wavy(int x, int y, int phase, int amp, const char *str, int anim)
                 ((void (*)(void *, int, int))drawer_plain)(
                     sprite_frames[f].data,
                     x + sprite_frames[f].pad_08,
-                    y + sine[phase & 0x3ff] / amp + sprite_frames[f].field_0a);
+                    y + sine[phase & 0x3ff] / amp + sprite_frames[f].hotspot_y);
                 x += sprite_frames[f].width;
             } else {
                 x += 16;
@@ -8480,7 +8480,7 @@ void object_damage(int n, int attacker, int bullet)
     if (o->state == 3)
         return;
 
-    if ((o->field_3d & 4) == 4) {
+    if ((o->hit_mode & 4) == 4) {
         if ((b->field_50 & 6) == 0) {
             deflect = 1;
             if (b->xspeed == 0 || (unsigned int)b->yspeed > 7) {
@@ -8508,18 +8508,18 @@ void object_damage(int n, int attacker, int bullet)
     }
 
     {
-        unsigned char mode = o->field_3d & 3;
+        unsigned char mode = o->hit_mode & 3;
         if (mode == 1)
             return;
         if (mode == 2) {
             b->state = 10;
             return;
         }
-        if (o->field_3e > 0 && mode != 3) {
-            o->field_46 = 5;
-            o->field_3e -= (char)dmg;
-            if (o->field_3e <= 0) {
-                o->field_3e = 0;
+        if (o->health > 0 && mode != 3) {
+            o->hit_flash = 5;
+            o->health -= (char)dmg;
+            if (o->health <= 0) {
+                o->health = 0;
                 o->state = 3;
                 killed = 1;
                 object_award_points(attacker, n);
@@ -8563,7 +8563,7 @@ void player_anim_choose(Player *p)
 {
     PlayerInput2 *in = (PlayerInput2 *)((char *)p + 0x1d0);
 
-    if (p->field_11c != 0)
+    if (p->hurt_ticks != 0)
         return;
 
     if (p->in_water > 0) {
@@ -8608,7 +8608,7 @@ void player_anim_choose(Player *p)
             return;
         }
         if (in->xdir != 0) {
-            if (p->field_0b0 == 0) {
+            if (p->free_below == 0) {
                 if (in->xdir > 0 && *(int *)((char *)p + 0xb8) != 0) {
                     if (p->xspeed < -0x20000) {
                         player_anim_set(p, 0, 8);
@@ -8631,7 +8631,7 @@ void player_anim_choose(Player *p)
             player_anim_set(p, 0x2b, 0);
             return;
         }
-        if (p->field_0b0 != 0) {
+        if (p->free_below != 0) {
             if (p->xspeed != 0)
                 player_anim_set(p, 0x2b, 0);
             else
@@ -9005,7 +9005,7 @@ void music_fade(int flags)
     }
 }
 
-/* 0x407870: collide bullet n with every object: damage it, freeze it (field_3a) or push a loose item */
+/* 0x407870: collide bullet n with every object: damage it, freeze it (freeze) or push a loose item */
 void bullet_collide(int n)
 {
     int i = 1;
@@ -9018,11 +9018,11 @@ void bullet_collide(int n)
             if (k == 0 || k == 8) {
                 int hit = player_object_overlap((Player *)&objects[n], o);
                 if (hit) {
-                    if (b->field_3a && (objects[i].field_3d & 8) != 8) {
-                        if (o->field_3a != -1)
-                            o->field_3a = b->field_3a;
+                    if (b->freeze && (objects[i].hit_mode & 8) != 8) {
+                        if (o->freeze != -1)
+                            o->freeze = b->freeze;
                         if (o->state != 0x17)
-                            o->field_47 = o->state;
+                            o->prev_state = o->state;
                         o->state = 0x17;
                         b->state = 0xa;
                     } else {
@@ -9130,7 +9130,7 @@ int player_touch_object(int n, int a, int b)
         ret = 7;
     } else if (k == 2) {
         players[0].energy -= 1400;
-        players[0].field_11c = 35;
+        players[0].hurt_ticks = 35;
         ret = 8;
         sound_play(0, 0, 3, 0, 0);
         o->state = 0xa;
@@ -9212,8 +9212,8 @@ typedef struct LevelLayers {            /* the layer part of the level header */
     int field_90[8];                    /* 0x90 */
     char field_b0[8];                   /* 0xb0 */
     char pad_b8[0xf8 - 0xb8];
-    int field_f8[8];                    /* 0xf8 */
-    int field_118[8];                   /* 0x118 */
+    int speed_x[8];                    /* 0xf8 */
+    int speed_y[8];                   /* 0x118 */
     int autox[8];                       /* 0x138: movement per tick, 16.16 */
     int autoy[8];                       /* 0x158 */
 } LevelLayers;
@@ -9238,8 +9238,8 @@ void layers_setup(void)
     int k;
 
     memset(layer_grid, 0xff, sizeof(layer_grid));
-    memcpy(layer_46ee20, lvl_layers.field_118, 32);
-    memcpy(layer_46ee40, lvl_layers.field_f8, 32);
+    memcpy(layer_46ee20, lvl_layers.speed_y, 32);
+    memcpy(layer_46ee40, lvl_layers.speed_x, 32);
     memcpy(layer_452708, lvl_layers.field_b0, 8);
     memcpy(layer_452718, lvl_layers.field_90, 32);
     memcpy(layer_452740, lvl_layers.field_20, 8);
@@ -9782,7 +9782,7 @@ void object_drop_to_ground(int n)
     x = sprite_frames[o->frame].pad_08 + (sprite_frames[o->frame].width / 2);
     x <<= 16;
     x += o->x;
-    h = sprite_frames[o->frame].field_0a - sprite_frames[o->frame].field_06;
+    h = sprite_frames[o->frame].hotspot_y - sprite_frames[o->frame].ground_y;
     h <<= 16;
     while (o->y < cur_level.fx_h && !mask_solid_at(x, o->y + h))
         o->y += 0x10000;
@@ -9823,7 +9823,7 @@ void particle_spawn_7(int x, int y)
     s->y = y;
     s->vx = (rnd() & 0x3fff) - 0x1fff;
     s->vy = (rnd() & 0x3fff) + 0x8000;
-    s->field_16 = 1;
+    s->draws = 1;
     s->used = 7;
     s->field_15 = 0;
     s->field_17 = 0;
@@ -9844,7 +9844,7 @@ void water_bubble(int x, int y, int id)
     s->y = y;
     s->vx = (rnd() & 0x3fff) - 0x1fff;
     s->vy = (-0x2000 - (rnd() & 0x7fff)) * 2;
-    s->field_16 = 1;
+    s->draws = 1;
     s->used = 8;
     s->field_15 = 0;
     s->field_17 = id;
@@ -9868,7 +9868,7 @@ void particle_spawn(int x, int y)
     s->y = y;
     s->vx = 0x7ff - (rnd() & 0xfff);
     s->vy = (rnd() & 0x7fff) * 8 + 0x50000;
-    s->field_16 = 1;
+    s->draws = 1;
     s->used = 7;
     s->field_15 = 0;
     s->field_17 = 0;
@@ -9975,9 +9975,9 @@ typedef struct DrawEnt {                /* 0x10 bytes, 256 of them at 0x4b0120 *
     int x;                              /* 0x0: screen pixels */
     int y;                              /* 0x4 */
     unsigned short frame;               /* 0x8 */
-    unsigned char field_0a;             /* 0xa */
-    unsigned char field_0b;             /* 0xb */
-    unsigned char field_0c : 5;         /* 0xc */
+    unsigned char param;             /* 0xa */
+    unsigned char angle;             /* 0xb */
+    unsigned char mode : 5;         /* 0xc */
     unsigned char pad_0c : 3;
     unsigned char pad_0d;
     unsigned char layer : 3;            /* 0xe */
@@ -9997,10 +9997,10 @@ void sprite_queue_add(int x, int y, int a, int b, int n, int c)
             e->x = x / 65536 - players[0].view_x / 65536;
             e->y = y / 65536 - players[0].view_y / 65536;
             e->layer = a;
-            e->field_0c = b;
-            e->field_0b = 0;
+            e->mode = b;
+            e->angle = 0;
             e->field_0f = 0;
-            e->field_0a = c;
+            e->param = c;
             e->frame = n;
         }
     }
@@ -10022,7 +10022,7 @@ void sprite_draw(int x, int y, int layer, int dir, int a, int b, int frame)
     w = f->width;
     table_452218[layer] = 1;
     sx = x / 65536 - players[0].view_x / 65536;
-    sy = f->field_0a - players[0].view_y / 65536 + y / 65536;
+    sy = f->hotspot_y - players[0].view_y / 65536 + y / 65536;
     if (dir < 0) {
         sx -= f->pad_08;
         if (sx - w >= screen_width || sy >= screen_height || sx <= 0 || h + sy < 0)
@@ -10040,10 +10040,10 @@ void sprite_draw(int x, int y, int layer, int dir, int a, int b, int frame)
         e->x = sx;
         e->y = sy;
         e->layer = layer;
-        e->field_0b = dir;
-        e->field_0c = a;
+        e->angle = dir;
+        e->mode = a;
         e->field_0f = 0;
-        e->field_0a = b;
+        e->param = b;
         e->frame = frame;
     }
 }
@@ -10386,27 +10386,27 @@ void object_platform(int n, int w, int h, int a)
     Object *o = &objects[n];
     int dx, dy;
 
-    if (players[0].field_10c == 0) {
+    if (players[0].in_tube == 0) {
         dx = (players[0].x - o->x) / 65536;
         dy = (players[0].y - o->y) / 65536;
         if (players[0].standing_on == n) {
             if (dx > -(w / 2) && dx < w / 2 && dy > -4 - h && dy < 0) {
-                players[0].field_170 = -h << 16;
-                players[0].field_174 = 0;
-                players[0].field_178 = 0;
+                players[0].stand_dy = -h << 16;
+                players[0].belt_speed = 0;
+                players[0].platform_vy = 0;
             } else {
                 players[0].standing_on = 0;
-                players[0].field_164 = 0;
-                players[0].field_174 = 0;
-                players[0].field_178 = 0;
+                players[0].platform_kind = 0;
+                players[0].belt_speed = 0;
+                players[0].platform_vy = 0;
             }
         } else if (dx > -(w / 2) && dx < w / 2 && dy > -4 - h && dy < 4 - h && players[0].yspeed > o->vy - 0x10000) {
-            players[0].field_170 = -h << 16;
-            players[0].field_16c = players[0].x - o->x;
-            players[0].field_164 = a;
+            players[0].stand_dy = -h << 16;
+            players[0].stand_dx = players[0].x - o->x;
+            players[0].platform_kind = a;
             players[0].standing_on = n;
-            players[0].field_174 = 0;
-            players[0].field_178 = 0;
+            players[0].belt_speed = 0;
+            players[0].platform_vy = 0;
         }
     }
 }
@@ -10517,7 +10517,7 @@ void particle_spawn_9(int x, int y, int a)
     s = &slots[idx];
     s->x = x;
     s->y = y;
-    s->field_16 = 1;
+    s->draws = 1;
     s->used = 9;
     s->field_15 = 0;
     s->field_17 = 0;
@@ -10731,7 +10731,7 @@ void object_draw(int n)
     w = f->width;
     table_452218[3] = 1;
     sx = o->x / 65536 - players[0].view_x / 65536;
-    sy = f->field_0a + (o->y / 65536 - players[0].view_y / 65536);
+    sy = f->hotspot_y + (o->y / 65536 - players[0].view_y / 65536);
     if (o->direction < 0) {
         sx -= f->pad_08;
         if (sx - w >= screen_width || sy >= screen_height || sx <= 0 || (int)(h + sy) < 0)
@@ -10746,16 +10746,16 @@ void object_draw(int n)
         e->x = sx;
         e->y = sy;
         e->layer = 3;
-        e->field_0b = o->direction;
+        e->angle = o->direction;
         e->frame = frame;
         e->field_0f = 0;
-        if (o->field_46) {
-            e->field_0a = 15;
-            e->field_0c = 5;
+        if (o->hit_flash) {
+            e->param = 15;
+            e->mode = 5;
         } else if (((unsigned char *)f->data)[1] & 0x80) {
-            e->field_0c = 1;
+            e->mode = 1;
         } else {
-            e->field_0c = 0;
+            e->mode = 0;
         }
     }
 }
@@ -10883,14 +10883,14 @@ typedef struct Quad {                   /* 0x50 bytes */
 extern void quad_draw_translucent(Quad *);          /* 0x418230 */
 extern void quad_draw(Quad *);          /* 0x417cc0 */
 
-/* 0x4187f0: draw queued sprite n turned by field_0b / 256 of a circle and scaled by field_0a / 64
+/* 0x4187f0: draw queued sprite n turned by angle / 256 of a circle and scaled by field_0a / 64
  *
  * SPECULATIVE: num_in(ex); without it the game's order of ex and is does not come out */
 void sprite_draw_rotated(int n)
 {
     DrawEnt *e = &draw_ents[n];
     Frame *f = &sprite_frames[e->frame];
-    int a = (signed char)e->field_0b * 4;
+    int a = (signed char)e->angle * 4;
     int c = sine[(a + 0x100) & 0x3ff];
     int s = sine[a & 0x3ff];
     int w = f->width - 1;
@@ -10898,7 +10898,7 @@ void sprite_draw_rotated(int n)
     int h = f->height - 1;
     int ey = e->y;
     int x0 = f->pad_08;
-    int y0 = f->field_0a;
+    int y0 = f->hotspot_y;
     int sy1;
     int sx0;
     int sy0;
@@ -10908,7 +10908,7 @@ void sprite_draw_rotated(int n)
     int is;
     Quad q;
     int sx1;
-    int scale = (e->field_0a << 10) / 256;
+    int scale = (e->param << 10) / 256;
     int cx1;
 
     q.dx = scale * c / 256;
@@ -11143,7 +11143,7 @@ void text_draw(int x, int y, const char *s, int set)
             if (c > 0) {
                 g = anims[set].frames[c];
                 if (sprite_frames[g].data) {
-                    ((void (*)(void *, int, int))drawer_plain)(sprite_frames[g].data, x + sprite_frames[g].pad_08, sprite_frames[g].field_0a + y);
+                    ((void (*)(void *, int, int))drawer_plain)(sprite_frames[g].data, x + sprite_frames[g].pad_08, sprite_frames[g].hotspot_y + y);
                     x += sprite_frames[g].pad_08 + spacing + sprite_frames[g].width - 6;
                 } else {
                     x += spacing + 7;
@@ -11664,110 +11664,110 @@ void player_anim_set(Player *p, int a, int b)
 {
     int speed, r;
 
-    if (a == p->field_041)
+    if (a == p->state)
         return;
-    p->field_047 = p->field_041;
-    p->field_058 = a;
+    p->prev_state = p->state;
+    p->state_wanted = a;
     if (b & 1)
-        p->field_100 = 1;
+        p->anim_once = 1;
     else
-        p->field_100 = 0;
+        p->anim_once = 0;
     if (!(b & 2)) {
-        p->field_03c = 0;
-        p->field_0fc = 0;
-        p->field_104 = 0;
+        p->anim_frame = 0;
+        p->anim_ticks = 0;
+        p->anim_done = 0;
     }
     if (b & 4) {
-        if (p->field_05c) {
+        if (p->resting) {
             if (p->energy <= 0x41a)
-                p->field_058 = 0x26;
+                p->state_wanted = 0x26;
             else
-                p->field_058 = p->energy <= 0xdac ? 0x25 : 0x27;
-            p->field_05c = 0;
-            p->field_03c = 0;
-            p->field_0fc = 0;
-            p->field_100 = 0;
+                p->state_wanted = p->energy <= 0xdac ? 0x25 : 0x27;
+            p->resting = 0;
+            p->anim_frame = 0;
+            p->anim_ticks = 0;
+            p->anim_once = 0;
         } else {
-            p->field_05c = 0;
+            p->resting = 0;
             if (p->energy <= 0x41a)
-                p->field_058 = 0x3c;
+                p->state_wanted = 0x3c;
             else
-                p->field_058 = p->energy <= 0xdac ? 0x38 : 0x40;
-            if (p->field_058 != p->field_041) {
-                p->field_03c = 0;
-                p->field_0fc = 0;
+                p->state_wanted = p->energy <= 0xdac ? 0x38 : 0x40;
+            if (p->state_wanted != p->state) {
+                p->anim_frame = 0;
+                p->anim_ticks = 0;
             }
-            p->field_100 = 1;
+            p->anim_once = 1;
         }
     }
     if (b & 8) {
         speed = p->xspeed / 65536 > 0 ? p->xspeed / 65536 : -(p->xspeed / 65536);
-        if (p->field_0b0) {
+        if (p->free_below) {
             if (p->xspeed)
                 player_anim_set(p, 0x2b, 0);
             else
                 player_anim_set(p, 0x49, 0);
-        } else if (p->field_041 != 0x35 && p->field_041 != 0x36 && p->field_041 != 0x37 && p->field_041 != 0x23) {
+        } else if (p->state != 0x35 && p->state != 0x36 && p->state != 0x37 && p->state != 0x23) {
             if (speed >= 6) {
-                p->field_058 = 0x37;
+                p->state_wanted = 0x37;
                 sound_play(0, 0, 0x3c, 0x14, 0);
             } else if (speed >= 4) {
-                p->field_058 = 0x36;
+                p->state_wanted = 0x36;
             } else if (speed >= 2) {
-                p->field_058 = 0x35;
+                p->state_wanted = 0x35;
             } else {
-                p->field_05c = 1;
-                p->field_058 = 0x23;
+                p->resting = 1;
+                p->state_wanted = 0x23;
             }
-            p->field_03c = 0;
-            p->field_0fc = 0;
-            p->field_100 = 0;
+            p->anim_frame = 0;
+            p->anim_ticks = 0;
+            p->anim_once = 0;
         }
     }
     if (b & 0x10) {
-        if (p->field_05c == 0) {
-            p->field_0d8 = 0x21;
-            p->field_100 = 0;
-            if (p->field_0bc) {
-                p->field_0d8 = 0;
-                p->field_100 = 1;
+        if (p->resting == 0) {
+            p->idle_state = 0x21;
+            p->anim_once = 0;
+            if (p->at_ledge) {
+                p->idle_state = 0;
+                p->anim_once = 1;
             } else if (p->energy > 0x41a) {
-                p->field_0d8 = 0x22;
+                p->idle_state = 0x22;
             }
-            p->field_05c = 1;
-            p->field_03c = 0;
-            p->field_0fc = 0;
-            p->field_0d4 = 0;
+            p->resting = 1;
+            p->anim_frame = 0;
+            p->anim_ticks = 0;
+            p->idle_ticks = 0;
         } else {
-            p->field_100 = 1;
-            p->field_0d4++;
+            p->anim_once = 1;
+            p->idle_ticks++;
             if (p->energy <= 0x41a) {
-                p->field_0d8 = 0x21;
-            } else if (p->field_104) {
+                p->idle_state = 0x21;
+            } else if (p->anim_done) {
                 r = rnd() & 0x3f;
-                p->field_104 = 0;
+                p->anim_done = 0;
                 if (r > 0x32) {
-                    p->field_0d8 = 0x23;
-                } else if (p->field_0d4 > 0x46) {
+                    p->idle_state = 0x23;
+                } else if (p->idle_ticks > 0x46) {
                     if (r < 10) {
-                        p->field_0d8 = 0x1b;
+                        p->idle_state = 0x1b;
                         sound_play(p->x, p->y, 0x14, 0, 0);
                     } else if (r < 20) {
-                        p->field_0d8 = 0x1e;
+                        p->idle_state = 0x1e;
                         sound_play(p->x, p->y, 0x15, 0, 0);
                     } else if (r < 30 && player_floor_ahead()) {
-                        p->field_0d8 = 0x32;
+                        p->idle_state = 0x32;
                     } else {
-                        p->field_0d8 = 0x24;
+                        p->idle_state = 0x24;
                     }
                 } else {
-                    p->field_0d8 = 0x24;
+                    p->idle_state = 0x24;
                 }
-            } else if (p->field_0bc == 0 && p->field_0d8 == 0) {
-                p->field_0d8 = 0x23;
+            } else if (p->at_ledge == 0 && p->idle_state == 0) {
+                p->idle_state = 0x23;
             }
         }
-        p->field_058 = p->field_0d8;
+        p->state_wanted = p->idle_state;
     }
 }
 
@@ -12306,7 +12306,7 @@ void hud_draw(int n)
     Player *p = &players[n];
     int font, f, t;
 
-    p->field_12c = fade_tick;
+    p->hud_tick = fade_tick;
     font = anim_sets[9] + 1;
     frame_draw(20, screen_height - 30, 1, 0, anims[anim_sets[16] + 1].frames[((unsigned int)game_ticks >> 3) % anims[anim_sets[16] + 1].count]);
     if (p->lives <= 0)
@@ -12339,7 +12339,7 @@ void hud_draw(int n)
         save = screen_width;
         x = sprite_frames[f].pad_08 + screen_width / 2;
         screen_width = sprite_frames[f].width * p->energy / 7000 + x;
-        ((void (*)(void *, int, int))drawer_plain)(sprite_frames[f].data, x, sprite_frames[f].field_0a + 30);
+        ((void (*)(void *, int, int))drawer_plain)(sprite_frames[f].data, x, sprite_frames[f].hotspot_y + 30);
         screen_width = save;
     }
     if (fps_on)
@@ -12366,22 +12366,22 @@ void particles_draw(int n)
         if (kind >= 0x40) {
             if (x >= -64 && y >= -128 && x < screen_width + 48 && y < screen_height + 48) {
                 tile_draw_quarter(x, y, s->pad_10, s->field_17);
-                s->field_16++;
+                s->draws++;
             }
         } else if (kind == 6) {
             if (y >= 0 && x >= -64 && x <= screen_width) {
                 text_draw(x, y, &s->field_17, anim_sets[9] + 1);
-                s->field_16++;
+                s->draws++;
             }
         } else if (kind == 5) {
             if (x >= -16 && y >= -16 && x < screen_width + 16 && y < screen_height + 16) {
                 frame_draw(x, y, 1, 0, anims[anim_sets[13] + 61].frames[((unsigned int)(game_ticks + i) >> 2) % kind]);
-                s->field_16++;
+                s->draws++;
             }
         } else if (kind == 9) {
             if (x >= -16 && y >= -16 && x < screen_width + 16 && y < screen_height + 16) {
                 frame_draw(x, y, 1, 0, anim_frame_in(anim_sets[23], s->field_17));
-                s->field_16++;
+                s->draws++;
             }
         } else if (kind == 7) {
             int a;
@@ -12393,12 +12393,12 @@ void particles_draw(int n)
                 a = anim_sets[8];
             }
             frame_draw(x, y, 1, 0, anims[a].frames[s->field_17]);
-            s->field_16++;
+            s->draws++;
         } else if (kind == 8) {
             frame_draw(x, y, 1, 0, anims[anim_sets[24]].frames[s->field_18]);
-            s->field_16++;
+            s->draws++;
         } else if ((unsigned int)x < (unsigned int)(screen_width - 4) && (unsigned int)y < (unsigned int)(screen_height - 3)) {
-            s->field_16++;
+            s->draws++;
             if (screen_bpp == 8)
                 q = (unsigned char *)(y * screen_pitch + x + screen_pixels);
             else
@@ -12455,8 +12455,8 @@ void particles_draw(int n)
 }
 
 #define BLIT(fn, e, y) ((void (*)(void *, int, int))fn)(sprite_frames[(e)->frame].data, (e)->x, y)
-#define BLIT4(fn, e) ((void (*)(void *, int, int, int))fn)(sprite_frames[(e)->frame].data, (e)->x, (e)->y, (e)->field_0a)
-#define MIRRORED(e) ((char)(e)->field_0b < 0)
+#define BLIT4(fn, e) ((void (*)(void *, int, int, int))fn)(sprite_frames[(e)->frame].data, (e)->x, (e)->y, (e)->param)
+#define MIRRORED(e) ((char)(e)->angle < 0)
 
 /* 0x40e3f0: draw the queued sprites that lie on this layer; on layer 3 the water, shadows and particles too */
 void sprite_queue_draw(int layer, int player)
@@ -12471,9 +12471,9 @@ void sprite_queue_draw(int layer, int player)
     if (layer == 3) {
         for (i = 0; i < table_452218_count; i++) {
             e = &draw_ents[i];
-            if (e->field_0c == 4) {
+            if (e->mode == 4) {
                 water_tint(e->x, e->y, e->frame, 0);
-            } else if (e->field_0c == 10) {
+            } else if (e->mode == 10) {
                 if (MIRRORED(e))
                     BLIT(drawer_plain_mirror, e, e->y);
                 else
@@ -12485,7 +12485,7 @@ void sprite_queue_draw(int layer, int player)
         e = &draw_ents[i];
         if (e->layer != layer)
             continue;
-        switch (e->field_0c) {
+        switch (e->mode) {
         case 0:
             if (MIRRORED(e))
                 BLIT(drawer_plain_mirror, e, e->y);
@@ -12516,7 +12516,7 @@ void sprite_queue_draw(int layer, int player)
         case 8: {
             int h = screen_height;
             int base = screen_pixels;
-            int t = e->y + e->field_0a;
+            int t = e->y + e->param;
 
             if (t < screen_height) {
                 if (t >= 0) {
@@ -12539,7 +12539,7 @@ void sprite_queue_draw(int layer, int player)
     if (layer == 3) {
         for (i = 0; i < table_452218_count; i++) {
             e = &draw_ents[i];
-            if (e->field_0c == 9) {
+            if (e->mode == 9) {
                 if (MIRRORED(e))
                     BLIT(drawer_plain_mirror, e, e->y);
                 else
@@ -12549,7 +12549,7 @@ void sprite_queue_draw(int layer, int player)
         particles_draw(player);
         for (i = 0; i < table_452218_count; i++) {
             e = &draw_ents[i];
-            if (e->field_0c == 4)
+            if (e->mode == 4)
                 water_tint(e->x, e->y, e->frame, 1);
         }
     }
@@ -12778,11 +12778,11 @@ void level_keys(int n)
             continue;
         players[0].cheats_used++;
         if (i == 0) {
-            players[0].field_070 = !players[0].field_070;
+            players[0].fly_cheat = !players[0].fly_cheat;
         } else if (i == 1) {
             players[0].energy = -1;
         } else if (i == 2) {
-            players[0].field_120 = players[0].field_120 > 0 ? 0 : 21000;
+            players[0].jezus_ticks = players[0].jezus_ticks > 0 ? 0 : 21000;
         } else if (i == 3) {
             game_exit_state = 6;
             strcpy(cur_level.name, next_level);
@@ -12820,7 +12820,7 @@ void level_keys(int n)
             for (; k < 256; k++)
                 trigger_counts[k]++;
         } else if (i == 10) {
-            players[0].field_1dc = !players[0].field_1dc;
+            players[0].smoke_cheat = !players[0].smoke_cheat;
         } else if (i == 11) {
             players[0].lives++;
         }
@@ -13144,7 +13144,7 @@ int particle_hit_test(Slot *s)
             if (o->field_6c > 0 && s->x > o->x && s->x < (o->xspeed << 16) + o->x && s->y > o->y && s->y < (o->field_68 << 16) + o->y)
                 return i;
         } else if (o->behavior && o->frame) {
-            if (s->y >= (sprite_frames[o->frame].field_0a << 16) + o->y && s->y < ((sprite_frames[o->frame].height + sprite_frames[o->frame].field_0a) << 16) + o->y) {
+            if (s->y >= (sprite_frames[o->frame].hotspot_y << 16) + o->y && s->y < ((sprite_frames[o->frame].height + sprite_frames[o->frame].hotspot_y) << 16) + o->y) {
                 if (o->behavior == obj_405aa0) {
                     if (s->x >= o->x && s->x < (o->field_60 << 16) + o->x)
                         return i;
@@ -13161,7 +13161,7 @@ int particle_hit_test(Slot *s)
     pl.x = players[0].x;
     pl.y = players[0].y;
     pl.frame = players[0].frame;
-    pl.direction = players[0].field_045;
+    pl.direction = players[0].direction;
     it.x = s->x;
     it.y = s->y;
     it.frame = anims[s->field_19 ? anim_sets[8] + 1 : anim_sets[8]].frames[s->field_17];
@@ -13337,13 +13337,13 @@ int player_object_overlap(Player *p, Object *o)
     fb = &sprite_frames[o->frame];
     ax = p->x / 65536;
     aw = fa->width;
-    adir = p->field_045;
-    ay = p->y / 65536 + fa->field_0a;
+    adir = p->direction;
+    ay = p->y / 65536 + fa->hotspot_y;
     ah = fa->height;
     bx = o->x / 65536;
     bw = fb->width;
     bdir = o->direction;
-    by = o->y / 65536 + fb->field_0a;
+    by = o->y / 65536 + fb->hotspot_y;
     bh = fb->height;
     if (adir < 0) {
         ax -= fa->pad_08;
@@ -13811,26 +13811,26 @@ void camera_move(int n)
         else if (p->view_y > cur_level.fx_h - h * 65536)
             p->view_y = cur_level.fx_h - h * 65536;
         return;
-    } else if (p->field_1c4) {
-        if (p->field_1c4 < 0) {
-            if (p->field_1c4 <= -100) {
-                p->field_1c4 = -31;
-                p->field_1c8 = (p->x - w * 0x8000 - *(volatile int *)&p->view_x) / 32;
-                p->field_1cc = (p->y - h * 0x8000 - *(volatile int *)&p->view_y) / 32;
+    } else if (p->view_pan_ticks) {
+        if (p->view_pan_ticks < 0) {
+            if (p->view_pan_ticks <= -100) {
+                p->view_pan_ticks = -31;
+                p->view_pan_dx = (p->x - w * 0x8000 - *(volatile int *)&p->view_x) / 32;
+                p->view_pan_dy = (p->y - h * 0x8000 - *(volatile int *)&p->view_y) / 32;
             } else {
-                p->field_1c4++;
-                p->view_x += p->field_1c8;
-                p->view_y += p->field_1cc;
+                p->view_pan_ticks++;
+                p->view_x += p->view_pan_dx;
+                p->view_y += p->view_pan_dy;
             }
-        } else if (p->field_1c4 == 1) {
-            p->field_1c4 = 2;
-            p->field_1c8 = (p->field_1c8 - w * 0x8000 - *(volatile int *)&p->view_x) / 32;
-            p->field_1cc = (p->field_1cc - h * 0x8000 - *(volatile int *)&p->view_y) / 32;
-        } else if (p->field_1c4 > 1) {
-            p->field_1c4++;
-            if (p->field_1c4 < 33) {
-                p->view_x += p->field_1c8;
-                p->view_y += p->field_1cc;
+        } else if (p->view_pan_ticks == 1) {
+            p->view_pan_ticks = 2;
+            p->view_pan_dx = (p->view_pan_dx - w * 0x8000 - *(volatile int *)&p->view_x) / 32;
+            p->view_pan_dy = (p->view_pan_dy - h * 0x8000 - *(volatile int *)&p->view_y) / 32;
+        } else if (p->view_pan_ticks > 1) {
+            p->view_pan_ticks++;
+            if (p->view_pan_ticks < 33) {
+                p->view_x += p->view_pan_dx;
+                p->view_y += p->view_pan_dy;
             }
         }
         if (p->view_x < 0)
@@ -13846,62 +13846,62 @@ void camera_move(int n)
     if (p->xspeed > 0x8000) {
         if (p->field_0d0 > 0) {
             goal = p->xspeed * 8;
-            if (p->field_198 < 0)
+            if (p->look_ahead_x < 0)
                 step = 0x20000;
         } else {
-            step = p->field_045 < 0 ? 0x40000 : 0x20000;
+            step = p->direction < 0 ? 0x40000 : 0x20000;
         }
     } else if (p->xspeed < -0x8000) {
         if (p->field_0d0 < 0) {
             goal = p->xspeed * 8;
-            if (p->field_198 > 0)
+            if (p->look_ahead_x > 0)
                 step = 0x20000;
         } else {
-            step = p->field_045 > 0 ? 0x40000 : 0x20000;
+            step = p->direction > 0 ? 0x40000 : 0x20000;
         }
     }
-    if (p->field_198 == 0) {
+    if (p->look_ahead_x == 0) {
         if ((goal > 0 ? goal : -goal) < step * 2)
             goal = 0;
     }
-    if (p->field_198 < goal) {
-        p->field_198 += step;
-        if (p->field_198 > goal)
-            p->field_198 = goal;
-    } else if (p->field_198 > goal) {
-        p->field_198 -= step;
-        if (p->field_198 < goal)
-            p->field_198 = goal;
+    if (p->look_ahead_x < goal) {
+        p->look_ahead_x += step;
+        if (p->look_ahead_x > goal)
+            p->look_ahead_x = goal;
+    } else if (p->look_ahead_x > goal) {
+        p->look_ahead_x -= step;
+        if (p->look_ahead_x < goal)
+            p->look_ahead_x = goal;
     }
-    if (p->field_17c > 0) {
-        p->field_17c--;
-        p->field_180 = (rnd() & 0x7fff) * 4;
-        p->field_184 = (rnd() & 0x7fff) * p->field_17c * 4;
-    } else if (p->field_17c < 0) {
-        if (p->field_07c == 0) {
-            p->field_17c++;
-            p->field_180 = (rnd() & 0x7fff) * 4;
-            p->field_184 = (rnd() & 0x7fff) * p->field_17c * 4;
+    if (p->shake_ticks > 0) {
+        p->shake_ticks--;
+        p->shake_x = (rnd() & 0x7fff) * 4;
+        p->shake_y = (rnd() & 0x7fff) * p->shake_ticks * 4;
+    } else if (p->shake_ticks < 0) {
+        if (p->look_y == 0) {
+            p->shake_ticks++;
+            p->shake_x = (rnd() & 0x7fff) * 4;
+            p->shake_y = (rnd() & 0x7fff) * p->shake_ticks * 4;
         }
     } else {
-        p->field_180 = 0;
-        p->field_184 = 0;
+        p->shake_x = 0;
+        p->shake_y = 0;
     }
-    p->view_x = p->field_180 - (w << 15) + p->x + p->field_198;
-    if (!p->field_1a8) {
+    p->view_x = p->shake_x - (w << 15) + p->x + p->look_ahead_x;
+    if (!p->left_limit) {
         if (p->view_x < 0)
             p->view_x = 0;
         else if (p->view_x > cur_level.fx_w - w * 65536 + 0x10000)
             p->view_x = cur_level.fx_w - w * 65536 + 0x10000;
     } else {
-        if (p->field_1ac > cur_level.fx_w - w * 65536)
-            p->field_1ac = cur_level.fx_w - w * 65536;
-        if (p->field_1ac < p->field_1a8 - 0x10000)
-            p->field_1ac += 0x10000;
+        if (p->view_left_limit > cur_level.fx_w - w * 65536)
+            p->view_left_limit = cur_level.fx_w - w * 65536;
+        if (p->view_left_limit < p->left_limit - 0x10000)
+            p->view_left_limit += 0x10000;
         else
-            p->field_1ac = p->field_1a8;
-        if (p->view_x < p->field_1ac)
-            p->view_x = p->field_1ac;
+            p->view_left_limit = p->left_limit;
+        if (p->view_x < p->view_left_limit)
+            p->view_x = p->view_left_limit;
         else if (p->view_x > cur_level.fx_w - w * 65536 + 0x10000)
             p->view_x = cur_level.fx_w - w * 65536 + 0x10000;
     }
@@ -13909,36 +13909,36 @@ void camera_move(int n)
     goal = 0;
     if (p->yspeed > 0x10000) {
         goal = p->yspeed * 4;
-        if (p->field_19c < 0)
+        if (p->look_ahead_y < 0)
             step = 0x20000;
     } else if (p->yspeed < -0x10000) {
         goal = p->yspeed * 4;
-        if (p->field_19c > 0)
+        if (p->look_ahead_y > 0)
             step = 0x20000;
     }
-    if (p->field_19c < goal) {
-        p->field_19c += step;
-        if (p->field_19c > goal)
-            p->field_19c = goal;
-    } else if (p->field_19c > goal) {
-        p->field_19c -= step;
-        if (p->field_19c < goal)
-            p->field_19c = goal;
+    if (p->look_ahead_y < goal) {
+        p->look_ahead_y += step;
+        if (p->look_ahead_y > goal)
+            p->look_ahead_y = goal;
+    } else if (p->look_ahead_y > goal) {
+        p->look_ahead_y -= step;
+        if (p->look_ahead_y < goal)
+            p->look_ahead_y = goal;
     }
-    p->field_19c = 0;
-    p->view_y = ((p->field_07c - h / 2) << 16) + p->field_184 + p->y + p->field_19c;
+    p->look_ahead_y = 0;
+    p->view_y = ((p->look_y - h / 2) << 16) + p->shake_y + p->y + p->look_ahead_y;
     if (p->view_y < 0)
         p->view_y = 0;
     else if (p->view_y > cur_level.fx_h - h * 65536 + 0x10000)
         p->view_y = cur_level.fx_h - h * 65536 + 0x10000;
-    if (!p->field_1a0) {
-        p->view_x = p->field_190 / 2 + p->view_x / 2;
-        p->view_y = p->field_194 / 2 + p->view_y / 2;
+    if (!p->view_snap) {
+        p->view_x = p->prev_view_x / 2 + p->view_x / 2;
+        p->view_y = p->prev_view_y / 2 + p->view_y / 2;
     } else {
-        p->field_1a0--;
+        p->view_snap--;
     }
-    p->field_190 = p->view_x;
-    p->field_194 = p->view_y;
+    p->prev_view_x = p->view_x;
+    p->prev_view_y = p->view_y;
 }
 /* p again; SPECULATIVE like num_in: a test that leaves no code, for quad_draw_translucent */
 static __inline unsigned char *ptr_in(unsigned char *p)
@@ -14164,7 +14164,7 @@ void object_shatter(int n, int kind)
         x = (f->pad_08 << 16) + o->x;
     else
         x = o->x - (f->pad_08 + f->width) * 65536;
-    y = (f->field_0a << 16) + o->y;
+    y = (f->hotspot_y << 16) + o->y;
     left = size >> 2;
     do {
         i = slots_advance();
@@ -14203,7 +14203,7 @@ void object_shatter(int n, int kind)
             s->used = 1;
             s->field_15 = rnd() & 3;
         }
-        s->field_16 = 1;
+        s->draws = 1;
         if (kind != 1) {
             s->field_15 = rnd() & 3;
             if (s->field_15 == 0) {
@@ -14250,7 +14250,7 @@ void particles_update(void)
         s = &slots[i];
         if (slots[i].used == 0)
             continue;
-        if (!s->field_16 && slots_drawn) {
+        if (!s->draws && slots_drawn) {
             slot_free(i);
             continue;
         }
@@ -14404,7 +14404,7 @@ void particles_update(void)
             else
                 s->vy += gravity / 2;
         }
-        s->field_16 = 0;
+        s->draws = 0;
     }
     slots_drawn = 0;
 }
@@ -14537,7 +14537,7 @@ void object_make_solid(int n, int x, int y, int w, int h, int kind)
     int where = 0;
     int left, right, top, bottom;
 
-    if (p->field_10c || p->field_150)
+    if (p->in_tube || p->crushed_by)
         return;
     left = x - 20*65536;
     top = y - 44*65536;
@@ -14545,21 +14545,21 @@ void object_make_solid(int n, int x, int y, int w, int h, int kind)
     bottom = y + ((h + 16) << 16);
     if (p->y > bottom && p->y < bottom + 32*65536 && p->x > left && p->x < right && p->yspeed < 0) {
         p->yspeed = 0;
-        p->field_14c = n;
-    } else if (p->field_14c == n) {
-        p->field_14c = 0;
+        p->head_object = n;
+    } else if (p->head_object == n) {
+        p->head_object = 0;
     }
     if (kind == 1 && p->y > top && p->y < bottom) {
         if (p->xspeed >= 0 && p->x <= left && players[0].x + players[0].xspeed >= left - 0x8000) {
             p->x = left - 0x8000;
-            if (p->field_01c > 0)
-                p->field_01c = 0;
+            if (p->accel > 0)
+                p->accel = 0;
             p->xspeed = 0;
             where = 1;
         } else if (p->xspeed <= 0 && p->x >= right && players[0].x + players[0].xspeed <= right + 0x8000) {
             p->x = right + 0x8000;
-            if (p->field_01c < 0)
-                p->field_01c = 0;
+            if (p->accel < 0)
+                p->accel = 0;
             p->xspeed = 0;
             where = 1;
         }
@@ -14570,47 +14570,47 @@ void object_make_solid(int n, int x, int y, int w, int h, int kind)
                 where = 2;
         } else if (o->vy > 0 && p->x > left + 16*65536 && p->x < right - 16*65536 && p->y > top + 32*65536 && p->y < bottom + 64*65536) {
             where = 1;
-            if (p->field_150 != n)
+            if (p->crushed_by != n)
                 sound_play(0, 0, 0x1a, 0, 0);
-            p->field_150 = n;
+            p->crushed_by = n;
         } else if (p->y >= top - 4*65536 && p->x > left + 0x8000 && p->x < right - 0x8000 && p->y < top + 62*65536) {
             where = 2;
         }
     }
     if (where == 0) {
         if (p->standing_on == n) {
-            if (o->behavior == obj_405aa0 && p->field_174) {
-                p->field_15c = 35;
-                p->xspeed += p->field_174 / 2;
+            if (o->behavior == obj_405aa0 && p->belt_speed) {
+                p->belt_jump_ticks = 35;
+                p->xspeed += p->belt_speed / 2;
             }
             p->standing_on = 0;
-            p->field_164 = 0;
-            p->field_174 = 0;
-            p->field_178 = 0;
-            p->field_050 = 0;
+            p->platform_kind = 0;
+            p->belt_speed = 0;
+            p->platform_vy = 0;
+            p->side_object = 0;
         }
-        if (p->field_050 == n)
-            p->field_050 = 0;
+        if (p->side_object == n)
+            p->side_object = 0;
     } else if (where == 1) {
-        p->field_050 = n;
+        p->side_object = n;
         p->standing_on = 0;
-        p->field_164 = 0;
-        p->field_174 = 0;
-        p->field_178 = 0;
+        p->platform_kind = 0;
+        p->belt_speed = 0;
+        p->platform_vy = 0;
         p->xspeed = 0;
-        if (p->field_048 < 60)
-            p->field_048 = 60;
-        if (p->field_150 == 0)
+        if (p->side_hit_ticks < 60)
+            p->side_hit_ticks = 60;
+        if (p->crushed_by == 0)
             player_anim_set(p, 0, 0x12);
     } else {
-        p->field_170 = top - o->y;
+        p->stand_dy = top - o->y;
         if (p->standing_on != n)
-            p->field_16c = p->x - o->x;
+            p->stand_dx = p->x - o->x;
         p->standing_on = n;
-        p->field_164 = kind;
-        p->field_174 = 0;
-        p->field_178 = 0;
-        p->field_050 = 0;
+        p->platform_kind = kind;
+        p->belt_speed = 0;
+        p->platform_vy = 0;
+        p->side_object = 0;
     }
 }
 
@@ -14771,9 +14771,9 @@ void player_move(int n)
     int max;
     Player *p = &players[n];
 
-    if (p->field_150)
+    if (p->crushed_by)
         return;
-    if (p->field_01c == 0) {
+    if (p->accel == 0) {
         if (p->xspeed > 0x4000)
             p->xspeed -= 0x4000;
         else if (p->xspeed < -0x4000)
@@ -14781,31 +14781,31 @@ void player_move(int n)
         else
             p->xspeed = 0;
     } else {
-        p->xspeed += p->field_01c;
+        p->xspeed += p->accel;
     }
     if (p->in_water) {
         max = 0x20000;
     } else {
         max = p->energy > 3500 ? 0x60000 : p->energy > 1050 ? 0x40000 : p->energy > 0 ? 0x20000 : 0;
-        if (p->field_108 > 0)
-            max += (p->field_108 + 16) << 12;
-        if (p->field_15c > 0) {
+        if (p->launch_ticks > 0)
+            max += (p->launch_ticks + 16) << 12;
+        if (p->belt_jump_ticks > 0) {
             max += 0x30000;
-            if (p->field_0b0)
-                p->field_15c--;
+            if (p->free_below)
+                p->belt_jump_ticks--;
         }
     }
     if (p->xspeed > max)
         p->xspeed = max;
     else if (p->xspeed < -max)
         p->xspeed = -max;
-    if (p->field_070) {
+    if (p->fly_cheat) {
         p->x += p->xspeed;
         p->y += p->yspeed;
         return;
     }
-    if (p->field_108 == 0) {
-        if (p->field_0b0)
+    if (p->launch_ticks == 0) {
+        if (p->free_below)
             p->yspeed += 0x4000;
         else if (p->yspeed > 0)
             p->yspeed = 0;
@@ -14814,38 +14814,38 @@ void player_move(int n)
         p->yspeed = 0x80000;
     else if (p->yspeed < -0xa0000)
         p->yspeed = -0xa0000;
-    dx = p->field_174 + p->xspeed;
-    dyt = p->field_178 + p->yspeed;
+    dx = p->belt_speed + p->xspeed;
+    dyt = p->platform_vy + p->yspeed;
     if (p->yspeed > 0x40000) {
         int f;
 
-        p->field_0ec++;
-        v = p->field_0ec - 16;
+        p->fall_ticks++;
+        v = p->fall_ticks - 16;
         if (v > 0) {
             if (v > 32)
                 v = 32;
-            f = 44100 - (p->field_0ec * 128);
+            f = 44100 - (p->fall_ticks * 128);
             if (f < 11025)
                 f = 11025;
-            p->field_0e8 = sound_loop(0, 0, 0x2f, v, f, p->field_0e8);
+            p->fall_sound_channel = sound_loop(0, 0, 0x2f, v, f, p->fall_sound_channel);
         }
     } else {
-        p->field_0ec = 0;
+        p->fall_ticks = 0;
     }
     nx = p->x + dx;
     ny = p->y + dyt;
-    if (p->field_164 > 0) {
-        if (p->field_164 == 2) {
-            p->field_16c += p->xspeed;
-            nx = objects[p->standing_on].x + p->field_16c;
+    if (p->platform_kind > 0) {
+        if (p->platform_kind == 2) {
+            p->stand_dx += p->xspeed;
+            nx = objects[p->standing_on].x + p->stand_dx;
         }
         if (p->yspeed > -0x10000)
-            ny = objects[p->standing_on].y + p->field_170;
+            ny = objects[p->standing_on].y + p->stand_dy;
     }
     if (p->in_water > 0) {
         Object *o = &objects[p->in_water];
 
-        if (p->energy < 0 && p->field_03c >= anims[p->anim].count - 4) {
+        if (p->energy < 0 && p->anim_frame >= anims[p->anim].count - 4) {
             int lim = o->field_64 + sine[(game_ticks * 4) & 0x3ff] * 4 - 68 * 65536;
 
             if (ny < lim)
@@ -14858,20 +14858,20 @@ void player_move(int n)
         if (p->energy > -350)
             particle_spawn_3(((rnd() & 0x7fff) - 0x3fff) * 96 + p->x, ny);
     }
-    if (p->field_1a8 < 0x100000)
-        p->field_1a8 = 0x100000;
-    if (nx < p->field_1a8)
-        nx = p->field_1a8;
+    if (p->left_limit < 0x100000)
+        p->left_limit = 0x100000;
+    if (nx < p->left_limit)
+        nx = p->left_limit;
     else if (nx > cur_level.fx_w)
         nx = cur_level.fx_w;
     if (ny < 0)
         ny = 0;
     else if (ny > cur_level.fx_h)
         ny = cur_level.fx_h;
-    if (p->field_10c > 0) {
+    if (p->in_tube > 0) {
         p->x = nx;
         p->y = ny;
-        p->field_0ac = 1;
+        p->free_above = 1;
         return;
     }
     x = p->x;
@@ -14884,26 +14884,26 @@ void player_move(int n)
         hit = mask_floor_distance(tx - 1, ty, 0x3a);
         if (hit > 0x3a)
             hit = 0;
-        p->field_0b4 = hit == 0;
+        p->free_left = hit == 0;
         hit = mask_floor_distance(tx + 41, ty, 0x3a);
         if (hit > 0x3a)
             hit = 0;
-        p->field_0b8 = hit == 0;
+        p->free_right = hit == 0;
         hit = mask_solid_row(tx, 40, ty + 61);
         if (last_event == 1 && hit && dy < 0)
             hit = 0;
-        p->field_0b0 = hit == 0;
+        p->free_below = hit == 0;
         hit = mask_solid_row(tx, 40, ty);
         if (last_event == 1 && hit && dy < 0)
             hit = 0;
-        p->field_0ac = hit == 0;
-        if (!p->field_0b4 && dx < 0)
+        p->free_above = hit == 0;
+        if (!p->free_left && dx < 0)
             dx = 0;
-        if (!p->field_0b8 && dx > 0)
+        if (!p->free_right && dx > 0)
             dx = 0;
-        if (!p->field_0ac && dy < 0)
+        if (!p->free_above && dy < 0)
             dy = 0;
-        if (!p->field_0b0 && dy > 0)
+        if (!p->free_below && dy > 0)
             dy = 0;
         if (!dx && !dy)
             break;
@@ -14916,34 +14916,34 @@ void player_move(int n)
         p->xspeed = 0;
     if (!dy)
         p->yspeed = 0;
-    if (p->field_164 == 1 && dy == 0 && p->field_0ac == 0 && (objects[p->standing_on].behavior == obj_4029f0 || objects[p->standing_on].behavior == obj_405db0))
-        p->field_150 = p->standing_on;
-    if (p->field_050 > 0) {
-        if (x < objects[p->field_050].x && p->field_045 > 0)
-            p->field_0b8 = 0;
-        else if (x > objects[p->field_050].x && p->field_045 < 0)
-            p->field_0b4 = 0;
+    if (p->platform_kind == 1 && dy == 0 && p->free_above == 0 && (objects[p->standing_on].behavior == obj_4029f0 || objects[p->standing_on].behavior == obj_405db0))
+        p->crushed_by = p->standing_on;
+    if (p->side_object > 0) {
+        if (x < objects[p->side_object].x && p->direction > 0)
+            p->free_right = 0;
+        else if (x > objects[p->side_object].x && p->direction < 0)
+            p->free_left = 0;
     }
     tx = x / 65536 - 20;
     ty = y / 65536 - 16;
-    p->field_0bc = 0;
-    if (p->field_14c)
-        p->field_0ac = 0;
+    p->at_ledge = 0;
+    if (p->head_object)
+        p->free_above = 0;
     if (p->in_water > 0) {
-        if (p->field_041 == 0x41 || (p->field_041 == 0x1a && p->field_03c > 2))
-            p->field_0b0 = 0;
+        if (p->state == 0x41 || (p->state == 0x1a && p->anim_frame > 2))
+            p->free_below = 0;
     } else {
-        if (p->field_164 > 0)
-            p->field_0b0 = 0;
-        if (p->field_0b0 == 0 && dyt > 0x10000)
+        if (p->platform_kind > 0)
+            p->free_below = 0;
+        if (p->free_below == 0 && dyt > 0x10000)
             sound_play(0, 0, 0x30, dyt / 32768 + 10, 0);
-        if (p->field_0b0 == 0 && p->field_164 <= 0) {
-            if (p->field_045 < 0 && p->field_0b4) {
+        if (p->free_below == 0 && p->platform_kind <= 0) {
+            if (p->direction < 0 && p->free_left) {
                 if (mask_floor_distance(tx + 8, ty, 0x7c) > 0x78)
-                    p->field_0bc = 1;
-            } else if (p->field_045 > 0 && p->field_0b8) {
+                    p->at_ledge = 1;
+            } else if (p->direction > 0 && p->free_right) {
                 if (mask_floor_distance(tx + 32, ty, 0x7c) > 0x78)
-                    p->field_0bc = 1;
+                    p->at_ledge = 1;
             }
         }
     }
@@ -14953,7 +14953,7 @@ void player_move(int n)
         strcpy(cur_level.name, next_level);
         cur_level.won = 1;
         cur_level.won_ticks = 1;
-        players[0].field_1d8++;
+        players[0].levels_finished++;
     }
 }
 
@@ -14990,28 +14990,28 @@ void player_input_anim(int n)
     char ud;
     Object *o;
 
-    if (p->field_041 != 1 && p->field_041 != 5) {
-        if (p->field_10c > 0) {
-            o = &objects[p->field_10c];
+    if (p->state != 1 && p->state != 5) {
+        if (p->in_tube > 0) {
+            o = &objects[p->in_tube];
             p->xdir = 0;
             p->ydir = 0;
             p->xspeed = 0;
-            p->field_01c = 0;
-            p->field_020 = 0;
+            p->accel = 0;
+            p->accel_y = 0;
             p->standing_on = 0;
-            p->field_164 = 0;
-            p->field_178 = 0;
-            p->field_174 = 0;
-            p->field_045 = 1;
-            p->field_041 = p->field_058;
-            if (p->field_041 == 0x3b) {
+            p->platform_kind = 0;
+            p->platform_vy = 0;
+            p->belt_speed = 0;
+            p->direction = 1;
+            p->state = p->state_wanted;
+            if (p->state == 0x3b) {
                 p->x = o->x + 16*65536;
                 p->y = o->y + 44*65536;
-                if (p->field_104) {
+                if (p->anim_done) {
                     p->yspeed = -o->field_5c << 16;
                     player_anim_set(p, 0x39, 1);
                 }
-            } else if (p->field_041 == 0x39) {
+            } else if (p->state == 0x39) {
                 p->x = o->x + 23*65536;
                 k = o->y - (o->xspeed << 16);
                 p->yspeed = -o->field_5c << 16;
@@ -15019,68 +15019,68 @@ void player_input_anim(int n)
                     player_anim_set(p, 0x3a, 0);
                     p->yspeed = 0;
                 }
-            } else if (p->field_041 == 0x3a) {
+            } else if (p->state == 0x3a) {
                 p->x = o->x + 23*65536;
                 p->y = o->y - (o->xspeed + 39) * 65536;
-                if (p->field_03c == 10 && p->field_0fc == 0)
+                if (p->anim_frame == 10 && p->anim_ticks == 0)
                     sound_play(0, 0, 0x1c, 0, 0);
                 p->yspeed = 0;
-                if (p->field_104) {
-                    p->field_108 = 0;
+                if (p->anim_done) {
+                    p->launch_ticks = 0;
                     p->yspeed = o->field_5c * -40000;
                     player_anim_set(p, 0x47, 1);
                 }
             } else {
-                p->field_10c = 0;
+                p->in_tube = 0;
                 player_anim_set(p, 0x23, 0x10);
             }
-        } else if (p->field_150) {
+        } else if (p->crushed_by) {
             p->energy -= 350;
             if (p->standing_on)
                 player_anim_set(p, 10, 0);
-            else if (objects[p->field_150].behavior == obj_4029f0)
+            else if (objects[p->crushed_by].behavior == obj_4029f0)
                 player_anim_set(p, 9, 0);
             else
                 player_anim_set(p, 11, 0);
             player_death(1);
-        } else if (!p->field_154 && !p->station) {
-            if (p->energy <= 0 && !p->field_0b0) {
+        } else if (!p->grabbed_by && !p->station) {
+            if (p->energy <= 0 && !p->free_below) {
                 if (p->in_water > 0) {
-                    if (p->field_041 != 0xe && p->field_041 != 0xf)
+                    if (p->state != 0xe && p->state != 0xf)
                         player_anim_set(p, 0xe, 0);
                     else
                         player_death(0);
                 } else {
                     p->xspeed = 0;
-                    p->field_01c = 0;
-                    if (p->field_041 != 0xc && p->field_041 != 0xd) {
+                    p->accel = 0;
+                    if (p->state != 0xc && p->state != 0xd) {
                         sound_play(0, 0, 0x27, 0, 0);
                         player_anim_set(p, 0xc, 0);
                     } else {
                         player_death(1);
                     }
                 }
-            } else if (p->field_108 > 0) {
-                p->field_108--;
-            } else if (p->field_070) {
-                p->field_045 = p->xdir;
+            } else if (p->launch_ticks > 0) {
+                p->launch_ticks--;
+            } else if (p->fly_cheat) {
+                p->direction = p->xdir;
                 p->xspeed = p->xdir * (8*65536);
                 p->yspeed = p->ydir * (8*65536);
             } else {
                 if (p->xdir < 0) {
-                    p->field_01c = -0x4000;
+                    p->accel = -0x4000;
                     if (p->xspeed < 0)
-                        p->field_045 = -1;
+                        p->direction = -1;
                 } else if (p->xdir > 0) {
-                    p->field_01c = 0x4000;
+                    p->accel = 0x4000;
                     if (p->xspeed > 0)
-                        p->field_045 = 1;
+                        p->direction = 1;
                 } else {
-                    p->field_01c = 0;
+                    p->accel = 0;
                 }
-                if (p->jump && !p->field_0b0 && p->field_0ac && p->energy > 0) {
+                if (p->jump && !p->free_below && p->free_above && p->energy > 0) {
                     p->yspeed = -8*65536;
-                    if (p->standing_on && objects[p->standing_on].behavior == obj_405aa0 && p->field_174)
+                    if (p->standing_on && objects[p->standing_on].behavior == obj_405aa0 && p->belt_speed)
                         p->yspeed = -10*65536;
                     sound_play(0, 0, 0x13, 0x20, 0);
                     if (p->xdir) {
@@ -15095,13 +15095,13 @@ void player_input_anim(int n)
                     }
                     p->energy -= 17;
                 }
-                if (p->fire && !p->field_0b0 && p->energy > 0
+                if (p->fire && !p->free_below && p->energy > 0
                     && ((dword_4c1408 && p->super_batteries > 0) || (!dword_4c1408 && p->full_batteries > 0))) {
                     k = object_find_nearest(p->x, p->y, 8100, 0x21, 0x1c);
                     if (k > 0) {
                         int off = k * sizeof(Object);
 
-                        if (p->field_045 == object_at(off)->direction
+                        if (p->direction == object_at(off)->direction
                             && ((object_at(off)->direction > 0 && p->x < object_at(off)->x - 8*65536)
                                 || (object_at(off)->direction < 0 && p->x > object_at(off)->x + 8*65536))) {
                             object_at(off)->state = 0x10;
@@ -15119,45 +15119,45 @@ void player_input_anim(int n)
                     }
                 }
             }
-        } else if (p->field_154 && p->station) {
+        } else if (p->grabbed_by && p->station) {
             p->station = 0;
         }
     }
     ud = p->ydir << 4;
     if (!ud) {
-        if (p->field_07c > 8)
-            p->field_07c -= 8;
-        else if (p->field_07c < -8)
-            p->field_07c += 8;
+        if (p->look_y > 8)
+            p->look_y -= 8;
+        else if (p->look_y < -8)
+            p->look_y += 8;
         else
-            p->field_07c = 0;
+            p->look_y = 0;
     }
-    if (p->field_10c < 0)
-        p->field_10c = 0;
-    if (p->field_124 > 0)
-        p->field_124--;
-    else if (p->field_124 < 0)
-        p->field_124++;
-    if (p->field_11c > 0)
-        p->field_11c--;
-    p->field_0f8 = 7;
-    p->field_041 = p->field_058;
-    p->anim = anim_sets[13] + p->field_041;
+    if (p->in_tube < 0)
+        p->in_tube = 0;
+    if (p->blink_ticks > 0)
+        p->blink_ticks--;
+    else if (p->blink_ticks < 0)
+        p->blink_ticks++;
+    if (p->hurt_ticks > 0)
+        p->hurt_ticks--;
+    p->anim_period = 7;
+    p->state = p->state_wanted;
+    p->anim = anim_sets[13] + p->state;
     drain = 0;
-    switch (p->field_041) {
+    switch (p->state) {
     case 0xd:
     case 0xf:
-        if (p->field_104) {
+        if (p->anim_done) {
             p->x = p->start_x;
             p->y = p->start_y;
-            p->field_150 = 0;
+            p->crushed_by = 0;
             p->energy = 7000;
             p->in_water = 0;
             player_anim_set(p, 0x3e, 0);
         }
         break;
     case 0x3e:
-        if (!p->field_104)
+        if (!p->anim_done)
             break;
         player_anim_set(p, 0x22, 0);
         break;
@@ -15169,12 +15169,12 @@ void player_input_anim(int n)
         if (p->energy < 7000)
             p->energy += 70;
         k = p->energy;
-        p->field_03c = k / 700 + (((unsigned)game_ticks >> 2) & 1);
-        if (p->field_03c < 0)
-            p->field_03c = 0;
-        else if (p->field_03c > 9)
-            p->field_03c = 9;
-        p->frame = anims[p->anim].frames[p->field_03c];
+        p->anim_frame = k / 700 + (((unsigned)game_ticks >> 2) & 1);
+        if (p->anim_frame < 0)
+            p->anim_frame = 0;
+        else if (p->anim_frame > 9)
+            p->anim_frame = 9;
+        p->frame = anims[p->anim].frames[p->anim_frame];
         if (k < 7000)
             return;
         p->energy = 7000;
@@ -15182,68 +15182,68 @@ void player_input_anim(int n)
         player_anim_set(p, 0x23, 0x10);
         break;
     case 0x18:
-        p->field_0e4 = sound_loop(0, 0, 0x1d, 0, 0, p->field_0e4);
-        p->field_0f8 = 7;
-        if (p->field_104) {
-            p->field_154 = 0;
+        p->anim_sound_channel = sound_loop(0, 0, 0x1d, 0, 0, p->anim_sound_channel);
+        p->anim_period = 7;
+        if (p->anim_done) {
+            p->grabbed_by = 0;
             player_anim_set(p, 0x23, 0x10);
         }
         break;
     case 0x17:
-        p->field_0e4 = sound_loop(0, 0, 0x1d, 0, 0, p->field_0e4);
-        p->field_0f8 = 7;
-        if (p->field_104) {
-            p->field_154 = 0;
+        p->anim_sound_channel = sound_loop(0, 0, 0x1d, 0, 0, p->anim_sound_channel);
+        p->anim_period = 7;
+        if (p->anim_done) {
+            p->grabbed_by = 0;
             player_anim_set(p, 0x23, 0x10);
         }
         break;
     case 0xa:
-        p->y = objects[p->field_150].y0 - 130*65536;
-        p->field_0f8 = 14;
+        p->y = objects[p->crushed_by].y0 - 130*65536;
+        p->anim_period = 14;
         break;
     case 9:
     case 0xb:
-        p->field_0f8 = 7;
+        p->anim_period = 7;
         break;
     case 0x1b:
-        p->field_0f8 = 4;
-        if (p->field_104) {
-            p->field_0d4 = 1;
+        p->anim_period = 4;
+        if (p->anim_done) {
+            p->idle_ticks = 1;
             player_anim_set(p, 0x1c, 1);
         }
         break;
     case 0x1c:
-        p->field_0f8 = 4;
-        p->field_0d4++;
-        if (any_key((InputBits *)((char *)p + 0x1d0)) || p->field_0d4 >= anims[p->anim].count * 12)
+        p->anim_period = 4;
+        p->idle_ticks++;
+        if (any_key((InputBits *)((char *)p + 0x1d0)) || p->idle_ticks >= anims[p->anim].count * 12)
             player_anim_set(p, 0x1d, 0);
         break;
     case 0x1e:
-        p->field_0f8 = 4;
-        if (p->field_104) {
-            p->field_0d4 = 1;
+        p->anim_period = 4;
+        if (p->anim_done) {
+            p->idle_ticks = 1;
             player_anim_set(p, 0x1f, 1);
         }
         break;
     case 0x1f:
-        p->field_0f8 = 4;
-        p->field_0d4++;
-        if (any_key((InputBits *)((char *)p + 0x1d0)) || p->field_0d4 >= anims[p->anim].count * 12)
+        p->anim_period = 4;
+        p->idle_ticks++;
+        if (any_key((InputBits *)((char *)p + 0x1d0)) || p->idle_ticks >= anims[p->anim].count * 12)
             player_anim_set(p, 0x1d, 0);
         break;
     case 0x32:
-        if (p->field_0fc == 0) {
-            if (p->field_03c == 11)
+        if (p->anim_ticks == 0) {
+            if (p->anim_frame == 11)
                 sound_play(0, 0, 0x34, 0, 0);
-            else if (p->field_03c == 15 || p->field_03c == 35)
+            else if (p->anim_frame == 15 || p->anim_frame == 35)
                 sound_play(0, 0, 0x35, 0, 0);
         }
-        p->field_0f8 = 3;
-        if (p->field_104) {
+        p->anim_period = 3;
+        if (p->anim_done) {
             player_anim_choose(p);
         } else if (!any_key((InputBits *)((char *)p + 0x1d0))) {
-            if (p->field_03c > 8 && p->field_03c < 40)
-                p->xspeed = -p->field_045 << 16;
+            if (p->anim_frame > 8 && p->anim_frame < 40)
+                p->xspeed = -p->direction << 16;
         } else {
             p->xspeed = 0;
             player_anim_choose(p);
@@ -15253,30 +15253,30 @@ void player_input_anim(int n)
     case 5:
         p->xspeed = 0;
         p->yspeed = 0;
-        p->field_0f8 = 2;
-        if (p->field_104)
+        p->anim_period = 2;
+        if (p->anim_done)
             player_anim_choose(p);
         break;
     case 0x41:
-        p->field_0e4 = sound_loop(0, 0, 0x17, 0, 0, p->field_0e4);
+        p->anim_sound_channel = sound_loop(0, 0, 0x17, 0, 0, p->anim_sound_channel);
         drain = 25;
         player_anim_choose(p);
         break;
     case 0x42:
-        p->field_0e4 = sound_loop(0, 0, 0x17, 0, 0, p->field_0e4);
+        p->anim_sound_channel = sound_loop(0, 0, 0x17, 0, 0, p->anim_sound_channel);
         drain = 25;
         player_anim_choose(p);
         break;
     case 0x19:
-        p->field_0f8 = 7;
+        p->anim_period = 7;
         if (p->in_water > 0)
             player_anim_set(p, 0x1a, 0);
-        else if (p->standing_on || !p->near_water || !p->field_0b0)
+        else if (p->standing_on || !p->near_water || !p->free_below)
             player_anim_choose(p);
         break;
     case 0x1a:
-        p->field_0f8 = 3;
-        if (p->field_104) {
+        p->anim_period = 3;
+        if (p->anim_done) {
             if (p->xspeed == 0)
                 player_anim_set(p, 0x42, 1);
             else
@@ -15284,37 +15284,37 @@ void player_input_anim(int n)
         }
         break;
     case 0xe:
-        p->field_0e4 = sound_loop(0, 0, 0x18, 0, 0, p->field_0e4);
+        p->anim_sound_channel = sound_loop(0, 0, 0x18, 0, 0, p->anim_sound_channel);
         player_death(1);
         break;
     case 0x20:
-        if (p->field_03c == 8 && p->field_0fc == 0)
+        if (p->anim_frame == 8 && p->anim_ticks == 0)
             sound_play(0, 0, 0x31, 0, 0);
         player_anim_choose(p);
         break;
     case 0x21:
-        if (p->field_03c == 8 && p->field_0fc == 0)
+        if (p->anim_frame == 8 && p->anim_ticks == 0)
             sound_play(0, 0, 0x31, 0, 0);
         player_anim_choose(p);
         break;
     case 0:
         player_anim_choose(p);
-        if (!p->field_0bc)
+        if (!p->at_ledge)
             player_anim_set(p, 0x23, 0x10);
         break;
     case 0x25:
     case 0x26:
     case 0x27:
-        p->field_0f8 = 3;
-        if (p->field_104) {
-            p->field_05c = 0;
+        p->anim_period = 3;
+        if (p->anim_done) {
+            p->resting = 0;
             player_anim_set(p, 0, 4);
         }
         break;
     case 0x28:
         drain = 3;
-        p->field_0f8 = 3;
-        if (p->field_104)
+        p->anim_period = 3;
+        if (p->anim_done)
             player_anim_set(p, 0x29, 1);
         break;
     case 0x29:
@@ -15324,8 +15324,8 @@ void player_input_anim(int n)
         break;
     case 0x2a:
         drain = 1;
-        p->field_0f8 = 3;
-        if (p->field_104) {
+        p->anim_period = 3;
+        if (p->anim_done) {
             if (p->near_water > 0)
                 player_anim_set(p, 0x19, 0);
             else
@@ -15338,7 +15338,7 @@ void player_input_anim(int n)
             player_anim_set(p, 0x19, 0);
         } else if (p->in_water > 0) {
             player_anim_set(p, 0x1a, 0);
-        } else if (!p->field_0b0) {
+        } else if (!p->free_below) {
             if (p->xspeed == 0)
                 player_anim_set(p, 0x2c, 0);
             else
@@ -15347,8 +15347,8 @@ void player_input_anim(int n)
         break;
     case 0x46:
         drain = 3;
-        p->field_0f8 = 3;
-        if (p->field_104)
+        p->anim_period = 3;
+        if (p->anim_done)
             player_anim_set(p, 0x47, 1);
         break;
     case 0x47:
@@ -15358,8 +15358,8 @@ void player_input_anim(int n)
         break;
     case 0x48:
         drain = 1;
-        p->field_0f8 = 3;
-        if (p->field_104) {
+        p->anim_period = 3;
+        if (p->anim_done) {
             if (p->near_water > 0)
                 player_anim_set(p, 0x19, 0);
             else
@@ -15372,7 +15372,7 @@ void player_input_anim(int n)
             player_anim_set(p, 0x19, 0);
         } else if (p->in_water > 0) {
             player_anim_set(p, 0x19, 0);
-        } else if (!p->field_0b0) {
+        } else if (!p->free_below) {
             if (p->xspeed == 0)
                 player_anim_set(p, 0x4a, 0);
             else
@@ -15380,26 +15380,26 @@ void player_input_anim(int n)
         }
         break;
     case 0x4a:
-        p->field_0f8 = 3;
+        p->anim_period = 3;
     case 0x2c:
         drain = -1;
         if (p->xspeed)
             player_anim_set(p, 0, 4);
-        else if (p->field_104)
+        else if (p->anim_done)
             player_anim_set(p, 0, 0x10);
         break;
     case 0x3c:
-        p->field_0f8 = 6;
+        p->anim_period = 6;
         drain = 1;
         player_anim_choose(p);
         break;
     case 0x38:
-        p->field_0f8 = 9 - (p->xspeed > 0 ? p->xspeed : -p->xspeed) / 65536;
+        p->anim_period = 9 - (p->xspeed > 0 ? p->xspeed : -p->xspeed) / 65536;
         drain = 1;
         player_anim_choose(p);
         break;
     case 0x40:
-        p->field_0f8 = 9 - (p->xspeed > 0 ? p->xspeed : -p->xspeed) / 65536;
+        p->anim_period = 9 - (p->xspeed > 0 ? p->xspeed : -p->xspeed) / 65536;
         drain = 1;
         player_anim_choose(p);
         break;
@@ -15407,62 +15407,62 @@ void player_input_anim(int n)
     case 0x35:
     case 0x36:
     case 0x37:
-        p->field_0f8 = 3;
-        if (p->field_104)
+        p->anim_period = 3;
+        if (p->anim_done)
             player_anim_choose(p);
         break;
     case 0xc:
-        p->field_0f8 = 10;
-        if (p->field_03c == 19 && p->field_0fc == 0)
+        p->anim_period = 10;
+        if (p->anim_frame == 19 && p->anim_ticks == 0)
             sound_play(0, 0, 0x28, 0, 0);
         player_death(1);
         break;
     case 0x43:
-        if (p->field_104)
+        if (p->anim_done)
             player_anim_set(p, 0x44, 1);
         break;
     case 0x44:
-        if (p->field_07c > 0)
-            p->field_07c -= 4;
-        else if (p->field_07c > -150)
-            p->field_07c -= 4;
+        if (p->look_y > 0)
+            p->look_y -= 4;
+        else if (p->look_y > -150)
+            p->look_y -= 4;
         if (ud > -16)
             player_anim_set(p, 0x22, 0);
         player_anim_choose(p);
         break;
     case 0x45:
-        p->field_07c /= 2;
-        if (p->field_104) {
-            p->field_07c = 0;
+        p->look_y /= 2;
+        if (p->anim_done) {
+            p->look_y = 0;
             player_anim_set(p, 0x23, 0);
         }
         if (p->ydir > -1)
             player_anim_set(p, 0x22, 0);
         break;
     case 0x10:
-        if (p->field_104)
+        if (p->anim_done)
             player_anim_set(p, 0x11, 1);
         break;
     case 0x11:
-        if (p->field_07c < 0)
-            p->field_07c += 8;
-        else if (p->field_07c < 150)
-            p->field_07c += 4;
+        if (p->look_y < 0)
+            p->look_y += 8;
+        else if (p->look_y < 150)
+            p->look_y += 4;
         if (ud < 16)
             player_anim_set(p, 0x22, 0);
         player_anim_choose(p);
         break;
     case 0x12:
-        p->field_07c /= 2;
-        if (p->field_104) {
-            p->field_07c = 0;
+        p->look_y /= 2;
+        if (p->anim_done) {
+            p->look_y = 0;
             player_anim_set(p, 0x23, 0);
         }
         if (p->ydir < 1)
             player_anim_set(p, 0x22, 0);
         break;
     case 0x16:
-        if (p->field_11c)
+        if (p->hurt_ticks)
             break;
     case 0x22:
     case 0x23:
@@ -15473,7 +15473,7 @@ void player_input_anim(int n)
         player_anim_set(p, 0x22, 0);
         break;
     }
-    if (players[0].field_1dc) {
+    if (players[0].smoke_cheat) {
         i = (rnd() & 7) + 4;
         do {
             particle_spawn_3((((rnd() & 0x1f) - 15) * 65536) + players[0].x, players[0].y - (rnd() & 7) * 65536);
@@ -15492,29 +15492,29 @@ void player_input_anim(int n)
         p->lives--;
     }
     p->energy_prev = p->energy;
-    p->field_0fc++;
-    if (p->field_0fc > p->field_0f8) {
-        p->field_0fc = 0;
-        p->field_03c++;
+    p->anim_ticks++;
+    if (p->anim_ticks > p->anim_period) {
+        p->anim_ticks = 0;
+        p->anim_frame++;
         if (p->anim == anim_sets[13] + 0x40 || p->anim == anim_sets[13] + 0x38 || p->anim == anim_sets[13] + 0x3c) {
-            if (p->field_03c == 4)
+            if (p->anim_frame == 4)
                 sound_play(0, 0, 0x24, 0x10, 0);
-            else if (p->field_03c == 8)
+            else if (p->anim_frame == 8)
                 sound_play(0, 0, 0x25, 0x10, 0);
         }
-        if (p->field_03c >= anims[p->anim].count) {
-            if (p->field_100 == 0) {
-                p->field_03c = anims[p->anim].count - 1;
-                p->field_104++;
+        if (p->anim_frame >= anims[p->anim].count) {
+            if (p->anim_once == 0) {
+                p->anim_frame = anims[p->anim].count - 1;
+                p->anim_done++;
             } else {
-                p->field_03c = 0;
-                p->field_104++;
+                p->anim_frame = 0;
+                p->anim_done++;
             }
         }
-    } else if (p->field_03c >= anims[p->anim].count) {
-        p->field_03c = 0;
+    } else if (p->anim_frame >= anims[p->anim].count) {
+        p->anim_frame = 0;
     }
-    p->frame = anims[p->anim].frames[p->field_03c];
+    p->frame = anims[p->anim].frames[p->anim_frame];
 }
 
 typedef struct MenuDef {                /* 0x10 bytes: an entry of the window's menu */

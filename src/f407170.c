@@ -46,54 +46,54 @@ void event_info_setup(void)
     o = &event_info[70];
     o->behavior = obj_401e10;
     o->kind = 8;
-    o->field_3d = 1;
+    o->hit_mode = 1;
     o->anim_set = 23;
 
     o = &event_info[1];
     o->behavior = obj_sound_near;
     o->kind = 8;
-    o->field_3d = 1;
+    o->hit_mode = 1;
 
     o = &event_info[58];
     o->behavior = obj_402db0;
     o->kind = 8;
-    o->field_3d = 1;
+    o->hit_mode = 1;
     o->anim_set = 15;
 
     o = &event_info[55];
     o->behavior = obj_403e40;
     o->kind = 8;
-    o->field_3d = 1;
+    o->hit_mode = 1;
     o->anim_set = 1;
 
     o = &event_info[66];
     o->behavior = obj_403090;
     o->kind = 8;
-    o->field_3d = 1;
+    o->hit_mode = 1;
     o->anim_set = 0;
 
     o = &event_info[56];
     o->behavior = obj_403580;
     o->kind = 8;
-    o->field_3d = 1;
+    o->hit_mode = 1;
     o->anim_set = 0;
 
     o = &event_info[68];
     o->behavior = obj_403310;
     o->kind = 2;
-    o->field_3d = 1;
+    o->hit_mode = 1;
     o->anim_set = 0;
 
     o = &event_info[42];
     o->behavior = obj_403fd0;
     o->kind = 8;
-    o->field_3d = 1;
+    o->hit_mode = 1;
     o->anim_set = 19;
 
     o = &event_info[46];
     o->behavior = obj_water;
     o->kind = 8;
-    o->field_3d = 1;
+    o->hit_mode = 1;
     o->anim_set = 24;
 
     o = &event_info[65];
@@ -104,43 +104,43 @@ void event_info_setup(void)
     o = &event_info[59];
     o->behavior = object_free_404fc0;
     o->kind = 8;
-    o->field_3d = 1;
+    o->hit_mode = 1;
     o->anim_set = 24;
 
     o = &event_info[41];
     o->behavior = obj_405100;
     o->kind = 8;
-    o->field_3d = 1;
+    o->hit_mode = 1;
     o->anim_set = 24;
 
     o = &event_info[37];
     o->behavior = obj_405100;
     o->kind = 8;
-    o->field_3d = 1;
+    o->hit_mode = 1;
     o->anim_set = 24;
 
     o = &event_info[35];
     o->behavior = obj_404fd0;
     o->kind = 8;
-    o->field_3d = 1;
+    o->hit_mode = 1;
     o->anim_set = 7;
 
     o = &event_info[61];
     o->behavior = obj_406d40;
     o->kind = 8;
-    o->field_3d = 1;
+    o->hit_mode = 1;
     o->anim_set = 3;
 
     o = &event_info[53];
     o->behavior = obj_4056e0;
     o->kind = 8;
-    o->field_3d = 1;
+    o->hit_mode = 1;
     o->anim_set = 10;
 
     o = &event_info[67];
     o->behavior = obj_4055d0;
     o->kind = 8;
-    o->field_3d = 1;
+    o->hit_mode = 1;
     o->anim_set = 10;
 
     o = &event_info[51];
@@ -156,49 +156,49 @@ void event_info_setup(void)
     o = &event_info[54];
     o->behavior = obj_405890;
     o->kind = 8;
-    o->field_3d = 1;
+    o->hit_mode = 1;
     o->anim_set = 8;
 
     o = &event_info[50];
     o->behavior = obj_4059f0;
     o->kind = 8;
-    o->field_3d = 1;
+    o->hit_mode = 1;
     o->anim_set = 8;
 
     o = &event_info[48];
     o->behavior = obj_405310;
     o->kind = 8;
-    o->field_3d = 1;
+    o->hit_mode = 1;
     o->anim_set = 25;
 
     o = &event_info[38];
     o->behavior = obj_406530;
     o->kind = 8;
-    o->field_3d = 1;
+    o->hit_mode = 1;
     o->anim_set = 12;
 
     o = &event_info[40];
     o->behavior = obj_4061c0;
     o->kind = 8;
-    o->field_3d = 1;
+    o->hit_mode = 1;
     o->anim_set = 17;
 
     o = &event_info[43];
     o->behavior = obj_405db0;
     o->kind = 8;
-    o->field_3d = 1;
+    o->hit_mode = 1;
     o->anim_set = 21;
 
     o = &event_info[44];
     o->behavior = obj_4029f0;
     o->kind = 8;
-    o->field_3d = 1;
+    o->hit_mode = 1;
     o->anim_set = 26;
 
     o = &event_info[33];
     o->behavior = obj_406890;
     o->kind = 8;
-    o->field_3d = 1;
+    o->hit_mode = 1;
     o->anim_set = 3;
 
     o = &event_info[60];
@@ -228,6 +228,6 @@ void event_info_setup(void)
     o = &event_info[47];
     o->behavior = obj_405aa0;
     o->kind = 8;
-    o->field_3d = 1;
+    o->hit_mode = 1;
     o->anim_set = 2;
 }

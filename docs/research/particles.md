@@ -10,7 +10,7 @@ particles outside every view disappear.
 
 ## Findings
 
-- STRONGLY SUPPORTED (code 0x416fa0, 0x4178a0): `field_16` counts the draws of a
+- STRONGLY SUPPORTED (code 0x416fa0, 0x4178a0): `draws` counts the draws of a
   slot since the last tick; 0 with `slots_drawn` set frees it. Kinds 1 to 4
   are only drawn inside the view, so they last as long as they are seen.
 - STRONGLY SUPPORTED (code 0x416fa0): kinds, by the byte `used`:

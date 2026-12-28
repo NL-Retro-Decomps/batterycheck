@@ -199,7 +199,7 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
   tree, also across locals. `x - w * 0x8000 - v` in the game's order came only with a volatile read
   of `v` (camera_move, a match). That is a stand-in: what stopped the sort in the original is not known.
 - A field set to 0 right before a sum may still be in the sum: the 0 is folded away, but the order
-  of the store shows it (camera_move, `field_19c`).
+  of the store shows it (camera_move, `look_ahead_y`).
 - Statement order can be read from the listing when the stores are to globals (WinMain 0x41cfb0).
 - **Try the plainest source before copying the compiler's pointers.** Row and column pointers in the
   listing can be strength reduction: `buf[k * 32 + x + y * stride]` with no pointer locals took

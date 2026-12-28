@@ -70,7 +70,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   and runs while its byte is nonzero, its looping sound's rate ramping up
   from 0 and down after 0xdf (22050 at full).
 - STRONGLY SUPPORTED (code 0x403fd0, matched): event 42 is a recharge
-  station: with the player close (field_10c and field_154 clear) and energy
+  station: with the player close (in_tube and grabbed_by clear) and energy
   (`energy`, player.md) below 6650 it stops the player, sounds 0x1e when
   players[0].station changes to it and calls 0x409880(p, 7, 0) every frame
   (animation 7: +70 energy a tick); energy 6650 and above is set to 7000.
@@ -285,20 +285,20 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   direction (that step is stored into x); `object_box_at` on the new position
   puts it in water (state 3, anim anim_next + 5). It turns when the two
   `mask_solid_at` probes disagree: 48 px ahead of the front foot, and 2 px ahead
-  at the y given by `sprite_frames[frame].field_0a - field_06` (a per-frame
+  at the y given by `sprite_frames[frame].field_0a - ground_y` (a per-frame
   foot offset, CONFIRMED as offsets, LIKELY as "foot").
   When `players[0].energy > 0`, player 0 is within 64 px in y, both
-  `field_10c` and `field_154` are 0 and player 0 is 0-160 px ahead in the
+  `in_tube` and `grabbed_by` are 0 and player 0 is 0-160 px ahead in the
   facing direction it lunges (state 6): vy = -4 px/tick and vx = the distance
   to player 0 divided by 4 * the animation's frame count, clamped to +-6 px.
   Lunge (6, 0x4023b3) moves by vx/vy with vy += 0x4000 (no clamp) and stops in
   water; at the next-to-last frame it checks `object_nearest_player(n, 0x1000)`
-  < 0 or `field_154`/`field_10c` set, and if so goes to state 0x14 (0x4026e2,
+  < 0 or `grabbed_by`/`in_tube` set, and if so goes to state 0x14 (0x4026e2,
   a fall towards the player with the same probes as 0x13).
   When the animation ends without that, it grabs: state 0x1d, `players[0].
-  energy -= 700`, `players[0].field_154 = n`, player 0's speeds and fields
+  energy -= 700`, `players[0].grabbed_by = n`, player 0's speeds and fields
   0x1c, 0x10c cleared, `player_anim_set(&players[0], 0x17, 0)` and its frame to 0.
-  Holding (0x1d, 0x40251a) ends when `field_154` is cleared by someone else;
+  Holding (0x1d, 0x40251a) ends when `grabbed_by` is cleared by someone else;
   carrying (0x20, 0x40255f) then falls like 0x13 and drops into state 0x1c
   (0x40263e), which plays anim frames with sounds 0x40 (frame 1) and 0x41
   (frame 0xa) and after 0x23 more field_50 rounds returns to walking (5).
@@ -333,7 +333,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   0x18, 0)` (event 51: 0x17). State 0x1c plays samples 0xa and 0xb (event 51:
   0x40, 0x41). It is the red energy-sucker (gameplay.md).
 - CONFIRMED (code 0x401f50): player 0 has fields at 0x1c and 0xa0 (port:
-  `Player.field_01c`, `energy`); 0xa0 is read as "> 0" twice and lowered by
+  `Player.accel`, `energy`); 0xa0 is read as "> 0" twice and lowered by
   700 when event 51 grabs, and `Frame` (0x481f80, 0x18 bytes) has shorts at
   0x06 and 0x0a whose difference is a pixel offset in y (the y of a foot).
 
