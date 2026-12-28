@@ -5,15 +5,14 @@
 #include <dsound.h>
 #include "gal_ptm.h"
 
-/* 0x4329a0: differs: 27 rows: one shift down and up again that the original does not have, the load of c at the top of the note loop, places of three bytes on the stack.
- * SPECULATIVE: `/ 16 * 16` in the size of a pattern. It does nothing, but only with it does the compiler make the original's p0 * 0x0fffffff (MATCHING.md). */
+/* 0x4329a0: load a PolyTracker (.ptm) module */
 int gal_load_ptm(void *f)
 {
     PtmHeader *h;
     PtmSample *smp;
     unsigned char *data, *src, *dst, *p;
     unsigned char mem[32];
-    unsigned char c, note, ins, vol, fx, param, n1, n2, x;
+    unsigned char c, note, ins, vol, fx, param;
     int start, pos, i, j, nread, pat, rows, ch, err;
 
     h = gal_malloc_44e5c8(sizeof(PtmHeader));
@@ -90,27 +89,26 @@ int gal_load_ptm(void *f)
                 return 10;
             *dst++ = 63;
             gal_seek_44e5d4(f, (h->patterns[pat] << 4) + start, SEEK_SET);
-            gal_read_44e5d8(data, 1, (h->patterns[pat + 1] * 16u - h->patterns[pat] * 16u) / 16 * 16, f);
+            gal_read_44e5d8(data, 1, (h->patterns[pat + 1] - h->patterns[pat]) * 16, f);
             for (rows = 0; rows < 64; rows++) {
                 while ((c = *src) != 0) {
+                    vol = 0xff;
                     param = 0;
                     fx = 0;
                     src++;
                     ins = 0;
                     note = 0;
                     ch = c & 0x1f;
-                    vol = 0xff;
                     if (c & 0x20) {
-                        n1 = *src++;
-                        n2 = *src++;
-                        ins = n2;
-                        if (n1 == 0xfe) {
+                        note = *src++;
+                        ins = *src++;
+                        if (note == 0xfe) {
                             note = 0x80;
                             vol = 0;
-                        } else if (n1 > 0x60) {
+                        } else if (note > 0x60) {
                             note = 0;
                         } else {
-                            note = n1 + 12;
+                            note = note + 12;
                         }
                     }
                     if (c & 0x40) {
@@ -174,10 +172,10 @@ int gal_load_ptm(void *f)
                         }
                     }
                     if (c & 0x80) {
-                        x = *src++;
-                        if (x > 0x40)
-                            x = 0x40;
-                        vol &= x;
+                        c = *src++;
+                        if (c > 0x40)
+                            c = 0x40;
+                        vol &= c;
                     }
                     p = dst++;
                     *p = ch;

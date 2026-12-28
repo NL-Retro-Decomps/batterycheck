@@ -1,6 +1,6 @@
 # Sound: the GALAXY Music System
 
-Status: the C half is rebuilt in `src/galaxy/` but for three loaders; the assembler half, player and mixer, matches completely
+Status: the C half is rebuilt in `src/galaxy/` and matches; the assembler half, player and mixer, matches completely
 
 ## Summary
 
@@ -27,7 +27,7 @@ output. The assembler half, 0x4361d0 to 0x439160 and 0x43cb60 to 0x43e760, plays
   `galaxy_435240` set. Flag 8 for a sample sets bit 0 of `flags2` in it: `gal_read_sample` then makes it a loop of 65,536 samples.
 - CONFIRMED (byte match, `src/galaxy/gal_sample.c`): the data of a sample is turned into signed values, without differences between neighbours,
   left and right apart, and what follows the end (silence, or the loop again) is written behind it for 31 samples, so that the mixer can read past the end.
-- STRONGLY SUPPORTED (code of the PTM and S3M loaders, not a full match yet): a pattern in memory is the number of its last row, then per row the
+- CONFIRMED (byte match of the PTM and S3M loaders): a pattern in memory is the number of its last row, then per row the
   notes and a 0. A note is a byte with the channel and three bits that say what follows: 0x80 an effect, 0x40 instrument and note, 0x20 a volume. The
   loaders turn the effects of other trackers into those of a MOD.
 
@@ -72,6 +72,6 @@ All CONFIRMED by a byte match of the assembler half (`gal_note.c`, `gal_fx.c`, `
 
 - 669 (CONFIRMED, byte match): `gal_load_669` clears each instrument a second time after writing its id. `galaxy_435100` only frees instruments with
   the id `INST`, so those of a 669 file are never freed.
-- IT (STRONGLY SUPPORTED, near miss): the sustain point of the pan envelope is read from its end, that of the volume envelope from its start.
+- IT (CONFIRMED, byte match): the sustain point of the pan envelope is read from its end, that of the volume envelope from its start.
 - `galaxy_436110` (stop) returns 0 even when the player refused to stop.
-- PTM (STRONGLY SUPPORTED: `gal_load_ptm` does not match yet): after each sample the loader goes back to `position + start` and not to `position`. That is only right when the music starts at 0 in its file.
+- PTM (CONFIRMED, byte match): after each sample the loader goes back to `position + start` and not to `position`. That is only right when the music starts at 0 in its file.

@@ -5,9 +5,7 @@
 #include <dsound.h>
 #include "gal_mtm.h"
 
-/* 0x432370: differs: 8 rows: the pointer in the tracks is one byte further, and is moved after the count.
- * LIKELY: the original moves a pointer by hand there (src += 192), as gal_ult.c does. With that and the first byte in a local the note loop is
- * right, but the first seek adds its terms in another order, and 44 rows differ (MATCHING.md). */
+/* 0x432370: load a MultiTracker (.mtm) module */
 int gal_load_mtm(void *f)
 {
     unsigned short rates[16] = {
@@ -15,7 +13,7 @@ int gal_load_mtm(void *f)
     };
     MtmHeader *h;
     MtmSample *smp;
-    unsigned char *data, *dst, *p;
+    unsigned char *data, *src, *dst, *p;
     unsigned short *tracks;
     unsigned char note, ins, fx, param;
     int start, i, j, pat, row, ch, err;
@@ -68,7 +66,7 @@ int gal_load_mtm(void *f)
     gal_read_44e5d8(gal_orders_45c8fc, 1, 128, f);
     /* a pattern is 32 numbers of tracks; the tracks stand before that table */
     tracks = gal_malloc_44e5c8(0x4000);
-    gal_seek_44e5d4(f, start + 66 + 128 + h->nsamples * 37 + h->ntracks * 192, SEEK_SET);
+    gal_seek_44e5d4(f, start + 66 + 128 + h->nsamples * sizeof(MtmSample) + h->ntracks * 192, SEEK_SET);
     gal_read_44e5d8(tracks, 1, (h->last_pattern + 1) * 64, f);
     for (pat = 0; pat < h->last_pattern + 1; pat++) {
         memset(data, 0, 0x1800);
@@ -83,11 +81,13 @@ int gal_load_mtm(void *f)
             }
         }
         for (row = 0; row < 64; row++) {
+            src = data + row * 3;
             for (ch = 0; ch < 32; ch++) {
-                note = data[ch * 192 + row * 3] >> 2;
-                ins = ((data[ch * 192 + row * 3] & 3) << 4) + (data[ch * 192 + row * 3 + 1] >> 4);
-                fx = data[ch * 192 + row * 3 + 1] & 0xf;
-                param = data[ch * 192 + row * 3 + 2];
+                param = src[0];
+                note = param >> 2;
+                ins = ((param & 3) << 4) + (src[1] >> 4);
+                fx = src[1] & 0xf;
+                param = src[2];
                 if (note)
                     note += 0x25;
                 p = dst++;
@@ -106,6 +106,7 @@ int gal_load_mtm(void *f)
                     gal_loaded_45ce57 = MAX(ch, gal_loaded_45ce57);
                 else
                     dst = p;
+                src += 192;
             }
             *dst++ = 0;
         }

@@ -149,7 +149,7 @@ extern void *(*gal_malloc_44e5c8)(unsigned int);
 extern void *(*gal_realloc_44e5cc)(void *, unsigned int);
 extern void (*gal_free_44e5d0)(void *);
 extern int (*gal_seek_44e5d4)(void *, int, int);
-extern int (*gal_read_44e5d8)(void *, int, int, void *);
+extern int (*gal_read_44e5d8)(void *, unsigned int, unsigned int, void *);
 extern int (*gal_write_44e5dc)(void *, int, int, void *);
 extern int (*gal_tell_44e5e0)(void *);
 extern Chunk gal_aiff_44e5e8[2];

@@ -74,13 +74,13 @@
 0    0x429c40 fn_429c40              MATCH
 0    0x42a230 mem_init               MATCH
 0    0x42a620 mem_realloc            MATCH
+0    0x42bbb0 window_update_title    MATCH
 0    0x42cb90 fn_42cb90              MATCH
+0    0x42f0c0 gal_load_it            MATCH
 0    0x431990 gal_load_mod           MATCH
+0    0x432370 gal_load_mtm           MATCH
+0    0x4329a0 gal_load_ptm           MATCH
 0    0x4330d0 gal_load_s3m           MATCH
 0    0x433c60 gal_load_stm           MATCH
 0    0x434190 gal_load_ult           MATCH
 0    0x434a30 gal_load_wav           MATCH
-7    0x42f0c0 gal_load_it            SKIP: mask is loaded early after vol &= x and jumped over (twice 2 rows); 60 forms of the tests, 144 mixes of locals, equal comparisons, symbols 1-610 fail
-8    0x432370 gal_load_mtm           SKIP: the original steps a pointer by hand (add ebp,0xc0 before inc eax); `src += 192` with src[0] in a local makes the note loop right, but the seek before 0x43265c then sorts its terms otherwise (44 rows): sum spellings, declaration orders, headers, 1100 symbols, comparisons all fail
-16   0x42bbb0 window_update_title    SKIP: stack slot pair -0x18/-0x1c exchanged (loop counter i, fore[i] spill, dither r) and pointer roles in the dither loop; int decl order all 7 spots, light/scale hoisted, dither decls reordered, function file order, flags all fail = budget spent, take the next
-27   0x4329a0 gal_load_ptm           SKIP: the size gives p0*0x0FFFFFFF only when divided by 16 and multiplied again (one shr/shl too many), or through a helper with a test (registers rotated); c reloaded with an extra jmp, 3 stack bytes; note loop forms, zeroing orders, headers fail

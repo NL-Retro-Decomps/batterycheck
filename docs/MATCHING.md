@@ -370,7 +370,6 @@ game's own strings (in Dutch) are the best evidence for one.
 
 ## 8. What is left
 
-- The GALAXY music library: three loaders that do not match yet ([research/sound.md](research/sound.md)).
 - The parts of the linked exe that `tools/relink.py` still copies from the
   original ([research/linking.md](research/linking.md)).
 
@@ -479,16 +478,22 @@ with an experiment, because it describes Visual C++ 6.
 - **`[ebx + edi]` for `[edi + ebx]` can be the order of the declarations:** in `gal_ult.c` `n` has to be declared before `data`. That was the last of its rows.
 - **Many swapped stack slots and nothing else: another loop has another counter.** In `gal_it.c` the loop over the orders counts with a variable of its own
   (`j`, not `i`): 50 rows to 13. Try each counter in each loop first; it is a small grid.
-- PTM, the size of a pattern: the game's `p0 * 0x0fffffff` is `p0 * -16` with the 16 taken out by an unsigned division (0xfffffff0 / 16). About 10,000 forms of
-  `(p1 - p0) * 16` never gave it. `(p1 * 16u - p0 * 16u) / 16 * 16` does, with one shift down and up too many; through a helper with a test (`num_in`) it does
-  without them, but with other registers. What the original had there is not known.
+- **Unsigned parameter types and `sizeof` change how VC5 factors products and sorts sums.** In `gal_load_ptm`, `p0 * 0x0fffffff` comes from plain `(h->patterns[pat + 1] - h->patterns[pat]) * 16` once `gal_read_44e5d8` takes `unsigned int` (like `fread`'s `size_t`) instead of `int`; removing the extra `n1, n2, x` locals and placing `vol = 0xff;` first matched the rest. In `gal_load_mtm`, `h->nsamples * sizeof(MtmSample)` (unsigned `size_t`) restored the original seek sum order alongside `src += 192`.
 
-### `window_update_title`: what was tried (2026-12-27)
+- **A test that the compiler folds away still leaves its mark.** In `gal_load_it` the mask was reloaded twice after `vol &= x`, and nothing near that line
+  helped. `ch = ((c - 1) & 0x3f) ? (c - 1) & 0x3f : 0;`, 25 lines higher, gives the same instructions for `ch` and shares the reload. The match is CONFIRMED;
+  that the original was spelled this way is SPECULATIVE. `permute.py` found it (1,615 spellings); a grid of its changes, one to four at a time, showed which one counted.
 
-The source as it stands has 16 differing rows. Two stack slots are swapped (-0x18 and -0x1c), and one sum loads its terms in the other order.
+### `window_update_title`: two swapped stack slots (solved 2026-12-28)
 
-- `buttons = 0;` in both branches of `if (t->dc)` puts the slots right, but then the compiler keeps the zero in edi. With about 6 unused
-  variables as well, 12 rows are left.
-- The best result of `permute.py` has 5 rows, in a form nobody would write. About 28 minutes more from there, with seven symbol counts, gave nothing better.
-- The number of declarations before it, 0 to 1,075 in steps of 25: 16 rows at best.
-- No effect: helpers for the brightness, other forms of the button count, a second variable for the font.
+For a long time 16 rows were left: the slots -0x18 and -0x1c were swapped, and one product loaded its operands in the other order.
+
+- **How many variables live on the stack decides which slot each of them gets.** One more or one fewer moved the swap to another pair, with every
+  instruction still right. In 768 mixes of counters only two choices changed anything, and both were about variables on the stack. Counters that stay
+  in a register do not count, and neither did the order of the declarations or 0 to 511 more names before the function.
+- So look at which loops share a counter. Here the colour in the fade code (`color`), the lines of the last two passes (`line`), the tiles of the texture (`left`) and
+  the first table (`c`) each have a variable of their own. A complete grid over the variables on the stack (1,152 cases, a minute) found it.
+- **Do not search by the number of rows alone.** One swapped pair costs 13 to 17 rows, so a nearly right version scores no better than a wrong one. Count the pairs of
+  slots that differ, and apart from that the other rows. `permute.py` counts rows, and stopped at 5 with a form nobody would write.
+- The order of the two loads then depended on the number of variables: with `state` and `dither` as variables of their own it is right.
+- The match is CONFIRMED. The names, and that the original shared its counters in exactly this way, are SPECULATIVE: other mixes with the same number may match too.
