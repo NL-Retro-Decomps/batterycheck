@@ -113,9 +113,10 @@ and the icons and dialogs) and prints how much that is.
 src/check.sh && .work/venv/bin/python tools/relink.py     # .work/link/Battery.exe, compared with the original
 ```
 
-<a id="setup"></a>
+## Setup
+
 <details>
-<summary><strong>Setup (for building the matching decompilation)</strong></summary>
+<summary>Setup (for building the matching decompilation)</summary>
 
 You need Linux with Wine (including its 32-bit part), Python 3, your own CD, and Visual C++ 5.0 Professional with the Visual Studio 97
 Service Pack 3. The compiler is not included; [`docs/COMPILER.md`](docs/COMPILER.md) explains which images you need.
@@ -155,8 +156,10 @@ files the notes were made with, and `tools/setup.sh` compares yours with it.
 Each finding in the notes is labelled CONFIRMED, STRONGLY SUPPORTED, LIKELY or SPECULATIVE. An inference is never presented as fact. A
 matching function proves that the C does what the game's code does. A near miss does not.
 
+## Credits
+
 <details>
-<summary><strong>Credits</strong></summary>
+<summary>Credits</summary>
 
 - The game: Orange Games for Stibat, 1998, on the Jazz Jackrabbit 2 engine. The cover image is cut from the game's main menu.
 - The matching workflow follows [fnv_decomp](https://github.com/momusdigital/fnv_decomp).
