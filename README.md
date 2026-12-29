@@ -1,4 +1,9 @@
+<div align="center">
+
 # Battery Check
+
+[![CI](https://github.com/NL-Retro-Decomps/batterycheck/actions/workflows/ci.yml/badge.svg)](https://github.com/NL-Retro-Decomps/batterycheck/actions/workflows/ci.yml)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
 
 <!-- status -->
 | Matching | Port | Progress |
@@ -6,9 +11,12 @@
 | 413 of 413 functions (100.0%) | [Linux: the first level plays, no sound yet](port/README.md) | [All functions](https://nl-retro-decomps.github.io/batterycheck/progress/BATTERYPROGRESS.HTML) |
 <!-- /status -->
 
-**The game is not included.** You need your own copy of the Battery Check CD. Nothing here changes or redistributes the original files.
+<img src="docs/media/cover.jpg" width="220" alt="The cover of the CD-ROM: Batteryman, a yellow and orange robot with a battery for a body, leaps below the Battery Check logo. Dutch text: Actie loopt van 9 mei t/m 20 juni 1998, and Gratis cd-rom bij inlevering van 15 lege batterijen">
 
-<img src="docs/media/cover.jpg" align="right" width="200" alt="The cover of the CD-ROM: Batteryman, a yellow and orange robot with a battery for a body, leaps below the Battery Check logo. Dutch text: Actie loopt van 9 mei t/m 20 juni 1998, and Gratis cd-rom bij inlevering van 15 lege batterijen">
+</div>
+
+> [!IMPORTANT]
+> **The game is not included.** You need your own copy of the Battery Check CD. Nothing here changes or redistributes the original files.
 
 A study of **Battery Check** (1998), a Dutch Windows 95 platform game that Orange Games made for Stibat's battery-recycling campaign, and a
 rebuild of its program in C that compiles back to the same machine code.
@@ -44,6 +52,28 @@ src/check.sh && .work/venv/bin/python tools/vc5/hybrid.py                    # b
 ```
 
 [Running the original](docs/reference/running-the-original.md) explains the keys, screenshots and the game's log.
+
+## How it works
+
+```mermaid
+flowchart LR
+    SRC["src/ (game C, GALAXY, zlib)"]
+
+    subgraph Matching["Matching build (VC5 SP3 under Wine)"]
+        CMP["Compare vs original/game/Battery.exe"]
+        HYB["tools/vc5/hybrid.py (hybrid exe)"]
+        REL["tools/relink.py (byte-exact Battery.exe)"]
+        CMP --> HYB
+        CMP --> REL
+    end
+
+    subgraph Port["Port (port/)"]
+        SDL["Linux native build (SDL3)"]
+    end
+
+    SRC --> CMP
+    SRC --> SDL
+```
 
 ## Matching decompilation
 
@@ -83,7 +113,9 @@ and the icons and dialogs) and prints how much that is.
 src/check.sh && .work/venv/bin/python tools/relink.py     # .work/link/Battery.exe, compared with the original
 ```
 
-## Setup
+<a id="setup"></a>
+<details>
+<summary><strong>Setup (for building the matching decompilation)</strong></summary>
 
 You need Linux with Wine (including its 32-bit part), Python 3, your own CD, and Visual C++ 5.0 Professional with the Visual Studio 97
 Service Pack 3. The compiler is not included; [`docs/COMPILER.md`](docs/COMPILER.md) explains which images you need.
@@ -95,6 +127,8 @@ tools/vc5-install.sh <VC5 CD image> <SP3>       # the compiler, under Wine
 
 The CD and the installed game go in `original/`, untouched: see [`original/README.md`](original/README.md). `original/SHA256SUMS` lists the
 files the notes were made with, and `tools/setup.sh` compares yours with it.
+
+</details>
 
 ## Layout
 
@@ -121,11 +155,14 @@ files the notes were made with, and `tools/setup.sh` compares yours with it.
 Each finding in the notes is labelled CONFIRMED, STRONGLY SUPPORTED, LIKELY or SPECULATIVE. An inference is never presented as fact. A
 matching function proves that the C does what the game's code does. A near miss does not.
 
-## Credits
+<details>
+<summary><strong>Credits</strong></summary>
 
 - The game: Orange Games for Stibat, 1998, on the Jazz Jackrabbit 2 engine. The cover image is cut from the game's main menu.
 - The matching workflow follows [fnv_decomp](https://github.com/momusdigital/fnv_decomp).
 - [Capstone](https://www.capstone-engine.org) and [Ghidra](https://ghidra-sre.org) take the original's code apart.
+
+</details>
 
 ## License
 
