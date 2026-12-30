@@ -15,7 +15,8 @@ extern int game_WinMain(void *instance, void *previous, char *command_line, int 
 
 static const char help[] =
     "Battery Check\n\n"
-    "  --game FOLDER   the folder with Battery.exe; without it the current one, or else the program's own. It is only read\n"
+    "  --game FOLDER   the folder with Battery.exe. It is only read. Without it: the current one, the program's own, or else the program\n"
+    "                  asks for it once and copies the game to its own folder\n"
     "  --save FOLDER   where saved games and settings go; without it a folder of your own (--help names it)\n"
     "  --fullscreen    start on the whole screen; Alt+Enter switches\n"
     "  --help          this text\n\n"
@@ -55,6 +56,19 @@ int main(int argc, char **argv)
     files_init(game ? game : ".", save);
     if (!game && !files_exists("Battery.exe") && SDL_GetBasePath())
         files_init(SDL_GetBasePath(), save);
+#ifndef __EMSCRIPTEN__                          /* there the page asks */
+    if (!game && !files_exists("Battery.exe") && own) {
+        static char copy[1024];
+
+        snprintf(copy, sizeof copy, "%sGame", own);
+        files_init(copy, save);
+        if ((!files_has_game(copy) || !data_load("Battery.exe", why, sizeof why)) && !SDL_getenv("PORT_QUIET")) {
+            if (chooser_run(copy, save) == 0)
+                return 0;
+            files_init(copy, save);
+        }
+    }
+#endif
     if (!data_load("Battery.exe", why, sizeof why)) {
         size_t n = strlen(why);
 

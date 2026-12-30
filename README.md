@@ -16,7 +16,7 @@
 </div>
 
 > [!IMPORTANT]
-> **The game is not included.** You need your own copy of the Battery Check CD; the Internet Archive keeps an image of it. Nothing here changes or redistributes the original files.
+> **The game is not included.** You need your own copy of the Battery Check CD; the Internet Archive keeps [an image of it](https://archive.org/details/BATTERYCHECK). Nothing here changes or redistributes the original files.
 
 A study of **Battery Check** (1998), a Dutch Windows 95 platform game that Orange Games made for Stibat's battery-recycling campaign, and a
 rebuild of its program in C that compiles back to the same machine code.

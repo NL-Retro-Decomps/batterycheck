@@ -21,6 +21,11 @@ void files_init(const char *game, const char *save);
 FILE *files_open(const char *name, int writing);
 int files_exists(const char *name);
 const char *files_game(void);
+int files_has_game(const char *folder);         /* all its files, whatever is in them */
+int files_copy_game(const char *from, const char *to, const char *save, char *why, size_t size);
+
+/* chooser.c: asks for the installed game and copies it; 1 done, 0 the player stopped, -1 no window */
+int chooser_run(const char *to, const char *save);
 
 /* video.c: SDL3 */
 int video_start(int fullscreen);
