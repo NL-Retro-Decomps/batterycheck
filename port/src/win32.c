@@ -77,17 +77,6 @@ DWORD port_GetFileVersionInfoSizeA(LPCSTR a, DWORD *b) { (void)a; (void)b; retur
 BOOL port_GetFileVersionInfoA(LPCSTR a, DWORD b, DWORD c, void *d) { (void)a; (void)b; (void)c; (void)d; return 0; }
 BOOL port_VerQueryValueA(const void *a, LPCSTR b, void **c, UINT *d) { (void)a; (void)b; (void)c; (void)d; return 0; }
 
-/* ---- the registry: not there yet, so the game takes its own settings each time */
-LONG port_RegOpenKeyExA(HKEY a, LPCSTR b, DWORD c, DWORD d, HKEY *e) { (void)a; (void)b; (void)c; (void)d; *e = 0; return 2; }
-LONG port_RegCreateKeyExA(HKEY a, LPCSTR b, DWORD c, LPSTR d, DWORD e, DWORD f, void *g, HKEY *h, DWORD *i)
-{ (void)a; (void)b; (void)c; (void)d; (void)e; (void)f; (void)g; (void)i; *h = 0; return 5; }
-LONG port_RegQueryValueExA(HKEY a, LPCSTR b, DWORD *c, DWORD *d, BYTE *e, DWORD *f)
-{ (void)a; (void)b; (void)c; (void)d; (void)e; (void)f; return 2; }
-LONG port_RegSetValueExA(HKEY a, LPCSTR b, DWORD c, DWORD d, const BYTE *e, DWORD f)
-{ (void)a; (void)b; (void)c; (void)d; (void)e; (void)f; return 5; }
-LONG port_RegFlushKey(HKEY a) { (void)a; return 0; }
-LONG port_RegCloseKey(HKEY a) { (void)a; return 0; }
-
 /* ---- drawing. A DC is the window's or a bitmap's. */
 typedef struct Bitmap { int width, height, pitch; unsigned char *pixels; } Bitmap;
 typedef struct Dc { Bitmap *bitmap; uint32_t colours[256]; } Dc;
@@ -191,7 +180,7 @@ LRESULT port_SendMessageA(HWND w, UINT m, WPARAM a, LPARAM b) { return w == the_
 BOOL port_MoveWindow(HWND w, int x, int y, int cx, int cy, BOOL r)
 { (void)w; (void)x; (void)y; (void)r; video_size(cx - win_border_w, cy - win_border_h); return 1; }
 BOOL port_GetClientRect(HWND w, RECT *r) { (void)w; r->left = r->top = 0; video_client(&r->right, &r->bottom); return 1; }
-BOOL port_GetWindowRect(HWND w, RECT *r) { return port_GetClientRect(w, r); }
+BOOL port_GetWindowRect(HWND w, RECT *r) { port_GetClientRect(w, r); r->right += win_border_w; r->bottom += win_border_h; return 1; }
 BOOL port_SetWindowTextA(HWND w, LPCSTR t) { (void)w; (void)t; return 1; }
 BOOL port_SetWindowPos(HWND a, HWND b, int c, int d, int e, int f, UINT g) { (void)a; (void)b; (void)c; (void)d; (void)e; (void)f; (void)g; return 1; }
 LONG port_SetWindowLongA(HWND a, int b, LONG c) { (void)a; (void)b; (void)c; return 0; }

@@ -1,8 +1,8 @@
 # The port
 
-The game on Linux, compiled from the same `src/` that matches the original, on SDL3. **2026-12-28: the menu works and the first level plays, without
-sound.** 2026-12-30: the three levels are the same as the
-original's, tick by tick and pixel by pixel, in the eight recorded games. Not there yet: sound, joysticks, settings that are kept, Windows and the browser. Loading and saving: not tried.
+The game on Linux, compiled from the same `src/` that matches the original, on SDL3. **2026-12-30: the menu and the three levels work, without
+sound.** In the recorded games they are the same as the original's, tick by tick and pixel by pixel. Saving and loading work too, and a saved game is
+the same file as the original's. Not there yet: sound, joysticks, Windows and the browser.
 
 ## Build and run
 
@@ -13,10 +13,10 @@ names one that is missing). SDL3 is downloaded and built with it.
 cd port
 cmake --preset linux && cmake --build --preset linux -j 4
 build/linux/batterycheck --game ../original/game
-ctest --preset linux
+ctest --preset linux -j 4
 ```
 
-Arrow keys and Enter in the menu; Alt+Enter switches the whole screen on and off. `--help` lists the options and says where saved games go. The
+Arrow keys and Enter in the menu; Alt+Enter switches the whole screen on and off. `--help` lists the options and says where saved games and settings go. The
 game's folder is only read.
 
 ## How it works
@@ -28,6 +28,8 @@ game's folder is only read.
 | Their first values | `src/data.c` reads them from the player's own `Battery.exe`, and corrects the 281 pointers in them (`src/pointers.h`, addresses only) |
 | Windows | `compat/windows.h` and `src/win32.c`: the functions the game calls, as far as one window needs them. The game draws through GDI (`-noddraw -noddrawwin`) |
 | The window, keys, files | `src/video.c` and `src/files.c`, on SDL3 |
+| The registry | `src/registry.c`: `settings.txt` in the folder of the saved games |
+| Addresses in a saved game | `src/saves.c` writes the original's numbers (`src/behaviour_list.h`), so each can read the other's |
 | `qsort` and `rand` | `src/libc.c`: with the original's order and numbers. The colours of water depend on the order of equal items |
 | Drawing in assembler | `src/draw.c`: C, 8 bits per pixel. `tests/drawtest.c` compares it with the original |
 | Dialogs, the network, the debug window | `src/stubs.c`: left out |

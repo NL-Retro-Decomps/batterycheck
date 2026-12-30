@@ -14,7 +14,7 @@ extern int game_WinMain(void *instance, void *previous, char *command_line, int 
 static const char help[] =
     "Battery Check\n\n"
     "  --game FOLDER   the folder with Battery.exe; without it the current one, or else the program's own. It is only read\n"
-    "  --save FOLDER   where saved games go; without it a folder of your own (--help names it)\n"
+    "  --save FOLDER   where saved games and settings go; without it a folder of your own (--help names it)\n"
     "  --fullscreen    start on the whole screen; Alt+Enter switches\n"
     "  --help          this text\n\n"
     "Anything else goes to the game as its own command line.\n\n"
@@ -25,8 +25,8 @@ static const char help[] =
 
 int main(int argc, char **argv)
 {
-    /* What the port doesn't have: DirectDraw, sound, the network, the registry, the look at the processor and the crash dialog. */
-    static char line[1024] = "-noddraw -noddrawwin -nosound -nonetwork -noreg -nocpucheck -noerrtrap -nojoy";
+    /* What the port doesn't have: DirectDraw, sound, the network, the look at the processor and the crash dialog. */
+    static char line[1024] = "-noddraw -noddrawwin -nosound -nonetwork -nocpucheck -noerrtrap -nojoy";
     static char why[1536];
     const char *game = NULL, *save = NULL;
     char *own = SDL_GetPrefPath("", "batterycheck");

@@ -1,0 +1,21 @@
+# save, change things, load, and play on; then the same in the second level
+20 -
+40 Right
+visit 33 -40 -8 40 Right+Space
+40 Left
+save
+60 Right+Ctrl
+visit 42 0 -8 30 Right
+load
+60 Right
+save
+20 Left
+load
+30 -
+type hhvolgende
+60 -
+visit 58 0 -40 40 Right
+save
+visit 47 20 -40 30 Left
+load
+60 Right

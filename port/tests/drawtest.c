@@ -4,7 +4,7 @@
  */
 /* drawtest.c: src/draw.c against the original's own machine code.
  *
- *     drawtest Battery.exe [rounds]
+ *     drawtest Battery.exe [part [rounds]]        parts: library sprites tiles layers; without one, all
  *
  * It puts the program at the address where Windows puts it, 0x400000, fills the variables of both with the same random values, calls the original's
  * routine and ours, and compares everything they can write to. A 32-bit x86 Linux program: nothing else can run the original's code.
@@ -430,13 +430,14 @@ int main(int argc, char **argv)
     static unsigned char stack[0x10000];
     static const struct { uint32_t to, from, size; } parts[] = {
         { 0x401000, 0x400, 0x44e00 }, { 0x446000, 0x45200, 0x19c4 }, { 0x448000, 0x46c00, 0xa200 } };
-    int rounds = argc > 2 ? atoi(argv[2]) : 3000;
+    const char *part = argc > 2 ? argv[2] : "";
+    int rounds = argc > 3 ? atoi(argv[3]) : 3000;
     FILE *f = argc > 1 ? fopen(argv[1], "rb") : NULL;
     stack_t other = { .ss_sp = stack, .ss_size = sizeof stack };
     struct sigaction act = { .sa_handler = crashed, .sa_flags = SA_ONSTACK };
 
     if (!f) {
-        fprintf(stderr, "usage: drawtest Battery.exe [rounds]\n");
+        fprintf(stderr, "usage: drawtest Battery.exe [part [rounds]]\n");
         return 1;
     }
     if (mmap(THEIRS(BASE), VARS + VARS_SIZE - BASE, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0)
@@ -459,12 +460,23 @@ int main(int argc, char **argv)
     noise(THEIRS(0x4c58e0), 0x10000);           /* trans_lut */
     noise(THEIRS(0x4d5900), 0x4000);            /* shade_tables */
 
-    library(rounds);
-    sums(rounds);
-    sprites(rounds * 10);
-    tiles(rounds * 6);
-    mirrored();
-    layers(rounds / 4);
+#define PART(x) (!*part || strcmp(part, x) == 0)
+    if (!PART("library") && !PART("sprites") && !PART("tiles") && !PART("layers"))
+        return fprintf(stderr, "no part %s\n", part), 1;
+    if (PART("library")) {
+        library(rounds);
+        sums(rounds);
+    }
+    if (PART("sprites"))
+        sprites(rounds * 10);
+    if (PART("tiles"))
+        tiles(rounds * 6);
+    if (PART("layers")) {
+        if (*part)
+            tiles(1);                           /* it makes the tiles that the layers are made of */
+        mirrored();
+        layers(rounds / 4);
+    }
     printf("%s: %d differences\n", failed ? "FAILED" : "ok", failed);
     return failed != 0;
 }

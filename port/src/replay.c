@@ -9,7 +9,7 @@
 
 /* at the unused end of the page of .data, where replay.py has them in the original too */
 typedef struct {
-    uint32_t enabled, mode, seq, ack, kind, unused;
+    uint32_t enabled, mode, seq, ack, kind, stops;
     int64_t clock;
 } Replay;
 #define SHARED ((volatile Replay *)(game_memory + 0x4dc800 - GAME_MEMORY_START))
@@ -26,7 +26,7 @@ void port_stop(int kind)
         if (on)
             r->enabled = 1;
     }
-    if (!on || !(kind == 1 ? r->enabled : r->mode))
+    if (!on || !(kind == 1 ? r->enabled : r->stops))
         return;
     r->kind = kind;
     n = r->seq + 1;

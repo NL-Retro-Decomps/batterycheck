@@ -30,7 +30,12 @@ OTHER = {
     'layers.c': [(re.compile(r'__asm \{\s*mov edx, h.*?\}', re.S),
                   'while (h-- > 0) { memcpy(d, s, w); d += screen_pitch; s += 32; }', 2)],
     'level.c': [(re.compile(r'(?<=\nvoid rnd_seed\(int seed\)\n\{\n    int i;\n)\n'), STOP % 1, 1),
-                (re.compile(r'(?<=\nvoid game_tick\(void\)\n\{)\n'), STOP % 2, 1)],
+                (re.compile(r'(?<=\nvoid game_tick\(void\)\n\{)\n'), STOP % 2, 1),
+                # a saved game has the address of what an object does, counted from nothing_401560 (port/src/saves.c)
+                (re.compile(r'int rel = \(int\)beh - \(int\)nothing_401560;'),
+                 'extern int saves_number(void (*)(int)); int rel = saves_number(beh);', 1),
+                (re.compile(r'objects\[i\]\.behavior = \(void \(\*\)\(int\)\)\(\(char \*\)nothing_401560 \+ rel\);'),
+                 '{ extern void (*saves_behaviour(int))(int); objects[i].behavior = saves_behaviour(rel); }', 1)],
     'layerpos.c': [(re.compile(r'__asm \{.*?\}', re.S), 'r = (int)((long long)a * b >> 16);', 1)],
     # the source tells the compiler the truth as it was: two prototypes of one function
     'stubs.h': [(re.compile(r'extern void video_init\(int\);'), 'extern void video_init();', 1)],

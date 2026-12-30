@@ -26,6 +26,7 @@ SCRIPT, one step a line, # for comments:
   set energy 7000      a player field (energy lives full supers empty)
   nommx                draw with the routine for processors without MMX from here on
   type hhvolgende      a word, one letter a tick
+  save  load           with the menu of the level; the saved game is compared too
   random 7 200         200 random steps from seed 7: keys, and now and then a jump to an object
 """
 import hashlib
@@ -45,7 +46,7 @@ import winrun
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / ".work" / "replay"
 CODE, VARS = 0x445D00, 0x4DC800         # unused ends of the pages of .text and .data
-ENABLED, MODE, SEQ, ACK, KIND, CLOCK, REAL = (VARS + 4 * i for i in (0, 1, 2, 3, 4, 6, 8))
+ENABLED, MODE, SEQ, ACK, KIND, STOPS, CLOCK, REAL = (VARS + 4 * i for i in (0, 1, 2, 3, 4, 5, 6, 8))
 COUNT = VARS + 0x28
 IAT_QPC = 0x446108
 SOFT = 0x4115A0                         # the renderer without MMX: its calls are counted
@@ -54,6 +55,7 @@ SEED, TICK, FRAME = 1, 2, 3
 HOOKS = ((SEED, 0x423BB0, 5), (TICK, 0x4015B0, 5), (FRAME, 0x40EFE0, 8))    # kind, function, bytes of its first whole instructions
 KEYS = dict(Left=0x125, Up=0x126, Right=0x127, Down=0x128, Space=0x20, Ctrl=0x11, Enter=0x0D, Shift=0x10)
 FIELD = dict(energy=0x60, lives=0x118, full=0x140, supers=0x144, empty=0x148)
+ESCAPE, DOWN = 0x1B, 0x128
 START_MS = 100000                       # what the game's clock says at the start of a level
 P = "players"
 PORT = ROOT / "port/build/linux/batterycheck"
@@ -66,7 +68,7 @@ def p32(v):
 
 def hook_code(at, kind, first, back):
     """push the registers, tell the kind, wait for the answer, then do the instructions that the jump replaced"""
-    test = ENABLED if kind == SEED else MODE
+    test = ENABLED if kind == SEED else STOPS
     wait = (b"\x60\x9c" + b"\xc7\x05" + p32(KIND) + p32(kind) + b"\xff\x05" + p32(SEQ)      # pushad pushfd; [KIND] = kind; [SEQ]++
             + b"\xa1" + p32(SEQ) + b"\xf3\x90" + b"\x39\x05" + p32(ACK) + b"\x75\xf6"        # eax = [SEQ]; do pause; while ([ACK] != eax)
             + b"\x9d\x61")
@@ -84,6 +86,9 @@ def clock_code():
 class Replay(winmem.Game):
     def begin(self, exe):
         """start the game, and a level from the menu"""
+        self.folder = winrun.GAMEDIR
+        old = self.folder / "SAVEGAME.000"
+        self.saved = old.read_bytes() if old.exists() else None
         self.start((["--exe", str(exe)] if exe else []) + ["-nosound"])
         self.install()
         time.sleep(4)
@@ -93,6 +98,10 @@ class Replay(winmem.Game):
         if self.mem:
             self.mem.close()
         winrun.stop()
+        if self.saved is not None:              # as it was
+            (self.folder / "SAVEGAME.000").write_bytes(self.saved)
+        else:
+            (self.folder / "SAVEGAME.000").unlink(missing_ok=True)
 
     def write(self, a, b):
         self.mem.seek(a)
@@ -152,14 +161,16 @@ class Replay(winmem.Game):
         self.poke32("timer_base", 1000000 - START_MS * 70 // 1000)
         self.clock_set()
         self.poke32(MODE, 1)
+        self.poke32(STOPS, 1)
 
     def clock_set(self):
         self.write(CLOCK, struct.pack("<Q", self.now))
 
-    def clock_stop(self):
+    def clock_stop(self, stops=0):
         self.poke32("timer_base_ms", self.bases[0])
         self.poke32("timer_base", self.bases[1])
         self.poke32(MODE, 0)
+        self.poke32(STOPS, stops)
 
     def state(self):
         n = self.u32("object_count")
@@ -173,6 +184,20 @@ class Replay(winmem.Game):
                 "random": self.read("rnd_table", 0, 0x104) + self.read("rnd_index", 0, 4),
                 "level": self.read("cur_level", 0, 0xA0), "ticks": self.read("game_ticks", 0, 4)}
 
+    def press(self, vk, letter=0):
+        for q, n, v in (("key_queue", 1, letter), ("key2_queue", 2, vk)):
+            if v:
+                i = self.u32(q + "_count")
+                self.write(self.addr(q, (i & 0xFF) * n), v.to_bytes(n, "little"))
+                self.poke32(q + "_count", i + 1)
+
+    def menu_over(self):
+        """the level goes on after its menu, which ran on the real clock: from here ours again"""
+        self.clock_start()
+        ticks = START_MS * 70 // 1000
+        self.poke32("fade_tick", ticks)
+        self.poke32(P, ticks, 0x12C)            # hud_tick, set from fade_tick in the frame that is just drawn
+
     def pixels(self):
         w, h, pitch = self.u32("screen_width"), self.u32("screen_height"), self.u32("screen_pitch")
         b = self.read(self.u32("screen_pixels"), 0, pitch * h)
@@ -184,7 +209,7 @@ class PortReplay(Replay):
     def begin(self, exe):
         save = OUT / f"port-{os.getpid()}"               # its own, so that several can run
         save.mkdir(parents=True, exist_ok=True)
-        self.save = save
+        self.folder = save
         env = dict(os.environ, SDL_VIDEODRIVER="dummy", PORT_REPLAY="1", PORT_QUIET="1", PORT_LOG="1", PORT_KEYS="1500:0d,3000:0d,4500:0d")
         with open(save / "port.log", "w") as log:
             self.child = subprocess.Popen([PORT, "--game", ROOT / "original/game", "--save", save], env=env, stdout=log, stderr=log)
@@ -209,9 +234,9 @@ class PortReplay(Replay):
             self.mem.close()
         self.child.kill()
         self.child.wait()
-        for f in self.save.iterdir():
+        for f in self.folder.iterdir():
             f.unlink()
-        self.save.rmdir()
+        self.folder.rmdir()
 
 
 class Script:
@@ -250,6 +275,8 @@ class Script:
             elif w[0] == "type":
                 for c in w[1]:
                     yield [], c
+            elif w[0] in ("save", "load"):
+                yield [], w[0]
             elif w[0] == "visit":
                 for o in self.objects(int(w[1])):
                     g.poke32(P, 7000, FIELD["energy"])
@@ -281,7 +308,7 @@ def record(script, out, exe=None, broken=None, picture=None):
     if exe != PORT and winrun.load():
         raise SystemExit("a game is already running (tools/winrun.py status)")
     text = Path(script).read_text()
-    rec, t0 = [], time.time()
+    rec, t0, menu = [], time.time(), None
     try:
         g.begin(exe)
         steps, item, typed = None, None, False
@@ -289,6 +316,9 @@ def record(script, out, exe=None, broken=None, picture=None):
             kind = g.wait(60)
             if kind == SEED:
                 g.clock_start()
+                if menu:                        # a saved game was loaded
+                    rec.append(pack(item))
+                    menu = None
                 if steps is None:
                     steps = Script(g, text).ticks()
             elif kind == TICK:
@@ -304,11 +334,24 @@ def record(script, out, exe=None, broken=None, picture=None):
                     break
                 for k, vk in KEYS.items():
                     g.write(g.addr("keys_held", vk), bytes([k in keys]))
-                if letter:
-                    for q, n, v in (("key_queue", 1, ord(letter)), ("key2_queue", 2, ord(letter.upper()))):
-                        i = g.u32(q + "_count")
-                        g.write(g.addr(q, (i & 0xFF) * n), v.to_bytes(n, "little"))
-                        g.poke32(q + "_count", i + 1)
+                if letter in ("save", "load"):  # this tick reads the escape, and then the menu comes, before the frame
+                    g.press(ESCAPE)
+                    menu, frames, shown = letter, g.u32("frame_count"), 0
+                    g.clock_stop(stops=1)
+                elif letter:
+                    g.press(ord(letter.upper()), ord(letter))
+            elif menu:
+                shown += 1
+                if g.u32("frame_count") != frames:      # back in the level: the game was saved
+                    item["state"]["saved game"] = (g.folder / "SAVEGAME.000").read_bytes()
+                    rec.append(pack(item))
+                    menu = None
+                    g.menu_over()
+                    g.now += g.step
+                    g.clock_set()
+                elif shown == 12:               # the first ones clear the screen
+                    for vk in [DOWN] * (menu == "load") + [0x0D]:
+                        g.press(vk)
             else:
                 b = g.pixels()
                 item["frame"] = hashlib.sha1(b).hexdigest()
@@ -394,7 +437,7 @@ def compare(a, b, limit=12):
                 what = f"object {at // 0x80} +{at % 0x80 & ~3:#x}" if part == "objects" else f"{part}+{i:#x}"
                 print(f"tick {t}: {what}: {s[i:i + 4].hex()} / {o[i:i + 4].hex()}")
                 shown += 1
-        if x["frame"] != y["frame"]:
+        if x.get("frame") != y.get("frame"):      # none for the tick of a menu
             print(f"tick {t}: the frame differs")
             shown += 1
         if "data" in x:
