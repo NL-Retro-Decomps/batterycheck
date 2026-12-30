@@ -9,7 +9,7 @@
 //   if (!await game.open()) await game.importFiles(files);
 //   game.start(fullScreen);
 //
-// The page needs a <canvas id="canvas">: while the game runs it covers the whole page. After that, load the page again.
+// The page needs cd.js and a <canvas id="canvas">: while the game runs it covers the whole page. After that, load the page again.
 class BatteryCheckGame {
     // what the game reads; uninstaller, readme and the like stay where they are
     static files = ['Battery.exe', 'Anims.j2a', 'Data.j2d', 'Binnen.j2l', 'Binnen.j2t', 'Binnen.xm', 'Rain.j2l', 'Raintile.j2t', 'Rain.xm',
@@ -59,13 +59,18 @@ class BatteryCheckGame {
         return BatteryCheckGame.files.every(name => this.module.FS.analyzePath('/game/' + name).exists);
     }
 
-    // Copies the game from an <input type="file">, of a folder or of its files.
+    // Copies the game from an <input type="file">: the folder or the files of the installed game, a CD image, or the installer (cd.js).
     async importFiles(chosen) {
         const {FS} = this.module;
-        const found = new Map(Array.from(chosen, file => [file.name.toLowerCase(), file]));
+        let found = new Map(Array.from(chosen, file => [file.name.toLowerCase(), file]));
+        // a second download is called "SETUP (1).EXE"
+        const packed = [/\.iso$/i, /setup.*\.exe$/i].map(kind => Array.from(chosen).find(({name}) => kind.test(name))).find(file => file);
+        if (packed && !found.has('battery.exe')) {
+            found = new Map(Array.from(await BatteryCheckCD.open(packed, BatteryCheckGame.files), ([name, b]) => [name, new Blob([b])]));
+        }
         const missing = BatteryCheckGame.files.filter(name => !found.has(name.toLowerCase()));
         if (missing.length === BatteryCheckGame.files.length) {
-            throw new Error('The game is not in there. Choose the folder in which Battery Check is installed, with Battery.exe in it.');
+            throw new Error('The game is not in there. Choose the CD image, or the folder in which Battery Check is installed.');
         }
         if (missing.length) {
             throw new Error(`Not the whole game: ${missing.join(', ')} ${missing.length > 1 ? 'are' : 'is'} missing.`);
