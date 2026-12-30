@@ -4,6 +4,7 @@
  */
 /* libc.c: two functions of the original's C library whose results the player can see. port/tests/drawtest.c compares them with the original's. */
 #include <stddef.h>
+#include <string.h>
 
 /* 0x440bf0: rand(); nothing in the game calls srand */
 int port_rand(void)
@@ -62,4 +63,10 @@ void port_qsort(void *base, size_t count, size_t size, int (*compare)(const void
                 most = p;
         swap(most, last, size);
     }
+}
+
+/* 0x4413d0 and memcpy: they are the same code in VC5's library, so the places may overlap. fast_memcpy (0x44b860) points to it, and has no result */
+void port_copy(void *to, const void *from, unsigned int size)
+{
+    memmove(to, from, size);
 }

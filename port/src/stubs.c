@@ -39,6 +39,7 @@ void log_printf(const char *f, ...)
 
 int dialog_show(unsigned short id, DLGPROC p, LPARAM a) { (void)id; (void)p; (void)a; return 0; }
 int dialog_show_param(unsigned short id, DLGPROC p) { (void)id; (void)p; return 0; }
+int port_one(void *mode) { (void)mode; return 1; }             /* one_4264e0 as a filter of modes: all are good */
 int crash_filter(void **e) { (void)e; return 0; }
 #define DIALOG(name) BOOL name(HWND w, UINT m, WPARAM a, LPARAM b) { (void)w; (void)m; (void)a; (void)b; return 0; }
 DIALOG(dlg_about) DIALOG(dlg_options_help) DIALOG(dlg_memory_proc) DIALOG(dlg_sound_busy) DIALOG(dlg_sound_proc) DIALOG(dlg_viewer_proc)

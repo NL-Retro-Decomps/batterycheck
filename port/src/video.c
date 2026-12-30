@@ -13,6 +13,12 @@
 #define WM_KILLFOCUS 0x0008
 #define WM_CHAR 0x0102
 
+#ifdef __EMSCRIPTEN__
+#define WINDOW SDL_WINDOW_FILL_DOCUMENT        /* the whole page */
+#else
+#define WINDOW SDL_WINDOW_RESIZABLE
+#endif
+
 static SDL_Window *window;
 static SDL_Renderer *renderer;
 static SDL_Texture *texture;
@@ -91,7 +97,7 @@ int video_start(int fullscreen)
 {
     events_read();
     if (!SDL_Init(SDL_INIT_VIDEO)
-        || !SDL_CreateWindowAndRenderer("Battery Check", 640, 480, SDL_WINDOW_RESIZABLE | (fullscreen ? SDL_WINDOW_FULLSCREEN : 0), &window, &renderer))
+        || !SDL_CreateWindowAndRenderer("Battery Check", 640, 480, WINDOW | (fullscreen ? SDL_WINDOW_FULLSCREEN : 0), &window, &renderer))
         return 0;
     SDL_SetRenderVSync(renderer, SDL_getenv("PORT_REPLAY") ? 0 : 1);
     atexit(video_stop);

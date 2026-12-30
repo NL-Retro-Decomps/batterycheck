@@ -35,6 +35,12 @@ void video_events(void);                        /* hands what happened to win32.
 void win_post(unsigned int message, unsigned int wParam, int lParam);
 void win_key(int vk, int extended, int down, int repeat);
 
+/* saves.c: number and function of each behaviour, for replay.c */
+const void *saves_list(void);
+
+/* libc.c */
+void port_copy(void *to, const void *from, unsigned int size);
+
 /* audio.c: keeps the mixer out while the game changes something of the sound */
 void audio_lock(void);
 void audio_unlock(void);
