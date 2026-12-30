@@ -25,7 +25,7 @@ game's folder is only read.
 |---|---|
 | gcc in place of VC5 | `tools/source.py` copies `src/` with C for the `__asm` blocks that stand between C. `src/` itself stays as it matches |
 | 668 variables that `src/` does not define | `src/vars.S`: one block with a label for each, written by `tools/vars.py` |
-| Their first values | `src/data.c` reads them from the player's own `Battery.exe`, and corrects the 284 pointers in them (`src/pointers.h`, addresses only) |
+| Their first values | `src/data.c` reads them from the player's own `Battery.exe`, and corrects the 285 pointers in them (`src/pointers.h`, addresses only) |
 | Windows | `compat/windows.h` and `src/win32.c`: the functions the game calls, as far as one window needs them. The game draws through GDI (`-noddraw -noddrawwin`) |
 | The window, keys, files | `src/video.c` and `src/files.c`, on SDL3 |
 | The registry | `src/registry.c`: `settings.txt` in the folder of the saved games |
