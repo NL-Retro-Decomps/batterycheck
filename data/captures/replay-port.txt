@@ -1,4 +1,5 @@
-tools/replay.py port data/replays/*.txt, the original against the port on Linux, 2026-12-30, without sound:
+tools/replay.py port, windows and web with data/replays/*.txt, 2026-12-30, without sound: the original against the port on Linux, on Windows (under
+Wine) and in WebAssembly (in Node). The three gave the same lines:
 
 binnen        4418 ticks, 1 level(s): all the same: state and picture
 binnen-nommx  4418 ticks, 1 level(s): all the same: state and picture
@@ -7,4 +8,5 @@ rain          2661 ticks, 2 level(s): all the same: state and picture
 rain-nommx    2661 ticks, 2 level(s): all the same: state and picture
 random        3963 ticks, 1 level(s): all the same: state and picture
 random-rain   3763 ticks, 2 level(s): all the same: state and picture
+saves         4840 ticks, 5 level(s): all the same: state and picture
 walk          240 ticks, 1 level(s): all the same: state and picture

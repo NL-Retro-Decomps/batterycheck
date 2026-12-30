@@ -73,9 +73,15 @@ order; each step ends with `tools/check.sh` at 581 of 581, and each batch with `
 3. **The port** ([port/README.md](../port/README.md)): the same source with SDL3, 32-bit for Linux and Windows, and wasm32 for the browser. The
    first values of the variables ([research/linking.md](research/linking.md)) come from the player's own `Battery.exe`.
    - Linux: the menu and the levels work, with the 8-bit drawing in C. 2026-12-30: `tools/replay.py port` finds no difference with the original
-     in the 8 scripts (23,273 ticks, state and picture; `data/captures/replay-port.txt`).
-   - To do, in this order: saving and settings, sound (GALAXY's mixer in C), Windows, the
-     browser.
-4. **Releases**: CI builds the three; a version tag gets the Windows and Linux downloads. No game files in them.
+     in the 9 scripts (28,113 ticks, state and picture; `data/captures/replay-port.txt`). Saving, loading and settings work; the saved game
+     is the original's, byte for byte.
+   - Sound works: GALAXY's player and mixer in C. 2026-12-30: `port/tests/soundtest.c` finds no difference with the original's code in the
+     music of the three levels and in random patterns, in every sample and variable.
+   - Windows: built with MinGW from the same source. 2026-12-30: the 9 scripts are the same there too, under Wine.
+   - The browser: built with Emscripten. 2026-12-30: the 9 scripts are the same there too, in Node; `port/tests/page_test.py` plays and saves in
+     Chromium and Firefox.
+   - Gamepads: `port/src/pad.c`. Only tried with SDL's virtual one and a simulated one in a browser.
+4. **Releases**: CI builds the three. A tag like `v1.0` makes a draft of a release with the Windows and Linux downloads, without game files
+   ([port/README.md](../port/README.md), "Make a release"). To do: the first one.
 
 Beside that: the subsystems that [research/INDEX.md](research/INDEX.md) lists as open, and [research/open-questions.md](research/open-questions.md).

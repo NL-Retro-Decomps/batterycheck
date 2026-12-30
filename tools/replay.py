@@ -11,6 +11,8 @@
                                                                     at TICK, --picture stops after TICK and saves its frame
   .work/venv/bin/python tools/replay.py compare A.rec B.rec
   .work/venv/bin/python tools/replay.py port SCRIPT...              the original against the port (port/build/linux/batterycheck), without a window
+  .work/venv/bin/python tools/replay.py windows SCRIPT...           the same with the port for Windows (port/build/windows/batterycheck.exe), under Wine
+  .work/venv/bin/python tools/replay.py web SCRIPT...               the same with the port for the browser (port/build/web), in Node
 
 How it works: the running copy gets three small hooks (tick 0x4015b0, end of a frame 0x40efe0, start of a level 0x423bb0) that make the game wait
 until this program has read its state and set the keys. QueryPerformanceCounter is answered from here while a level runs: every frame is exactly
@@ -26,6 +28,7 @@ SCRIPT, one step a line, # for comments:
   set energy 7000      a player field (energy lives full supers empty)
   nommx                draw with the routine for processors without MMX from here on
   type hhvolgende      a word, one letter a tick
+  save  load           with the menu of the level; the saved game is compared too
   random 7 200         200 random steps from seed 7: keys, and now and then a jump to an object
 """
 import hashlib
@@ -44,19 +47,26 @@ import winrun
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / ".work" / "replay"
+class Original(int):
+    """an address in the original. The port has the same variable somewhere else; any other number is an address in the port itself"""
+
+
 CODE, VARS = 0x445D00, 0x4DC800         # unused ends of the pages of .text and .data
-ENABLED, MODE, SEQ, ACK, KIND, CLOCK, REAL = (VARS + 4 * i for i in (0, 1, 2, 3, 4, 6, 8))
-COUNT = VARS + 0x28
+ENABLED, MODE, SEQ, ACK, KIND, STOPS, CLOCK, REAL = (Original(VARS + 4 * i) for i in (0, 1, 2, 3, 4, 5, 6, 8))
+COUNT = Original(VARS + 0x28)
 IAT_QPC = 0x446108
 SOFT = 0x4115A0                         # the renderer without MMX: its calls are counted
-DATA, DATA_END = 0x448000, 0x4DC73C
+DATA, DATA_END = Original(0x448000), 0x4DC73C
 SEED, TICK, FRAME = 1, 2, 3
 HOOKS = ((SEED, 0x423BB0, 5), (TICK, 0x4015B0, 5), (FRAME, 0x40EFE0, 8))    # kind, function, bytes of its first whole instructions
 KEYS = dict(Left=0x125, Up=0x126, Right=0x127, Down=0x128, Space=0x20, Ctrl=0x11, Enter=0x0D, Shift=0x10)
 FIELD = dict(energy=0x60, lives=0x118, full=0x140, supers=0x144, empty=0x148)
+ESCAPE, DOWN = 0x1B, 0x128
 START_MS = 100000                       # what the game's clock says at the start of a level
 P = "players"
 PORT = ROOT / "port/build/linux/batterycheck"
+WINDOWS = ROOT / "port/build/windows/batterycheck.exe"
+WEB = ROOT / "port/build/web/batterycheck.js"
 BLOCK, BLOCK_END = 0x446000, 0x4DD000    # the original's variables: game_memory in the port
 
 
@@ -66,7 +76,7 @@ def p32(v):
 
 def hook_code(at, kind, first, back):
     """push the registers, tell the kind, wait for the answer, then do the instructions that the jump replaced"""
-    test = ENABLED if kind == SEED else MODE
+    test = ENABLED if kind == SEED else STOPS
     wait = (b"\x60\x9c" + b"\xc7\x05" + p32(KIND) + p32(kind) + b"\xff\x05" + p32(SEQ)      # pushad pushfd; [KIND] = kind; [SEQ]++
             + b"\xa1" + p32(SEQ) + b"\xf3\x90" + b"\x39\x05" + p32(ACK) + b"\x75\xf6"        # eax = [SEQ]; do pause; while ([ACK] != eax)
             + b"\x9d\x61")
@@ -84,6 +94,9 @@ def clock_code():
 class Replay(winmem.Game):
     def begin(self, exe):
         """start the game, and a level from the menu"""
+        self.folder = winrun.GAMEDIR
+        old = self.folder / "SAVEGAME.000"
+        self.saved = old.read_bytes() if old.exists() else None
         self.start((["--exe", str(exe)] if exe else []) + ["-nosound"])
         self.install()
         time.sleep(4)
@@ -93,6 +106,10 @@ class Replay(winmem.Game):
         if self.mem:
             self.mem.close()
         winrun.stop()
+        if self.saved is not None:              # as it was
+            (self.folder / "SAVEGAME.000").write_bytes(self.saved)
+        else:
+            (self.folder / "SAVEGAME.000").unlink(missing_ok=True)
 
     def write(self, a, b):
         self.mem.seek(a)
@@ -152,14 +169,16 @@ class Replay(winmem.Game):
         self.poke32("timer_base", 1000000 - START_MS * 70 // 1000)
         self.clock_set()
         self.poke32(MODE, 1)
+        self.poke32(STOPS, 1)
 
     def clock_set(self):
         self.write(CLOCK, struct.pack("<Q", self.now))
 
-    def clock_stop(self):
+    def clock_stop(self, stops=0):
         self.poke32("timer_base_ms", self.bases[0])
         self.poke32("timer_base", self.bases[1])
         self.poke32(MODE, 0)
+        self.poke32(STOPS, stops)
 
     def state(self):
         n = self.u32("object_count")
@@ -173,6 +192,20 @@ class Replay(winmem.Game):
                 "random": self.read("rnd_table", 0, 0x104) + self.read("rnd_index", 0, 4),
                 "level": self.read("cur_level", 0, 0xA0), "ticks": self.read("game_ticks", 0, 4)}
 
+    def press(self, vk, letter=0):
+        for q, n, v in (("key_queue", 1, letter), ("key2_queue", 2, vk)):
+            if v:
+                i = self.u32(q + "_count")
+                self.write(self.addr(q, (i & 0xFF) * n), v.to_bytes(n, "little"))
+                self.poke32(q + "_count", i + 1)
+
+    def menu_over(self):
+        """the level goes on after its menu, which ran on the real clock: from here ours again"""
+        self.clock_start()
+        ticks = START_MS * 70 // 1000
+        self.poke32("fade_tick", ticks)
+        self.poke32(P, ticks, 0x12C)            # hud_tick, set from fade_tick in the frame that is just drawn
+
     def pixels(self):
         w, h, pitch = self.u32("screen_width"), self.u32("screen_height"), self.u32("screen_pitch")
         b = self.read(self.u32("screen_pixels"), 0, pitch * h)
@@ -184,10 +217,10 @@ class PortReplay(Replay):
     def begin(self, exe):
         save = OUT / f"port-{os.getpid()}"               # its own, so that several can run
         save.mkdir(parents=True, exist_ok=True)
-        self.save = save
+        self.folder = save
         env = dict(os.environ, SDL_VIDEODRIVER="dummy", PORT_REPLAY="1", PORT_QUIET="1", PORT_LOG="1", PORT_KEYS="1500:0d,3000:0d,4500:0d")
         with open(save / "port.log", "w") as log:
-            self.child = subprocess.Popen([PORT, "--game", ROOT / "original/game", "--save", save], env=env, stdout=log, stderr=log)
+            self.child = subprocess.Popen([PORT, "--game", ROOT / "original/game", "--save", save, "-nosound"], env=env, stdout=log, stderr=log)
         rows = [r.split() for r in subprocess.run(["nm", PORT], capture_output=True, text=True, check=True).stdout.splitlines()]
         at = {r[2]: int(r[0], 16) for r in rows if len(r) == 3}
         maps = Path(f"/proc/{self.child.pid}/maps").read_text().splitlines()
@@ -199,7 +232,7 @@ class PortReplay(Replay):
 
     def addr(self, what, off=0):
         a = super().addr(what, off)
-        return a - BLOCK + self.block if BLOCK <= a < BLOCK_END else a
+        return a - BLOCK + self.block if isinstance(what, (str, Original)) and BLOCK <= a < BLOCK_END else a
 
     def write(self, a, b):
         super().write(self.addr(a), b)
@@ -209,9 +242,102 @@ class PortReplay(Replay):
             self.mem.close()
         self.child.kill()
         self.child.wait()
-        for f in self.save.iterdir():
+        for f in self.folder.iterdir():
             f.unlink()
-        self.save.rmdir()
+        self.folder.rmdir()
+
+
+WINE = dict(WINEPREFIX=str(ROOT / ".work/port-wine"), WINEARCH="win32", WINEDEBUG="-all", WINEDLLOVERRIDES="mscoree=;mshtml=")
+
+
+def wine_folder():
+    """make it once, before several copies of the port need it"""
+    if not (ROOT / ".work/port-wine/system.reg").exists():
+        subprocess.run(["wineboot", "-i"], env=dict(os.environ, **WINE), check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(["wineserver", "-w"], env=dict(os.environ, **WINE), check=True)
+
+
+class WindowsReplay(PortReplay):
+    """the port for Windows, in a Wine folder of its own"""
+    def begin(self, exe):
+        save = OUT / f"windows-{os.getpid()}"
+        save.mkdir(parents=True, exist_ok=True)
+        self.folder = save
+        env = dict(os.environ, SDL_VIDEODRIVER="dummy", PORT_REPLAY="1", PORT_QUIET="1", PORT_LOG="1", PORT_KEYS="1500:0d,3000:0d,4500:0d", **WINE)
+        wine_folder()
+        with open(save / "port.log", "w") as log:
+            self.child = subprocess.Popen(["wine", WINDOWS, "--game", f"Z:{ROOT}/original/game", "--save", f"Z:{save}", "-nosound"],
+                                          env=env, stdout=log, stderr=log)
+        rows = [r.split() for r in subprocess.run(["nm", WINDOWS], capture_output=True, text=True, check=True).stdout.splitlines()]
+        at = {r[2][1:]: int(r[0], 16) for r in rows if len(r) == 3 and r[2][0] == "_"}
+        self.block = at["game_memory"]                  # it is where it was linked: checked below
+        self.back = {at[n]: a for n, a in self.names.items() if n in at and 0x401000 <= a < 0x445C2C}
+        self.seq = 0
+        for _ in range(300):                            # Wine loads the program into the process that we started
+            time.sleep(0.1)
+            try:
+                self.mem = open(f"/proc/{self.child.pid}/mem", "r+b", buffering=0)
+                if self.u32(ENABLED) == 1:
+                    return
+            except OSError:
+                pass
+        raise SystemExit("the port for Windows did not start: " + (save / "port.log").read_text()[-500:])
+
+
+class WebReplay(PortReplay):
+    """the port for the browser, in Node (port/web/replay.js): its memory is read and written through a pipe, and only while it stands still"""
+    def begin(self, exe):
+        save = OUT / f"web-{os.getpid()}"
+        save.mkdir(parents=True, exist_ok=True)
+        self.folder = save
+        env = dict(os.environ, SDL_VIDEO_DRIVER="dummy", PORT_REPLAY="1", PORT_QUIET="1", PORT_LOG="1", PORT_KEYS="1500:0d,3000:0d,4500:0d")
+        with open(save / "port.log", "w") as log:
+            self.child = subprocess.Popen(["node", ROOT / "port/web/replay.js", WEB, ROOT / "original/game", save, "-nosound"], env=env,
+                                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log)
+        self.mem = self
+        self.back, self.block, self.at = {}, 0, 0
+
+    # what a file of its memory would do
+    def seek(self, at):
+        self.at = at
+
+    def ask(self, what, size, data=b""):
+        self.child.stdin.write(what + struct.pack("<II", self.at, size) + data)
+        self.child.stdin.flush()
+
+    def get(self, n):
+        b = self.child.stdout.read(n)
+        if len(b) != n:
+            raise RuntimeError("the port for the browser stopped: " + (self.folder / "port.log").read_text()[-1500:])
+        return b
+
+    def read(self, what, off=None, n=None):
+        self.seek(self.addr(what, off))
+        self.ask(b"R", n)
+        return self.get(n)
+
+    def write(self, a, b=None):
+        if b is None:                           # as the file
+            b = a
+        else:
+            self.seek(self.addr(a))
+        self.ask(b"W", len(b), b)
+
+    def wait(self, secs=30):
+        s = self.get(13)
+        kind, self.block, behaviours = struct.unpack("<III", s[1:])
+        if not self.back:
+            count = (ROOT / "port/src/behaviour_list.h").read_text().count("\nBEHAVIOUR(")
+            pairs = struct.unpack(f"<{2 * count}I", self.read(behaviours, 0, 8 * count))
+            self.back = {f: (number + 0x401560) & 0xFFFFFFFF for number, f in zip(pairs[::2], pairs[1::2])}
+        return kind
+
+    def go(self):
+        self.child.stdin.write(b"G")
+        self.child.stdin.flush()
+
+    def close(self):
+        pass
 
 
 class Script:
@@ -250,6 +376,8 @@ class Script:
             elif w[0] == "type":
                 for c in w[1]:
                     yield [], c
+            elif w[0] in ("save", "load"):
+                yield [], w[0]
             elif w[0] == "visit":
                 for o in self.objects(int(w[1])):
                     g.poke32(P, 7000, FIELD["energy"])
@@ -277,11 +405,11 @@ class Script:
 
 
 def record(script, out, exe=None, broken=None, picture=None):
-    g = PortReplay() if exe == PORT else Replay()
-    if exe != PORT and winrun.load():
+    g = PortReplay() if exe == PORT else WindowsReplay() if exe == WINDOWS else WebReplay() if exe == WEB else Replay()
+    if exe not in (PORT, WINDOWS, WEB) and winrun.load():
         raise SystemExit("a game is already running (tools/winrun.py status)")
     text = Path(script).read_text()
-    rec, t0 = [], time.time()
+    rec, t0, menu = [], time.time(), None
     try:
         g.begin(exe)
         steps, item, typed = None, None, False
@@ -289,6 +417,9 @@ def record(script, out, exe=None, broken=None, picture=None):
             kind = g.wait(60)
             if kind == SEED:
                 g.clock_start()
+                if menu:                        # a saved game was loaded
+                    rec.append(pack(item))
+                    menu = None
                 if steps is None:
                     steps = Script(g, text).ticks()
             elif kind == TICK:
@@ -304,11 +435,24 @@ def record(script, out, exe=None, broken=None, picture=None):
                     break
                 for k, vk in KEYS.items():
                     g.write(g.addr("keys_held", vk), bytes([k in keys]))
-                if letter:
-                    for q, n, v in (("key_queue", 1, ord(letter)), ("key2_queue", 2, ord(letter.upper()))):
-                        i = g.u32(q + "_count")
-                        g.write(g.addr(q, (i & 0xFF) * n), v.to_bytes(n, "little"))
-                        g.poke32(q + "_count", i + 1)
+                if letter in ("save", "load"):  # this tick reads the escape, and then the menu comes, before the frame
+                    g.press(ESCAPE)
+                    menu, frames, shown = letter, g.u32("frame_count"), 0
+                    g.clock_stop(stops=1)
+                elif letter:
+                    g.press(ord(letter.upper()), ord(letter))
+            elif menu:
+                shown += 1
+                if g.u32("frame_count") != frames:      # back in the level: the game was saved
+                    item["state"]["saved game"] = (g.folder / "SAVEGAME.000").read_bytes()
+                    rec.append(pack(item))
+                    menu = None
+                    g.menu_over()
+                    g.now += g.step
+                    g.clock_set()
+                elif shown == 12:               # the first ones clear the screen
+                    for vk in [DOWN] * (menu == "load") + [0x0D]:
+                        g.press(vk)
             else:
                 b = g.pixels()
                 item["frame"] = hashlib.sha1(b).hexdigest()
@@ -348,15 +492,18 @@ def original(script):
     return first
 
 
-def port_all(scripts):
+def port_all(scripts, which):
     """several scripts at the same time, the longest first; the original one after another before that, where its recording is not there yet"""
     from concurrent.futures import ThreadPoolExecutor
     for s in scripts:
         original(s)
     scripts.sort(key=lambda s: -(OUT / f"{Path(s).stem}-original.rec").stat().st_size)
 
+    if which == "windows":
+        wine_folder()
+
     def one(s):
-        r = subprocess.run([sys.executable, __file__, "port", s], capture_output=True, text=True)
+        r = subprocess.run([sys.executable, __file__, which, s], capture_output=True, text=True)
         print(f"== {Path(s).stem}\n{r.stdout}{r.stderr}", flush=True)
         return r.returncode == 0
     with ThreadPoolExecutor(max(1, (os.cpu_count() or 2) * 3 // 4)) as pool:
@@ -394,7 +541,7 @@ def compare(a, b, limit=12):
                 what = f"object {at // 0x80} +{at % 0x80 & ~3:#x}" if part == "objects" else f"{part}+{i:#x}"
                 print(f"tick {t}: {what}: {s[i:i + 4].hex()} / {o[i:i + 4].hex()}")
                 shown += 1
-        if x["frame"] != y["frame"]:
+        if x.get("frame") != y.get("frame"):      # none for the tick of a menu
             print(f"tick {t}: the frame differs")
             shown += 1
         if "data" in x:
@@ -416,7 +563,7 @@ def compare(a, b, limit=12):
 
 
 def main(a):
-    if len(a) < 2 or a[0] not in ("check", "self", "run", "compare", "port"):
+    if len(a) < 2 or a[0] not in ("check", "self", "run", "compare", "port", "windows", "web"):
         print(__doc__.strip())
         return 2
     opt = {}
@@ -425,8 +572,8 @@ def main(a):
             i = a.index(o)
             opt[o] = a[i + 1]
             del a[i:i + 2]
-    if a[0] == "port" and len(a) > 2:
-        return port_all(a[1:])
+    if a[0] in ("port", "windows", "web") and len(a) > 2:
+        return port_all(a[1:], a[0])
     cmd, script = a[0], a[1]
     if cmd == "run":
         exe = Path(opt["--exe"]).resolve() if "--exe" in opt else None
@@ -435,9 +582,9 @@ def main(a):
     if cmd == "compare":
         return 0 if compare(a[1], a[2]) else 1
     stem, first = Path(script).stem, original(script)
-    name = {"self": "again", "port": "port"}.get(cmd, "ours")
+    name = {"self": "again", "port": "port", "windows": "windows", "web": "web"}.get(cmd, "ours")
     other = OUT / f"{stem}-{name}.rec"
-    record(script, other, None if cmd == "self" else PORT if cmd == "port" else opt.get("--exe", ROOT / ".work/hybrid/Battery.exe"))
+    record(script, other, None if cmd == "self" else PORT if cmd == "port" else WINDOWS if cmd == "windows" else WEB if cmd == "web" else opt.get("--exe", ROOT / ".work/hybrid/Battery.exe"))
     return 0 if compare(first, other) else 1
 
 

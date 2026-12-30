@@ -8,7 +8,7 @@
     port/tools/vars.py --check    only say whether it is up to date
 
 It also writes port/src/pointers.h, the places in .data that hold an address: the port has to correct those (port/src/data.c). For that it needs
-the original in original/game.
+the original in original/game. And port/src/behaviour_list.h, the functions an object can have as its behaviour, for the saved games.
 
 The game counts on the order of its variables: anim_set_4 is anim_sets[4], and one address can have two names. So they are
 labels in one block, `game_memory`, which stands for 0x446000 to 0x4dd000 of the original (.rdata and .data). Tried on 32-bit Linux
@@ -23,11 +23,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 OUT = ROOT / 'port' / 'src' / 'vars.S'
 POINTERS = ROOT / 'port' / 'src' / 'pointers.h'
+BEHAVIOURS = ROOT / 'port' / 'src' / 'behaviour_list.h'
 START, END = 0x446000, 0x4DD000
 DATA, DATA_END, DATA_FILE = 0x448000, 0x44E5C0, 0x46C00     # the game's own part of .data; GALAXY's and zlib's come after it
 # These look like an address and are not one: text of three letters, and two start-up functions of the C library.
 TEXT = {0x44800C, 0x448018, 0x44A140, 0x44A14C, 0x44A158, 0x44A1A4, 0x44A208, 0x44A51C, 0x44A6F8, 0x44D854}
-CODE = {0x440F50: 'memcpy'}                                  # what a pointer to code points to
+MORE = (0x44E7C4, 0x44E84C, 0x44E850, 0x44E854, 0x44E858)     # GALAXY's: the text of its version, and four waves
+CODE = {0x440F50: 'port_copy'}                               # what a pointer to code points to
 
 
 def symbols(path):
@@ -49,10 +51,19 @@ def symbols(path):
     return needs, defines
 
 
+def behaviours(known):
+    names = set()
+    for c in sorted((ROOT / 'src').glob('*.c')):
+        names |= set(re.findall(r'behavior = ([a-z]\w+);', c.read_text('latin-1')))
+    rows = sorted((known[n], n) for n in names)
+    return '\n'.join(['/* Written by port/tools/vars.py: do not edit. What an object can do: the address in the original, and the function. */']
+                     + ['BEHAVIOUR(0x%x, %s)' % r for r in rows] + [''])
+
+
 def pointers():
     exe = (ROOT / 'original' / 'game' / 'Battery.exe').read_bytes()
     rows = []
-    for at in range(DATA, DATA_END, 4):
+    for at in (*range(DATA, DATA_END, 4), *MORE):
         value, = struct.unpack_from('<I', exe, DATA_FILE + at - DATA)
         if at in TEXT or not 0x401000 <= value < END:
             continue
@@ -94,17 +105,22 @@ def main():
     text = ['/* Written by port/tools/vars.py: do not edit. The variables of the game, each at its place in one block. */',
             '#if defined(__ELF__) || defined(__wasm__)', '#define NAME(x) x', '#else', '#define NAME(x) _##x', '#endif',
             '#ifdef __ELF__', '#define HIDE(x) .hidden x', '#else', '#define HIDE(x)', '#endif',
-            '#define VAR(name, at) .globl NAME(name); HIDE(NAME(name)); .set NAME(name), NAME(game_memory) + at - 0x%x' % START,
-            '    .bss', '    .balign 4096', '    .globl NAME(game_memory)', 'NAME(game_memory):', '    .skip 0x%x' % (END - START), '']
+            '#ifdef __wasm__', '#define DATA(x) .type x, @object; .size x, 4', '#else', '#define DATA(x)', '#endif',
+            '#define VAR(name, at) .globl NAME(name); HIDE(NAME(name)); .set NAME(name), NAME(game_memory) + at - 0x%x; DATA(name)' % START,
+            '#ifdef __wasm__', '    .section .bss.game_memory,"",@', '    .type game_memory, @object', '    .size game_memory, 0x%x' % (END - START),
+            '    .p2align 12', '#else', '    .bss', '    .balign 4096', '#endif',
+            '    .globl NAME(game_memory)', 'NAME(game_memory):', '    .skip 0x%x' % (END - START), '']
     text += ['VAR(%s, 0x%x)' % (n, a) for a, n in rows]
     text += ['', '#ifdef __ELF__', '    .section .note.GNU-stack,"",@progbits', '#endif', '']
     text = '\n'.join(text)
     print('%d variables; not a variable of the game: %s' % (len(rows), ' '.join(lost)))
     if '--check' in sys.argv:
-        same = OUT.exists() and OUT.read_text() == text and POINTERS.exists() and POINTERS.read_text() == pointers()
-        sys.exit(0 if same else 'port/src/vars.S or pointers.h is not up to date')
+        same = OUT.exists() and OUT.read_text() == text and POINTERS.exists() and POINTERS.read_text() == pointers() \
+            and BEHAVIOURS.exists() and BEHAVIOURS.read_text() == behaviours(known)
+        sys.exit(0 if same else 'port/src/vars.S, pointers.h or behaviour_list.h is not up to date')
     OUT.write_text(text)
     POINTERS.write_text(pointers())
+    BEHAVIOURS.write_text(behaviours(known))
 
 
 main()
