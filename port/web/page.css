@@ -1,0 +1,92 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 The batterycheck contributors
+ * Additional attribution term under GPL section 7(b): see NOTICE.md
+ */
+/* The buttons are the lines of the game's own menu: a yellow bar with a lamp, green on the line that is chosen.
+   The colours and the splashes are the CD cover's; the typefaces are those of retrodecomps.nl. */
+@font-face { font-family: "Bungee"; src: url("fonts/bungee.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Barlow"; src: url("fonts/barlow.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Barlow"; src: url("fonts/barlow-semibold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+
+:root {
+  color-scheme: light dark;
+  --band: #0f5c4a;
+  --splash: #2c8fb0;
+  --page: #dcefec;
+  --ink: #0c2a2a;
+  --muted: #38575a;
+  --line: #9cc4c0;
+  --link: #0a4f7a;
+  --error: #9c2410;
+  --bar: #ffd400;
+  --bar-ink: #14294a;
+  --bar-edge: #a87f00;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --band: #0b4538;
+    --splash: #1d6680;
+    --page: #0d2224;
+    --ink: #e6f3f0;
+    --muted: #a9c5c2;
+    --line: #2f5557;
+    --link: #8fd3f2;
+    --error: #ffb09c;
+  }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 1.0625rem/1.5 "Barlow", system-ui, sans-serif; }
+a { color: var(--link); }
+:focus-visible, .file input:focus-visible + .bar { outline: 3px solid var(--ink); outline-offset: 3px; }
+h2 { font: 600 1.375rem/1.25 "Barlow", system-ui, sans-serif; margin: 0 0 .75rem; }
+p { margin: 0 0 1rem; max-width: 62ch; }
+
+.inner { max-width: 62rem; margin: 0 auto; padding: 0 1.25rem; }
+header { position: relative; overflow: hidden; background: var(--band); color: #fff; }
+header svg { position: absolute; inset: 0 0 0 auto; height: 100%; width: 34rem; max-width: 60%; fill: var(--splash); }
+header .inner { position: relative; display: flex; align-items: center; gap: 1.5rem; padding-top: 1.5rem; padding-bottom: 1.5rem; }
+header img { width: 9rem; height: auto; flex: none; }
+h1 { font: 400 clamp(1.75rem, 6vw, 3.25rem)/1.05 "Bungee", "Barlow", sans-serif; margin: 0 0 .5rem; color: var(--bar); text-shadow: 3px 3px 0 #14294a; }
+header p { margin: 0; }
+
+main.inner { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 2.5rem 3.5rem; padding-top: 2rem; padding-bottom: 2.5rem; }
+#status { font-weight: 600; min-height: 1.5em; }
+#status.error { color: var(--error); }
+.note { color: var(--muted); }
+.keyboard { display: none; }
+
+.bars { display: grid; gap: .625rem; max-width: 25rem; margin: 0 0 1.25rem; }
+.file { position: relative; display: block; }
+.file input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; min-height: 3.25rem; padding: .5rem .75rem .5rem 1rem;
+  border: 0; border-bottom: 4px solid var(--bar-edge); border-radius: 0; background: var(--bar); color: var(--bar-ink); font: 600 1.125rem/1.2 "Barlow", system-ui, sans-serif;
+  text-align: left; cursor: pointer; }
+.bar::after { content: ""; flex: none; width: 1.5rem; height: 1.5rem; border: 4px solid #3b1508; border-radius: 50%; background: #d9481c; }
+.bars:not(:hover, :focus-within) > :first-child.bar::after, .bars:not(:hover, :focus-within) > :first-child .bar::after,
+.bar:hover::after, .bar:focus-visible::after, .file:hover .bar::after, .file input:focus-visible + .bar::after { background: #2fd08a; border-color: #0a4a35; }
+.plain { padding: .5rem 0; border: 0; background: none; color: var(--link); font: inherit; text-decoration: underline; cursor: pointer; }
+
+table { border-collapse: collapse; width: 100%; }
+th, td { padding: .4rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { width: 8.5rem; padding-right: 1rem; font-weight: 600; }
+footer.inner { border-top: 1px solid var(--line); padding-top: 1.25rem; padding-bottom: 1.5rem; font-size: .9375rem; color: var(--muted); }
+footer p { max-width: 80ch; margin-bottom: .625rem; overflow-wrap: anywhere; }
+dialog { max-width: 36rem; border: 2px solid var(--line); background: var(--page); color: var(--ink); }
+dialog .bar { width: auto; }
+dialog .bar::after { content: none; }
+
+@media (max-width: 46rem) {
+  main.inner { grid-template-columns: minmax(0, 1fr); }
+  header svg { display: none; }           /* it would be behind the text */
+  header img { width: 6rem; }
+  header .inner { gap: 1rem; }
+}
+/* a phone or a tablet */
+@media (hover: none) and (pointer: coarse) { .keyboard { display: block; } }
+
+#canvas { display: none; }
+body.playing { background: #000; }
+.playing > :not(#canvas) { display: none; }
+.playing > #canvas { display: block; }

@@ -77,12 +77,13 @@ if(EMSCRIPTEN)
         -sEXPORT_NAME=BatteryCheck -sINVOKE_RUN=0 -sEXIT_RUNTIME -sENVIRONMENT=web,node -sEXPORTED_RUNTIME_METHODS=FS,ENV,callMain,HEAPU8 -lidbfs.js)
     # everything a web server needs, in one folder
     set(SITE ${CMAKE_CURRENT_BINARY_DIR}/site)
-    set(PAGE web/index.html web/index.js web/game.js web/cd.js)
+    set(PAGE web/index.html web/index.js web/game.js web/cd.js web/page.css web/cover.jpg web/favicon-32.png)
     add_custom_target(site ALL
         COMMAND ${CMAKE_COMMAND} -E make_directory ${SITE}/LICENSES
         COMMAND ${CMAKE_COMMAND} -E copy_if_different ${PAGE} ../LICENSE ../NOTICE.md
             $<TARGET_FILE:batterycheck> $<TARGET_FILE_DIR:batterycheck>/batterycheck.wasm ${SITE}
         COMMAND ${CMAKE_COMMAND} -E copy_if_different ../LICENSES/MIT.txt ${SITE}/LICENSES
+        COMMAND ${CMAKE_COMMAND} -E copy_directory web/fonts ${SITE}/fonts
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} DEPENDS batterycheck ${PAGE})
 endif()
 if(WIN32)
