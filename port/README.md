@@ -1,8 +1,9 @@
 # The port
 
-The game on Linux, compiled from the same `src/` that matches the original, on SDL3. **2026-12-30: the menu and the three levels work, with
+The game on Linux and Windows, compiled from the same `src/` that matches the original, on SDL3. **2026-12-30: the menu and the three levels work, with
 music and sound.** In the recorded games they are the same as the original's, tick by tick and pixel by pixel. Saving and loading work too, and a saved
-game is the same file as the original's. Not there yet: joysticks, Windows and the browser.
+game is the same file as the original's. Not there yet: joysticks and the browser.
+The Windows program was played under Wine only: nobody has played it on a real Windows yet.
 
 ## Build and run
 
@@ -15,6 +16,14 @@ cmake --preset linux && cmake --build --preset linux -j 4
 build/linux/batterycheck --game ../original/game
 ctest --preset linux -j 4
 ```
+
+For Windows, on Linux with the package `g++-mingw-w64-i686`:
+
+```sh
+cmake --preset windows && cmake --build --preset windows -j 4
+```
+
+`build/windows/batterycheck.exe` needs nothing beside it. Put it in the folder of the game, or start it with `--game`.
 
 Arrow keys and Enter in the menu; Alt+Enter switches the whole screen on and off. `--help` lists the options and says where saved games and settings go. The
 game's folder is only read.
@@ -45,7 +54,7 @@ The game's files are compiled with `-O0`: some variables have two names, and an 
 - `tests/soundtest.c` does the same for `src/galaxy.c` with the music of each level: first as it is, then with random patterns that have every
   effect, with samples of the game's kind over it. Every sample of the sound and every variable has to be the same.
 - `tools/replay.py port data/replays/*.txt` plays recorded games in the port and compares each tick with the original: the state and every pixel.
-  About a minute, without a window. It needs the game, and Wine for the original's side the first time. `src/replay.c` is the port's half of it.
+  `tools/replay.py windows` does it with the Windows program under Wine. About a minute, without a window. It needs the game, and Wine for the original's side the first time. `src/replay.c` is the port's half of it.
 - For a run without hands: `PORT_KEYS=2000:28,3000:0d` presses keys (milliseconds, Windows' key number in hexadecimal),
   `PORT_SHOTS=2500:menu.bmp` saves the picture, `PORT_EXIT=4000` ends the program, `PORT_LOG=1` prints the game's log and `PORT_QUIET=1` leaves
   message boxes out. The menu came out the same as the original's under Wine, pixel for pixel (2026-12-28).

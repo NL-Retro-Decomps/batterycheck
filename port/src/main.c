@@ -4,6 +4,8 @@
  */
 /* main.c: options, the player's files, and then the original's WinMain. */
 #include <SDL3/SDL.h>
+#include <SDL3/SDL_main.h>          /* on Windows: the names on the command line in UTF-8 */
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "port.h"

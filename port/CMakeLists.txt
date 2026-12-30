@@ -6,6 +6,9 @@
 #   cmake --preset linux && cmake --build --preset linux -j 4        (in this folder; port/README.md)
 cmake_minimum_required(VERSION 3.24)
 project(batterycheck C ASM)
+if(WIN32)
+    enable_language(CXX RC)                     # for a few files of SDL
+endif()
 
 # The game's structures hold pointers of four bytes.
 if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
@@ -65,6 +68,10 @@ add_executable(batterycheck src/main.c src/audio.c src/data.c src/draw.c src/fil
 target_compile_options(batterycheck PRIVATE $<$<COMPILE_LANGUAGE:C>:-std=gnu11 -Wall -Wextra -fno-strict-aliasing>)
 target_include_directories(batterycheck PRIVATE compat src)
 target_link_libraries(batterycheck PRIVATE original loaders SDL3::SDL3 m)
+if(WIN32)
+    set_target_properties(batterycheck PROPERTIES WIN32_EXECUTABLE ON)      # no console window
+    target_link_options(batterycheck PRIVATE -static)                       # nothing to install beside it
+endif()
 # the names of the game's functions stay inside: libraries have some of the same
 set_target_properties(original loaders batterycheck PROPERTIES C_VISIBILITY_PRESET hidden)
 

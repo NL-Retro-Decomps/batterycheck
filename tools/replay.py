@@ -11,6 +11,7 @@
                                                                     at TICK, --picture stops after TICK and saves its frame
   .work/venv/bin/python tools/replay.py compare A.rec B.rec
   .work/venv/bin/python tools/replay.py port SCRIPT...              the original against the port (port/build/linux/batterycheck), without a window
+  .work/venv/bin/python tools/replay.py windows SCRIPT...           the same with the port for Windows (port/build/windows/batterycheck.exe), under Wine
 
 How it works: the running copy gets three small hooks (tick 0x4015b0, end of a frame 0x40efe0, start of a level 0x423bb0) that make the game wait
 until this program has read its state and set the keys. QueryPerformanceCounter is answered from here while a level runs: every frame is exactly
@@ -59,6 +60,7 @@ ESCAPE, DOWN = 0x1B, 0x128
 START_MS = 100000                       # what the game's clock says at the start of a level
 P = "players"
 PORT = ROOT / "port/build/linux/batterycheck"
+WINDOWS = ROOT / "port/build/windows/batterycheck.exe"
 BLOCK, BLOCK_END = 0x446000, 0x4DD000    # the original's variables: game_memory in the port
 
 
@@ -239,6 +241,43 @@ class PortReplay(Replay):
         self.folder.rmdir()
 
 
+WINE = dict(WINEPREFIX=str(ROOT / ".work/port-wine"), WINEARCH="win32", WINEDEBUG="-all", WINEDLLOVERRIDES="mscoree=;mshtml=")
+
+
+def wine_folder():
+    """make it once, before several copies of the port need it"""
+    if not (ROOT / ".work/port-wine/system.reg").exists():
+        subprocess.run(["wineboot", "-i"], env=dict(os.environ, **WINE), check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(["wineserver", "-w"], env=dict(os.environ, **WINE), check=True)
+
+
+class WindowsReplay(PortReplay):
+    """the port for Windows, in a Wine folder of its own"""
+    def begin(self, exe):
+        save = OUT / f"windows-{os.getpid()}"
+        save.mkdir(parents=True, exist_ok=True)
+        self.folder = save
+        env = dict(os.environ, SDL_VIDEODRIVER="dummy", PORT_REPLAY="1", PORT_QUIET="1", PORT_LOG="1", PORT_KEYS="1500:0d,3000:0d,4500:0d", **WINE)
+        wine_folder()
+        with open(save / "port.log", "w") as log:
+            self.child = subprocess.Popen(["wine", WINDOWS, "--game", f"Z:{ROOT}/original/game", "--save", f"Z:{save}", "-nosound"],
+                                          env=env, stdout=log, stderr=log)
+        rows = [r.split() for r in subprocess.run(["nm", WINDOWS], capture_output=True, text=True, check=True).stdout.splitlines()]
+        at = {r[2][1:]: int(r[0], 16) for r in rows if len(r) == 3 and r[2][0] == "_"}
+        self.block = at["game_memory"]                  # it is where it was linked: checked below
+        self.back = {at[n]: a for n, a in self.names.items() if n in at and 0x401000 <= a < 0x445C2C}
+        self.seq = 0
+        for _ in range(300):                            # Wine loads the program into the process that we started
+            time.sleep(0.1)
+            try:
+                self.mem = open(f"/proc/{self.child.pid}/mem", "r+b", buffering=0)
+                if self.u32(ENABLED) == 1:
+                    return
+            except OSError:
+                pass
+        raise SystemExit("the port for Windows did not start: " + (save / "port.log").read_text()[-500:])
+
+
 class Script:
     """generator of steps: each next() is one tick of (keys, letter)"""
     def __init__(self, g, text):
@@ -304,8 +343,8 @@ class Script:
 
 
 def record(script, out, exe=None, broken=None, picture=None):
-    g = PortReplay() if exe == PORT else Replay()
-    if exe != PORT and winrun.load():
+    g = PortReplay() if exe == PORT else WindowsReplay() if exe == WINDOWS else Replay()
+    if exe not in (PORT, WINDOWS) and winrun.load():
         raise SystemExit("a game is already running (tools/winrun.py status)")
     text = Path(script).read_text()
     rec, t0, menu = [], time.time(), None
@@ -391,15 +430,18 @@ def original(script):
     return first
 
 
-def port_all(scripts):
+def port_all(scripts, which):
     """several scripts at the same time, the longest first; the original one after another before that, where its recording is not there yet"""
     from concurrent.futures import ThreadPoolExecutor
     for s in scripts:
         original(s)
     scripts.sort(key=lambda s: -(OUT / f"{Path(s).stem}-original.rec").stat().st_size)
 
+    if which == "windows":
+        wine_folder()
+
     def one(s):
-        r = subprocess.run([sys.executable, __file__, "port", s], capture_output=True, text=True)
+        r = subprocess.run([sys.executable, __file__, which, s], capture_output=True, text=True)
         print(f"== {Path(s).stem}\n{r.stdout}{r.stderr}", flush=True)
         return r.returncode == 0
     with ThreadPoolExecutor(max(1, (os.cpu_count() or 2) * 3 // 4)) as pool:
@@ -459,7 +501,7 @@ def compare(a, b, limit=12):
 
 
 def main(a):
-    if len(a) < 2 or a[0] not in ("check", "self", "run", "compare", "port"):
+    if len(a) < 2 or a[0] not in ("check", "self", "run", "compare", "port", "windows"):
         print(__doc__.strip())
         return 2
     opt = {}
@@ -468,8 +510,8 @@ def main(a):
             i = a.index(o)
             opt[o] = a[i + 1]
             del a[i:i + 2]
-    if a[0] == "port" and len(a) > 2:
-        return port_all(a[1:])
+    if a[0] in ("port", "windows") and len(a) > 2:
+        return port_all(a[1:], a[0])
     cmd, script = a[0], a[1]
     if cmd == "run":
         exe = Path(opt["--exe"]).resolve() if "--exe" in opt else None
@@ -478,9 +520,9 @@ def main(a):
     if cmd == "compare":
         return 0 if compare(a[1], a[2]) else 1
     stem, first = Path(script).stem, original(script)
-    name = {"self": "again", "port": "port"}.get(cmd, "ours")
+    name = {"self": "again", "port": "port", "windows": "windows"}.get(cmd, "ours")
     other = OUT / f"{stem}-{name}.rec"
-    record(script, other, None if cmd == "self" else PORT if cmd == "port" else opt.get("--exe", ROOT / ".work/hybrid/Battery.exe"))
+    record(script, other, None if cmd == "self" else PORT if cmd == "port" else WINDOWS if cmd == "windows" else opt.get("--exe", ROOT / ".work/hybrid/Battery.exe"))
     return 0 if compare(first, other) else 1
 
 

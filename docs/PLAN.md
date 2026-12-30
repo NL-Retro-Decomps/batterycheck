@@ -77,8 +77,8 @@ order; each step ends with `tools/check.sh` at 581 of 581, and each batch with `
      is the original's, byte for byte.
    - Sound works: GALAXY's player and mixer in C. 2026-12-30: `port/tests/soundtest.c` finds no difference with the original's code in the
      music of the three levels and in random patterns, in every sample and variable.
-   - To do, in this order: Windows, the
-     browser.
+   - Windows: built with MinGW from the same source. 2026-12-30: the 9 scripts are the same there too, under Wine.
+   - To do: the browser.
 4. **Releases**: CI builds the three; a version tag gets the Windows and Linux downloads. No game files in them.
 
 Beside that: the subsystems that [research/INDEX.md](research/INDEX.md) lists as open, and [research/open-questions.md](research/open-questions.md).
