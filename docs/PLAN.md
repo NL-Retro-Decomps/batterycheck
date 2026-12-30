@@ -75,7 +75,9 @@ order; each step ends with `tools/check.sh` at 581 of 581, and each batch with `
    - Linux: the menu and the levels work, with the 8-bit drawing in C. 2026-12-30: `tools/replay.py port` finds no difference with the original
      in the 9 scripts (28,113 ticks, state and picture; `data/captures/replay-port.txt`). Saving, loading and settings work; the saved game
      is the original's, byte for byte.
-   - To do, in this order: sound (GALAXY's mixer in C), Windows, the
+   - Sound works: GALAXY's player and mixer in C. 2026-12-30: `port/tests/soundtest.c` finds no difference with the original's code in the
+     music of the three levels and in random patterns, in every sample and variable.
+   - To do, in this order: Windows, the
      browser.
 4. **Releases**: CI builds the three; a version tag gets the Windows and Linux downloads. No game files in them.
 

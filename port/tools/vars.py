@@ -28,6 +28,7 @@ START, END = 0x446000, 0x4DD000
 DATA, DATA_END, DATA_FILE = 0x448000, 0x44E5C0, 0x46C00     # the game's own part of .data; GALAXY's and zlib's come after it
 # These look like an address and are not one: text of three letters, and two start-up functions of the C library.
 TEXT = {0x44800C, 0x448018, 0x44A140, 0x44A14C, 0x44A158, 0x44A1A4, 0x44A208, 0x44A51C, 0x44A6F8, 0x44D854}
+MORE = (0x44E7C4, 0x44E84C, 0x44E850, 0x44E854, 0x44E858)     # GALAXY's: the text of its version, and four waves
 CODE = {0x440F50: 'memcpy'}                                  # what a pointer to code points to
 
 
@@ -62,7 +63,7 @@ def behaviours(known):
 def pointers():
     exe = (ROOT / 'original' / 'game' / 'Battery.exe').read_bytes()
     rows = []
-    for at in range(DATA, DATA_END, 4):
+    for at in (*range(DATA, DATA_END, 4), *MORE):
         value, = struct.unpack_from('<I', exe, DATA_FILE + at - DATA)
         if at in TEXT or not 0x401000 <= value < END:
             continue

@@ -35,6 +35,10 @@ void video_events(void);                        /* hands what happened to win32.
 void win_post(unsigned int message, unsigned int wParam, int lParam);
 void win_key(int vk, int extended, int down, int repeat);
 
+/* audio.c: keeps the mixer out while the game changes something of the sound */
+void audio_lock(void);
+void audio_unlock(void);
+
 /* replay.c: for tools/replay.py */
 int replay_clock(int64_t *count);               /* 0 when the real clock counts */
 

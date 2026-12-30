@@ -21,17 +21,22 @@ set(ORIGINAL ${CMAKE_CURRENT_SOURCE_DIR}/../src)
 set(COPY ${CMAKE_CURRENT_BINARY_DIR}/original)
 execute_process(COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/source.py ${COPY} COMMAND_ERROR_IS_FATAL ANY)
 file(GLOB GAME ${COPY}/*.c)
-file(GLOB sources ${ORIGINAL}/*.[ch])
+file(GLOB GALAXY ${COPY}/galaxy/*.c)
+file(GLOB sources ${ORIGINAL}/*.[ch] ${ORIGINAL}/galaxy/*.[ch])
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${sources} ${CMAKE_CURRENT_SOURCE_DIR}/tools/source.py)
 file(GLOB ZLIB ${ORIGINAL}/zlib/*.c)
 
 # As VC5 did: integers wrap, 8-byte numbers are aligned to 8. -O0: some variables have two names, and gcc takes it that two names are two
 # variables. signed char is the default on x86, and not everywhere.
 add_library(original OBJECT ${GAME} ${ZLIB})
-target_compile_options(original PRIVATE -std=gnu89 -w -O0 -fno-builtin -fwrapv -fno-strict-aliasing -fsigned-char -fno-stack-protector
-    -malign-double)
+add_library(loaders OBJECT ${GALAXY})           # the half of the sound library that is C
+foreach(library original loaders)
+    target_compile_options(${library} PRIVATE -std=gnu89 -w -O0 -fno-builtin -fwrapv -fno-strict-aliasing -fsigned-char -fno-stack-protector
+        -malign-double)
+endforeach()
 target_compile_definitions(original PRIVATE WinMain=game_WinMain)
 target_include_directories(original PRIVATE compat)
+target_include_directories(loaders PRIVATE compat)
 
 # ---- SDL3
 if(NOT WIN32)
@@ -56,12 +61,12 @@ configure_file(${CMAKE_CURRENT_SOURCE_DIR}/../LICENSE ${CMAKE_CURRENT_BINARY_DIR
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/../NOTICE.md ${CMAKE_CURRENT_BINARY_DIR}/NOTICE.md COPYONLY)
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/../LICENSES/MIT.txt ${CMAKE_CURRENT_BINARY_DIR}/LICENSES/MIT.txt COPYONLY)
 
-add_executable(batterycheck src/main.c src/data.c src/draw.c src/files.c src/libc.c src/registry.c src/replay.c src/saves.c src/stubs.c src/video.c src/win32.c src/vars.S)
+add_executable(batterycheck src/main.c src/audio.c src/data.c src/draw.c src/files.c src/galaxy.c src/libc.c src/registry.c src/replay.c src/saves.c src/stubs.c src/video.c src/win32.c src/vars.S)
 target_compile_options(batterycheck PRIVATE $<$<COMPILE_LANGUAGE:C>:-std=gnu11 -Wall -Wextra -fno-strict-aliasing>)
 target_include_directories(batterycheck PRIVATE compat src)
-target_link_libraries(batterycheck PRIVATE original SDL3::SDL3 m)
+target_link_libraries(batterycheck PRIVATE original loaders SDL3::SDL3 m)
 # the names of the game's functions stay inside: libraries have some of the same
-set_target_properties(original batterycheck PROPERTIES C_VISIBILITY_PRESET hidden)
+set_target_properties(original loaders batterycheck PROPERTIES C_VISIBILITY_PRESET hidden)
 
 # ---- tests that need nothing of the game
 enable_testing()
@@ -83,4 +88,17 @@ if(CMAKE_SYSTEM_NAME STREQUAL Linux AND EXISTS ${GAME_EXE})
         set_tests_properties(draw_${part} PROPERTIES FIXTURES_REQUIRED drawtest)
     endforeach()
     set_tests_properties(drawtest_build PROPERTIES FIXTURES_SETUP drawtest)
+
+    # the same for src/galaxy.c, with the music of each level
+    add_executable(soundtest EXCLUDE_FROM_ALL tests/soundtest.c src/galaxy.c src/vars.S $<TARGET_OBJECTS:loaders>)
+    target_compile_options(soundtest PRIVATE $<$<COMPILE_LANGUAGE:C>:-std=gnu11 -Wall -Wextra -fno-strict-aliasing -fno-pie>)
+    target_include_directories(soundtest PRIVATE src)
+    target_link_options(soundtest PRIVATE -no-pie -Wl,-Ttext-segment=0x10000000)
+    add_test(NAME soundtest_build COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target soundtest)
+    set_tests_properties(soundtest_build PROPERTIES FIXTURES_SETUP soundtest DEPENDS drawtest_build)
+    get_filename_component(GAME_FOLDER ${GAME_EXE} DIRECTORY)
+    foreach(music Binnen Boss Rain)
+        add_test(NAME sound_${music} COMMAND soundtest ${GAME_EXE} ${GAME_FOLDER}/${music}.xm)
+        set_tests_properties(sound_${music} PROPERTIES FIXTURES_REQUIRED soundtest)
+    endforeach()
 endif()

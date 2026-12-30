@@ -8,7 +8,7 @@
 <!-- status -->
 | Matching | Port | Progress |
 |---|---|---|
-| 413 of 413 functions (100.0%) | [Linux: the first level plays, no sound yet](port/README.md) | [All functions](https://nl-retro-decomps.github.io/batterycheck/progress/BATTERYPROGRESS.HTML) |
+| 413 of 413 functions (100.0%) | [Linux: the three levels play, with sound](port/README.md) | [All functions](https://nl-retro-decomps.github.io/batterycheck/progress/BATTERYPROGRESS.HTML) |
 <!-- /status -->
 
 <img src="docs/media/cover.jpg" width="220" alt="The cover of the CD-ROM: Batteryman, a yellow and orange robot with a battery for a body, leaps below the Battery Check logo. Dutch text: Actie loopt van 9 mei t/m 20 juni 1998, and Gratis cd-rom bij inlevering van 15 lege batterijen">
@@ -38,7 +38,7 @@ All of these are the original `Battery.exe`, captured under Wine.
 
 ## Play
 
-The port for Linux is being made: the menu and the first level work, without sound. [port/README.md](port/README.md) says how to build it.
+The port for Linux is being made: the menu and the three levels work, with sound. [port/README.md](port/README.md) says how to build it.
 
 The matching source also runs inside the original, as a hybrid: `tools/vc5/hybrid.py` links every function we have written
 into a new section of the original `Battery.exe` and jumps there from each original function, so the game plays with our code in it. After

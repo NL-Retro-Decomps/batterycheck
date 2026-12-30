@@ -25,8 +25,8 @@ static const char help[] =
 
 int main(int argc, char **argv)
 {
-    /* What the port doesn't have: DirectDraw, sound, the network, the look at the processor and the crash dialog. */
-    static char line[1024] = "-noddraw -noddrawwin -nosound -nonetwork -nocpucheck -noerrtrap -nojoy";
+    /* What the port doesn't have: DirectDraw, the network, the look at the processor and the crash dialog. */
+    static char line[1024] = "-noddraw -noddrawwin -nonetwork -nocpucheck -noerrtrap -nojoy";
     static char why[1536];
     const char *game = NULL, *save = NULL;
     char *own = SDL_GetPrefPath("", "batterycheck");

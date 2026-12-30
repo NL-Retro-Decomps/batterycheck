@@ -212,7 +212,7 @@ class PortReplay(Replay):
         self.folder = save
         env = dict(os.environ, SDL_VIDEODRIVER="dummy", PORT_REPLAY="1", PORT_QUIET="1", PORT_LOG="1", PORT_KEYS="1500:0d,3000:0d,4500:0d")
         with open(save / "port.log", "w") as log:
-            self.child = subprocess.Popen([PORT, "--game", ROOT / "original/game", "--save", save], env=env, stdout=log, stderr=log)
+            self.child = subprocess.Popen([PORT, "--game", ROOT / "original/game", "--save", save, "-nosound"], env=env, stdout=log, stderr=log)
         rows = [r.split() for r in subprocess.run(["nm", PORT], capture_output=True, text=True, check=True).stdout.splitlines()]
         at = {r[2]: int(r[0], 16) for r in rows if len(r) == 3}
         maps = Path(f"/proc/{self.child.pid}/maps").read_text().splitlines()

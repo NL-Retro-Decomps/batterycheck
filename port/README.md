@@ -1,13 +1,13 @@
 # The port
 
-The game on Linux, compiled from the same `src/` that matches the original, on SDL3. **2026-12-30: the menu and the three levels work, without
-sound.** In the recorded games they are the same as the original's, tick by tick and pixel by pixel. Saving and loading work too, and a saved game is
-the same file as the original's. Not there yet: sound, joysticks, Windows and the browser.
+The game on Linux, compiled from the same `src/` that matches the original, on SDL3. **2026-12-30: the menu and the three levels work, with
+music and sound.** In the recorded games they are the same as the original's, tick by tick and pixel by pixel. Saving and loading work too, and a saved
+game is the same file as the original's. Not there yet: joysticks, Windows and the browser.
 
 ## Build and run
 
 You need your own copy of the game, CMake 3.24, Python 3, gcc with 32-bit support, and the 32-bit development packages of X11 or Wayland (CMake
-names one that is missing). SDL3 is downloaded and built with it.
+names one that is missing). Sound needs the 32-bit library of PulseAudio, PipeWire or ALSA (the last also at build time). SDL3 is downloaded and built with it.
 
 ```sh
 cd port
@@ -25,7 +25,7 @@ game's folder is only read.
 |---|---|
 | gcc in place of VC5 | `tools/source.py` copies `src/` with C for the `__asm` blocks that stand between C. `src/` itself stays as it matches |
 | 668 variables that `src/` does not define | `src/vars.S`: one block with a label for each, written by `tools/vars.py` |
-| Their first values | `src/data.c` reads them from the player's own `Battery.exe`, and corrects the 281 pointers in them (`src/pointers.h`, addresses only) |
+| Their first values | `src/data.c` reads them from the player's own `Battery.exe`, and corrects the 284 pointers in them (`src/pointers.h`, addresses only) |
 | Windows | `compat/windows.h` and `src/win32.c`: the functions the game calls, as far as one window needs them. The game draws through GDI (`-noddraw -noddrawwin`) |
 | The window, keys, files | `src/video.c` and `src/files.c`, on SDL3 |
 | The registry | `src/registry.c`: `settings.txt` in the folder of the saved games |
@@ -33,7 +33,8 @@ game's folder is only read.
 | `qsort` and `rand` | `src/libc.c`: with the original's order and numbers. The colours of water depend on the order of equal items |
 | Drawing in assembler | `src/draw.c`: C, 8 bits per pixel. `tests/drawtest.c` compares it with the original |
 | Dialogs, the network, the debug window | `src/stubs.c`: left out |
-| Sound: GALAXY | `src/stubs.c`: to do. The mixer in C, SDL3 for the output |
+| Sound: GALAXY | The loaders are compiled from `src/galaxy/`. `src/galaxy.c`: the player and the mixer, which are assembler in the original, in C. `tests/soundtest.c` compares them with it |
+| The output of the sound | `src/audio.c`, on SDL3. 16 bits and stereo always; the original mixes the music further ahead |
 
 The game's files are compiled with `-O0`: some variables have two names, and an optimizing gcc takes them for two variables.
 
@@ -41,6 +42,8 @@ The game's files are compiled with `-O0`: some variables have two names, and an 
 
 - `tests/drawtest.c` puts the original's machine code at its own address, gives it and `src/draw.c` the same random pictures, tiles and layers, and
   compares the screens and masks. It needs `original/game/Battery.exe` and an x86 computer, so CI can't run it.
+- `tests/soundtest.c` does the same for `src/galaxy.c` with the music of each level: first as it is, then with random patterns that have every
+  effect, with samples of the game's kind over it. Every sample of the sound and every variable has to be the same.
 - `tools/replay.py port data/replays/*.txt` plays recorded games in the port and compares each tick with the original: the state and every pixel.
   About a minute, without a window. It needs the game, and Wine for the original's side the first time. `src/replay.c` is the port's half of it.
 - For a run without hands: `PORT_KEYS=2000:28,3000:0d` presses keys (milliseconds, Windows' key number in hexadecimal),
