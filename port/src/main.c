@@ -4,6 +4,8 @@
  */
 /* main.c: options, the player's files, and then the original's WinMain. */
 #include <SDL3/SDL.h>
+#include <SDL3/SDL_main.h>          /* on Windows: the names on the command line in UTF-8 */
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "port.h"
@@ -25,8 +27,8 @@ static const char help[] =
 
 int main(int argc, char **argv)
 {
-    /* What the port doesn't have: DirectDraw, sound, the network, the look at the processor and the crash dialog. */
-    static char line[1024] = "-noddraw -noddrawwin -nosound -nonetwork -nocpucheck -noerrtrap -nojoy";
+    /* What the port doesn't have: DirectDraw, the network, the look at the processor and the crash dialog. */
+    static char line[1024] = "-noddraw -noddrawwin -nonetwork -nocpucheck -noerrtrap";
     static char why[1536];
     const char *game = NULL, *save = NULL;
     char *own = SDL_GetPrefPath("", "batterycheck");

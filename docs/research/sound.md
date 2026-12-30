@@ -75,3 +75,11 @@ All CONFIRMED by a byte match of the assembler half (`gal_note.c`, `gal_fx.c`, `
 - IT (CONFIRMED, byte match): the sustain point of the pan envelope is read from its end, that of the volume envelope from its start.
 - `galaxy_output_stop` (stop) returns 0 even when the player refused to stop.
 - PTM (CONFIRMED, byte match): after each sample the loader goes back to `position + start` and not to `position`. That is only right when the music starts at 0 in its file.
+- The MMX mixer (`gal_mmx_mixer`, 0x43df70; CONFIRMED, `port/tests/soundtest.c`) makes the weights for two samples at a time, and the second pair is
+  made while a bit of the first is still in `bl`. When the high byte of `pos_frac` is odd at the start, every second sample in the blocks of eight
+  weighs the first of its two values 0x40 of 0x8000 too heavy.
+- The same routine (CONFIRMED, the same test): the first value of an 8-bit sample has the mixer's flags (`al`) as its low byte.
+- An instrument number in a row where the note is let go (CONFIRMED, the same test; 0x436527): the volume comes from `map[0x7f]`, which is behind
+  the 120 notes. It is `env_flags`, taken as the number of a sample.
+- A note on a channel that never had an instrument (CONFIRMED, it crashes there; 0x43668f): the original looks up instrument 128, and finds the orders.
+  With random patterns `div` overflowed once too (CONFIRMED, 0x436272), LIKELY because effects had taken the period below 0. The port goes on.

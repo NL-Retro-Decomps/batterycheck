@@ -9,6 +9,21 @@
 #include <string.h>
 #include "port.h"
 
+#ifdef _WIN32
+/* the names here are UTF-8, and fopen would take them for the code page of Windows */
+static FILE *open_file(const char *path, const char *mode)
+{
+    wchar_t *p = (wchar_t *)SDL_iconv_string("UTF-16LE", "UTF-8", path, strlen(path) + 1);
+    wchar_t m[3] = { mode[0], mode[1], 0 };
+    FILE *f = p ? _wfopen(p, m) : NULL;
+
+    SDL_free(p);
+    return f;
+}
+#else
+#define open_file fopen
+#endif
+
 static char game_folder[1024], save_folder[1024];
 
 const char *files_game(void)
@@ -63,10 +78,10 @@ FILE *files_open(const char *name, int writing)
             SDL_CreateDirectory(save_folder);
             snprintf(path, sizeof path, "%s/%s", save_folder, name);
         }
-        return fopen(path, "wb");
+        return open_file(path, "wb");
     }
     if (find(save_folder, name, path, sizeof path) || find(game_folder, name, path, sizeof path))
-        return fopen(path, "rb");
+        return open_file(path, "rb");
     return NULL;
 }
 

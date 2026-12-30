@@ -7,8 +7,27 @@
       "generator": "Unix Makefiles",
       "binaryDir": "${sourceDir}/build/linux",
       "cacheVariables": { "CMAKE_C_FLAGS_INIT": "-m32", "CMAKE_ASM_FLAGS_INIT": "-m32" }
+    },
+    {
+      "name": "windows",
+      "displayName": "Windows, 32-bit, built on Linux with MinGW",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/build/windows",
+      "toolchainFile": "${sourceDir}/cmake/windows.cmake"
+    },
+    {
+      "name": "web",
+      "displayName": "A browser: WebAssembly, with Emscripten (EMSDK in the environment)",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/build/web",
+      "toolchainFile": "$env{EMSDK}/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
     }
   ],
-  "buildPresets": [ { "name": "linux", "configurePreset": "linux" } ],
+  "buildPresets": [
+    { "name": "linux", "configurePreset": "linux" },
+    { "name": "windows", "configurePreset": "windows" },
+    { "name": "web", "configurePreset": "web" }
+  ],
   "testPresets": [ { "name": "linux", "configurePreset": "linux", "output": { "outputOnFailure": true } } ]
 }

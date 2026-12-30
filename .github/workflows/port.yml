@@ -1,0 +1,148 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 The batterycheck contributors
+# Additional attribution term under GPL section 7(b): see NOTICE.md
+name: Port
+
+# Builds the port (port/) for Linux, Windows and the browser and runs the tests that need nothing of the game. The Windows program is made on Linux and then
+# started on Windows; it and the web page can be downloaded from the run ("batterycheck-windows", "batterycheck-web"). A tag like
+# v1.0 also makes a draft of a release with the downloads for players; a person looks at it and publishes it.
+
+on:
+  push:
+    branches: [main]
+    tags: ['v[0-9]+.[0-9]+', 'v[0-9]+.[0-9]+.[0-9]+']
+    paths: ['port/**', 'src/**', '.github/workflows/port.yml']
+  pull_request:
+    paths: ['port/**', 'src/**', '.github/workflows/port.yml']
+permissions:
+  contents: read
+
+concurrency:
+  group: port-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04           # the program needs at least the C library of the system it was built on
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: port
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the packages of port/README.md
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update
+          sudo apt-get install -y pkg-config gcc-multilib \
+              libx11-dev libxext-dev libxcursor-dev libxi-dev libxfixes-dev libxrandr-dev libxss-dev \
+              libwayland-dev libxkbcommon-dev libegl-dev libpulse-dev libasound2-dev \
+              libx11-6:i386 libxext6:i386 libxcursor1:i386 libxi6:i386 libxfixes3:i386 libxrandr2:i386 libxss1:i386 \
+              libwayland-client0:i386 libxkbcommon0:i386 libpulse0:i386 libvulkan1:i386 mesa-vulkan-drivers:i386
+      - run: cmake --preset linux
+      - run: cmake --build --preset linux -j 4
+      - run: ctest --preset linux
+      - name: Pack it for players
+        run: |
+          release/pack.sh linux ../out/batterycheck
+          ../out/batterycheck/batterycheck --help
+          tar -C ../out -czf ../batterycheck-linux.tar.gz batterycheck
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: batterycheck-linux
+          path: batterycheck-linux.tar.gz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: batterycheck-linux-with-names      # the same program before strip, for tools/replay.py and for looking at a crash
+          path: port/build/linux/batterycheck
+
+  windows-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: port
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y cmake g++-mingw-w64-i686
+      - run: cmake --preset windows
+      - run: cmake --build --preset windows -j 4
+      - run: release/pack.sh windows ../out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: batterycheck-windows
+          path: out
+
+  windows-run:
+    needs: windows-build
+    runs-on: windows-2022
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: batterycheck-windows
+      - name: It starts, and says so when there is no game
+        run: |
+          ./batterycheck.exe --help | grep -- --game
+          code=0; PORT_QUIET=1 ./batterycheck.exe --game . || code=$?
+          test $code = 1
+
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # Emscripten 7.0.5
+    container: emscripten/emsdk@sha256:b65cf3fb6a6737d45401458342164e1e5a1f20b5917bc4dc6c445bae6a0f10c1
+    defaults:
+      run:
+        shell: bash
+        working-directory: port
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cmake --preset web
+      - run: cmake --build --preset web -j 4
+      - name: It starts
+        run: |
+          node -e "globalThis.window = globalThis; globalThis.location = {search: ''};     // what SDL looks at
+              require('./build/web/site/batterycheck.js')().then(game => game.callMain(['--help']))" | grep -- --game
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: batterycheck-web
+          path: port/build/web/site
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows-build, windows-run, web]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: batterycheck-linux
+          path: linux
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: batterycheck-windows
+          path: batterycheck
+      - run: |
+          mv linux/batterycheck-linux.tar.gz "batterycheck-$VERSION-linux.tar.gz"
+          zip -r "batterycheck-$VERSION-windows.zip" batterycheck
+          sed "s/VERSION/$VERSION/g" port/release/notes.md > notes.md
+          gh release create "$VERSION" --draft --verify-tag --title "Battery Check $VERSION for Windows and Linux" --notes-file notes.md \
+              "batterycheck-$VERSION-linux.tar.gz" "batterycheck-$VERSION-windows.zip"
