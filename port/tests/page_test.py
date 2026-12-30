@@ -35,6 +35,12 @@ SOUND = """() => {         // the loudest value that goes to the speakers
 }"""
 
 
+PAD = """window.pad = {id: 'Test (STANDARD GAMEPAD Vendor: 045e Product: 028e)', index: 0, connected: true, mapping: 'standard', timestamp: 1,
+    axes: [0, 0, 0, 0], buttons: Array.from({length: 17}, () => ({pressed: false, touched: false, value: 0}))};
+navigator.getGamepads = () => [window.pad, null, null, null];
+window.hold = (i, on) => { pad.buttons[i] = {pressed: on, touched: on, value: +on}; pad.timestamp = performance.now(); };"""
+
+
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -93,10 +99,21 @@ def main(game, out, name="chromium", program=None):
         page.reload()
         page.wait_for_selector("#ready:not([hidden])")
         kept = page.evaluate(saved)
+
+        # the same with only a gamepad: A three times, a walk, Start and A
+        page.evaluate(PAD + "game.module.FS.unlink('/save/SAVEGAME.000')")
+        page.click("#play")
+        page.wait_for_timeout(2500)
+        for button, hold, wait in (0, 120, 1500), (0, 120, 1500), (0, 120, 3000), (15, 1500, 300), (9, 120, 1500), (0, 120, 1500):
+            page.evaluate(f"hold({button}, true)")
+            page.wait_for_timeout(hold)
+            page.evaluate(f"hold({button}, false)")
+            page.wait_for_timeout(wait)
+        with_pad = page.evaluate(saved)
         browser.close()
     errors = [x for x in lines if "error" in x.lower() or "abort" in x.lower()]
-    print(f"{name}: saved {ok}, still there after loading the page again {kept}, sound of the menu opening {opening:.3f}, loudest {loudest:.3f}, errors: {errors or 'none'}")
-    return 0 if ok and kept and opening > 0.01 and loudest > 0.01 and not errors else 1
+    print(f"{name}: saved {ok}, still there after loading the page again {kept}, sound of the menu opening {opening:.3f}, loudest {loudest:.3f}, saved with a gamepad {with_pad}, errors: {errors or 'none'}")
+    return 0 if ok and kept and with_pad and opening > 0.01 and loudest > 0.01 and not errors else 1
 
 
 if __name__ == "__main__":

@@ -23,6 +23,13 @@ typedef struct {
 } Replay;
 #define SHARED ((volatile Replay *)(game_memory + 0x4dc800 - GAME_MEMORY_START))
 
+static int started;
+
+int replay_started(void)
+{
+    return started;
+}
+
 /* kind 1: a level starts (rnd_seed), 2: a tick (game_tick), 3: a frame is ready (screen_unlock) */
 void port_stop(int kind)
 {
@@ -39,6 +46,7 @@ void port_stop(int kind)
     }
     if (!on || !(kind == 1 ? r->enabled : r->stops))
         return;
+    started = 1;
     r->kind = kind;
 #ifdef __EMSCRIPTEN__
     page_stop(kind, game_memory, saves_list());

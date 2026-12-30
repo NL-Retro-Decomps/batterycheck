@@ -2,7 +2,7 @@
 
 The game on Linux, on Windows and in a browser, compiled from the same `src/` that matches the original, on SDL3. **2026-12-30: the menu and the three levels work, with
 music and sound.** In the recorded games they are the same as the original's, tick by tick and pixel by pixel. Saving and loading work too, and a saved
-game is the same file as the original's. Not there yet: joysticks.
+game is the same file as the original's. Gamepads work in the menus too, which the original's joystick didn't.
 The Windows program was played under Wine only: nobody has played it on a real Windows yet.
 
 ## Build and run
@@ -53,6 +53,7 @@ puts a download together. The Linux program is built on Ubuntu 22.04, so that it
 | Their first values | `src/data.c` reads them from the player's own `Battery.exe`, and corrects the 285 pointers in them (`src/pointers.h`, addresses only) |
 | Windows | `compat/windows.h` and `src/win32.c`: the functions the game calls, as far as one window needs them. The game draws through GDI (`-noddraw -noddrawwin`) |
 | The window, keys, files | `src/video.c` and `src/files.c`, on SDL3 |
+| Joysticks | `src/pad.c`, on SDL3: joystick 1 for the game. Its menus only know the keyboard, so there the pad presses the keys |
 | The registry | `src/registry.c`: `settings.txt` in the folder of the saved games |
 | Addresses in a saved game | `src/saves.c` writes the original's numbers (`src/behaviour_list.h`), so each can read the other's |
 | `qsort` and `rand` | `src/libc.c`: with the original's order and numbers. The colours of water depend on the order of equal items |
@@ -81,7 +82,7 @@ The game's files are compiled with `-O0`: some variables have two names, and an 
   looks whether the saved game is still there and whether there was sound. It needs the game and Playwright.
 - `node tests/cd_test.js ../original/game ../original/cd/setup/Setup.exe` compares what `web/cd.js` unpacks with the installed game.
 - For a run without hands: `PORT_KEYS=2000:28,3000:0d` presses keys (milliseconds, Windows' key number in hexadecimal),
-  `PORT_SHOTS=2500:menu.bmp` saves the picture, `PORT_EXIT=4000` ends the program, `PORT_LOG=1` prints the game's log and `PORT_QUIET=1` leaves
+  `PORT_PAD=2000:1,2100:0` holds buttons of a gamepad that isn't there (`pad_test` in `src/pad.c` has the numbers), `PORT_SHOTS=2500:menu.bmp` saves the picture, `PORT_EXIT=4000` ends the program, `PORT_LOG=1` prints the game's log and `PORT_QUIET=1` leaves
   message boxes out. The menu came out the same as the original's under Wine, pixel for pixel (2026-12-28).
 
 ## Conventions
