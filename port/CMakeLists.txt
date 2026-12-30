@@ -74,7 +74,9 @@ target_link_libraries(batterycheck PRIVATE original loaders SDL3::SDL3 m)
 if(EMSCRIPTEN)
     # The game waits in the middle of its own functions, for the next frame or a key; a page can't, so ASYNCIFY makes the program leave and return.
     target_link_options(batterycheck PRIVATE -sASYNCIFY -sASYNCIFY_STACK_SIZE=65536 -sSTACK_SIZE=1048576 -sALLOW_MEMORY_GROWTH -sMODULARIZE
-        -sEXPORT_NAME=BatteryCheck -sINVOKE_RUN=0 -sEXIT_RUNTIME -sENVIRONMENT=web,node -sEXPORTED_RUNTIME_METHODS=FS,ENV,callMain,HEAPU8 -lidbfs.js)
+        -sEXPORT_NAME=BatteryCheck -sINVOKE_RUN=0 -sEXIT_RUNTIME -sENVIRONMENT=web,node -sEXPORTED_RUNTIME_METHODS=FS,IDBFS,ENV,callMain,HEAPU8 -lidbfs.js)
+    # SDL draws with it where a browser has no WebGL, but doesn't say so to Emscripten, which leaves it out since version 7
+    target_link_options(batterycheck PRIVATE "-sDEFAULT_LIBRARY_FUNCS_TO_INCLUDE=\$Browser")
     # everything a web server needs, in one folder
     set(SITE ${CMAKE_CURRENT_BINARY_DIR}/site)
     set(PAGE web/index.html web/index.js web/game.js web/cd.js web/page.css web/cover.jpg web/favicon-32.png)

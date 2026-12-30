@@ -41,7 +41,7 @@ class BatteryCheckGame {
             onAbort: reason => this.stopped(`The game stopped with an error: ${reason}`),
             onExit: code => this.stopped(code ? `The game stopped with error ${code}.` : ''),
         });
-        const {FS} = this.module, {IDBFS} = FS.filesystems;
+        const {FS, IDBFS} = this.module;
         FS.mkdir('/game');
         FS.mkdir('/save');
         FS.mount(IDBFS, {}, '/game');

@@ -30,7 +30,7 @@ Without `--game` the program looks for the game in the current folder and then i
 installed and copies the game from it, once, to the folder `Game` next to the saved games (7 MB). To choose again, delete that folder. No copy? The
 Internet Archive keeps [an image of the CD](https://archive.org/details/BATTERYCHECK), with the installer on it.
 
-For a browser, with [Emscripten](https://emscripten.org) (`EMSDK` set to its folder, as its `emsdk_env.sh` does):
+For a browser, with [Emscripten](https://emscripten.org) 7.0.5, the version of CI and of the website (another one can build a page that doesn't work; `EMSDK` set to its folder, as its `emsdk_env.sh` does):
 
 ```sh
 cmake --preset web && cmake --build --preset web -j 4
