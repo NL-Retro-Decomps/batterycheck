@@ -63,7 +63,8 @@ class BatteryCheckGame {
     async importFiles(chosen) {
         const {FS} = this.module;
         let found = new Map(Array.from(chosen, file => [file.name.toLowerCase(), file]));
-        const packed = Array.from(chosen).find(({name}) => /\.iso$/i.test(name)) || found.get('setup.exe');
+        // a second download is called "SETUP (1).EXE"
+        const packed = [/\.iso$/i, /setup.*\.exe$/i].map(kind => Array.from(chosen).find(({name}) => kind.test(name))).find(file => file);
         if (packed && !found.has('battery.exe')) {
             found = new Map(Array.from(await BatteryCheckCD.open(packed, BatteryCheckGame.files), ([name, b]) => [name, new Blob([b])]));
         }
