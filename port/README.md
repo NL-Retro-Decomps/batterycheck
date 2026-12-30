@@ -38,6 +38,12 @@ games stay in that browser.
 Arrow keys and Enter in the menu; Alt+Enter switches the whole screen on and off. `--help` lists the options and says where saved games and settings go. The
 game's folder is only read.
 
+## Make a release
+
+Push a tag like `v1.0`. CI builds everything and makes a draft of a release with a `.zip` for Windows and a `.tar.gz` for Linux, without files of the
+game. Read it, try the downloads, and publish it on GitHub. `release/` has the readme for players, the text of the release and `pack.sh`, which
+puts a download together. The Linux program is built on Ubuntu 22.04, so that it also starts on older systems.
+
 ## How it works
 
 | What the source needs from outside | In the port |

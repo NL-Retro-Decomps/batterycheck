@@ -81,6 +81,7 @@ order; each step ends with `tools/check.sh` at 581 of 581, and each batch with `
    - The browser: built with Emscripten. 2026-12-30: the 9 scripts are the same there too, in Node; `port/tests/page_test.py` plays and saves in
      Chromium and Firefox.
    - To do: joysticks.
-4. **Releases**: CI builds the three; a version tag gets the Windows and Linux downloads. No game files in them.
+4. **Releases**: CI builds the three. A tag like `v1.0` makes a draft of a release with the Windows and Linux downloads, without game files
+   ([port/README.md](../port/README.md), "Make a release"). To do: the first one.
 
 Beside that: the subsystems that [research/INDEX.md](research/INDEX.md) lists as open, and [research/open-questions.md](research/open-questions.md).
