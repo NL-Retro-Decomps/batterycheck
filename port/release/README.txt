@@ -45,7 +45,7 @@ file or directory" or a message that there is no window means they are missing:
                     sudo apt install libc6:i386 libx11-6:i386 libxext6:i386 \
                         libxcursor1:i386 libxi6:i386 libxfixes3:i386 \
                         libxrandr2:i386 libxss1:i386 libpulse0:i386 \
-                        libvulkan1:i386 mesa-vulkan-drivers:i386
+                        libdbus-1-3:i386 libvulkan1:i386 mesa-vulkan-drivers:i386
 
 With an NVIDIA card you need the 32-bit part of NVIDIA's own driver instead of
 mesa-vulkan-drivers. Other systems have the same libraries under other names.

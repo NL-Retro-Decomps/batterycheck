@@ -8,7 +8,8 @@ The Windows program was played under Wine only: nobody has played it on a real W
 ## Build and run
 
 You need your own copy of the game, CMake 3.24, Python 3, gcc with 32-bit support, and the 32-bit development packages of X11 or Wayland (CMake
-names one that is missing). Sound needs the 32-bit library of PulseAudio, PipeWire or ALSA (the last also at build time). SDL3 is downloaded and built with it.
+names one that is missing). Sound needs the 32-bit library of PulseAudio, PipeWire or ALSA (the last also at build time). The window that asks for the game's
+folder needs D-Bus (its headers at build time, the 32-bit library to run) or `zenity`. SDL3 is downloaded and built with it.
 
 ```sh
 cd port
