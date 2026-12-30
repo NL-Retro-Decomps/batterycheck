@@ -30,7 +30,7 @@ Without `--game` the program looks for the game in the current folder and then i
 installed and copies the game from it, once, to the folder `Game` next to the saved games (7 MB). To choose again, delete that folder. No copy? The
 Internet Archive keeps [an image of the CD](https://archive.org/details/BATTERYCHECK), with the installer on it.
 
-For a browser, with [Emscripten](https://emscripten.org) (`EMSDK` set to its folder, as its `emsdk_env.sh` does):
+For a browser, with [Emscripten](https://emscripten.org) 7.0.5, the version of CI and of the website (another one can build a page that doesn't work; `EMSDK` set to its folder, as its `emsdk_env.sh` does):
 
 ```sh
 cmake --preset web && cmake --build --preset web -j 4
@@ -64,7 +64,7 @@ puts a download together. The Linux program is built on Ubuntu 22.04, so that it
 | Addresses in a saved game | `src/saves.c` writes the original's numbers (`src/behaviour_list.h`), so each can read the other's |
 | `qsort` and `rand` | `src/libc.c`: with the original's order and numbers. The colours of water depend on the order of equal items |
 | Drawing in assembler | `src/draw.c`: C, 8 bits per pixel. `tests/drawtest.c` compares it with the original |
-| A browser | `web/game.js` keeps the files and starts the game, `web/index.html` is the page. The game waits inside its own loops, so it needs Emscripten's `ASYNCIFY` |
+| A browser | `web/game.js` keeps the files and starts the game, `web/index.html` is the page (`web/page.css` its looks, with the typefaces of retrodecomps.nl). The game waits inside its own loops, so it needs Emscripten's `ASYNCIFY` |
 | The game on a CD | `web/cd.js` unpacks a CD image or the installer in the browser ([the format](../docs/research/executables.md#the-installers-files)) |
 | Dialogs, the network, the debug window | `src/stubs.c`: left out |
 | Sound: GALAXY | The loaders are compiled from `src/galaxy/`. `src/galaxy.c`: the player and the mixer, which are assembler in the original, in C. `tests/soundtest.c` compares them with it |

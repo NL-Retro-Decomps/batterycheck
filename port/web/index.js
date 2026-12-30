@@ -5,13 +5,16 @@
 'use strict';
 (async () => {
     const $ = id => document.getElementById(id);
-    const status = text => { $('status').textContent = text; };
+    const status = (text, error = false) => {
+        $('status').textContent = text;
+        $('status').classList.toggle('error', error);
+    };
     const game = window.game = new BatteryCheckGame({
         log: text => console.log(text),
         exit: message => {
             document.body.classList.remove('playing');
             if (message) {
-                status(message + ' Load the page again to play.');
+                status(message + ' Load the page again to play.', true);
                 $('ready').hidden = true;
             } else {
                 location.reload();
@@ -27,10 +30,13 @@
         $(id).addEventListener('change', async () => {
             try {
                 status('Copying the game…');
+                $('pick').hidden = true;        // one at a time
                 await game.importFiles($(id).files);
                 show(true);
+                $('play').focus();
             } catch (error) {
-                status(error.message);
+                show(false);
+                status(error.message, true);
             }
             $(id).value = '';                   // so that the same choice counts again
         });
@@ -45,11 +51,12 @@
     $('forget').addEventListener('click', async () => {
         await game.forget();
         show(false);
+        $('files').focus();
     });
     $('open-licence').addEventListener('click', () => $('licence').showModal());
     try {
         show(await game.open());
     } catch (error) {
-        status(error.message);
+        status(error.message, true);
     }
 })();

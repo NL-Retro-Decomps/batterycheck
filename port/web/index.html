@@ -8,48 +8,74 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Battery Check in the browser</title>
-<style>
-  :root { color-scheme: light dark; }
-  body { font: 16px/1.5 system-ui, sans-serif; margin: 1.25rem auto; max-width: 42rem; padding: 0 1rem; }
-  [hidden] { display: none !important; }
-  #canvas { display: none; }
-  .playing > :not(#canvas) { display: none; }
-  .playing #canvas { display: block; }
-  button { font: inherit; padding: .4rem .9rem; }
-  table { border-collapse: collapse; }
-  td { padding: .1rem 1.5rem .1rem 0; }
-  footer { margin-top: 2rem; padding-top: .75rem; border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent); font-size: .9rem; }
-  dialog { max-width: 36rem; }
-</style>
+<title>Battery Check: play it in your browser</title>
+<meta name="description" content="Battery Check (Orange Games, 1998) in your browser, compiled from its rebuilt source. You need your own copy of the game.">
+<link rel="preload" href="fonts/bungee.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/barlow.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="stylesheet" href="page.css">
 </head>
 <body>
-<h1>Battery Check in the browser</h1>
-<p>The game of 1998 by Orange Games, for a computer with a keyboard or a gamepad. You need your own copy of it: there are no game files on this page.</p>
-<p id="status" role="status">Loading the program…</p>
-<div id="pick" hidden>
-<p><label>The CD image (.iso) or its Setup.exe: <input id="files" type="file" multiple></label></p>
-<p><label>Or the folder in which the game is installed: <input id="folder" type="file" webkitdirectory></label></p>
-<p>No copy at hand? The Internet Archive keeps <a href="https://archive.org/details/BATTERYCHECK">an image of the CD</a>. Download
-<code>BATTERYCHECK.iso</code> there (12 MB) and choose it above. That copy is not ours, and we host no game files.</p>
+<header>
+<svg viewBox="0 0 544 190" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" focusable="false">
+<ellipse cx="300" cy="34" rx="74" ry="24" transform="rotate(-8 300 34)"/><ellipse cx="430" cy="66" rx="58" ry="22" transform="rotate(24 430 66)"/>
+<ellipse cx="504" cy="28" rx="13" ry="38" transform="rotate(-20 504 28)"/><ellipse cx="236" cy="150" rx="46" ry="15" transform="rotate(-14 236 150)"/>
+<ellipse cx="404" cy="158" rx="88" ry="20" transform="rotate(-5 404 158)"/><ellipse cx="516" cy="134" rx="9" ry="22" transform="rotate(24 516 134)"/>
+</svg>
+<div class="inner">
+<img src="cover.jpg" width="480" height="462" alt="The CD's cover: Batteryman, a yellow battery with arms and legs">
+<div>
+<h1>Battery Check</h1>
+<p>Orange Games for Stibat, 1998. Now in your browser.</p>
 </div>
-<p id="ready" hidden>
-<button id="play" type="button">Play</button>
-<button id="fullscreen" type="button">Play full screen</button>
-<button id="forget" type="button">Forget the game files</button>
-</p>
+</div>
+</header>
+<main class="inner">
+<section aria-labelledby="h-play">
+<h2 id="h-play">Play</h2>
+<p id="status" role="status">Loading the program…</p>
+<noscript><p>This page needs JavaScript to run the game.</p></noscript>
+<p class="keyboard">The game needs a keyboard or a gamepad. It has no buttons on the screen.</p>
+<div id="pick" hidden>
+<div class="bars">
+<label class="file"><input id="files" type="file" multiple><span class="bar">Choose the CD image or Setup.exe</span></label>
+<label class="file"><input id="folder" type="file" webkitdirectory><span class="bar">Choose the installed game's folder</span></label>
+</div>
+<p>No copy at hand? The Internet Archive keeps <a href="https://archive.org/details/BATTERYCHECK">an image of the CD</a>. Download
+<code>BATTERYCHECK.iso</code> there (12 MB) and choose it above. That copy is not ours.</p>
+</div>
+<div id="ready" hidden>
+<div class="bars">
+<button id="play" class="bar" type="button">Play</button>
+<button id="fullscreen" class="bar" type="button">Play full screen</button>
+</div>
+<p><button id="forget" class="plain" type="button">Forget the game files</button><br>
+<span class="note">Your saved games stay.</span></p>
+</div>
+<p class="note">There are no game files on this page. The game and your saved games stay in this browser; nothing is sent anywhere.</p>
+<p class="note">Rather have a program? There are <a href="https://github.com/NL-Retro-Decomps/batterycheck/releases/latest">downloads for Windows and Linux</a>.</p>
+</section>
+<section aria-labelledby="h-keys">
+<h2 id="h-keys">Keys</h2>
 <table>
-<tr><td>Left, right</td><td>walk</td></tr>
-<tr><td>Up, down</td><td>look up and down; choose in the menu</td></tr>
-<tr><td>Ctrl</td><td>jump</td></tr>
-<tr><td>Space</td><td>change a battery, press a button</td></tr>
-<tr><td>Escape</td><td>menu: save, load, stop</td></tr>
-<tr><td>Alt+Enter</td><td>full screen on and off</td></tr>
-<tr><td>Gamepad</td><td>A jumps, X changes a battery, Start is the menu</td></tr>
+<tr><th scope="row">Left, right</th><td>walk</td></tr>
+<tr><th scope="row">Up, down</th><td>look up and down; choose in the menu</td></tr>
+<tr><th scope="row">Ctrl</th><td>jump</td></tr>
+<tr><th scope="row">Space</th><td>change a battery, press a button</td></tr>
+<tr><th scope="row">Escape</th><td>menu: save, load, stop</td></tr>
+<tr><th scope="row">Alt+Enter</th><td>full screen on and off</td></tr>
+<tr><th scope="row">Gamepad</th><td>A jumps, X changes a battery, Start is the menu</td></tr>
 </table>
-<footer>Based on the Battery Check decompilation by NL Retro Decomps<br>
-<a href="https://github.com/NL-Retro-Decomps/batterycheck">https://github.com/NL-Retro-Decomps/batterycheck</a><br>
-GPL-3.0-or-later, no warranty. <button id="open-licence" type="button">Licence and source</button></footer>
+</section>
+</main>
+<footer class="inner">
+<p>Based on the Battery Check decompilation by NL Retro Decomps<br>
+<a href="https://github.com/NL-Retro-Decomps/batterycheck">https://github.com/NL-Retro-Decomps/batterycheck</a></p>
+<p>GPL-3.0-or-later, no warranty. <button id="open-licence" class="plain" type="button">Licence and source</button></p>
+<p>A fan project, not affiliated with Orange Games or Stibat. The cover is theirs, shown to identify the game.
+<a href="https://retrodecomps.nl/">More Dutch games at NL Retro Decomps</a>.
+Type: <a href="fonts/Bungee-OFL.txt">Bungee</a> and <a href="fonts/Barlow-OFL.txt">Barlow</a>, SIL Open Font License.</p>
+</footer>
 <dialog id="licence" aria-labelledby="licence-title">
 <h2 id="licence-title">Licence and source</h2>
 <p>Copyright (C) 2026 The batterycheck contributors. This program is free software: you may copy, change and pass it on under the GNU General
@@ -60,7 +86,7 @@ Public License, version 3 or later, with an additional attribution term under se
 <li><a href="LICENSES/MIT.txt">The earlier MIT license</a></li>
 <li><a href="https://github.com/NL-Retro-Decomps/batterycheck">The source code</a></li>
 </ul>
-<form method="dialog"><button>Close</button></form>
+<form method="dialog"><button class="bar">Close</button></form>
 </dialog>
 <canvas id="canvas" width="640" height="480" tabindex="-1"></canvas>
 <script src="cd.js"></script>
