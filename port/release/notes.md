@@ -7,7 +7,7 @@ Battery Check for today's Windows and Linux. This is only the program: **you nee
 | System | Download | Needs |
 |---|---|---|
 | Windows | `batterycheck-VERSION-windows.zip` | |
-| Linux | `batterycheck-VERSION-linux.tar.gz` | glibc 2.35 or newer and the 32-bit system libraries; `README-port.txt` has the command for Ubuntu and Debian |
+| Linux | `batterycheck-VERSION-linux.tar.gz` | glibc 2.34 or newer and the 32-bit system libraries; `README-port.txt` has the command for Ubuntu and Debian |
 
 - The program isn't signed, so Windows can warn you the first time.
 - Saved games go to a folder of your own. The game's own files are never changed.
