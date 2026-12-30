@@ -61,6 +61,44 @@ static int find(const char *folder, const char *name, char *path, size_t size)
     return 1;
 }
 
+/* Battery.exe last: a copy that was cut off has none */
+static const char *const game_files[] = { "Anims.j2a", "Data.j2d", "Binnen.j2l", "Binnen.j2t", "Binnen.xm", "Rain.j2l", "Raintile.j2t", "Rain.xm",
+    "Boss.j2l", "Boss.j2t", "Boss.xm", "Battery.exe" };
+
+int files_has_game(const char *folder)
+{
+    char path[2048];
+
+    for (size_t i = 0; i < SDL_arraysize(game_files); i++)
+        if (!find(folder, game_files[i], path, sizeof path))
+            return 0;
+    return 1;
+}
+
+int files_copy_game(const char *from, const char *to, const char *save, char *why, size_t size)
+{
+    char source[2048], target[2048];
+
+    for (size_t i = 0; i < SDL_arraysize(game_files); i++)
+        if (!find(from, game_files[i], source, sizeof source)) {
+            snprintf(why, size, "%s is not in the folder %s.", game_files[i], from);
+            return 0;
+        }
+    files_init(from, save);
+    if (!data_load("Battery.exe", why, size))   /* another version would be copied for nothing */
+        return 0;
+    SDL_CreateDirectory(to);
+    for (size_t i = 0; i < SDL_arraysize(game_files); i++) {
+        find(from, game_files[i], source, sizeof source);
+        snprintf(target, sizeof target, "%s/%s", to, game_files[i]);
+        if (!SDL_CopyFile(source, target)) {
+            snprintf(why, size, "Can't copy %s: %s", game_files[i], SDL_GetError());
+            return 0;
+        }
+    }
+    return 1;
+}
+
 /* The game only names files of its own folder. A name with a folder in it is not followed: there is nothing of the game there. */
 static int plain(const char *name)
 {

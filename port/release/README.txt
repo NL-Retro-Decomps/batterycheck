@@ -2,9 +2,14 @@ Battery Check for today's Windows and Linux
 ===========================================
 
 This is only the program. You need your own copy of the game (Orange Games for
-Stibat, 1998). The Internet Archive (archive.org) keeps an image of the CD; its
-installer, setup\Setup.exe, puts the game on your computer. This is a fan
-project, not affiliated with the makers of the game.
+Stibat, 1998). This is a fan project, not affiliated with the makers of the game.
+
+No copy? The Internet Archive keeps an image of the CD, BATTERYCHECK.iso:
+
+    https://archive.org/details/BATTERYCHECK
+
+Open it and run setup\Setup.exe to install the game (on Linux with Wine). That
+copy is not ours.
 
 
 1. Put the files together
@@ -17,6 +22,10 @@ it in C:\Games\Battery). These files of the game have to be there:
     Binnen.j2l   Binnen.j2t    Binnen.xm
     Rain.j2l     Raintile.j2t  Rain.xm
     Boss.j2l     Boss.j2t      Boss.xm
+
+Or start the program anywhere else: it asks once for the folder where the game is
+installed, and copies the game from there (about 7 MB). The copy is in the folder
+"Game", next to your saved games. To choose again, delete that folder.
 
 Battery.exe is not started, but the program reads things from it. The game's own
 files are never changed.

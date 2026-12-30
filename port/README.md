@@ -23,7 +23,11 @@ For Windows, on Linux with the package `g++-mingw-w64-i686`:
 cmake --preset windows && cmake --build --preset windows -j 4
 ```
 
-`build/windows/batterycheck.exe` needs nothing beside it. Put it in the folder of the game, or start it with `--game`.
+`build/windows/batterycheck.exe` needs nothing beside it.
+
+Without `--game` the program looks for the game in the current folder and then in its own. If it isn't there, it asks for the folder where the game is
+installed and copies the game from it, once, to the folder `Game` next to the saved games (7 MB). To choose again, delete that folder. No copy? The
+Internet Archive keeps [an image of the CD](https://archive.org/details/BATTERYCHECK), with the installer on it.
 
 For a browser, with [Emscripten](https://emscripten.org) (`EMSDK` set to its folder, as its `emsdk_env.sh` does):
 
@@ -54,6 +58,7 @@ puts a download together. The Linux program is built on Ubuntu 22.04, so that it
 | Windows | `compat/windows.h` and `src/win32.c`: the functions the game calls, as far as one window needs them. The game draws through GDI (`-noddraw -noddrawwin`) |
 | The window, keys, files | `src/video.c` and `src/files.c`, on SDL3 |
 | Joysticks | `src/pad.c`, on SDL3: joystick 1 for the game. Its menus only know the keyboard, so there the pad presses the keys |
+| The player's files | `src/chooser.c` asks for the installed game, `src/files.c` copies it |
 | The registry | `src/registry.c`: `settings.txt` in the folder of the saved games |
 | Addresses in a saved game | `src/saves.c` writes the original's numbers (`src/behaviour_list.h`), so each can read the other's |
 | `qsort` and `rand` | `src/libc.c`: with the original's order and numbers. The colours of water depend on the order of equal items |
