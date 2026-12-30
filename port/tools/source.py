@@ -59,7 +59,9 @@ OTHER = {
     'layerpos.c': [(re.compile(r'__asm \{.*?\}', re.S), 'r = (int)((long long)a * b >> 16);', 1)],
     # the source tells the compiler the truth as it was: two prototypes of one function
     'stubs.h': [(re.compile(r'extern void video_init\(int\);'), 'extern void video_init(void);', 1)],
-    'startup.c': [(re.compile(r'video_init\(-1\)'), 'video_init()', 1)],
+    # option_find ends without a result when the option isn't there. On x86 that is the 0 it just compared with, in WebAssembly any number.
+    'startup.c': [(re.compile(r'video_init\(-1\)'), 'video_init()', 1),
+                  (re.compile(r'(?<=\n        p = strstr\(p \+ 1, word\);\n    \})(?=\n\}\n)'), ' return 0;', 1)],
     'screen.c': [(re.compile(r'(?<=\nunsigned char screen_unlock\(int unused\)\n\{\n    void \*surf;\n)\n'), STOP % 3, 1)],
 }
 

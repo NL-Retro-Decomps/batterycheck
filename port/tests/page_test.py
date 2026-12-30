@@ -4,10 +4,10 @@
 # Additional attribution term under GPL section 7(b): see NOTICE.md
 """Play the browser version as somebody would: choose the game's folder on the page, start a level, save it, load the page again and load the game.
 
-    page_test.py GAME_FOLDER OUT_FOLDER [chromium|firefox [PROGRAM]]
+    page_test.py GAME OUT_FOLDER [chromium|firefox [PROGRAM]]
 
-It serves port/build/web/site on this computer only, and puts pictures in OUT_FOLDER. Needs Playwright (pip install playwright, playwright install); PROGRAM is a
-browser to use in place of Playwright's own."""
+GAME is the folder of the installed game, a CD image or Setup.exe. It serves port/build/web/site on this computer only, and puts pictures in
+OUT_FOLDER. Needs Playwright (pip install playwright, playwright install); PROGRAM is a browser to use in place of Playwright's own."""
 import functools
 import http.server
 import sys
@@ -33,6 +33,12 @@ SOUND = """() => {         // the loudest value that goes to the speakers
         return real.call(this, to, ...rest);
     };
 }"""
+
+
+PAD = """window.pad = {id: 'Test (STANDARD GAMEPAD Vendor: 045e Product: 028e)', index: 0, connected: true, mapping: 'standard', timestamp: 1,
+    axes: [0, 0, 0, 0], buttons: Array.from({length: 17}, () => ({pressed: false, touched: false, value: 0}))};
+navigator.getGamepads = () => [window.pad, null, null, null];
+window.hold = (i, on) => { pad.buttons[i] = {pressed: on, touched: on, value: +on}; pad.timestamp = performance.now(); };"""
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -67,15 +73,17 @@ def main(game, out, name="chromium", program=None):
         def start():
             page.click("#play")
             page.wait_for_timeout(2500)
+            opening = page.evaluate("window.loudest")       # nobody has pressed a key yet
             for _ in range(3):              # past the pictures, to the menu
                 key("Enter", 1200)
+            return opening
 
         page.goto(f"http://127.0.0.1:{server.server_address[1]}/index.html")
         page.wait_for_selector("#pick:not([hidden])")
         picture("1-choose")
-        page.set_input_files("#folder", game)
+        page.set_input_files("#folder" if Path(game).is_dir() else "#files", game)
         page.wait_for_selector("#ready:not([hidden])")
-        start()
+        opening = start()
         page.wait_for_timeout(2500)
         page.keyboard.down("ArrowRight")
         page.wait_for_timeout(1500)
@@ -91,10 +99,21 @@ def main(game, out, name="chromium", program=None):
         page.reload()
         page.wait_for_selector("#ready:not([hidden])")
         kept = page.evaluate(saved)
+
+        # the same with only a gamepad: A three times, a walk, Start and A
+        page.evaluate(PAD + "game.module.FS.unlink('/save/SAVEGAME.000')")
+        page.click("#play")
+        page.wait_for_timeout(2500)
+        for button, hold, wait in (0, 120, 1500), (0, 120, 1500), (0, 120, 3000), (15, 1500, 300), (9, 120, 1500), (0, 120, 1500):
+            page.evaluate(f"hold({button}, true)")
+            page.wait_for_timeout(hold)
+            page.evaluate(f"hold({button}, false)")
+            page.wait_for_timeout(wait)
+        with_pad = page.evaluate(saved)
         browser.close()
     errors = [x for x in lines if "error" in x.lower() or "abort" in x.lower()]
-    print(f"{name}: saved {ok}, still there after loading the page again {kept}, loudest sound {loudest:.3f}, errors: {errors or 'none'}")
-    return 0 if ok and kept and loudest > 0.01 and not errors else 1
+    print(f"{name}: saved {ok}, still there after loading the page again {kept}, sound of the menu opening {opening:.3f}, loudest {loudest:.3f}, saved with a gamepad {with_pad}, errors: {errors or 'none'}")
+    return 0 if ok and kept and with_pad and opening > 0.01 and loudest > 0.01 and not errors else 1
 
 
 if __name__ == "__main__":

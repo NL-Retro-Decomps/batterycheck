@@ -2,7 +2,9 @@ Battery Check for today's Windows and Linux
 ===========================================
 
 This is only the program. You need your own copy of the game (Orange Games for
-Stibat, 1998). It is a fan project, not affiliated with them.
+Stibat, 1998). The Internet Archive (archive.org) keeps an image of the CD; its
+installer, setup\Setup.exe, puts the game on your computer. This is a fan
+project, not affiliated with the makers of the game.
 
 
 1. Put the files together
@@ -50,7 +52,13 @@ Keys
     Escape             menu: save, load, stop
     Alt+Enter          full screen
 
-Joysticks don't work yet.
+With a gamepad:
+
+    stick or cross     walk, look up and down; choose in the menu
+    A                  jump; yes in the menu
+    X or B             change a battery, press a button
+    Start              menu
+    Back               pause
 
 Your saved games and settings are in %APPDATA%\batterycheck (Windows) or
 ~/.local/share/batterycheck (Linux).
