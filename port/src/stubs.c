@@ -55,7 +55,7 @@ void net_init(void) {}
 void net_shutdown(void) {}
 LRESULT net_window_proc(HWND w, UINT m, WPARAM a, LPARAM b) { (void)w; (void)m; (void)a; (void)b; return 0; }
 
-/* ---- the processor: main.c starts the game with -nocpucheck, so it copies with memcpy and draws without MMX */
+/* ---- the processor: main.c starts the game with -nocpucheck, so it copies with memcpy */
 void cpu_id(void) {}
 void fpu_id(void) {}
 void *memcpy_fpu(void *to, const void *from, size_t n) { return memcpy(to, from, n); }
@@ -84,6 +84,6 @@ int galaxy_sample_channels(int a) { (void)a; return 1; }
 void galaxy_sample_volume(int a, int b) { (void)a; (void)b; }
 void galaxy_channel_stop(int a) { (void)a; }
 
-/* ---- the MMX versions of two drawing routines: only called when cpu_id has found MMX */
-void layers_draw_mmx(void *s) { (void)s; error_internal("MMX"); }
-int layer_draw_persp_mmx(int a, int b) { (void)a; (void)b; error_internal("MMX"); return 0; }
+/* 0x412160: the tiles, for a processor with MMX: the same pixels (tools/replay.py) */
+extern void layers_draw_soft(void *s);
+void layers_draw_mmx(void *s) { layers_draw_soft(s); }

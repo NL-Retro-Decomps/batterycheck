@@ -1,7 +1,8 @@
 # The port
 
 The game on Linux, compiled from the same `src/` that matches the original, on SDL3. **2026-12-28: the menu works and the first level plays, without
-sound.** Not there yet: sound, joysticks, settings that are kept, Windows and the browser. Later levels, loading and saving: not tried.
+sound.** 2026-12-30: the three levels are the same as the
+original's, tick by tick and pixel by pixel, in the eight recorded games. Not there yet: sound, joysticks, settings that are kept, Windows and the browser. Loading and saving: not tried.
 
 ## Build and run
 
@@ -27,6 +28,7 @@ game's folder is only read.
 | Their first values | `src/data.c` reads them from the player's own `Battery.exe`, and corrects the 281 pointers in them (`src/pointers.h`, addresses only) |
 | Windows | `compat/windows.h` and `src/win32.c`: the functions the game calls, as far as one window needs them. The game draws through GDI (`-noddraw -noddrawwin`) |
 | The window, keys, files | `src/video.c` and `src/files.c`, on SDL3 |
+| `qsort` and `rand` | `src/libc.c`: with the original's order and numbers. The colours of water depend on the order of equal items |
 | Drawing in assembler | `src/draw.c`: C, 8 bits per pixel. `tests/drawtest.c` compares it with the original |
 | Dialogs, the network, the debug window | `src/stubs.c`: left out |
 | Sound: GALAXY | `src/stubs.c`: to do. The mixer in C, SDL3 for the output |
@@ -37,6 +39,8 @@ The game's files are compiled with `-O0`: some variables have two names, and an 
 
 - `tests/drawtest.c` puts the original's machine code at its own address, gives it and `src/draw.c` the same random pictures, tiles and layers, and
   compares the screens and masks. It needs `original/game/Battery.exe` and an x86 computer, so CI can't run it.
+- `tools/replay.py port data/replays/*.txt` plays recorded games in the port and compares each tick with the original: the state and every pixel.
+  About a minute, without a window. It needs the game, and Wine for the original's side the first time. `src/replay.c` is the port's half of it.
 - For a run without hands: `PORT_KEYS=2000:28,3000:0d` presses keys (milliseconds, Windows' key number in hexadecimal),
   `PORT_SHOTS=2500:menu.bmp` saves the picture, `PORT_EXIT=4000` ends the program, `PORT_LOG=1` prints the game's log and `PORT_QUIET=1` leaves
   message boxes out. The menu came out the same as the original's under Wine, pixel for pixel (2026-12-28).

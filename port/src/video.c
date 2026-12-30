@@ -93,7 +93,7 @@ int video_start(int fullscreen)
     if (!SDL_Init(SDL_INIT_VIDEO)
         || !SDL_CreateWindowAndRenderer("Battery Check", 640, 480, SDL_WINDOW_RESIZABLE | (fullscreen ? SDL_WINDOW_FULLSCREEN : 0), &window, &renderer))
         return 0;
-    SDL_SetRenderVSync(renderer, 1);
+    SDL_SetRenderVSync(renderer, SDL_getenv("PORT_REPLAY") ? 0 : 1);
     atexit(video_stop);
     return 1;
 }

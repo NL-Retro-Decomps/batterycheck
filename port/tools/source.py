@@ -22,16 +22,21 @@ FUNCTIONS = {'layers.c': ['layer_draw_persp'], 'screen.c': ['fps_get', 'fixmul']
 # the performance counter divided by a clock: 64 bits by 32
 CLOCK = re.compile(r'__asm \{\s*mov edx, (\w+)\.HighPart\s*mov eax, \1\.LowPart\s*div (\w+)\s*mov \1\.LowPart, eax\s*\}')
 CLOCKS = {'helpers.h': 3, 'input.c': 1, 'layers.c': 2, 'window.c': 5}
+# where tools/replay.py stops the game: the start of a level, a tick, the end of a frame (port/src/replay.c)
+STOP = 'extern void port_stop(int); port_stop(%d);'
 OTHER = {
     'helpers.h': [(re.compile(r'__asm \{\s*mov eax, r\s*mov ebx, 0x1340.*?\}', re.S),
                    'v = (int)(((unsigned long long)(unsigned int)(r * r) * 0x1340) >> 32); if (v < 0) v = 0;', 1)],
     'layers.c': [(re.compile(r'__asm \{\s*mov edx, h.*?\}', re.S),
                   'while (h-- > 0) { memcpy(d, s, w); d += screen_pitch; s += 32; }', 2)],
+    'level.c': [(re.compile(r'(?<=\nvoid rnd_seed\(int seed\)\n\{\n    int i;\n)\n'), STOP % 1, 1),
+                (re.compile(r'(?<=\nvoid game_tick\(void\)\n\{)\n'), STOP % 2, 1)],
     'layerpos.c': [(re.compile(r'__asm \{.*?\}', re.S), 'r = (int)((long long)a * b >> 16);', 1)],
     # the source tells the compiler the truth as it was: two prototypes of one function
     'stubs.h': [(re.compile(r'extern void video_init\(int\);'), 'extern void video_init();', 1)],
     'screen.h': [(re.compile(r'void video_init\(void\);'), 'void video_init();', 1)],
-    'screen.c': [(re.compile(r'void video_init\(void\)'), 'void video_init()', 1)],
+    'screen.c': [(re.compile(r'void video_init\(void\)'), 'void video_init()', 1),
+                 (re.compile(r'(?<=\nunsigned char screen_unlock\(int unused\)\n\{\n    void \*surf;\n)\n'), STOP % 3, 1)],
 }
 
 

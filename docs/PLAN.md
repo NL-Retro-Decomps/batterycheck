@@ -72,8 +72,9 @@ order; each step ends with `tools/check.sh` at 581 of 581, and each batch with `
    missing, and the small files from before the split (`f407170.c`, `f411090.c`, `tiles.c`, `sprites.c`) into the same shape.
 3. **The port** ([port/README.md](../port/README.md)): the same source with SDL3, 32-bit for Linux and Windows, and wasm32 for the browser. The
    first values of the variables ([research/linking.md](research/linking.md)) come from the player's own `Battery.exe`.
-   - Linux: the menu and the first level work (2026-12-28), with the 8-bit drawing in C.
-   - To do, in this order: a comparison of a played level with the original, saving and settings, sound (GALAXY's mixer in C), Windows, the
+   - Linux: the menu and the levels work, with the 8-bit drawing in C. 2026-12-30: `tools/replay.py port` finds no difference with the original
+     in the 8 scripts (23,273 ticks, state and picture; `data/captures/replay-port.txt`).
+   - To do, in this order: saving and settings, sound (GALAXY's mixer in C), Windows, the
      browser.
 4. **Releases**: CI builds the three; a version tag gets the Windows and Linux downloads. No game files in them.
 

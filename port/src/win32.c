@@ -9,7 +9,6 @@
 #include <string.h>
 #include "windows.h"
 #include "port.h"
-#undef rand
 
 /* ---- memory, handles, time */
 static char some_handle[1];                     /* what has nothing behind it */
@@ -32,8 +31,14 @@ LPTOP_LEVEL_EXCEPTION_FILTER port_SetUnhandledExceptionFilter(LPTOP_LEVEL_EXCEPT
 void port_ExitProcess(UINT code) { exit(code); }
 void port_Sleep(DWORD ms) { SDL_Delay(ms); }
 DWORD port_timeGetTime(void) { return (DWORD)SDL_GetTicks(); }
-BOOL port_QueryPerformanceFrequency(LARGE_INTEGER *f) { f->QuadPart = 1000000; return 1; }
-BOOL port_QueryPerformanceCounter(LARGE_INTEGER *c) { c->QuadPart = SDL_GetTicksNS() / 1000; return 1; }
+BOOL port_QueryPerformanceFrequency(LARGE_INTEGER *f) { f->QuadPart = 10000000; return 1; }
+BOOL port_QueryPerformanceCounter(LARGE_INTEGER *c)
+{
+    int64_t n;
+
+    c->QuadPart = replay_clock(&n) ? n : (int64_t)(SDL_GetTicksNS() / 100);
+    return 1;
+}
 
 /* ---- files */
 static DWORD last_error;
@@ -277,12 +282,3 @@ int port_stricmp(const char *a, const char *b) { return SDL_strcasecmp(a, b); }
 int port_strnicmp(const char *a, const char *b, size_t n) { return SDL_strncasecmp(a, b, n); }
 char *port_strlwr(char *s) { return SDL_strlwr(s); }
 char *port_strupr(char *s) { return SDL_strupr(s); }
-
-/* 0x440bf0: the same numbers as the original's rand(); nothing in the game calls srand */
-int port_rand(void)
-{
-    static unsigned int seed = 1;
-
-    seed = seed * 214013 + 2531011;
-    return seed >> 16 & 0x7fff;
-}

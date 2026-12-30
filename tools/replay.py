@@ -7,8 +7,10 @@
   .work/venv/bin/python tools/replay.py check SCRIPT [--exe PATH]   the original (kept from an earlier run when SCRIPT did not change) against
                                                                     PATH (default .work/hybrid/Battery.exe, from tools/vc5/hybrid.py)
   .work/venv/bin/python tools/replay.py self SCRIPT                 the original twice: must be the same, or the comparison means nothing
-  .work/venv/bin/python tools/replay.py run SCRIPT OUT.rec [--exe PATH] [--break TICK]     one recording; --break changes one byte at TICK
+  .work/venv/bin/python tools/replay.py run SCRIPT OUT.rec [--exe PATH] [--break TICK] [--picture TICK]     one recording; --break changes one byte
+                                                                    at TICK, --picture stops after TICK and saves its frame
   .work/venv/bin/python tools/replay.py compare A.rec B.rec
+  .work/venv/bin/python tools/replay.py port SCRIPT...              the original against the port (port/build/linux/batterycheck), without a window
 
 How it works: the running copy gets three small hooks (tick 0x4015b0, end of a frame 0x40efe0, start of a level 0x423bb0) that make the game wait
 until this program has read its state and set the keys. QueryPerformanceCounter is answered from here while a level runs: every frame is exactly
@@ -29,7 +31,9 @@ SCRIPT, one step a line, # for comments:
 import hashlib
 import pickle
 import random
+import os
 import struct
+import subprocess
 import sys
 import time
 import zlib
@@ -52,6 +56,8 @@ KEYS = dict(Left=0x125, Up=0x126, Right=0x127, Down=0x128, Space=0x20, Ctrl=0x11
 FIELD = dict(energy=0x60, lives=0x118, full=0x140, supers=0x144, empty=0x148)
 START_MS = 100000                       # what the game's clock says at the start of a level
 P = "players"
+PORT = ROOT / "port/build/linux/batterycheck"
+BLOCK, BLOCK_END = 0x446000, 0x4DD000    # the original's variables: game_memory in the port
 
 
 def p32(v):
@@ -76,6 +82,18 @@ def clock_code():
 
 
 class Replay(winmem.Game):
+    def begin(self, exe):
+        """start the game, and a level from the menu"""
+        self.start((["--exe", str(exe)] if exe else []) + ["-nosound"])
+        self.install()
+        time.sleep(4)
+        winrun.key("Return", 0.3)
+
+    def end(self):
+        if self.mem:
+            self.mem.close()
+        winrun.stop()
+
     def write(self, a, b):
         self.mem.seek(a)
         self.mem.write(b)
@@ -161,6 +179,41 @@ class Replay(winmem.Game):
         return b if pitch == w else b"".join(b[y * pitch:y * pitch + w] for y in range(h))
 
 
+class PortReplay(Replay):
+    """the port: it has the stops in it (port/src/replay.c), and its variables lie in one block somewhere else"""
+    def begin(self, exe):
+        save = OUT / f"port-{os.getpid()}"               # its own, so that several can run
+        save.mkdir(parents=True, exist_ok=True)
+        self.save = save
+        env = dict(os.environ, SDL_VIDEODRIVER="dummy", PORT_REPLAY="1", PORT_QUIET="1", PORT_LOG="1", PORT_KEYS="1500:0d,3000:0d,4500:0d")
+        with open(save / "port.log", "w") as log:
+            self.child = subprocess.Popen([PORT, "--game", ROOT / "original/game", "--save", save], env=env, stdout=log, stderr=log)
+        rows = [r.split() for r in subprocess.run(["nm", PORT], capture_output=True, text=True, check=True).stdout.splitlines()]
+        at = {r[2]: int(r[0], 16) for r in rows if len(r) == 3}
+        maps = Path(f"/proc/{self.child.pid}/maps").read_text().splitlines()
+        base = min(int(m.split("-")[0], 16) for m in maps if m.endswith(str(PORT)))
+        self.block = base + at["game_memory"]
+        self.back = {base + at[n]: a for n, a in self.names.items() if n in at and 0x401000 <= a < 0x445C2C}
+        self.mem = open(f"/proc/{self.child.pid}/mem", "r+b", buffering=0)
+        self.seq = 0
+
+    def addr(self, what, off=0):
+        a = super().addr(what, off)
+        return a - BLOCK + self.block if BLOCK <= a < BLOCK_END else a
+
+    def write(self, a, b):
+        super().write(self.addr(a), b)
+
+    def end(self):
+        if self.mem:
+            self.mem.close()
+        self.child.kill()
+        self.child.wait()
+        for f in self.save.iterdir():
+            f.unlink()
+        self.save.rmdir()
+
+
 class Script:
     """generator of steps: each next() is one tick of (keys, letter)"""
     def __init__(self, g, text):
@@ -223,17 +276,14 @@ class Script:
                 raise SystemExit(f"script: {line!r}")
 
 
-def record(script, out, exe=None, broken=None):
-    g = Replay()
-    if winrun.load():
+def record(script, out, exe=None, broken=None, picture=None):
+    g = PortReplay() if exe == PORT else Replay()
+    if exe != PORT and winrun.load():
         raise SystemExit("a game is already running (tools/winrun.py status)")
     text = Path(script).read_text()
     rec, t0 = [], time.time()
     try:
-        g.start((["--exe", str(exe)] if exe else []) + ["-nosound"])
-        g.install()
-        time.sleep(4)
-        winrun.key("Return", 0.3)
+        g.begin(exe)
         steps, item, typed = None, None, False
         while True:
             kind = g.wait(60)
@@ -262,7 +312,11 @@ def record(script, out, exe=None, broken=None):
             else:
                 b = g.pixels()
                 item["frame"] = hashlib.sha1(b).hexdigest()
+                if picture == len(rec):
+                    save_picture(Path(out).with_suffix(".png"), b, g)
                 rec.append(pack(item))
+                if picture is not None and len(rec) > picture:
+                    break
                 g.now += g.step
                 g.clock_set()
                 if g.u32("game_exit_state"):
@@ -270,12 +324,43 @@ def record(script, out, exe=None, broken=None):
             g.go()
         soft = g.u32(COUNT)
     finally:
-        if g.mem:
-            g.mem.close()
-        winrun.stop()
+        g.end()
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     Path(out).write_bytes(pickle.dumps({"script": text, "ticks": rec}))
     print(f"{out}: {len(rec)} ticks in {time.time() - t0:.0f} s, {soft} frames drawn without MMX")
+
+
+def save_picture(out, b, g):
+    """the frame's bytes in the game's own colours, for a look; the bytes themselves next to it"""
+    from PIL import Image
+    w, h = g.u32("screen_width"), g.u32("screen_height")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.with_suffix(".raw").write_bytes(b)
+    Image.frombytes("L", (w, h), b).save(out)
+    print(f"{out}, and its {w} x {h} bytes in {out.with_suffix('.raw')}")
+
+
+def original(script):
+    """the recording of the original, made when it is not there or SCRIPT has changed"""
+    first = OUT / f"{Path(script).stem}-original.rec"
+    if not first.exists() or pickle.loads(first.read_bytes())["script"] != Path(script).read_text():
+        record(script, first)
+    return first
+
+
+def port_all(scripts):
+    """several scripts at the same time, the longest first; the original one after another before that, where its recording is not there yet"""
+    from concurrent.futures import ThreadPoolExecutor
+    for s in scripts:
+        original(s)
+    scripts.sort(key=lambda s: -(OUT / f"{Path(s).stem}-original.rec").stat().st_size)
+
+    def one(s):
+        r = subprocess.run([sys.executable, __file__, "port", s], capture_output=True, text=True)
+        print(f"== {Path(s).stem}\n{r.stdout}{r.stderr}", flush=True)
+        return r.returncode == 0
+    with ThreadPoolExecutor(max(1, (os.cpu_count() or 2) * 3 // 4)) as pool:
+        return 0 if all(list(pool.map(one, scripts))) else 1
 
 
 def pack(item):
@@ -331,27 +416,28 @@ def compare(a, b, limit=12):
 
 
 def main(a):
-    if len(a) < 2 or a[0] not in ("check", "self", "run", "compare"):
+    if len(a) < 2 or a[0] not in ("check", "self", "run", "compare", "port"):
         print(__doc__.strip())
         return 2
     opt = {}
-    for o in ("--exe", "--break"):
+    for o in ("--exe", "--break", "--picture"):
         if o in a:
             i = a.index(o)
             opt[o] = a[i + 1]
             del a[i:i + 2]
+    if a[0] == "port" and len(a) > 2:
+        return port_all(a[1:])
     cmd, script = a[0], a[1]
     if cmd == "run":
-        record(script, a[2], opt.get("--exe"), int(opt["--break"]) if "--break" in opt else None)
+        exe = Path(opt["--exe"]).resolve() if "--exe" in opt else None
+        record(script, a[2], exe, *(int(opt[o]) if o in opt else None for o in ("--break", "--picture")))
         return 0
     if cmd == "compare":
         return 0 if compare(a[1], a[2]) else 1
-    stem = Path(script).stem
-    first = OUT / f"{stem}-original.rec"
-    if not first.exists() or pickle.loads(first.read_bytes())["script"] != Path(script).read_text():
-        record(script, first)
-    other = OUT / f"{stem}-{'again' if cmd == 'self' else 'ours'}.rec"
-    record(script, other, None if cmd == "self" else opt.get("--exe", ROOT / ".work/hybrid/Battery.exe"))
+    stem, first = Path(script).stem, original(script)
+    name = {"self": "again", "port": "port"}.get(cmd, "ours")
+    other = OUT / f"{stem}-{name}.rec"
+    record(script, other, None if cmd == "self" else PORT if cmd == "port" else opt.get("--exe", ROOT / ".work/hybrid/Battery.exe"))
     return 0 if compare(first, other) else 1
 
 

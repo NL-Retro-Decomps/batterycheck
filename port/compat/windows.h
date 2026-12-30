@@ -370,5 +370,6 @@ typedef struct { DWORD dwLength, dwMemoryLoad, dwTotalPhys, dwAvailPhys, dwTotal
 #define _strlwr port_strlwr
 #define strupr port_strupr
 #define rand port_rand
+#define qsort port_qsort
 
 #endif

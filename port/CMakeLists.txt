@@ -56,7 +56,7 @@ configure_file(${CMAKE_CURRENT_SOURCE_DIR}/../LICENSE ${CMAKE_CURRENT_BINARY_DIR
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/../NOTICE.md ${CMAKE_CURRENT_BINARY_DIR}/NOTICE.md COPYONLY)
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/../LICENSES/MIT.txt ${CMAKE_CURRENT_BINARY_DIR}/LICENSES/MIT.txt COPYONLY)
 
-add_executable(batterycheck src/main.c src/data.c src/draw.c src/files.c src/stubs.c src/video.c src/win32.c src/vars.S)
+add_executable(batterycheck src/main.c src/data.c src/draw.c src/files.c src/libc.c src/replay.c src/stubs.c src/video.c src/win32.c src/vars.S)
 target_compile_options(batterycheck PRIVATE $<$<COMPILE_LANGUAGE:C>:-std=gnu11 -Wall -Wextra -fno-strict-aliasing>)
 target_include_directories(batterycheck PRIVATE compat src)
 target_link_libraries(batterycheck PRIVATE original SDL3::SDL3 m)
@@ -72,7 +72,7 @@ set_tests_properties(no_game PROPERTIES WILL_FAIL ON ENVIRONMENT PORT_QUIET=1)
 # ---- src/draw.c against the original's own machine code: only for who has the game, on 32-bit x86 Linux
 set(GAME_EXE ${CMAKE_CURRENT_SOURCE_DIR}/../original/game/Battery.exe CACHE FILEPATH "The original, for the test of the drawing")
 if(CMAKE_SYSTEM_NAME STREQUAL Linux AND EXISTS ${GAME_EXE})
-    add_executable(drawtest EXCLUDE_FROM_ALL tests/drawtest.c src/draw.c src/vars.S)
+    add_executable(drawtest EXCLUDE_FROM_ALL tests/drawtest.c src/draw.c src/libc.c src/vars.S)
     target_compile_options(drawtest PRIVATE $<$<COMPILE_LANGUAGE:C>:-std=gnu11 -Wall -Wextra -Wno-builtin-declaration-mismatch
         -fno-strict-aliasing -fno-pie>)
     # out of the way of 0x400000, where the original goes

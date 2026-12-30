@@ -8,6 +8,7 @@
 #include <string.h>
 #include "port.h"
 
+extern char flag_453b58;
 extern int game_WinMain(void *instance, void *previous, char *command_line, int show);
 
 static const char help[] =
@@ -24,7 +25,7 @@ static const char help[] =
 
 int main(int argc, char **argv)
 {
-    /* What the port doesn't have: DirectDraw, sound, the network, the registry, MMX and the crash dialog. */
+    /* What the port doesn't have: DirectDraw, sound, the network, the registry, the look at the processor and the crash dialog. */
     static char line[1024] = "-noddraw -noddrawwin -nosound -nonetwork -noreg -nocpucheck -noerrtrap -nojoy";
     static char why[1536];
     const char *game = NULL, *save = NULL;
@@ -59,6 +60,7 @@ int main(int argc, char **argv)
         video_message("Battery Check", why);
         return 1;
     }
+    flag_453b58 = 1;                            /* a processor with MMX: there the floor of the second level has other pixels (draw.c) */
     if (!video_start(fullscreen)) {
         video_message("Battery Check", SDL_GetError());
         return 1;

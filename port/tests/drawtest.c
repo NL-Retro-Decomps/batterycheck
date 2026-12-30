@@ -39,8 +39,9 @@ void persp_shade_build(void) {}
 typedef void Any();
 extern Any spr_plain, spr_plain_mirror, spr_shift, spr_shift_mirror, spr_translucent, spr_translucent_mirror, spr_silhouette, spr_silhouette_mirror,
     spr_tint, spr_tint_mirror, picture_unpack, tile_draw, tile_draw_clip_top, tile_draw_clip_bottom, tile_draw_clip_left, tile_draw_clip_right,
-    tile_draw_translucent, tiles_mirror, layer_masks_make, layer_draw_persp;
-extern int fixmul(int, int), fps_get(void);
+    tile_draw_translucent, tiles_mirror, layer_masks_make, layer_draw_persp, layer_draw_persp_mmx;
+extern int fixmul(int, int), fps_get(void), port_rand(void);
+extern void port_qsort(void *, size_t, size_t, int (*)(const void *, const void *));
 
 static uint32_t seed = 1;
 static uint32_t rnd(void) { seed ^= seed << 13; seed ^= seed >> 17; return seed ^= seed << 5; }
@@ -315,6 +316,7 @@ static unsigned short words[64][4];
 
 static void layers(int rounds)
 {
+    static unsigned char masks[0x8000];
     int open = 0, closed = 0;
 
     noise(THEIRS(0x4b1400), 0x10000);
@@ -366,12 +368,42 @@ static void layers(int rounds)
             set(0x4af560 + i * 4, upto(64));
         set(0x44a75c, view_h);
         if (view_h <= (int)(0x4b11c0 - 0x4af560) / 4) {
+            memcpy(masks, THEIRS(0x4710a0), sizeof masks);
             BOTH(0x40c9d0, layer_draw_persp, now % 8, 0);
+            same_screen();
+            same(THEIRS(0x4710a0), AT(0x4710a0), 0x8000, "a mask");
+            name = "layer_draw_persp_mmx";
+            memcpy(THEIRS(0x4710a0), masks, sizeof masks);
+            BOTH(0x40d2b0, layer_draw_persp_mmx, now % 8, 0);
             same_screen();
             same(THEIRS(0x4710a0), AT(0x4710a0), 0x8000, "a mask");
         }
     }
     printf("masks: %d open, %d closed\n", open, closed);
+}
+
+static int by_first(const void *a, const void *b) { return *(const unsigned char *)a - *(const unsigned char *)b; }
+
+static void library(int rounds)
+{
+    static unsigned char items[2][300 * 16];
+
+    name = "qsort";
+    for (now = 0; now < rounds; now++) {
+        int count = upto(300), size = range(1, 16), keys = range(1, 256);
+
+        noise(items[0], sizeof items[0]);
+        for (int i = 0; i < count; i++)
+            items[0][i * size] = upto(keys);
+        memcpy(items[1], items[0], sizeof items[0]);
+        ((void (*)(void *, size_t, size_t, int (*)(const void *, const void *)))THEIRS(0x4408b0))(items[0], count, size, by_first);
+        port_qsort(items[1], count, size, by_first);
+        same(items[0], items[1], sizeof items[0], "the order");
+    }
+    name = "rand";
+    for (now = 0; now < rounds; now++)
+        if (((int (*)(void))THEIRS(0x440bf0))() != port_rand())
+            failed++, printf("rand\n");
 }
 
 static void sums(int rounds)
@@ -427,6 +459,7 @@ int main(int argc, char **argv)
     noise(THEIRS(0x4c58e0), 0x10000);           /* trans_lut */
     noise(THEIRS(0x4d5900), 0x4000);            /* shade_tables */
 
+    library(rounds);
     sums(rounds);
     sprites(rounds * 10);
     tiles(rounds * 6);
