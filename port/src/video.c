@@ -13,15 +13,22 @@
 #define WM_KILLFOCUS 0x0008
 #define WM_CHAR 0x0102
 
+#ifdef __EMSCRIPTEN__
+#define WINDOW SDL_WINDOW_FILL_DOCUMENT        /* the whole page */
+#else
+#define WINDOW SDL_WINDOW_RESIZABLE
+#endif
+
 static SDL_Window *window;
 static SDL_Renderer *renderer;
 static SDL_Texture *texture;
 static int width, height;               /* of the texture */
 static uint32_t *picture;               /* the last one shown, for a screenshot */
 
-/* For tests: PORT_KEYS=ms:vk,... presses keys (hexadecimal, as Windows numbers them) for 100 ms, PORT_SHOTS=ms:file.bmp,... saves the game's
+/* For tests: PORT_KEYS=ms:vk,... presses keys (hexadecimal, as Windows numbers them) for 100 ms, PORT_PAD=ms:bits,... holds buttons of a
+ * gamepad (hexadecimal, pad_test) until the next one, PORT_SHOTS=ms:file.bmp,... saves the game's
  * picture, PORT_EXIT=ms ends the program. */
-typedef struct { Uint64 at; int down, vk; char file[256]; } Event;
+typedef struct { Uint64 at; int down, vk, pad; char file[256]; } Event;
 static Event events[1024];
 static int event_count;
 
@@ -34,9 +41,9 @@ static int by_time(const void *a, const void *b)
 
 static void events_read(void)
 {
-    static const char *const names[3] = { "PORT_KEYS", "PORT_SHOTS", "PORT_EXIT" };
+    static const char *const names[4] = { "PORT_KEYS", "PORT_SHOTS", "PORT_EXIT", "PORT_PAD" };
 
-    for (int kind = 0; kind < 3; kind++) {
+    for (int kind = 0; kind < 4; kind++) {
         const char *s = SDL_getenv(names[kind]);
 
         while (s && *s && event_count < 1022) {
@@ -47,7 +54,10 @@ static void events_read(void)
             e->down = -1;
             if (*end == ':')
                 end++;
-            if (kind == 0) {
+            if (kind == 3) {
+                e->vk = (int)SDL_strtol(end, &end, 16);
+                e->pad = 1;
+            } else if (kind == 0) {
                 e->vk = (int)SDL_strtol(end, &end, 16);
                 e->down = 1;
                 events[++event_count] = *e;
@@ -73,8 +83,11 @@ static void events_play(void)
     for (; next < event_count && events[next].at <= SDL_GetTicks(); next++) {
         Event *e = &events[next];
 
-        if (e->down >= 0) {
-            win_key(e->vk, e->vk >= 0x21 && e->vk <= 0x2e, e->down, 0);
+        if (e->pad) {
+            pad_test(e->vk);
+        } else if (e->down >= 0) {
+            if (!replay_started())
+                win_key(e->vk, e->vk >= 0x21 && e->vk <= 0x2e, e->down, 0);
         } else if (e->file[0]) {
             SDL_Surface *s = picture ? SDL_CreateSurfaceFrom(width, height, SDL_PIXELFORMAT_ARGB8888, picture, width * 4) : NULL;
 
@@ -91,9 +104,10 @@ int video_start(int fullscreen)
 {
     events_read();
     if (!SDL_Init(SDL_INIT_VIDEO)
-        || !SDL_CreateWindowAndRenderer("Battery Check", 640, 480, SDL_WINDOW_RESIZABLE | (fullscreen ? SDL_WINDOW_FULLSCREEN : 0), &window, &renderer))
+        || !SDL_CreateWindowAndRenderer("Battery Check", 640, 480, WINDOW | (fullscreen ? SDL_WINDOW_FULLSCREEN : 0), &window, &renderer))
         return 0;
-    SDL_SetRenderVSync(renderer, 1);
+    SDL_SetRenderVSync(renderer, SDL_getenv("PORT_REPLAY") ? 0 : 1);
+    pad_start();
     atexit(video_stop);
     return 1;
 }
@@ -184,6 +198,7 @@ void video_events(void)
 
     events_play();
     while (SDL_PollEvent(&e)) {
+        pad_event(&e);
         switch (e.type) {
         case SDL_EVENT_QUIT:
             win_post(WM_CLOSE, 0, 0);
@@ -209,4 +224,5 @@ void video_events(void)
             break;
         }
     }
+    pad_keys();
 }

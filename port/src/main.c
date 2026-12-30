@@ -4,16 +4,19 @@
  */
 /* main.c: options, the player's files, and then the original's WinMain. */
 #include <SDL3/SDL.h>
+#include <SDL3/SDL_main.h>          /* on Windows: the names on the command line in UTF-8 */
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "port.h"
 
+extern char flag_453b58;
 extern int game_WinMain(void *instance, void *previous, char *command_line, int show);
 
 static const char help[] =
     "Battery Check\n\n"
     "  --game FOLDER   the folder with Battery.exe; without it the current one, or else the program's own. It is only read\n"
-    "  --save FOLDER   where saved games go; without it a folder of your own (--help names it)\n"
+    "  --save FOLDER   where saved games and settings go; without it a folder of your own (--help names it)\n"
     "  --fullscreen    start on the whole screen; Alt+Enter switches\n"
     "  --help          this text\n\n"
     "Anything else goes to the game as its own command line.\n\n"
@@ -24,8 +27,8 @@ static const char help[] =
 
 int main(int argc, char **argv)
 {
-    /* What the port doesn't have: DirectDraw, sound, the network, the registry, MMX and the crash dialog. */
-    static char line[1024] = "-noddraw -noddrawwin -nosound -nonetwork -noreg -nocpucheck -noerrtrap -nojoy";
+    /* What the port doesn't have: DirectDraw, the network, the look at the processor and the crash dialog. */
+    static char line[1024] = "-noddraw -noddrawwin -nonetwork -nocpucheck -noerrtrap";
     static char why[1536];
     const char *game = NULL, *save = NULL;
     char *own = SDL_GetPrefPath("", "batterycheck");
@@ -59,6 +62,7 @@ int main(int argc, char **argv)
         video_message("Battery Check", why);
         return 1;
     }
+    flag_453b58 = 1;                            /* a processor with MMX: there the floor of the second level has other pixels (draw.c) */
     if (!video_start(fullscreen)) {
         video_message("Battery Check", SDL_GetError());
         return 1;

@@ -33,3 +33,9 @@ tables from the palette at 0x4d7900; the log line comes when a level loads.
   stands exactly on a multiple of 32 lines and a tile is empty with one below it. LIKELY harmless: it can only mark too much as visible.
 - CONFIRMED (0x40c9d0, the same test): the plane in perspective is drawn in whole bands of 32 lines, also below a view whose height is no multiple
   of 32.
+- CONFIRMED (0x40d2b0 against 0x40c9d0, the same test; `tools/replay.py` with and without `nommx`): with MMX that plane has other pixels. The MMX
+  routine adds each byte by itself, the other one four at a time with the carry going to the next, and in the second half of every 16 pixels the
+  MMX one puts the mean of two texels before the texel in place of after it.
+- CONFIRMED (0x410e60 calls 0x4408b0; the port with another `qsort` gave other pixels in water from tick 902 of `binnen`): `colour_nearest` takes
+  the first of two colours that are equally near, and the candidates are sorted by brightness only. So `trans_lut` depends on the order in which
+  VC5's `qsort` leaves equal items.

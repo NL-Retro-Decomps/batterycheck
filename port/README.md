@@ -1,22 +1,48 @@
 # The port
 
-The game on Linux, compiled from the same `src/` that matches the original, on SDL3. **2026-12-28: the menu works and the first level plays, without
-sound.** Not there yet: sound, joysticks, settings that are kept, Windows and the browser. Later levels, loading and saving: not tried.
+The game on Linux, on Windows and in a browser, compiled from the same `src/` that matches the original, on SDL3. **2026-12-30: the menu and the three levels work, with
+music and sound.** In the recorded games they are the same as the original's, tick by tick and pixel by pixel. Saving and loading work too, and a saved
+game is the same file as the original's. Gamepads work in the menus too, which the original's joystick didn't.
+The Windows program was played under Wine only: nobody has played it on a real Windows yet.
 
 ## Build and run
 
 You need your own copy of the game, CMake 3.24, Python 3, gcc with 32-bit support, and the 32-bit development packages of X11 or Wayland (CMake
-names one that is missing). SDL3 is downloaded and built with it.
+names one that is missing). Sound needs the 32-bit library of PulseAudio, PipeWire or ALSA (the last also at build time). SDL3 is downloaded and built with it.
 
 ```sh
 cd port
 cmake --preset linux && cmake --build --preset linux -j 4
 build/linux/batterycheck --game ../original/game
-ctest --preset linux
+ctest --preset linux -j 4
 ```
 
-Arrow keys and Enter in the menu; Alt+Enter switches the whole screen on and off. `--help` lists the options and says where saved games go. The
+For Windows, on Linux with the package `g++-mingw-w64-i686`:
+
+```sh
+cmake --preset windows && cmake --build --preset windows -j 4
+```
+
+`build/windows/batterycheck.exe` needs nothing beside it. Put it in the folder of the game, or start it with `--game`.
+
+For a browser, with [Emscripten](https://emscripten.org) (`EMSDK` set to its folder, as its `emsdk_env.sh` does):
+
+```sh
+cmake --preset web && cmake --build --preset web -j 4
+python3 -m http.server --bind 127.0.0.1 --directory build/web/site
+```
+
+`build/web/site` is everything a web server needs, 2 MB, without anything of the game: the page asks for the player's own copy, a CD image, its
+`Setup.exe` or the folder of the installed game, and links to the image on the Internet Archive. The game's files and the saved games stay in that browser.
+
+Arrow keys and Enter in the menu; Alt+Enter switches the whole screen on and off. `--help` lists the options and says where saved games and settings go. The
 game's folder is only read.
+
+## Make a release
+
+Push a tag like `v1.0`. CI builds everything and makes a draft of a release with a `.zip` for Windows and a `.tar.gz` for Linux, without files of the
+game. Read it, try the downloads, and publish it on GitHub. `release/` has the readme for players, the text of the release and `pack.sh`, which
+puts a download together. The Linux program is built on Ubuntu 22.04, so that it also starts on older systems.
 
 ## How it works
 
@@ -24,12 +50,23 @@ game's folder is only read.
 |---|---|
 | gcc in place of VC5 | `tools/source.py` copies `src/` with C for the `__asm` blocks that stand between C. `src/` itself stays as it matches |
 | 668 variables that `src/` does not define | `src/vars.S`: one block with a label for each, written by `tools/vars.py` |
-| Their first values | `src/data.c` reads them from the player's own `Battery.exe`, and corrects the 281 pointers in them (`src/pointers.h`, addresses only) |
+| Their first values | `src/data.c` reads them from the player's own `Battery.exe`, and corrects the 285 pointers in them (`src/pointers.h`, addresses only) |
 | Windows | `compat/windows.h` and `src/win32.c`: the functions the game calls, as far as one window needs them. The game draws through GDI (`-noddraw -noddrawwin`) |
 | The window, keys, files | `src/video.c` and `src/files.c`, on SDL3 |
+| Joysticks | `src/pad.c`, on SDL3: joystick 1 for the game. Its menus only know the keyboard, so there the pad presses the keys |
+| The registry | `src/registry.c`: `settings.txt` in the folder of the saved games |
+| Addresses in a saved game | `src/saves.c` writes the original's numbers (`src/behaviour_list.h`), so each can read the other's |
+| `qsort` and `rand` | `src/libc.c`: with the original's order and numbers. The colours of water depend on the order of equal items |
 | Drawing in assembler | `src/draw.c`: C, 8 bits per pixel. `tests/drawtest.c` compares it with the original |
+| A browser | `web/game.js` keeps the files and starts the game, `web/index.html` is the page. The game waits inside its own loops, so it needs Emscripten's `ASYNCIFY` |
+| The game on a CD | `web/cd.js` unpacks a CD image or the installer in the browser ([the format](../docs/research/executables.md#the-installers-files)) |
 | Dialogs, the network, the debug window | `src/stubs.c`: left out |
-| Sound: GALAXY | `src/stubs.c`: to do. The mixer in C, SDL3 for the output |
+| Sound: GALAXY | The loaders are compiled from `src/galaxy/`. `src/galaxy.c`: the player and the mixer, which are assembler in the original, in C. `tests/soundtest.c` compares them with it |
+| The output of the sound | `src/audio.c`, on SDL3. 16 bits and stereo always; the original mixes the music further ahead |
+
+VC5 works out the arguments of a call from the last to the first, clang from the first to the last. Three calls take two random numbers each;
+`tools/source.py` writes their order out. WebAssembly also stops at a call with the wrong number of arguments, which x86 lets pass: the list
+`CALLS` in the same file has those.
 
 The game's files are compiled with `-O0`: some variables have two names, and an optimizing gcc takes them for two variables.
 
@@ -37,8 +74,15 @@ The game's files are compiled with `-O0`: some variables have two names, and an 
 
 - `tests/drawtest.c` puts the original's machine code at its own address, gives it and `src/draw.c` the same random pictures, tiles and layers, and
   compares the screens and masks. It needs `original/game/Battery.exe` and an x86 computer, so CI can't run it.
+- `tests/soundtest.c` does the same for `src/galaxy.c` with the music of each level: first as it is, then with random patterns that have every
+  effect, with samples of the game's kind over it. Every sample of the sound and every variable has to be the same.
+- `tools/replay.py port data/replays/*.txt` plays recorded games in the port and compares each tick with the original: the state and every pixel.
+  `tools/replay.py windows` does it with the Windows program under Wine, and `tools/replay.py web` with the browser's in Node. About a minute, without a window. It needs the game, and Wine for the original's side the first time. `src/replay.c` is the port's half of it.
+- `tests/page_test.py` uses the page as a player does, in Chromium or Firefox: it chooses the game's folder or CD image, plays, saves, loads the page again and
+  looks whether the saved game is still there and whether there was sound. It needs the game and Playwright.
+- `node tests/cd_test.js ../original/game ../original/cd/setup/Setup.exe` compares what `web/cd.js` unpacks with the installed game.
 - For a run without hands: `PORT_KEYS=2000:28,3000:0d` presses keys (milliseconds, Windows' key number in hexadecimal),
-  `PORT_SHOTS=2500:menu.bmp` saves the picture, `PORT_EXIT=4000` ends the program, `PORT_LOG=1` prints the game's log and `PORT_QUIET=1` leaves
+  `PORT_PAD=2000:1,2100:0` holds buttons of a gamepad that isn't there (`pad_test` in `src/pad.c` has the numbers), `PORT_SHOTS=2500:menu.bmp` saves the picture, `PORT_EXIT=4000` ends the program, `PORT_LOG=1` prints the game's log and `PORT_QUIET=1` leaves
   message boxes out. The menu came out the same as the original's under Wine, pixel for pixel (2026-12-28).
 
 ## Conventions

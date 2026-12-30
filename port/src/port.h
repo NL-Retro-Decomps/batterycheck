@@ -35,4 +35,26 @@ void video_events(void);                        /* hands what happened to win32.
 void win_post(unsigned int message, unsigned int wParam, int lParam);
 void win_key(int vk, int extended, int down, int repeat);
 
+/* pad.c: a gamepad or joystick */
+union SDL_Event;
+void pad_start(void);
+void pad_event(const union SDL_Event *e);
+void pad_keys(void);                            /* presses the keys of the menu */
+int pad_get(int *x, int *y, unsigned int *buttons);    /* for the game: -32768 to 32767, and Windows' buttons; 0 without a pad */
+void pad_test(int bits);
+
+/* saves.c: number and function of each behaviour, for replay.c */
+const void *saves_list(void);
+
+/* libc.c */
+void port_copy(void *to, const void *from, unsigned int size);
+
+/* audio.c: keeps the mixer out while the game changes something of the sound */
+void audio_lock(void);
+void audio_unlock(void);
+
+/* replay.c: for tools/replay.py */
+int replay_started(void);                       /* from the first level on the keys come from there */
+int replay_clock(int64_t *count);               /* 0 when the real clock counts */
+
 #endif

@@ -385,9 +385,11 @@ extern int layer_scrollx[8], layer_scrolly[8], persp_shade[], game_ticks;
 extern unsigned char tex_bg[256][256], shade_tables[][256];
 extern void persp_shade_build(void);
 
-/* 0x40c9d0: a layer as a floor and a ceiling with the texture tex_bg, two lines and 32 pixels at a time, where its masks have a bit. A pixel of
- * the texture gives two: itself, and its mean with the next one. The second line is the first with 1 added and subtracted in turn. */
-int layer_draw_persp(int layer, int unused)
+/* a layer as a floor and a ceiling with the texture tex_bg, two lines and 32 pixels at a time, where its masks have a bit. A pixel of
+ * the texture gives two: itself, and its mean with the next one. The second line is the first with 1 added and subtracted in turn.
+ * With MMX the original adds each byte by itself; without it, four at a time, and what one has too much goes to the next. With MMX it also puts
+ * the pixels of each pair the other way round in the second half of 16. */
+static void persp(int layer, int mmx)
 {
     unsigned int t = (unsigned int)game_ticks << 16;
     int sx = layer_scrollx[4] + (unsigned int)fixmul(t, lvl_layers.autox[layer]);
@@ -395,7 +397,6 @@ int layer_draw_persp(int layer, int unused)
     int cols = (layer_view_w + 31) >> 5;
     int y, i, j;
 
-    (void)unused;
     persp_shade_build();
     /* whole bands of 32 lines, so also a little below the view: win32.c leaves room there */
     for (y = 0; y < ((layer_view_h + 31) & ~31); y += 2) {
@@ -418,7 +419,17 @@ int layer_draw_persp(int layer, int unused)
                 continue;
             for (j = 0; j <= 16; j++)
                 pix[j] = shade[texture[((tex_x >> 16) + ((j * zoom * 2 + (j ? 0x8000 : 0)) >> 16)) & 0xff]];
-            if (count >= 32) {
+            if (count >= 32 && mmx) {
+                for (j = 0; j < 16; j++) {
+                    unsigned char two[2] = { pix[j] | 0x80, (unsigned char)(pix[j] + pix[j + 1]) >> 1 | 0x80 };
+                    int turned = j >> 2 & 1;
+
+                    for (int k = 0; k < 2; k++) {
+                        d[j * 2 + k] = two[k ^ turned];
+                        d[j * 2 + k + screen_pitch] = two[k ^ turned] + (k ? -1 : 1);
+                    }
+                }
+            } else if (count >= 32) {
                 for (j = 0; j < 16; j += 4) {
                     uint32_t a, b, two[2];
                     unsigned char both[8];
@@ -451,5 +462,7 @@ int layer_draw_persp(int layer, int unused)
             }
         }
     }
-    return 0;
 }
+
+int layer_draw_persp(int layer, int unused) { (void)unused; persp(layer, 0); return 0; }                         /* 0x40c9d0 */
+int layer_draw_persp_mmx(int layer, int unused) { (void)unused; persp(layer, 1); return 0; }                     /* 0x40d2b0 */

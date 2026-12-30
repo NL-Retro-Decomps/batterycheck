@@ -9,7 +9,6 @@
 #include <string.h>
 #include "windows.h"
 #include "port.h"
-#undef rand
 
 /* ---- memory, handles, time */
 static char some_handle[1];                     /* what has nothing behind it */
@@ -32,8 +31,14 @@ LPTOP_LEVEL_EXCEPTION_FILTER port_SetUnhandledExceptionFilter(LPTOP_LEVEL_EXCEPT
 void port_ExitProcess(UINT code) { exit(code); }
 void port_Sleep(DWORD ms) { SDL_Delay(ms); }
 DWORD port_timeGetTime(void) { return (DWORD)SDL_GetTicks(); }
-BOOL port_QueryPerformanceFrequency(LARGE_INTEGER *f) { f->QuadPart = 1000000; return 1; }
-BOOL port_QueryPerformanceCounter(LARGE_INTEGER *c) { c->QuadPart = SDL_GetTicksNS() / 1000; return 1; }
+BOOL port_QueryPerformanceFrequency(LARGE_INTEGER *f) { f->QuadPart = 10000000; return 1; }
+BOOL port_QueryPerformanceCounter(LARGE_INTEGER *c)
+{
+    int64_t n;
+
+    c->QuadPart = replay_clock(&n) ? n : (int64_t)(SDL_GetTicksNS() / 100);
+    return 1;
+}
 
 /* ---- files */
 static DWORD last_error;
@@ -71,17 +76,6 @@ FARPROC port_GetProcAddress(HMODULE m, LPCSTR name) { (void)m; (void)name; retur
 DWORD port_GetFileVersionInfoSizeA(LPCSTR a, DWORD *b) { (void)a; (void)b; return 0; }
 BOOL port_GetFileVersionInfoA(LPCSTR a, DWORD b, DWORD c, void *d) { (void)a; (void)b; (void)c; (void)d; return 0; }
 BOOL port_VerQueryValueA(const void *a, LPCSTR b, void **c, UINT *d) { (void)a; (void)b; (void)c; (void)d; return 0; }
-
-/* ---- the registry: not there yet, so the game takes its own settings each time */
-LONG port_RegOpenKeyExA(HKEY a, LPCSTR b, DWORD c, DWORD d, HKEY *e) { (void)a; (void)b; (void)c; (void)d; *e = 0; return 2; }
-LONG port_RegCreateKeyExA(HKEY a, LPCSTR b, DWORD c, LPSTR d, DWORD e, DWORD f, void *g, HKEY *h, DWORD *i)
-{ (void)a; (void)b; (void)c; (void)d; (void)e; (void)f; (void)g; (void)i; *h = 0; return 5; }
-LONG port_RegQueryValueExA(HKEY a, LPCSTR b, DWORD *c, DWORD *d, BYTE *e, DWORD *f)
-{ (void)a; (void)b; (void)c; (void)d; (void)e; (void)f; return 2; }
-LONG port_RegSetValueExA(HKEY a, LPCSTR b, DWORD c, DWORD d, const BYTE *e, DWORD f)
-{ (void)a; (void)b; (void)c; (void)d; (void)e; (void)f; return 5; }
-LONG port_RegFlushKey(HKEY a) { (void)a; return 0; }
-LONG port_RegCloseKey(HKEY a) { (void)a; return 0; }
 
 /* ---- drawing. A DC is the window's or a bitmap's. */
 typedef struct Bitmap { int width, height, pitch; unsigned char *pixels; } Bitmap;
@@ -186,7 +180,7 @@ LRESULT port_SendMessageA(HWND w, UINT m, WPARAM a, LPARAM b) { return w == the_
 BOOL port_MoveWindow(HWND w, int x, int y, int cx, int cy, BOOL r)
 { (void)w; (void)x; (void)y; (void)r; video_size(cx - win_border_w, cy - win_border_h); return 1; }
 BOOL port_GetClientRect(HWND w, RECT *r) { (void)w; r->left = r->top = 0; video_client(&r->right, &r->bottom); return 1; }
-BOOL port_GetWindowRect(HWND w, RECT *r) { return port_GetClientRect(w, r); }
+BOOL port_GetWindowRect(HWND w, RECT *r) { port_GetClientRect(w, r); r->right += win_border_w; r->bottom += win_border_h; return 1; }
 BOOL port_SetWindowTextA(HWND w, LPCSTR t) { (void)w; (void)t; return 1; }
 BOOL port_SetWindowPos(HWND a, HWND b, int c, int d, int e, int f, UINT g) { (void)a; (void)b; (void)c; (void)d; (void)e; (void)f; (void)g; return 1; }
 LONG port_SetWindowLongA(HWND a, int b, LONG c) { (void)a; (void)b; (void)c; return 0; }
@@ -268,21 +262,31 @@ BOOL port_PeekMessageA(MSG *m, HWND w, UINT a, UINT b, UINT c)
 BOOL port_TranslateMessage(const MSG *m) { (void)m; return 0; }
 LRESULT port_DispatchMessageA(const MSG *m) { return window_proc_of_game(m->hwnd, m->message, m->wParam, m->lParam); }
 
-/* ---- joysticks: not yet */
-MMRESULT port_joyGetPos(UINT n, JOYINFO *j) { (void)n; (void)j; return 167; }
-MMRESULT port_joyGetPosEx(UINT n, JOYINFOEX *j) { (void)n; (void)j; return 167; }
+/* ---- joystick 1: pad.c */
+MMRESULT port_joyGetPosEx(UINT n, JOYINFOEX *j)
+{
+    int x, y;
+    UINT buttons;
+
+    if (n != 0 || !pad_get(&x, &y, &buttons))
+        return 167;                             /* JOYERR_UNPLUGGED */
+    j->dwXpos = x + 0x8000;
+    j->dwYpos = y + 0x8000;
+    j->dwRpos = j->dwZpos = 0x8000;
+    j->dwButtons = buttons;
+    return 0;
+}
+
+MMRESULT port_joyGetPos(UINT n, JOYINFO *j)     /* the game only looks whether there is one */
+{
+    JOYINFOEX e;
+
+    (void)j;
+    return port_joyGetPosEx(n, &e);
+}
 
 /* ---- of Microsoft's C library */
 int port_stricmp(const char *a, const char *b) { return SDL_strcasecmp(a, b); }
 int port_strnicmp(const char *a, const char *b, size_t n) { return SDL_strncasecmp(a, b, n); }
 char *port_strlwr(char *s) { return SDL_strlwr(s); }
 char *port_strupr(char *s) { return SDL_strupr(s); }
-
-/* 0x440bf0: the same numbers as the original's rand(); nothing in the game calls srand */
-int port_rand(void)
-{
-    static unsigned int seed = 1;
-
-    seed = seed * 214013 + 2531011;
-    return seed >> 16 & 0x7fff;
-}
