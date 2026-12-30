@@ -198,6 +198,11 @@ it can be copied back into DREA.
 
 ## This project's traps
 
+- **Another compiler can take the arguments of a call in another order.** VC5 and gcc on x86 went from the last to the first here, clang for wasm32
+  from the first to the last. With two `rnd()` in one call the values change places: seen as particles with x and y mixed up, 646 ticks
+  into `boss.txt`. [generic]
+- **An address of the port can look like one of the original.** wasm32 memory starts low, so its heap lies in the original's 0x446000 to
+  0x4dd000; `tools/replay.py` translates only names and `Original` numbers. [battery]
 - **`LINK.EXE` gives another import order under Wine**: it sorts with `qsort` from `msvcrt.dll`, and Wine's differs for equal items. Use the
   CD's `REDIST/MSVCRT.DLL` (`tools/vc5-install.sh` copies it, `cl.sh --link` selects it). [generic]
 - **A `;` in a name ends the line in an `/ORDER` file**, and `/ORDER` puts the leading underscore on itself. [generic]

@@ -78,7 +78,9 @@ order; each step ends with `tools/check.sh` at 581 of 581, and each batch with `
    - Sound works: GALAXY's player and mixer in C. 2026-12-30: `port/tests/soundtest.c` finds no difference with the original's code in the
      music of the three levels and in random patterns, in every sample and variable.
    - Windows: built with MinGW from the same source. 2026-12-30: the 9 scripts are the same there too, under Wine.
-   - To do: the browser.
+   - The browser: built with Emscripten. 2026-12-30: the 9 scripts are the same there too, in Node; `port/tests/page_test.py` plays and saves in
+     Chromium and Firefox.
+   - To do: joysticks.
 4. **Releases**: CI builds the three; a version tag gets the Windows and Linux downloads. No game files in them.
 
 Beside that: the subsystems that [research/INDEX.md](research/INDEX.md) lists as open, and [research/open-questions.md](research/open-questions.md).

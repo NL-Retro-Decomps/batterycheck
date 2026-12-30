@@ -1,8 +1,8 @@
 # The port
 
-The game on Linux and Windows, compiled from the same `src/` that matches the original, on SDL3. **2026-12-30: the menu and the three levels work, with
+The game on Linux, on Windows and in a browser, compiled from the same `src/` that matches the original, on SDL3. **2026-12-30: the menu and the three levels work, with
 music and sound.** In the recorded games they are the same as the original's, tick by tick and pixel by pixel. Saving and loading work too, and a saved
-game is the same file as the original's. Not there yet: joysticks and the browser.
+game is the same file as the original's. Not there yet: joysticks.
 The Windows program was played under Wine only: nobody has played it on a real Windows yet.
 
 ## Build and run
@@ -25,6 +25,16 @@ cmake --preset windows && cmake --build --preset windows -j 4
 
 `build/windows/batterycheck.exe` needs nothing beside it. Put it in the folder of the game, or start it with `--game`.
 
+For a browser, with [Emscripten](https://emscripten.org) (`EMSDK` set to its folder, as its `emsdk_env.sh` does):
+
+```sh
+cmake --preset web && cmake --build --preset web -j 4
+python3 -m http.server --bind 127.0.0.1 --directory build/web/site
+```
+
+`build/web/site` is everything a web server needs, 2 MB, without anything of the game: the page asks for the player's own files. They and the saved
+games stay in that browser.
+
 Arrow keys and Enter in the menu; Alt+Enter switches the whole screen on and off. `--help` lists the options and says where saved games and settings go. The
 game's folder is only read.
 
@@ -41,9 +51,14 @@ game's folder is only read.
 | Addresses in a saved game | `src/saves.c` writes the original's numbers (`src/behaviour_list.h`), so each can read the other's |
 | `qsort` and `rand` | `src/libc.c`: with the original's order and numbers. The colours of water depend on the order of equal items |
 | Drawing in assembler | `src/draw.c`: C, 8 bits per pixel. `tests/drawtest.c` compares it with the original |
+| A browser | `web/game.js` keeps the files and starts the game, `web/index.html` is the page. The game waits inside its own loops, so it needs Emscripten's `ASYNCIFY` |
 | Dialogs, the network, the debug window | `src/stubs.c`: left out |
 | Sound: GALAXY | The loaders are compiled from `src/galaxy/`. `src/galaxy.c`: the player and the mixer, which are assembler in the original, in C. `tests/soundtest.c` compares them with it |
 | The output of the sound | `src/audio.c`, on SDL3. 16 bits and stereo always; the original mixes the music further ahead |
+
+VC5 works out the arguments of a call from the last to the first, clang from the first to the last. Three calls take two random numbers each;
+`tools/source.py` writes their order out. WebAssembly also stops at a call with the wrong number of arguments, which x86 lets pass: the list
+`CALLS` in the same file has those.
 
 The game's files are compiled with `-O0`: some variables have two names, and an optimizing gcc takes them for two variables.
 
@@ -54,7 +69,9 @@ The game's files are compiled with `-O0`: some variables have two names, and an 
 - `tests/soundtest.c` does the same for `src/galaxy.c` with the music of each level: first as it is, then with random patterns that have every
   effect, with samples of the game's kind over it. Every sample of the sound and every variable has to be the same.
 - `tools/replay.py port data/replays/*.txt` plays recorded games in the port and compares each tick with the original: the state and every pixel.
-  `tools/replay.py windows` does it with the Windows program under Wine. About a minute, without a window. It needs the game, and Wine for the original's side the first time. `src/replay.c` is the port's half of it.
+  `tools/replay.py windows` does it with the Windows program under Wine, and `tools/replay.py web` with the browser's in Node. About a minute, without a window. It needs the game, and Wine for the original's side the first time. `src/replay.c` is the port's half of it.
+- `tests/page_test.py` uses the page as a player does, in Chromium or Firefox: it chooses the game's folder, plays, saves, loads the page again and
+  looks whether the saved game is still there and whether there was sound. It needs the game and Playwright.
 - For a run without hands: `PORT_KEYS=2000:28,3000:0d` presses keys (milliseconds, Windows' key number in hexadecimal),
   `PORT_SHOTS=2500:menu.bmp` saves the picture, `PORT_EXIT=4000` ends the program, `PORT_LOG=1` prints the game's log and `PORT_QUIET=1` leaves
   message boxes out. The menu came out the same as the original's under Wine, pixel for pixel (2026-12-28).

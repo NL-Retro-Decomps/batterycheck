@@ -3,8 +3,8 @@
 # Additional attribution term under GPL section 7(b): see NOTICE.md
 name: Port
 
-# Builds the port (port/) for Linux and Windows and runs the tests that need nothing of the game. The Windows program is made on Linux and then
-# started on Windows; it can be downloaded from the run ("batterycheck-windows").
+# Builds the port (port/) for Linux, Windows and the browser and runs the tests that need nothing of the game. The Windows program is made on Linux and then
+# started on Windows; it and the web page can be downloaded from the run ("batterycheck-windows", "batterycheck-web").
 
 on:
   push:
@@ -82,3 +82,27 @@ jobs:
           ./batterycheck.exe --help | grep -- --game
           code=0; PORT_QUIET=1 ./batterycheck.exe --game . || code=$?
           test $code = 1
+
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # Emscripten 7.0.5
+    container: emscripten/emsdk@sha256:b65cf3fb6a6737d45401458342164e1e5a1f20b5917bc4dc6c445bae6a0f10c1
+    defaults:
+      run:
+        shell: bash
+        working-directory: port
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cmake --preset web
+      - run: cmake --build --preset web -j 4
+      - name: It starts
+        run: |
+          node -e "globalThis.window = globalThis; globalThis.location = {search: ''};     // what SDL looks at
+              require('./build/web/site/batterycheck.js')().then(game => game.callMain(['--help']))" | grep -- --game
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: batterycheck-web
+          path: port/build/web/site
