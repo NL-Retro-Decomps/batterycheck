@@ -67,15 +67,17 @@ def main(game, out, name="chromium", program=None):
         def start():
             page.click("#play")
             page.wait_for_timeout(2500)
+            opening = page.evaluate("window.loudest")       # nobody has pressed a key yet
             for _ in range(3):              # past the pictures, to the menu
                 key("Enter", 1200)
+            return opening
 
         page.goto(f"http://127.0.0.1:{server.server_address[1]}/index.html")
         page.wait_for_selector("#pick:not([hidden])")
         picture("1-choose")
         page.set_input_files("#folder" if Path(game).is_dir() else "#files", game)
         page.wait_for_selector("#ready:not([hidden])")
-        start()
+        opening = start()
         page.wait_for_timeout(2500)
         page.keyboard.down("ArrowRight")
         page.wait_for_timeout(1500)
@@ -93,8 +95,8 @@ def main(game, out, name="chromium", program=None):
         kept = page.evaluate(saved)
         browser.close()
     errors = [x for x in lines if "error" in x.lower() or "abort" in x.lower()]
-    print(f"{name}: saved {ok}, still there after loading the page again {kept}, loudest sound {loudest:.3f}, errors: {errors or 'none'}")
-    return 0 if ok and kept and loudest > 0.01 and not errors else 1
+    print(f"{name}: saved {ok}, still there after loading the page again {kept}, sound of the menu opening {opening:.3f}, loudest {loudest:.3f}, errors: {errors or 'none'}")
+    return 0 if ok and kept and opening > 0.01 and loudest > 0.01 and not errors else 1
 
 
 if __name__ == "__main__":
