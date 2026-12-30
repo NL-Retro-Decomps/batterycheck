@@ -18,6 +18,11 @@ static const struct { int number; Behaviour *function; } list[] = {
 };
 #define COUNT (sizeof list / sizeof *list)
 
+const void *saves_list(void)
+{
+    return list;
+}
+
 int saves_number(Behaviour *f)
 {
     for (size_t i = 0; i < COUNT; i++)

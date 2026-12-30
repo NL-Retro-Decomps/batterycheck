@@ -67,6 +67,10 @@ int galaxy_output_start(void *window, int flags, int ms)
     err = galaxy_output_prepare(window, (flags & 4) | CF_STEREO | CF_16BIT, ms);
     if (err)
         return err;
+    /* A sample keeps the tick it began, and 0 means music. The original has mixed ahead before the game's first sample, 40 ms after this; a browser
+     * asks for its first sound later than that, and the sound of the menu opening stayed silent. */
+    if (!gal_45ceac)
+        gal_45ceac = 1;
     output = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, fill, NULL);
     if (!output) {
         SDL_Log("no sound: %s", SDL_GetError());

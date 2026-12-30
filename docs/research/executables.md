@@ -60,9 +60,27 @@ Not part of the decompilation.
 
 | File | What | Notes |
 |---|---|---|
-| `cd/setup/Setup.exe` | installer wizard | 12 MB overlay at file offset 0x18a00, magic `DiDi`, then `0xDEADBABE`; holds the game files and a DirectX 5 redistributable (`Redist\DirectX\…` names). Compressed, format not decoded: `original/game` came from running it under Wine (`original/README.md`) |
+| `cd/setup/Setup.exe` | installer wizard | 12 MB overlay at file offset 0x18a00, magic `DiDi`, then `0xDEADBABE`; holds the game files and a DirectX 5 redistributable (`Redist\DirectX\…` names). Its format: "The installer's files" below: `original/game` came from running it under Wine (`original/README.md`) |
 | `cd/AutoRun.exe` | CD autorun menu | 2237-byte overlay, magic `DEADBABE`, `-AR-` |
 | `game/UnInst.exe` | uninstaller | reads `UnInst.j2` (magic `DDUnInst`), the install log the installer writes |
+
+## The installer's files
+
+CONFIRMED (2026-12-30): `port/web/cd.js` takes the 12 files the port needs out of `Setup.exe` with this, the same as `original/game` byte for byte
+(`port/tests/cd_test.js`); an experiment did it with all 14 that the installer copies. The overlay starts with 40 bytes: `DiDi`, `0xDEADBABE` and
+numbers whose meaning is unknown. Then a record for each file, all numbers little-endian:
+
+| Offset | What |
+|---|---|
+| 0 | `FILE` |
+| 4 | size of the file, 32 bits |
+| 8 | bytes of packed data after the name, 32 bits |
+| 12 | unknown |
+| 24 | number of the group, 16 bits: 0 programs and readme, 1 animations, data and tiles, 2 levels, 3 music, 4 and up DirectX (STRONGLY SUPPORTED: only 0 to 3 were unpacked) |
+| 28 | length of the name, 16 bits; then the name |
+
+The packed data: a 16-bit size for each block of 16384 bytes of the file, then the blocks. A block is the CRC-32 of its contents and a piece of a zlib
+stream. The pieces of all files in a group are one stream, so only the first file of a group starts with a zlib header.
 
 ## Toolchain install notes (2026-11-17)
 

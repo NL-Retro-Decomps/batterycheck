@@ -12,6 +12,11 @@
 #include <string.h>
 
 /* everything is one calling convention here */
+#undef __stdcall
+#undef __cdecl
+#undef __fastcall
+#undef __declspec
+#undef WINAPI
 #define __stdcall
 #define __cdecl
 #define __fastcall
@@ -38,7 +43,7 @@ typedef LONG (*LPTOP_LEVEL_EXCEPTION_FILTER)(void *);
 typedef union { struct { DWORD LowPart; LONG HighPart; }; long long QuadPart; } LARGE_INTEGER;
 typedef struct { LONG x, y; } POINT;
 typedef struct tagRECT { LONG left, top, right, bottom; } RECT;
-typedef struct { HWND hwnd; UINT message; WPARAM wParam; LPARAM lParam; DWORD time; POINT pt; } MSG;
+typedef struct tagMSG { HWND hwnd; UINT message; WPARAM wParam; LPARAM lParam; DWORD time; POINT pt; } MSG;
 typedef struct { HDC hdc; BOOL fErase; RECT rcPaint; BOOL fRestore, fIncUpdate; BYTE rgbReserved[32]; } PAINTSTRUCT;
 typedef struct {
     UINT style; WNDPROC lpfnWndProc; int cbClsExtra, cbWndExtra; HINSTANCE hInstance; HICON hIcon; HCURSOR hCursor;
@@ -371,5 +376,6 @@ typedef struct { DWORD dwLength, dwMemoryLoad, dwTotalPhys, dwAvailPhys, dwTotal
 #define strupr port_strupr
 #define rand port_rand
 #define qsort port_qsort
+void port_qsort(void *, size_t, size_t, int (*)(const void *, const void *));
 
 #endif
