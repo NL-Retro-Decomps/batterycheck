@@ -4,10 +4,10 @@
 # Additional attribution term under GPL section 7(b): see NOTICE.md
 """Play the browser version as somebody would: choose the game's folder on the page, start a level, save it, load the page again and load the game.
 
-    page_test.py GAME_FOLDER OUT_FOLDER [chromium|firefox [PROGRAM]]
+    page_test.py GAME OUT_FOLDER [chromium|firefox [PROGRAM]]
 
-It serves port/build/web/site on this computer only, and puts pictures in OUT_FOLDER. Needs Playwright (pip install playwright, playwright install); PROGRAM is a
-browser to use in place of Playwright's own."""
+GAME is the folder of the installed game, a CD image or Setup.exe. It serves port/build/web/site on this computer only, and puts pictures in
+OUT_FOLDER. Needs Playwright (pip install playwright, playwright install); PROGRAM is a browser to use in place of Playwright's own."""
 import functools
 import http.server
 import sys
@@ -73,7 +73,7 @@ def main(game, out, name="chromium", program=None):
         page.goto(f"http://127.0.0.1:{server.server_address[1]}/index.html")
         page.wait_for_selector("#pick:not([hidden])")
         picture("1-choose")
-        page.set_input_files("#folder", game)
+        page.set_input_files("#folder" if Path(game).is_dir() else "#files", game)
         page.wait_for_selector("#ready:not([hidden])")
         start()
         page.wait_for_timeout(2500)
