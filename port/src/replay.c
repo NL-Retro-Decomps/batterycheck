@@ -7,6 +7,15 @@
 #include <SDL3/SDL.h>
 #include "port.h"
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+/* nobody can look into the memory of a page from outside: port/web/replay.js answers replay.py's questions during the stop */
+EM_JS(void, page_stop, (int kind, void *memory, const void *behaviours), {
+    if (Module['replayStop'])
+        Module['replayStop'](kind, memory, behaviours);
+})
+#endif
+
 /* at the unused end of the page of .data, where replay.py has them in the original too */
 typedef struct {
     uint32_t enabled, mode, seq, ack, kind, stops;
@@ -14,12 +23,21 @@ typedef struct {
 } Replay;
 #define SHARED ((volatile Replay *)(game_memory + 0x4dc800 - GAME_MEMORY_START))
 
+static int started;
+
+int replay_started(void)
+{
+    return started;
+}
+
 /* kind 1: a level starts (rnd_seed), 2: a tick (game_tick), 3: a frame is ready (screen_unlock) */
 void port_stop(int kind)
 {
     volatile Replay *r = SHARED;
     static int on = -1;
+#ifndef __EMSCRIPTEN__
     uint32_t n;
+#endif
 
     if (on < 0) {
         on = SDL_getenv("PORT_REPLAY") != NULL;
@@ -28,13 +46,18 @@ void port_stop(int kind)
     }
     if (!on || !(kind == 1 ? r->enabled : r->stops))
         return;
+    started = 1;
     r->kind = kind;
+#ifdef __EMSCRIPTEN__
+    page_stop(kind, game_memory, saves_list());
+#else
     n = r->seq + 1;
     SDL_MemoryBarrierRelease();
     r->seq = n;
     while (r->ack != n)
         SDL_CPUPauseInstruction();
     SDL_MemoryBarrierAcquire();
+#endif
 }
 
 int replay_clock(int64_t *count)

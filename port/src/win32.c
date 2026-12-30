@@ -262,9 +262,28 @@ BOOL port_PeekMessageA(MSG *m, HWND w, UINT a, UINT b, UINT c)
 BOOL port_TranslateMessage(const MSG *m) { (void)m; return 0; }
 LRESULT port_DispatchMessageA(const MSG *m) { return window_proc_of_game(m->hwnd, m->message, m->wParam, m->lParam); }
 
-/* ---- joysticks: not yet */
-MMRESULT port_joyGetPos(UINT n, JOYINFO *j) { (void)n; (void)j; return 167; }
-MMRESULT port_joyGetPosEx(UINT n, JOYINFOEX *j) { (void)n; (void)j; return 167; }
+/* ---- joystick 1: pad.c */
+MMRESULT port_joyGetPosEx(UINT n, JOYINFOEX *j)
+{
+    int x, y;
+    UINT buttons;
+
+    if (n != 0 || !pad_get(&x, &y, &buttons))
+        return 167;                             /* JOYERR_UNPLUGGED */
+    j->dwXpos = x + 0x8000;
+    j->dwYpos = y + 0x8000;
+    j->dwRpos = j->dwZpos = 0x8000;
+    j->dwButtons = buttons;
+    return 0;
+}
+
+MMRESULT port_joyGetPos(UINT n, JOYINFO *j)     /* the game only looks whether there is one */
+{
+    JOYINFOEX e;
+
+    (void)j;
+    return port_joyGetPosEx(n, &e);
+}
 
 /* ---- of Microsoft's C library */
 int port_stricmp(const char *a, const char *b) { return SDL_strcasecmp(a, b); }

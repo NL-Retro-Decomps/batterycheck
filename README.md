@@ -8,7 +8,7 @@
 <!-- status -->
 | Matching | Port | Progress |
 |---|---|---|
-| 413 of 413 functions (100.0%) | [Linux and Windows: the three levels play, with sound](port/README.md) | [All functions](https://nl-retro-decomps.github.io/batterycheck/progress/BATTERYPROGRESS.HTML) |
+| 413 of 413 functions (100.0%) | [Linux, Windows and browser: the three levels play, with sound](port/README.md) | [All functions](https://nl-retro-decomps.github.io/batterycheck/progress/BATTERYPROGRESS.HTML) |
 <!-- /status -->
 
 <img src="docs/media/cover.jpg" width="220" alt="The cover of the CD-ROM: Batteryman, a yellow and orange robot with a battery for a body, leaps below the Battery Check logo. Dutch text: Actie loopt van 9 mei t/m 20 juni 1998, and Gratis cd-rom bij inlevering van 15 lege batterijen">
@@ -16,7 +16,7 @@
 </div>
 
 > [!IMPORTANT]
-> **The game is not included.** You need your own copy of the Battery Check CD. Nothing here changes or redistributes the original files.
+> **The game is not included.** You need your own copy of the Battery Check CD; the Internet Archive keeps an image of it. Nothing here changes or redistributes the original files.
 
 A study of **Battery Check** (1998), a Dutch Windows 95 platform game that Orange Games made for Stibat's battery-recycling campaign, and a
 rebuild of its program in C that compiles back to the same machine code.
@@ -38,7 +38,7 @@ All of these are the original `Battery.exe`, captured under Wine.
 
 ## Play
 
-The port for Linux and Windows is being made: the menu and the three levels work, with sound. [port/README.md](port/README.md) says how to build it.
+The port for Linux, Windows and the browser is being made: the menu and the three levels work, with sound. [port/README.md](port/README.md) says how to build it.
 
 The matching source also runs inside the original, as a hybrid: `tools/vc5/hybrid.py` links every function we have written
 into a new section of the original `Battery.exe` and jumps there from each original function, so the game plays with our code in it. After
@@ -147,7 +147,7 @@ files the notes were made with, and `tools/setup.sh` compares yours with it.
 | `docs/research/` | [What has been established](docs/research/INDEX.md) about the game, by subsystem, and [open questions](docs/research/open-questions.md) |
 | `docs/reference/` | [Running the original](docs/reference/running-the-original.md), and traps from earlier projects |
 | `docs/progress/` | The generated progress pages |
-| `port/` | [The port](port/README.md): `src/` on SDL3, for now on Linux only |
+| `port/` | [The port](port/README.md): `src/` on SDL3, for Linux, Windows and the browser |
 
 ## Contributing
 

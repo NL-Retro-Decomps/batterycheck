@@ -35,14 +35,14 @@ add_library(original OBJECT ${GAME} ${ZLIB})
 add_library(loaders OBJECT ${GALAXY})           # the half of the sound library that is C
 foreach(library original loaders)
     target_compile_options(${library} PRIVATE -std=gnu89 -w -O0 -fno-builtin -fwrapv -fno-strict-aliasing -fsigned-char -fno-stack-protector
-        -malign-double)
+        $<IF:$<BOOL:${EMSCRIPTEN}>,-Wno-incompatible-function-pointer-types,-malign-double>)
 endforeach()
 target_compile_definitions(original PRIVATE WinMain=game_WinMain)
 target_include_directories(original PRIVATE compat)
 target_include_directories(loaders PRIVATE compat)
 
 # ---- SDL3
-if(NOT WIN32)
+if(NOT WIN32 AND NOT EMSCRIPTEN)
     include(cmake/lib32.cmake)
 endif()
 include(FetchContent)
@@ -64,10 +64,24 @@ configure_file(${CMAKE_CURRENT_SOURCE_DIR}/../LICENSE ${CMAKE_CURRENT_BINARY_DIR
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/../NOTICE.md ${CMAKE_CURRENT_BINARY_DIR}/NOTICE.md COPYONLY)
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/../LICENSES/MIT.txt ${CMAKE_CURRENT_BINARY_DIR}/LICENSES/MIT.txt COPYONLY)
 
-add_executable(batterycheck src/main.c src/audio.c src/data.c src/draw.c src/files.c src/galaxy.c src/libc.c src/registry.c src/replay.c src/saves.c src/stubs.c src/video.c src/win32.c src/vars.S)
+add_executable(batterycheck src/main.c src/audio.c src/data.c src/draw.c src/files.c src/galaxy.c src/libc.c src/pad.c src/registry.c src/replay.c src/saves.c src/stubs.c src/video.c src/win32.c src/vars.S)
 target_compile_options(batterycheck PRIVATE $<$<COMPILE_LANGUAGE:C>:-std=gnu11 -Wall -Wextra -fno-strict-aliasing>)
 target_include_directories(batterycheck PRIVATE compat src)
 target_link_libraries(batterycheck PRIVATE original loaders SDL3::SDL3 m)
+if(EMSCRIPTEN)
+    # The game waits in the middle of its own functions, for the next frame or a key; a page can't, so ASYNCIFY makes the program leave and return.
+    target_link_options(batterycheck PRIVATE -sASYNCIFY -sASYNCIFY_STACK_SIZE=65536 -sSTACK_SIZE=1048576 -sALLOW_MEMORY_GROWTH -sMODULARIZE
+        -sEXPORT_NAME=BatteryCheck -sINVOKE_RUN=0 -sEXIT_RUNTIME -sENVIRONMENT=web,node -sEXPORTED_RUNTIME_METHODS=FS,ENV,callMain,HEAPU8 -lidbfs.js)
+    # everything a web server needs, in one folder
+    set(SITE ${CMAKE_CURRENT_BINARY_DIR}/site)
+    set(PAGE web/index.html web/index.js web/game.js web/cd.js)
+    add_custom_target(site ALL
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${SITE}/LICENSES
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${PAGE} ../LICENSE ../NOTICE.md
+            $<TARGET_FILE:batterycheck> $<TARGET_FILE_DIR:batterycheck>/batterycheck.wasm ${SITE}
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ../LICENSES/MIT.txt ${SITE}/LICENSES
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} DEPENDS batterycheck ${PAGE})
+endif()
 if(WIN32)
     set_target_properties(batterycheck PROPERTIES WIN32_EXECUTABLE ON)      # no console window
     target_link_options(batterycheck PRIVATE -static)                       # nothing to install beside it

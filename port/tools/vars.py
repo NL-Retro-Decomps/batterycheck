@@ -29,7 +29,7 @@ DATA, DATA_END, DATA_FILE = 0x448000, 0x44E5C0, 0x46C00     # the game's own par
 # These look like an address and are not one: text of three letters, and two start-up functions of the C library.
 TEXT = {0x44800C, 0x448018, 0x44A140, 0x44A14C, 0x44A158, 0x44A1A4, 0x44A208, 0x44A51C, 0x44A6F8, 0x44D854}
 MORE = (0x44E7C4, 0x44E84C, 0x44E850, 0x44E854, 0x44E858)     # GALAXY's: the text of its version, and four waves
-CODE = {0x440F50: 'memcpy'}                                  # what a pointer to code points to
+CODE = {0x440F50: 'port_copy'}                               # what a pointer to code points to
 
 
 def symbols(path):
@@ -105,8 +105,11 @@ def main():
     text = ['/* Written by port/tools/vars.py: do not edit. The variables of the game, each at its place in one block. */',
             '#if defined(__ELF__) || defined(__wasm__)', '#define NAME(x) x', '#else', '#define NAME(x) _##x', '#endif',
             '#ifdef __ELF__', '#define HIDE(x) .hidden x', '#else', '#define HIDE(x)', '#endif',
-            '#define VAR(name, at) .globl NAME(name); HIDE(NAME(name)); .set NAME(name), NAME(game_memory) + at - 0x%x' % START,
-            '    .bss', '    .balign 4096', '    .globl NAME(game_memory)', 'NAME(game_memory):', '    .skip 0x%x' % (END - START), '']
+            '#ifdef __wasm__', '#define DATA(x) .type x, @object; .size x, 4', '#else', '#define DATA(x)', '#endif',
+            '#define VAR(name, at) .globl NAME(name); HIDE(NAME(name)); .set NAME(name), NAME(game_memory) + at - 0x%x; DATA(name)' % START,
+            '#ifdef __wasm__', '    .section .bss.game_memory,"",@', '    .type game_memory, @object', '    .size game_memory, 0x%x' % (END - START),
+            '    .p2align 12', '#else', '    .bss', '    .balign 4096', '#endif',
+            '    .globl NAME(game_memory)', 'NAME(game_memory):', '    .skip 0x%x' % (END - START), '']
     text += ['VAR(%s, 0x%x)' % (n, a) for a, n in rows]
     text += ['', '#ifdef __ELF__', '    .section .note.GNU-stack,"",@progbits', '#endif', '']
     text = '\n'.join(text)

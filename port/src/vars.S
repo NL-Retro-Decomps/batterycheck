@@ -9,9 +9,21 @@
 #else
 #define HIDE(x)
 #endif
-#define VAR(name, at) .globl NAME(name); HIDE(NAME(name)); .set NAME(name), NAME(game_memory) + at - 0x446000
+#ifdef __wasm__
+#define DATA(x) .type x, @object; .size x, 4
+#else
+#define DATA(x)
+#endif
+#define VAR(name, at) .globl NAME(name); HIDE(NAME(name)); .set NAME(name), NAME(game_memory) + at - 0x446000; DATA(name)
+#ifdef __wasm__
+    .section .bss.game_memory,"",@
+    .type game_memory, @object
+    .size game_memory, 0x97000
+    .p2align 12
+#else
     .bss
     .balign 4096
+#endif
     .globl NAME(game_memory)
 NAME(game_memory):
     .skip 0x97000
