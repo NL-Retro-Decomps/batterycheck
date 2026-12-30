@@ -64,7 +64,7 @@ configure_file(${CMAKE_CURRENT_SOURCE_DIR}/../LICENSE ${CMAKE_CURRENT_BINARY_DIR
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/../NOTICE.md ${CMAKE_CURRENT_BINARY_DIR}/NOTICE.md COPYONLY)
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/../LICENSES/MIT.txt ${CMAKE_CURRENT_BINARY_DIR}/LICENSES/MIT.txt COPYONLY)
 
-add_executable(batterycheck src/main.c src/audio.c src/data.c src/draw.c src/files.c src/galaxy.c src/libc.c src/registry.c src/replay.c src/saves.c src/stubs.c src/video.c src/win32.c src/vars.S)
+add_executable(batterycheck src/main.c src/audio.c src/data.c src/draw.c src/files.c src/galaxy.c src/libc.c src/pad.c src/registry.c src/replay.c src/saves.c src/stubs.c src/video.c src/win32.c src/vars.S)
 target_compile_options(batterycheck PRIVATE $<$<COMPILE_LANGUAGE:C>:-std=gnu11 -Wall -Wextra -fno-strict-aliasing>)
 target_include_directories(batterycheck PRIVATE compat src)
 target_link_libraries(batterycheck PRIVATE original loaders SDL3::SDL3 m)

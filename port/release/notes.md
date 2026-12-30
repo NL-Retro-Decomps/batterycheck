@@ -11,6 +11,6 @@ Battery Check for today's Windows and Linux. This is only the program: **you nee
 
 - The program isn't signed, so Windows can warn you the first time.
 - Saved games go to a folder of your own. The game's own files are never changed.
-- Joysticks don't work yet.
+- Gamepads work.
 
 This is a fan project, not affiliated with Orange Games or Stibat. There are no game files in these downloads.

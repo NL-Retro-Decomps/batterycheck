@@ -80,7 +80,7 @@ order; each step ends with `tools/check.sh` at 581 of 581, and each batch with `
    - Windows: built with MinGW from the same source. 2026-12-30: the 9 scripts are the same there too, under Wine.
    - The browser: built with Emscripten. 2026-12-30: the 9 scripts are the same there too, in Node; `port/tests/page_test.py` plays and saves in
      Chromium and Firefox.
-   - To do: joysticks.
+   - Gamepads: `port/src/pad.c`. Only tried with SDL's virtual one and a simulated one in a browser.
 4. **Releases**: CI builds the three. A tag like `v1.0` makes a draft of a release with the Windows and Linux downloads, without game files
    ([port/README.md](../port/README.md), "Make a release"). To do: the first one.
 

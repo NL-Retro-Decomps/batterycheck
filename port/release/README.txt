@@ -52,7 +52,13 @@ Keys
     Escape             menu: save, load, stop
     Alt+Enter          full screen
 
-Joysticks don't work yet.
+With a gamepad:
+
+    stick or cross     walk, look up and down; choose in the menu
+    A                  jump; yes in the menu
+    X or B             change a battery, press a button
+    Start              menu
+    Back               pause
 
 Your saved games and settings are in %APPDATA%\batterycheck (Windows) or
 ~/.local/share/batterycheck (Linux).

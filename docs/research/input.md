@@ -35,7 +35,9 @@ measured with `tools/experiments/rules.py keys` and `cheats`; the output is in `
 ### Joystick
 
 - CONFIRMED (0x423a80, 0x40f2a0, 0x40f100; code): joystick 1 through winmm, polled every third tick, works beside the keyboard. An axis counts
-  from 16000 of 32768. Button 1 is space, button 2 the jump, button 9 the pause. `-nojoy` turns it off.
+  from 16000 of 32768. Button 1 is space, button 2 the jump, button 9 the pause. `-nojoy` turns it off. The same code runs in the
+  port with a virtual gamepad (2026-12-30): walking, the jump and the pause work so; the original was not run with a joystick. Its menus read the
+  keyboard only (0x40c4f0).
 
 ### Mouse
 
