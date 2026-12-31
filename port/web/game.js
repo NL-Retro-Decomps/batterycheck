@@ -42,6 +42,7 @@ class BatteryCheckGame {
             onExit: code => this.stopped(code ? `The game stopped with error ${code}.` : ''),
         });
         const {FS, IDBFS} = this.module;
+        IDBFS.quit = () => {};                  // it closes the storage when the game ends, also while a file is on its way there
         FS.mkdir('/game');
         FS.mkdir('/save');
         FS.mount(IDBFS, {}, '/game');

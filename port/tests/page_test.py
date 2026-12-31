@@ -10,6 +10,7 @@ GAME is the folder of the installed game, a CD image or Setup.exe. It serves por
 OUT_FOLDER. Needs Playwright (pip install playwright, playwright install); PROGRAM is a browser to use in place of Playwright's own."""
 import functools
 import http.server
+import os
 import sys
 import threading
 from pathlib import Path
@@ -110,9 +111,23 @@ def main(game, out, name="chromium", program=None):
             page.evaluate(f"hold({button}, false)")
             page.wait_for_timeout(wait)
         with_pad = page.evaluate(saved)
+
+        # stop in a level (the music fades out), then in the main menu, and past the credits: the page comes back
+        page.set_default_timeout(15000)
+        try:
+            for keys in ["Escape", "ArrowDown", "ArrowDown", "Enter"], ["ArrowDown", "ArrowDown", "Enter"]:
+                for k in keys:
+                    key(k, 1500)
+                page.wait_for_timeout(1500)
+                picture("5-stopped" if keys[0] == "Escape" else "6-credits")
+            page.keyboard.down("Enter")
+            page.wait_for_selector("#ready:not([hidden])")
+        except Exception as error:
+            print(f"{name}: the page hangs after stopping in a level: {str(error).splitlines()[0]}", flush=True)
+            os._exit(1)                 # then it doesn't let itself be closed either
         browser.close()
     errors = [x for x in lines if "error" in x.lower() or "abort" in x.lower()]
-    print(f"{name}: saved {ok}, still there after loading the page again {kept}, sound of the menu opening {opening:.3f}, loudest {loudest:.3f}, saved with a gamepad {with_pad}, errors: {errors or 'none'}")
+    print(f"{name}: saved {ok}, still there after loading the page again {kept}, sound of the menu opening {opening:.3f}, loudest {loudest:.3f}, saved with a gamepad {with_pad}, stopped in a level True, errors: {errors or 'none'}")
     return 0 if ok and kept and with_pad and opening > 0.01 and loudest > 0.01 and not errors else 1
 
 

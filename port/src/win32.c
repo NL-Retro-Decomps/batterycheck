@@ -29,7 +29,12 @@ BOOL port_DuplicateHandle(HANDLE a, HANDLE b, HANDLE c, HANDLE *to, DWORD d, BOO
 DWORD port_SuspendThread(HANDLE h) { (void)h; return 0; }
 LPTOP_LEVEL_EXCEPTION_FILTER port_SetUnhandledExceptionFilter(LPTOP_LEVEL_EXCEPTION_FILTER f) { (void)f; return 0; }
 void port_ExitProcess(UINT code) { exit(code); }
-void port_Sleep(DWORD ms) { SDL_Delay(ms); }
+static Uint64 slept;                            /* when the game last waited */
+void port_Sleep(DWORD ms)
+{
+    SDL_Delay(ms);
+    slept = SDL_GetTicks();
+}
 DWORD port_timeGetTime(void) { return (DWORD)SDL_GetTicks(); }
 BOOL port_QueryPerformanceFrequency(LARGE_INTEGER *f) { f->QuadPart = 10000000; return 1; }
 BOOL port_QueryPerformanceCounter(LARGE_INTEGER *c)
@@ -252,6 +257,11 @@ short port_GetKeyState(int vk) { return port_GetAsyncKeyState(vk); }
 BOOL port_PeekMessageA(MSG *m, HWND w, UINT a, UINT b, UINT c)
 {
     (void)w; (void)a; (void)b; (void)c;
+#ifdef __EMSCRIPTEN__
+    /* A browser plays sound only when the program waits. music_fade waits for the sound, but without a Sleep: for ever */
+    if (SDL_GetTicks() - slept >= 20)
+        port_Sleep(1);
+#endif
     if (queue_read == queue_write)
         video_events();
     if (queue_read == queue_write)
