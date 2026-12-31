@@ -19,6 +19,7 @@ static const char help[] =
     "                  asks for it once and copies the game to its own folder\n"
     "  --save FOLDER   where saved games and settings go; without it a folder of your own (--help names it)\n"
     "  --fullscreen    start on the whole screen; Alt+Enter switches\n"
+    "  --scene NAME    start at an interesting place; --scene list names them. F5 starts it again, F6 and F7 go to the next and the last\n"
     "  --help          this text\n\n"
     "Anything else goes to the game as its own command line.\n\n"
     "Based on the Battery Check decompilation by NL Retro Decomps\n"
@@ -31,7 +32,7 @@ int main(int argc, char **argv)
     /* What the port doesn't have: DirectDraw, the network, the look at the processor and the crash dialog. */
     static char line[1024] = "-noddraw -noddrawwin -nonetwork -nocpucheck -noerrtrap";
     static char why[1536];
-    const char *game = NULL, *save = NULL;
+    const char *game = NULL, *save = NULL, *level = NULL;
     char *own = SDL_GetPrefPath("", "batterycheck");
     int fullscreen = 0;
 
@@ -42,6 +43,16 @@ int main(int argc, char **argv)
             save = argv[++i];
         } else if (strcmp(argv[i], "--fullscreen") == 0) {
             fullscreen = 1;
+        } else if (strcmp(argv[i], "--scene") == 0) {
+            const char *name = i + 1 < argc ? argv[++i] : "list";
+
+            level = scene_choose(name);
+            if (!level) {
+                if (strcmp(name, "list") != 0)
+                    fprintf(stderr, "There is no scene %s.\n", name);
+                scene_list();
+                return strcmp(name, "list") != 0;
+            }
         } else if (strcmp(argv[i], "--help") == 0) {
             printf("%s\nSaved games: %s\n", help, own ? own : ".");
             return 0;
@@ -51,6 +62,8 @@ int main(int argc, char **argv)
             snprintf(line + n, sizeof line - n, " %s", argv[i]);
         }
     }
+    if (level)                                  /* the original's own way to start with a level, without its menu */
+        snprintf(line + strlen(line), sizeof line - strlen(line), " %s", level);
     if (!save)
         save = own ? own : ".";
     files_init(game ? game : ".", save);

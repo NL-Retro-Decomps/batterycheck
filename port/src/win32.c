@@ -243,6 +243,8 @@ void win_post(unsigned int message, unsigned int wParam, int lParam)
 /* a key goes to the game's keyboard hook at once, as the hook of Windows is called when the message is taken */
 void win_key(int vk, int extended, int down, int repeat)
 {
+    if (down && !repeat && vk >= 0x74 && vk <= 0x76)           /* F5, F6, F7 */
+        scene_again(vk == 0x74 ? 0 : vk == 0x75 ? 1 : -1);
     key_down[vk & 255] = down != 0;
     if (key_hook)
         key_hook(0, vk, (LPARAM)((extended ? 1u << 24 : 0) | (down ? 0 : 1u << 31) | (repeat || !down ? 1u << 30 : 0) | 1));

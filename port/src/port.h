@@ -58,6 +58,12 @@ void port_copy(void *to, const void *from, unsigned int size);
 void audio_lock(void);
 void audio_unlock(void);
 
+/* scene.c: --scene */
+const char *scene_choose(const char *name);     /* the level to start with; 0 when there is no such scene */
+void scene_list(void);
+void scene_again(int step);                     /* 0 the same one, 1 the next, -1 the one before */
+void scene_stop(int kind);                      /* as port_stop */
+
 /* replay.c: for tools/replay.py */
 int replay_started(void);                       /* from the first level on the keys come from there */
 int replay_clock(int64_t *count);               /* 0 when the real clock counts */

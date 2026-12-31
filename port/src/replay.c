@@ -39,6 +39,7 @@ void port_stop(int kind)
     uint32_t n;
 #endif
 
+    scene_stop(kind);
     if (on < 0) {
         on = SDL_getenv("PORT_REPLAY") != NULL;
         if (on)

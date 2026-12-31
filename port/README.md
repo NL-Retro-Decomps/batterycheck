@@ -50,6 +50,19 @@ python3 -m http.server --bind 127.0.0.1 --directory build/web/site
 Arrow keys and Enter in the menu; Alt+Enter switches the whole screen on and off. `--help` lists the options and says where saved games and settings go. The
 game's folder is only read.
 
+## Scenes
+
+`--scene NAME` starts at an interesting place, without the menu: for a film, or to try something. `--scene list` names them all.
+
+```sh
+port/play.sh <game folder> --scene boss
+port/play.sh <game folder> --scene random
+port/play.sh <game folder> --scene rain,228,27     # any tile of binnen, rain or boss
+```
+
+F5 starts the scene again with everything in the level as it was, F6 goes to the next scene and F7 to the one before. `src/scene.c` has the table.
+The original's cheats work too, such as `hhklm` to fly ([the list](../docs/research/input.md#cheats)).
+
 ## Make a release
 
 Push a tag like `v1.0`. CI builds everything and makes a draft of a release with a `.zip` for Windows and a `.tar.gz` for Linux, without files of the

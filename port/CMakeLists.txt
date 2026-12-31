@@ -64,7 +64,7 @@ configure_file(${CMAKE_CURRENT_SOURCE_DIR}/../LICENSE ${CMAKE_CURRENT_BINARY_DIR
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/../NOTICE.md ${CMAKE_CURRENT_BINARY_DIR}/NOTICE.md COPYONLY)
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/../LICENSES/MIT.txt ${CMAKE_CURRENT_BINARY_DIR}/LICENSES/MIT.txt COPYONLY)
 
-add_executable(batterycheck src/main.c src/audio.c src/data.c src/draw.c src/files.c src/galaxy.c src/libc.c src/pad.c src/registry.c src/replay.c src/saves.c src/stubs.c src/video.c src/win32.c src/vars.S)
+add_executable(batterycheck src/main.c src/audio.c src/data.c src/draw.c src/files.c src/galaxy.c src/libc.c src/pad.c src/registry.c src/replay.c src/saves.c src/scene.c src/stubs.c src/video.c src/win32.c src/vars.S)
 if(NOT EMSCRIPTEN)
     target_sources(batterycheck PRIVATE src/chooser.c)
 endif()
@@ -98,6 +98,7 @@ set_target_properties(original loaders batterycheck PROPERTIES C_VISIBILITY_PRES
 # ---- tests that need nothing of the game
 enable_testing()
 add_test(NAME help COMMAND batterycheck --help)
+add_test(NAME scenes COMMAND batterycheck --scene list)
 add_test(NAME no_game COMMAND batterycheck --game ${CMAKE_CURRENT_SOURCE_DIR})
 set_tests_properties(no_game PROPERTIES WILL_FAIL ON ENVIRONMENT PORT_QUIET=1)
 
