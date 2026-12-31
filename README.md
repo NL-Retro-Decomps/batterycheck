@@ -3,12 +3,13 @@
 # Battery Check
 
 [![CI](https://github.com/NL-Retro-Decomps/batterycheck/actions/workflows/ci.yml/badge.svg)](https://github.com/NL-Retro-Decomps/batterycheck/actions/workflows/ci.yml)
+[![Port](https://github.com/NL-Retro-Decomps/batterycheck/actions/workflows/port.yml/badge.svg)](https://github.com/NL-Retro-Decomps/batterycheck/actions/workflows/port.yml)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
 
 <!-- status -->
 | Matching | Port | Progress |
 |---|---|---|
-| 413 of 413 functions (100.0%) | [Linux, Windows and browser: the three levels play, with sound](port/README.md) | [All functions](https://nl-retro-decomps.github.io/batterycheck/progress/BATTERYPROGRESS.HTML) |
+| 413 of 413 functions (100.0%) | [Play in the browser](https://batterycheck.retrodecomps.nl/) | [All functions](https://nl-retro-decomps.github.io/batterycheck/progress/BATTERYPROGRESS.HTML) |
 <!-- /status -->
 
 <img src="docs/media/cover.jpg" width="220" alt="The cover of the CD-ROM: Batteryman, a yellow and orange robot with a battery for a body, leaps below the Battery Check logo. Dutch text: Actie loopt van 9 mei t/m 20 juni 1998, and Gratis cd-rom bij inlevering van 15 lege batterijen">
@@ -19,7 +20,8 @@
 > **The game is not included.** You need your own copy of the Battery Check CD; the Internet Archive keeps [an image of it](https://archive.org/details/BATTERYCHECK). Nothing here changes or redistributes the original files.
 
 A study of **Battery Check** (1998), a Dutch Windows 95 platform game that Orange Games made for Stibat's battery-recycling campaign, and a
-rebuild of its program in C that compiles back to the same machine code.
+rebuild of its program in C that compiles back to the same machine code. A port of that source runs the game on today's Windows and Linux and in
+the browser.
 
 ![The original game: in the first level, Binnen, Batteryman runs right past a battery-powered machine and jumps](docs/media/battery-walk.gif)
 
@@ -38,7 +40,21 @@ All of these are the original `Battery.exe`, captured under Wine.
 
 ## Play
 
-The port for Linux, Windows and the browser is being made: the menu and the three levels work, with sound. [port/README.md](port/README.md) says how to build it.
+Play it at <https://batterycheck.retrodecomps.nl/>, with your own copy of the game: an image of the CD, its `Setup.exe` or the folder of the
+installed game. The game and your saved games stay in your browser.
+
+For Windows and Linux there are [downloads](https://github.com/NL-Retro-Decomps/batterycheck/releases/latest). The first time, the program asks
+for the folder where the game is installed.
+
+[port/README.md](port/README.md) has the keys and the options, and says how to build the port for all three.
+
+| Port feature | Details |
+|---|---|
+| Platforms | Linux and Windows (SDL3), and the browser via Emscripten (WebAssembly) |
+| The game | The menu and the three levels, with music and sound. Saved games are the same files as the original's |
+| Controls | Keyboard and gamepad, in the menus too |
+
+### The original with our code in it
 
 The matching source also runs inside the original, as a hybrid: `tools/vc5/hybrid.py` links every function we have written
 into a new section of the original `Battery.exe` and jumps there from each original function, so the game plays with our code in it. After
@@ -68,11 +84,15 @@ flowchart LR
     end
 
     subgraph Port["Port (port/)"]
-        SDL["Linux native build (SDL3)"]
+        LIN["Linux (SDL3)"]
+        WIN["Windows (SDL3)"]
+        WEB["Browser (Emscripten / Wasm)"]
     end
 
     SRC --> CMP
-    SRC --> SDL
+    SRC --> LIN
+    SRC --> WIN
+    SRC --> WEB
 ```
 
 ## Matching decompilation
