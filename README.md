@@ -23,7 +23,7 @@ A study of **Battery Check** (1998), a Dutch Windows 95 platform game that Orang
 rebuild of its program in C that compiles back to the same machine code. A port of that source runs the game on today's Windows and Linux and in
 the browser.
 
-https://github.com/user-attachments/assets/c562ee20-fca4-41a4-ae85-3a87e05400c6
+https://github.com/user-attachments/assets/f9c524a9-0f53-4c84-b816-6b14649c5f94
 
 Battery Check runs on a build of the Jazz Jackrabbit 2 engine dated 9 April 1998, with earlier versions of JJ2's file formats. Batteryman
 runs through levels of conveyor belts, lifts, pumps and water. Each machine runs on a battery holder he has to put a fresh battery in, while
