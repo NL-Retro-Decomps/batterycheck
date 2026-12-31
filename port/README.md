@@ -9,6 +9,9 @@ game is the same file as the original's. Gamepads work in the menus too, which t
 Play it in the browser at <https://batterycheck.retrodecomps.nl/>, or download the program for Windows or Linux from the
 [releases](https://github.com/NL-Retro-Decomps/batterycheck/releases/latest). Both need your own copy of the game.
 
+From this repository, `port/play.sh <game folder>` builds the Linux version the first time and starts it. After a change in the source,
+build it again yourself, as below.
+
 ## Build and run
 
 You need your own copy of the game, CMake 3.24, Python 3, gcc with 32-bit support, and the 32-bit development packages of X11 or Wayland (CMake
