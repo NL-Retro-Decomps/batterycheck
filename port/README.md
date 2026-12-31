@@ -3,7 +3,11 @@
 The game on Linux, on Windows and in a browser, compiled from the same `src/` that matches the original, on SDL3. **2026-12-30: the menu and the three levels work, with
 music and sound.** In the recorded games they are the same as the original's, tick by tick and pixel by pixel. Saving and loading work too, and a saved
 game is the same file as the original's. Gamepads work in the menus too, which the original's joystick didn't.
-The Windows program was played under Wine only: nobody has played it on a real Windows yet.
+
+## Play
+
+Play it in the browser at <https://batterycheck.retrodecomps.nl/>, or download the program for Windows or Linux from the
+[releases](https://github.com/NL-Retro-Decomps/batterycheck/releases/latest). Both need your own copy of the game.
 
 ## Build and run
 
