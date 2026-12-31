@@ -46,6 +46,13 @@ installed game. The game and your saved games stay in your browser.
 For Windows and Linux there are [downloads](https://github.com/NL-Retro-Decomps/batterycheck/releases/latest). The first time, the program asks
 for the folder where the game is installed.
 
+From this repository on Linux, point the launcher at that folder (the one with `Battery.exe` in it). It builds the port the first time:
+
+```sh
+port/play.sh <game folder>
+port/play.sh <game folder> --fullscreen
+```
+
 [port/README.md](port/README.md) has the keys and the options, and says how to build the port for all three.
 
 | Port feature | Details |
